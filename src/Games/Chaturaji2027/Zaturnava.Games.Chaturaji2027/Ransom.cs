@@ -22,16 +22,25 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// anything. Accepting scores as <paramref name="scoring"/> says. Starting squares are where the game was dealt
 /// its pieces, if it was; else <paramref name="start"/>. A piece of a kind bound to its palace
 /// (<paramref name="palaceBound"/>) goes, failing its own and its kind's starting squares, to the free squares of
-/// its palace nearest its own, and outside only when the palace is full (playtest 2026-11-15).
+/// its palace nearest its own, and outside only when the palace is full (playtest 2026-11-15). Any other piece goes,
+/// failing those, in a game whose armies are drafted into kingdoms (<paramref name="kingdoms"/>; none, for Chaturaji
+/// 2027, whose recorded games replay unchanged), to the free squares of its army's kingdom nearest its own; when
+/// the kingdom is full, to those in no other army's kingdom or palace; and only when those are full too, to any (the
+/// user's report of 2026-11-28: "How did Green's Amazon escape from me into the c5 square in my palace rather than
+/// its own kingdom?!"; and "it would be a rare edge case where not only is nothing available in either the kingdom
+/// but outside the kingdom but not in my palace").
 /// </summary>
 internal sealed class Ransom(
     SquareGridTopology grid,
     Position start,
     ImmutableHashSet<PieceKindId> leaders,
     Scoring scoring,
-    ImmutableHashSet<PieceKindId> palaceBound
+    ImmutableHashSet<PieceKindId> palaceBound,
+    ImmutableDictionary<SeatId, ImmutableHashSet<CellId>> kingdoms
 )
 {
+    private readonly ImmutableDictionary<SeatId, ImmutableHashSet<CellId>> _kingdoms = kingdoms;
+
     /// <summary>
     /// The edition from which a palace-bound piece going home stays in its palace while it has room; before it, it
     /// went to the free squares nearest its own, in the palace or not.
@@ -264,7 +273,8 @@ internal sealed class Ransom(
 
     /// <summary>
     /// The prisoner's own starting square, if free; else the free starting squares of its kind's; else the
-    /// free squares fewest king's steps from its own. Nearest its own first; then on its own starting row,
+    /// free squares fewest king's steps from its own, in its palace if it is bound to it, else in its kingdom, else
+    /// in no other army's kingdom or palace, while any has room. Nearest its own first; then on its own starting row,
     /// then nearest its army's back rank, then nearest its army's left.
     /// </summary>
     private ImmutableList<CellId> PlacesFor(GameState state, Prisoner prisoner)
@@ -279,7 +289,23 @@ internal sealed class Ransom(
                 ? state.Palaces?.GetValueOrDefault(prisoner.Piece.Owner) ?? []
                 : [];
         ImmutableList<CellId> roomInPalace = [.. free.Where(palace.Contains)];
-        ImmutableList<CellId> room = roomInPalace.IsEmpty ? free : roomInPalace;
+        bool hasKingdoms = !this._kingdoms.IsEmpty;
+        ImmutableHashSet<CellId> KingdomOf(SeatId seat) => this._kingdoms.GetValueOrDefault(seat) ?? [];
+        ImmutableList<CellId> roomInKingdom = [.. free.Where(KingdomOf(prisoner.Piece.Owner).Contains)];
+        ImmutableHashSet<CellId> others =
+        [
+            .. state.Seats.Select(seat => seat.Id)
+                .Where(seat => seat != prisoner.Piece.Owner)
+                .SelectMany(seat => KingdomOf(seat).Union(state.Palaces?.GetValueOrDefault(seat) ?? [])),
+        ];
+        ImmutableList<CellId> roomOfNoOne = hasKingdoms ? [.. free.Where(cell => !others.Contains(cell))] : [];
+        ImmutableList<CellId> room = (roomInPalace.IsEmpty, roomInKingdom.IsEmpty, roomOfNoOne.IsEmpty) switch
+        {
+            (false, _, _) => roomInPalace,
+            (_, false, _) => roomInKingdom,
+            (_, _, false) => roomOfNoOne,
+            _ => free,
+        };
         IEnumerable<CellId> places = (kin.Contains(home), kin.IsEmpty) switch
         {
             (true, _) => [home],
