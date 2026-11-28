@@ -43,6 +43,7 @@ lifts... the difference between having a playable game or not." The plans:
 | Grand Legions endgames | To do | Hand-set endgame starts for Grand Legions, as Chaturaji 2027 has | 2026-11-27 |
 | Bot ratings | Begun | Every bot rated at every ruleset; the large board's fit (*Proposed*: rate from pairs both sides sometimes win; bots by bot games alone) | **D2**, **M1–M5** |
 | Fairy-Stockfish's rating | To do | It plays; rate it | 2026-11-12 |
+| Hiring to deny | To do | Hire a captured mercenary the bot does not need, so that it cannot escape back to the enemy's service (the user, 2026-11-28), weighed against the margin on points (worth it when sufficiently ahead) and the tempo the hiring move costs | 2026-11-28 |
 | Army strategies | To do | Bots drafting their own way (many cheap, few dear, balanced; one origin, sliders); answering what others pick and place | **E4**, Stage 4 |
 | Bots that spend | To do | Buying upgrades, promotions and lifts in play, once those exist | Stage 5 |
 | OpenSpiel | Idea | Evaluate an adapter: many players, chance, MCTS, AlphaZero, CFR | 2026-11-12 |
