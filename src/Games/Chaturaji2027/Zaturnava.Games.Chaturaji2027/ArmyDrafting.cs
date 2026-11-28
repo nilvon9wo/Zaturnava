@@ -90,6 +90,18 @@ internal sealed class ArmyDrafting
         );
     }
 
+    /// <summary>Each seat's kingdom, on the board: where its army is drafted.</summary>
+    public static ImmutableDictionary<SeatId, ImmutableHashSet<CellId>> KingdomsOf(
+        Drafting drafting,
+        SquareGridTopology grid,
+        int width,
+        int height
+    ) =>
+        Enumerable.Range(0, Pinwheel.SeatCount).ToImmutableDictionary(
+            seat => new SeatId(seat),
+            seat => CellsOf(grid, (width, height), seat, drafting.Kingdom).Keys.ToImmutableHashSet()
+        );
+
     /// <summary>Where each of <paramref name="squares"/>, as seat 0 sees them, is for the seat.</summary>
     private static ImmutableDictionary<CellId, ArmySquare> CellsOf(
         SquareGridTopology grid,

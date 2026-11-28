@@ -866,6 +866,54 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
+    [InlineData(false, new[] { 27, 28, 34 })]
+    [InlineData(true, new[] { 32 })]
+    public void Apply_WhenAPieceGoesHomeWithItsSquareTaken_GoesToItsKingdomThenToNoOnesSquares(
+        bool isKingdomFull,
+        int[] expected
+    )
+    {
+        // Arrange - the user's report of 2026-11-28 (game d52e11db): "How did Green's Amazon escape from me into the
+        // c5 square in my palace rather than its own kingdom?!" On the small board Green's kingdom is d5-f6; its
+        // Amazon started on d6, where its Janggi Guard now stands; c5 (26) is in Yellow's palace, a4-c6. Black, its
+        // ally, gives it back; the kingdom full, c6 (32) is the one square a step off in no other army's kingdom or
+        // palace, and it goes there at once
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        SeatId green = new(2);
+        Piece amazon = new(new PieceId(6), GrandLegionsPieces.Amazon, green);
+        int[] kingdom = isKingdomFull ? [27, 28, 29, 33, 34, 35] : [33];
+        (CellId, Piece)[] occupied =
+        [
+            .. kingdom.Select(cell =>
+                (new CellId(cell), new Piece(new PieceId(40 + cell), GrandLegionsPieces.JanggiGuard, green))
+            ),
+        ];
+        GameState state = BlackDeciding(rules, occupied) with
+        {
+            Start = Position.Empty.Place(new CellId(33), amazon),
+            Prisoners = [new Prisoner(amazon, new SeatId(0))],
+            Palaces = ImmutableDictionary<SeatId, ImmutableList<CellId>>.Empty.Add(
+                new SeatId(1),
+                [.. new[] { 18, 19, 20, 24, 25, 26, 30, 31 }.Select(cell => new CellId(cell))]
+            ),
+        };
+
+        // Act
+        GameState given = rules.Apply(state, new OfferAction(new SeatId(0), green, [amazon.Id], [])).State;
+
+        // Assert - where its owner may choose to put it, or where it went, if only one
+        ImmutableList<int> places = given.Returning is null
+            ?
+            [
+                .. given.Position.Occupants
+                    .Where(occupant => occupant.Value == amazon)
+                    .Select(occupant => occupant.Key.Value),
+            ]
+            : [.. rules.LegalActions(given).OfType<PlaceAction>().Select(place => place.To.Value).Order()];
+        Assert.Equal([.. expected.Order()], places);
+    }
+
+    [Theory]
     [InlineData("lance", true)]
     [InlineData("man", false)]
     [InlineData("shogi-knight", false)]

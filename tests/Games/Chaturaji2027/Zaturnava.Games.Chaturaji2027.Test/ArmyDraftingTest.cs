@@ -4,6 +4,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Chance;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
@@ -35,6 +36,48 @@ public sealed class ArmyDraftingTest
         PawnPromotion.OtherArmies,
         variant: Chaturaji2027Variant.Standard with { Drafting = Drafting }
     );
+
+    [Theory]
+    [InlineData(false, new[] { 1 })]
+    [InlineData(true, new[] { 8, 9 })]
+    public void Apply_WhenAPieceGoesHomeWithItsSquareTaken_GoesToItsKingdomThenToNoOnesSquares(
+        bool isKingdomFull,
+        int[] expected
+    )
+    {
+        // Arrange - Black's Boat started on a1, where Green's Pawn now stands; as near, b1 is Black's kingdom and a2
+        // and b2 no one's (the user's report of 2026-11-28: an Amazon escaped into the enemy's palace)
+        Piece boat = new(new PieceId(1), Chaturaji2027Pieces.Boat, Black);
+        Position board = Position.Empty
+            .Place(new CellId(30), new Piece(new PieceId(2), Chaturaji2027Pieces.Raja, Black))
+            .Place(new CellId(40), new Piece(new PieceId(3), Chaturaji2027Pieces.Raja, Yellow))
+            .Place(A1, new Piece(new PieceId(4), Chaturaji2027Pieces.Pawn, Green));
+        GameState state = this._rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = Black,
+            Position = isKingdomFull
+                ? board.Place(B1, new Piece(new PieceId(5), Chaturaji2027Pieces.Pawn, Green))
+                : board,
+            Start = Position.Empty.Place(A1, boat),
+            Prisoners = [new Prisoner(boat, Black)],
+        };
+
+        // Act
+        GameState given = this._rules.Apply(state, new OfferAction(Black, Black, [boat.Id], [])).State;
+
+        // Assert - where its owner may choose to put it, or where it went, if only one
+        ImmutableList<int> places = given.Returning is null
+            ?
+            [
+                .. given.Position.Occupants
+                    .Where(occupant => occupant.Value == boat)
+                    .Select(occupant => occupant.Key.Value),
+            ]
+            : [.. this._rules.LegalActions(given).OfType<PlaceAction>().Select(place => place.To.Value).Order()];
+        Assert.Equal([.. expected], places);
+    }
 
     [Fact]
     public void Drafted_WhenTheVariantLetsPlayersDraft_EmptiesTheBoardForTheFirstSeatToDraftWithTheWholeBudget()

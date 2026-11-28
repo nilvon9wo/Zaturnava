@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-11-28
 
+- **An escaped piece landed in an enemy's palace** (the user's bug report 6af1fead, game d52e11db: "How did Green's
+  Amazon escape from me into the c5 square in my palace rather than its own kingdom?!"). Its own square, d6, held
+  Green's own Janggi Guard, so it went to the free squares fewest king's steps away, wherever they were; c5 was one.
+  *Done*: those squares are its own kingdom's; when it is full, those of no other army's kingdom or palace; only
+  then any (rules.md §7), for a ransom too.
+- **The Lance priced 34 on the small board** (the user). *Done*: promotion premiums of what the promoted piece
+  does, over the board's length, 5 at most ([pieces.md](grand/pieces.md#promotion-premium)).
+
 - **Tactician played on instead of retiring for a draw** (the user's bug report 5d93ea0c, game 078a448e: the user's
   Black Raja retired on Yellow's throne with the scores level; Green, Tactician, its ally, left with its Raja alone,
   "should have retired the green raja so it would also be worth no points, still resulting in a tie. Instead, it
