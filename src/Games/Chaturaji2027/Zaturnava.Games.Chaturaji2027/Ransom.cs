@@ -25,10 +25,10 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// its palace nearest its own, and outside only when the palace is full (playtest 2026-11-15). Any other piece goes,
 /// failing those, in a game whose armies are drafted into kingdoms (<paramref name="kingdoms"/>; none, for Chaturaji
 /// 2027, whose recorded games replay unchanged), to the free squares of its army's kingdom nearest its own; when
-/// the kingdom is full, to those in no other army's kingdom or palace; and only when those are full too, to any (the user's report of 2026-11-28: "How did Green's
-/// Amazon escape from me into the c5 square in my palace rather than its own kingdom?!"; and "it would be a rare
-/// edge case where not only is nothing available in either the kingdom but outside the kingdom but not in my
-/// palace").
+/// the kingdom is full, to those in no other army's kingdom or palace; and only when those are full too, to any (the
+/// user's report of 2026-11-28: "How did Green's Amazon escape from me into the c5 square in my palace rather than
+/// its own kingdom?!"; and "it would be a rare edge case where not only is nothing available in either the kingdom
+/// but outside the kingdom but not in my palace").
 /// </summary>
 internal sealed class Ransom(
     SquareGridTopology grid,
