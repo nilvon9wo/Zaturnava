@@ -15,7 +15,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 /// What each piece costs, and scores when taken, on a game's own board (pieces.md, Prices for each game): the
 /// sheet's value, counted on 8 × 8, adjusted from the board's actual dimensions, never from values set for each size
 /// (Stated 2026-11-06). Its reach is counted again from the board's centre, and its promotion premium again over the
-/// distance from its kingdom's front row to its zone; the value moves by what each gains or loses (Proposed).
+/// board's length, 5 at most; the value moves by what each gains or loses (Proposed).
 /// </summary>
 public static class BoardPrices
 {
@@ -32,9 +32,6 @@ public static class BoardPrices
     /// on 6 × 6, is still never free, which would let an army fill its kingdom with it.
     /// </summary>
     private const int MinimumPrice = 1;
-
-    /// <summary>How many rows a Shogi piece's zone has: the far three.</summary>
-    private const int ShogiZoneRows = 3;
 
     private static readonly Seat Upward = new(new SeatId(0), new Direction(0, 1));
     private static readonly SeatId Enemy = new(1);
@@ -137,37 +134,38 @@ public static class BoardPrices
 
     /// <summary>
     /// The premium on <paramref name="board"/>: the higher of its own promotion's and, for Infantry not confined to
-    /// a palace, the far edge's, a promotion into a stand-in, the Rook (pieces.md, Promotion premium).
+    /// a palace, the far edge's, a promotion into a stand-in, the Rook (pieces.md, Promotion premium). Each is the
+    /// gain, what the promoted piece does more (a leader's worth as a target aside: <see cref="LeaderWorth"/>), over
+    /// the board's length, so that it scales with the board, never growing without end as the zone comes near; and
+    /// never above <see cref="MostPremium"/> (the user, 2026-11-28: "promotion seems relatively rare so I don't think
+    /// it should weigh much into the price ... I don't think promotion potential should ever cost more than 5 points
+    /// ... probably 1 or 2 points is much more balanced and reasonable"; "scaling instead of dividing also sounds
+    /// reasonable"; till then it was the gain, a leader's worth too, over the rows to the zone, which made the Lance
+    /// 34 on the small board).
     /// </summary>
     private static int PremiumOn(GrandPiece piece, GrandBoard board, int edition)
     {
-        int ValueOf(PieceKindId kind) => GrandLegionsPieces.ById[kind].ValueAt(edition);
+        int DoesOf(PieceKindId kind) =>
+            GrandLegionsPieces.ById[kind].ValueAt(edition)
+            - (GrandLegionsPieces.ById[kind].Class == PieceClass.Leader ? LeaderWorth : 0);
         int unpromoted = piece.ValueAt(edition) - Premiums.GetValueOrDefault(piece.Id);
-        int own = piece.PromotesTo.Count == 0
-            ? 0
-            : Over(piece.PromotesTo.Max(ValueOf) - unpromoted, OwnDistance(piece, board));
+        int own = piece.PromotesTo.Count == 0 ? 0 : Scaled(piece.PromotesTo.Max(DoesOf) - unpromoted, board);
         int farEdge = piece.Class == PieceClass.Infantry && !piece.Restrictions.Any(limit => limit.IsConfining)
-            ? Over(ValueOf(GrandLegionsPieces.Rook) - unpromoted, board.Length - board.KingdomDepth)
+            ? Scaled(DoesOf(GrandLegionsPieces.Rook) - unpromoted, board)
             : 0;
-        return Math.Max(own, farEdge);
+        return Math.Min(MostPremium, Math.Max(own, farEdge));
     }
 
     /// <summary>
-    /// How far a piece starting on its kingdom's front row has to go to its own promotion's zone: a Western or
-    /// Checkers piece's, the last row; a Shogi piece's, the far three rows; a Makruk Pawn's, the kingdom ahead.
+    /// What a leader is worth as a target, beyond what it does (pieces.md, the leader bonus of 60): left out of a
+    /// promotion's gain, as a leader promotion bonus is (Stated 2026-11-25: none).
     /// </summary>
-    private static int OwnDistance(GrandPiece piece, GrandBoard board)
-    {
-        int front = board.KingdomDepth - 1;
-        return (piece.Id == GrandLegionsPieces.MakrukPawn, piece.PromotesOnLastRow) switch
-        {
-            (true, _) => board.Kingdoms[1].Row - front,
-            (_, true) => board.Length - 1 - front,
-            _ => board.Length - ShogiZoneRows - front,
-        };
-    }
+    private const int LeaderWorth = 60;
 
-    /// <summary>What a gain is worth over a distance at a premium factor of 1, to the nearest point.</summary>
-    private static int Over(int gain, int distance) =>
-        (int)Math.Round((double)gain / Math.Max(1, distance), MidpointRounding.AwayFromZero);
+    /// <summary>The most a promotion's chance ever adds to a piece's price (the user, 2026-11-28: 5).</summary>
+    private const int MostPremium = 5;
+
+    /// <summary>A gain spread over the board's length, to the nearest point; none, for none.</summary>
+    private static int Scaled(int gain, GrandBoard board) =>
+        (int)Math.Round(Math.Max(0, gain) / (double)board.Length, MidpointRounding.AwayFromZero);
 }
