@@ -34,8 +34,25 @@ internal static class Ending
             ? RestingWith(request, own) ?? Decided(request, own)
             : new AnswerEndAction(
                 request.Seat,
-                IsAhead(request) || (!IsArmyWhole(request) && (IsHopeless(request, own) || IsConceded(request)))
+                IsAhead(request)
+                    || (!IsArmyWhole(request) && (IsHopeless(request, own) || IsConceded(request)))
+                    || DefersToAlly(request)
             );
+    }
+
+    /// <summary>
+    /// Whether an ally proposed the end, and the bot has nothing of its own on the board, so that nothing it could do
+    /// would change the game: it then takes its ally's word for it, whatever its temper (the user's report of
+    /// 2026-11-28, game c36ebe90: Athena, Green, down 100 points with two Guards left, proposed to end it, and Black,
+    /// Random, its ally, with nothing left, refused: "Why doesn't she surrender?").
+    /// </summary>
+    private static bool DefersToAlly(DecisionRequest request)
+    {
+        GameState state = request.State;
+        return state.Proposal is { } proposal
+            && proposal.Proposer != request.Seat
+            && state.Teams.AreAllied(proposal.Proposer, request.Seat)
+            && state.Position.Occupants.Values.All(piece => piece.Owner != request.Seat);
     }
 
     /// <summary>

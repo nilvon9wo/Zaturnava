@@ -15,6 +15,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
   then any (rules.md §7), for a ransom too.
 - **The Lance priced 34 on the small board** (the user). *Done*: promotion premiums of what the promoted piece
   does, over the board's length, 5 at most ([pieces.md](grand/pieces.md#promotion-premium)).
+- **Athena did not surrender** (the user's bug report 48e2bdcf, game c36ebe90: "Athena is down 100 points and has
+  no material other than two guards trapped the palace. Why doesn't she surrender?"). Replayed: she proposed the
+  end on turn 51; Sage agreed, and Random, her ally, with nothing of its own left on the board, refused, as its
+  temper wants more than twice the hope gone; her team then waits 12 turns to ask again. *Done*: a bot with nothing
+  of its own on the board takes its ally's word for the end, whatever its temper. The position is a test.
 
 - **Tactician played on instead of retiring for a draw** (the user's bug report 5d93ea0c, game 078a448e: the user's
   Black Raja retired on Yellow's throne with the scores level; Green, Tactician, its ally, left with its Raja alone,

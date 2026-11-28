@@ -378,6 +378,43 @@ public sealed class EndingTest
     }
 
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void AnswerTo_WhenAnAllyProposesTheEndAndTheBotHasNothingLeft_TakesItsAllysWord(
+        bool isAllyProposing,
+        bool agrees
+    )
+    {
+        // Arrange - as in the Dogged test above, but the Elephant that hopes is Green's, and Black has nothing left on
+        // the board; the end proposed by Green, its ally, or by Yellow (the user's report of 2026-11-28, game
+        // c36ebe90: Random, Black, with nothing left, refused Athena's proposal: "Why doesn't she surrender?")
+        ScoringRules rules = new(Points())
+        {
+            MayPropose = true,
+            Moves = Moving((new PieceKindId("elephant"), MovementRule.Slide(DirectionSets.Orthogonal))),
+        };
+        DecisionRequest request = Asked(
+            rules,
+            [(0, Green, "elephant"), (1, Yellow, "raja"), (7, Green, "pawn")],
+            theirPoints: 6
+        );
+        DecisionRequest asked = request with
+        {
+            State = request.State with
+            {
+                Seats = [.. request.State.Seats, new Seat(Green, new Direction(1, 0))],
+                Proposal = new EndProposal(isAllyProposing ? Green : Yellow, false, Black, null),
+            },
+        };
+
+        // Act
+        GameAction? action = Ending.AnswerTo(asked, Temper.Dogged);
+
+        // Assert
+        Assert.Equal(new AnswerEndAction(Black, agrees), action);
+    }
+
+    [Theory]
     [InlineData(0, false)]
     [InlineData(1, true)]
     public void AnswerTo_WhenAskedBehindHopelessly_RefusesWhileItsOwnArmyIsMostlyWhole(int horsesLost, bool agrees)
