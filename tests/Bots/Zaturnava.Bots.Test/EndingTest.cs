@@ -378,24 +378,48 @@ public sealed class EndingTest
     }
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    public void AnswerTo_WhenAnAllyProposesTheEndAndTheBotHasNothingLeft_TakesItsAllysWord(
+    [InlineData(true, null, 2, true)]
+    [InlineData(true, "boat", 2, true)]
+    [InlineData(true, "elephant", 2, false)]
+    [InlineData(true, "elephant", 3, false)]
+    [InlineData(true, "elephant", 9, true)]
+    [InlineData(false, null, 2, false)]
+    public void AnswerTo_WhenAnAllyProposesTheEndAndTheBotHasNothingLeftThatMoves_TakesItsAllysWord(
         bool isAllyProposing,
+        string? blacks,
+        int at,
         bool agrees
     )
     {
-        // Arrange - as in the Dogged test above, but the Elephant that hopes is Green's, and Black has nothing left on
-        // the board; the end proposed by Green, its ally, or by Yellow (the user's report of 2026-11-28, game
-        // c36ebe90: Random, Black, with nothing left, refused Athena's proposal: "Why doesn't she surrender?")
+        // Arrange - as in the Dogged test above, but the Elephant that hopes is Green's; Black has nothing left on the
+        // board, or a Boat that cannot move, as one trapped in a palace or behind a river, or an Elephant that could
+        // take Yellow's Raja, at once or in two moves, or one that Green's Pawn shuts off from it, as a river would;
+        // the end proposed by Green, its ally, or by Yellow (the user's report of 2026-11-28, game
+        // c36ebe90: Random, Black, with nothing left, refused Athena's proposal: "Why doesn't she surrender?"; and
+        // "Pieces trapped in palaces or behind rivers aren't going to turn the game around")
         ScoringRules rules = new(Points())
         {
             MayPropose = true,
             Moves = Moving((new PieceKindId("elephant"), MovementRule.Slide(DirectionSets.Orthogonal))),
+            AttacksIn = (state, seat) =>
+            [
+                .. state.Position.Occupants
+                    .Where(occupant => occupant.Value.Owner == seat && occupant.Value.Kind.Value == "elephant")
+                    .SelectMany(occupant => new[] { occupant.Key.Value - 1, occupant.Key.Value + 1 }
+                        .Where(cell => cell >= 0)
+                        .Select(cell => new Attack(occupant.Value, occupant.Key, new CellId(cell)))
+                    ),
+            ],
         };
         DecisionRequest request = Asked(
             rules,
-            [(0, Green, "elephant"), (1, Yellow, "raja"), (7, Green, "pawn")],
+            [
+                (0, Green, "elephant"),
+                (1, Yellow, "raja"),
+                (7, Green, "pawn"),
+                .. blacks is null ? [] : new[] { (at, Black, blacks) },
+                .. at == 9 ? new[] { (8, Green, "pawn") } : [],
+            ],
             theirPoints: 6
         );
         DecisionRequest asked = request with

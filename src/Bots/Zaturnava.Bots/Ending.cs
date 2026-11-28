@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
+using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
@@ -41,10 +43,11 @@ internal static class Ending
     }
 
     /// <summary>
-    /// Whether an ally proposed the end, and the bot has nothing of its own on the board, so that nothing it could do
-    /// would change the game: it then takes its ally's word for it, whatever its temper (the user's report of
-    /// 2026-11-28, game c36ebe90: Athena, Green, down 100 points with two Guards left, proposed to end it, and Black,
-    /// Random, its ally, with nothing left, refused: "Why doesn't she surrender?").
+    /// Whether an ally proposed the end, and the bot has nothing of its own on the board with any real mobility
+    /// (<see cref="IsStranded"/>), so that nothing it could do would change the game: it then takes its ally's word for
+    /// it, whatever its temper (the user's report of 2026-11-28, game c36ebe90: Athena, Green, down 100 points with two
+    /// Guards left, proposed to end it, and Black, Random, its ally, with nothing left, refused: "Why doesn't she
+    /// surrender?").
     /// </summary>
     private static bool DefersToAlly(DecisionRequest request)
     {
@@ -52,8 +55,55 @@ internal static class Ending
         return state.Proposal is { } proposal
             && proposal.Proposer != request.Seat
             && state.Teams.AreAllied(proposal.Proposer, request.Seat)
-            && state.Position.Occupants.Values.All(piece => piece.Owner != request.Seat);
+            && IsStranded(request);
     }
+
+    /// <summary>
+    /// Whether none of the bot's own pieces could take an enemy piece within <see cref="Hope.Rounds"/> of its own
+    /// moves, the board as it stands, by the moves the rules allow it, so a palace or a river holding it back: such
+    /// pieces will not turn the game around (the user, 2026-11-28: "that should be extended to include nothing left
+    /// with real mobility on the board. Pieces trapped in palaces or behind rivers aren't going to turn the game
+    /// around").
+    /// </summary>
+    private static bool IsStranded(DecisionRequest request) =>
+        request.State.Position.Occupants
+            .Where(occupant => occupant.Value.Owner == request.Seat)
+            .All(occupant => !MayTake(request, occupant.Key, occupant.Value));
+
+    /// <summary>
+    /// Whether <paramref name="piece"/>, on <paramref name="from"/>, could come to take an enemy piece, move by move.
+    /// </summary>
+    private static bool MayTake(DecisionRequest request, CellId from, Piece piece)
+    {
+        GameState state = request.State;
+        Position without = new(state.Position.Occupants.Remove(from));
+        ImmutableHashSet<CellId> seen = [from];
+        ImmutableList<CellId> frontier = [from];
+        for (int step = 0; step < Hope.Rounds && !frontier.IsEmpty; step++)
+        {
+            ImmutableList<CellId> reached =
+            [
+                .. frontier.SelectMany(cell => request.Rules
+                    .MovesOf(state with { Position = without.Place(cell, piece) }, request.Seat)
+                    .Where(move => move.From == cell)
+                    .Select(move => move.Target)
+                ),
+            ];
+            if (reached.Any(cell => IsEnemyOn(state, cell, request.Seat)))
+            {
+                return true;
+            }
+
+            ImmutableHashSet<CellId> known = seen;
+            frontier = [.. reached.Where(cell => !known.Contains(cell) && without.PieceAt(cell) is null).Distinct()];
+            seen = seen.Union(frontier);
+        }
+
+        return false;
+    }
+
+    private static bool IsEnemyOn(GameState state, CellId cell, SeatId seat) =>
+        state.Position.PieceAt(cell) is { } there && !state.Teams.AreAllied(there.Owner, seat);
 
     /// <summary>
     /// How much of what its army was worth a bot must keep for it to call its army mostly whole, and refuse defeat

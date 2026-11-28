@@ -19,7 +19,10 @@ only in part, what is left is in the backlog, and its history here. The playtest
   no material other than two guards trapped the palace. Why doesn't she surrender?"). Replayed: she proposed the
   end on turn 51; Sage agreed, and Random, her ally, with nothing of its own left on the board, refused, as its
   temper wants more than twice the hope gone; her team then waits 12 turns to ask again. *Done*: a bot with nothing
-  of its own on the board takes its ally's word for the end, whatever its temper. The position is a test.
+  of its own on the board takes its ally's word for the end, whatever its temper. The position is a test. Then
+  extended (the user: "nothing left with real mobility on the board. Pieces trapped in palaces or behind rivers
+  aren't going to turn the game around"): nothing that could take an enemy piece within 10 of its own moves, by the
+  moves the rules allow it.
 
 - **Tactician played on instead of retiring for a draw** (the user's bug report 5d93ea0c, game 078a448e: the user's
   Black Raja retired on Yellow's throne with the scores level; Green, Tactician, its ally, left with its Raja alone,
