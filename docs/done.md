@@ -8,6 +8,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-11-28
 
+- **Hiring to deny** (the user: "If they captured a mercenary, even if they don't need it, if they are sufficently
+  ahead on points, they might want to hire a mercenary even if they don't need it, just so it doesn't escape and
+  return to services of their enemy", weighed against the margin and the tempo). *Done*: Sage, and the bots that
+  play as it does, hire the dearest enemy mercenary they hold when the team's lead stays clear after paying (half
+  as much again as the ruleset's clear lead) and no capture is to be had this turn; *Proposed*, the thresholds.
+
 - **An escaped piece landed in an enemy's palace** (the user's bug report 6af1fead, game d52e11db: "How did Green's
   Amazon escape from me into the c5 square in my palace rather than its own kingdom?!"). Its own square, d6, held
   Green's own Janggi Guard, so it went to the free squares fewest king's steps away, wherever they were; c5 was one.
