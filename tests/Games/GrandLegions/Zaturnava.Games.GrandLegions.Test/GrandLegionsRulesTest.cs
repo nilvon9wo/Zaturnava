@@ -865,6 +865,9 @@ public sealed class GrandLegionsRulesTest
         Assert.Equal(isPlaced, given.Position.PieceAt(new CellId(expectedCell)) == advisor);
     }
 
+    /// <summary>Yellow's palace on the small board, a4-c6 but for c6, kept free as no one's square.</summary>
+    private static readonly int[] YellowsPalace = [18, 19, 20, 24, 25, 26, 30, 31];
+
     [Theory]
     [InlineData(false, new[] { 27, 28, 34 })]
     [InlineData(true, new[] { 32 })]
@@ -894,7 +897,7 @@ public sealed class GrandLegionsRulesTest
             Prisoners = [new Prisoner(amazon, new SeatId(0))],
             Palaces = ImmutableDictionary<SeatId, ImmutableList<CellId>>.Empty.Add(
                 new SeatId(1),
-                [.. new[] { 18, 19, 20, 24, 25, 26, 30, 31 }.Select(cell => new CellId(cell))]
+                [.. YellowsPalace.Select(cell => new CellId(cell))]
             ),
         };
 

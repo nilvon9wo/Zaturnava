@@ -175,7 +175,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             this._variant.Drafting?.PalaceBound ?? [],
             this._variant.Drafting is { } kingdoms
                 ? ArmyDrafting.KingdomsOf(kingdoms, this._grid, this._variant.Width, this._variant.Height)
-                : ImmutableDictionary<SeatId, ImmutableHashSet<CellId>>.Empty
+                : []
         );
         this._measures = new ArmyMeasures(
             this._grid,
