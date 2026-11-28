@@ -82,7 +82,8 @@ public sealed class SageBot(
     /// as few pieces let it. It weighs a ransom by the whole position once it is done
     /// (<see cref="ByPosition"/>), the points accepting scores left out, and only if its team can afford it
     /// (<see cref="Trading"/>): it accepts an offer that leaves it no worse off, and offers its allies' pieces
-    /// back, then the trade that would leave it best off, if any leaves it better.
+    /// back, then the trade that would leave it best off, if any leaves it better. Clearly ahead, it hires an enemy
+    /// mercenary it holds, so that it cannot escape to fight again (<see cref="Denial"/>).
     /// </summary>
     internal static GameAction Play(
         DecisionRequest request,
@@ -115,6 +116,7 @@ public sealed class SageBot(
         return ending
             ?? Trading.AnswerTo(request, 0, judge)
             ?? BestTrade(request, judge)
+            ?? Denial.HireOf(request, Temper.Even)
             ?? choose(request);
     }
 
