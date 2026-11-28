@@ -37,7 +37,10 @@ public sealed class BoardPricesTest
     [Theory]
     [InlineData("grand-legions-small", 3)]
     [InlineData("grand-legions-large", 2)]
-    public void On_WhenTheBoardIsLargerOrSmaller_PricesTheShogiKnightsPromotionByTheBoardsLength(string game, int expected)
+    public void On_WhenTheBoardIsLargerOrSmaller_PricesTheShogiKnightsPromotionByTheBoardsLength(
+        string game,
+        int expected
+    )
     {
         // Arrange - its reach, 2, the same on any board; what the Gold General does more, over the board's length,
         // scaled rather than divided by the rows to the zone, which made it 34 on the small board (2026-11-28)
