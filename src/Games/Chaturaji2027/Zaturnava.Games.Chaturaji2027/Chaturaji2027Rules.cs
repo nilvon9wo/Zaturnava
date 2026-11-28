@@ -1098,15 +1098,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     {
         ImmutableHashSet<SeatId> armies = this._control.ArmiesOf(state, seat);
         ImmutableHashSet<PieceKindId> rolled = this.RolledKinds(state);
-        ImmutableList<Piece> pool =
-        [
-            .. state.Prisoners
-                .DistinctBy(prisoner => (prisoner.Piece.Owner, prisoner.Piece.Kind, prisoner.Holder))
-                .OrderByDescending(prisoner => this._variant.PointsIn(state.Edition)[prisoner.Piece.Kind])
-                .ThenBy(prisoner => prisoner.Piece.Owner.Value)
-                .ThenBy(prisoner => prisoner.Holder.Value)
-                .Select(prisoner => prisoner.Piece),
-        ];
+        ImmutableList<Piece> pool = this.PoolOf(state);
         return state.Position.Occupants
             .Where(occupant => armies.Contains(occupant.Value.Owner))
             .Where(occupant =>
@@ -1122,6 +1114,41 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 .. this.FarEdgePromotionsOf(state, seat, occupant.Key, occupant.Value, pool),
             ]);
     }
+
+    /// <summary>
+    /// The captured pieces a Pawn may become: alike ones held by the same seat once, the highest-scoring first, then
+    /// by owner, then by holder.
+    /// </summary>
+    private ImmutableList<Piece> PoolOf(GameState state) =>
+    [
+        .. state.Prisoners
+            .DistinctBy(prisoner => (prisoner.Piece.Owner, prisoner.Piece.Kind, prisoner.Holder))
+            .OrderByDescending(prisoner => this._variant.PointsIn(state.Edition)[prisoner.Piece.Kind])
+            .ThenBy(prisoner => prisoner.Piece.Owner.Value)
+            .ThenBy(prisoner => prisoner.Holder.Value)
+            .Select(prisoner => prisoner.Piece),
+    ];
+
+    /// <summary>
+    /// What promoting the piece on <paramref name="cell"/> there would gain its owner at most: the most the piece it
+    /// may become scores, by its own promotion or into a captured piece, less what it scores itself; nothing, if it
+    /// may not be promoted there, or would lose by it.
+    /// </summary>
+    public int PromotionGainOf([Required] GameState state, CellId cell) =>
+        state.Position.PieceAt(cell) is { } piece
+            ? Math.Max(
+                0,
+                this.OwnPromotionsOf(state, piece.Owner, cell, piece)
+                    .Select(promotion => this.WorthOf(promotion.Becomes))
+                    .Concat(this.FarEdgePromotionsOf(state, piece.Owner, cell, piece, this.PoolOf(state))
+                        .Select(promotion => this.WorthOf(
+                            state.Prisoners.First(prisoner => prisoner.Piece.Id == promotion.Into).Piece.Kind
+                        ))
+                    )
+                    .Append(0)
+                    .Max() - this.WorthOf(piece.Kind)
+            )
+            : 0;
 
     /// <summary>
     /// A piece with a promotion of its own (<see cref="Chaturaji2027Variant.OwnPromotions"/>), standing within its

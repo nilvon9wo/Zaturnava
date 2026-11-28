@@ -410,6 +410,47 @@ internal static class Careful
             .Max();
     }
 
+    /// <summary>
+    /// The most an enemy could gain by promoting a piece before the team moves again (the user, 2026-11-28: Green's
+    /// Rook took a lone Horse rather than the enemy Pawn about to promote): a move of an enemy army whose turn comes
+    /// before the team's next, to where the piece may be promoted (<see cref="IRulesApplying.PromotionGainOf"/>), as
+    /// likely as the dice are to let it move. One onto a cell the team attacks does not count: let it promote, and take
+    /// what it becomes (the same day: Green blocked such a Pawn with the user's Boat, which then could not move, and no
+    /// points came of it).
+    /// </summary>
+    internal static double PromotionThreat(DecisionRequest request, GameState after, ILookup<CellId, Attack> guards)
+    {
+        ImmutableList<KeyValuePair<CellId, Piece>> near =
+        [
+            .. after.Position.Occupants.Where(occupant => !after.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                && request.Rules.StepsToPromotion(after, occupant.Key) == 1
+            ),
+        ];
+        if (near.IsEmpty)
+        {
+            return 0;
+        }
+
+        ImmutableDictionary<SeatId, int> turns = ArmyTurnsOf(request, after);
+        int next = after.Seats
+            .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat))
+            .Min(seat => turns.GetValueOrDefault(seat.Id, int.MaxValue));
+        return near
+            .Where(occupant => turns.GetValueOrDefault(occupant.Value.Owner, int.MaxValue) < next)
+            .GroupBy(occupant => occupant.Value.Owner)
+            .SelectMany(army => request.Rules.MovesOf(after, army.Key)
+                .Where(move => army.Any(occupant => occupant.Key == move.From) && !guards.Contains(move.Target))
+            )
+            .Select(move => request.Rules.PromotionGainOf(
+                    after with { Position = after.Position.Relocate(move.From, move.Target) },
+                    move.Target
+                )
+                * Math.Min(1, request.Rules.MovesPerTurn(move.Attacker.Kind))
+            )
+            .Append(0)
+            .Max();
+    }
+
     /// <summary>What the enemy would win by the fork the move makes, if it makes one; else nothing.</summary>
     private static double Forked(
         DecisionRequest request,

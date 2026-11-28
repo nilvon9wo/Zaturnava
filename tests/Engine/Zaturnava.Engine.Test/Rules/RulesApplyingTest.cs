@@ -316,6 +316,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void PromotionGainOf_WhenTheRulesetSaysNoOther_IsNothing()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        int gain = PromotionGainOf(rules);
+
+        // Assert
+        Assert.Equal(0, gain);
+    }
+
+    [Fact]
     public void Drafted_WhenTheRulesetSaysNoOther_IsNotDraftableAndLeavesTheGameAsDealtOfferingNothing()
     {
         // Arrange
@@ -421,6 +434,10 @@ public sealed class RulesApplyingTest
     private static int? StepsToPromotionOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>
         rules.StepsToPromotion(OneSizeRules.State, new CellId(0));
+
+    private static int PromotionGainOf<TRules>(TRules rules)
+        where TRules : IRulesApplying =>
+        rules.PromotionGainOf(OneSizeRules.State, new CellId(0));
 
     private static int KeepingWorthOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>
