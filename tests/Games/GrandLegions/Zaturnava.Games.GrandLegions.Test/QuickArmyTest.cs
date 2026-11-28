@@ -59,9 +59,9 @@ public sealed class QuickArmyTest
     }
 
     [Theory]
-    [InlineData("grand-legions-small", 110, 136)]
-    [InlineData("grand-legions-medium", 125, 152)]
-    [InlineData("grand-legions-large", 200, 272)]
+    [InlineData("grand-legions-small", 110, 117)]
+    [InlineData("grand-legions-medium", 125, 137)]
+    [InlineData("grand-legions-large", 200, 256)]
     public void BudgetOf_BeforeTheFormulaEditionOrFromIt_IsTheGamesOwnOrTheFormulas(string id, int before, int since)
     {
         // Arrange
@@ -250,14 +250,14 @@ public sealed class QuickArmyTest
     [Fact]
     public void Pick_FromTheCompositionEditionWhenTheBudgetIsTight_KeepsTheMinimumsCheapestAndStops()
     {
-        // Arrange - the cheapest leader and heavy cost 65 and 12, and only 10 to spend
+        // Arrange - the cheapest leader and heavy cost 65 and 4 (the Lance), and only 10 to spend
         QuickGame game = Tight(10) with { Edition = QuickArmy.CompositionEdition };
 
         // Act
         ImmutableList<GrandPiece> army = QuickArmy.Pick(game, new(3));
 
         // Assert
-        Assert.Equal([Bishop, SilverGeneral], army.Select(piece => piece.Id).OrderBy(Name));
+        Assert.Equal([Lance, SilverGeneral], army.Select(piece => piece.Id).OrderBy(Name));
     }
 
     [Fact]
@@ -670,21 +670,22 @@ public sealed class QuickArmyTest
     [Fact]
     public void Pick_WhenTheBudgetIsTight_DrawsOnlyWhatLeavesEnoughForTheRestOfTheMinimum()
     {
-        // Arrange - the cheapest leader and heavy cost 65 and 12: the budget allows nothing dearer
-        QuickGame game = Tight(77);
+        // Arrange - the cheapest leader and heavy cost 65 and 4 (the Lance): the budget allows nothing dearer
+        QuickGame game = Tight(69);
 
         // Act
         ImmutableList<ImmutableList<GrandPiece>> armies = [.. Seeds.Select(seed => QuickArmy.Pick(game, new(seed)))];
 
         // Assert
-        Assert.All(armies, army => Assert.Equal([Bishop, SilverGeneral], army.Select(piece => piece.Id).OrderBy(Name)));
+        Assert.All(armies, army => Assert.Equal([Lance, SilverGeneral], army.Select(piece => piece.Id).OrderBy(Name)));
     }
 
     [Fact]
     public void Pick_ForAQuickGame_NeverDrawsAnInfantryPieceMoreOftenThanACheaperOne()
     {
-        // Arrange - the infantry every medium army can afford, dearest first: none favoured for being next cheaper
-        ImmutableList<PieceKindId> cheap = [WesternPawn, Noble, Minister, Courtier, MakrukPawn];
+        // Arrange - the infantry every medium army can afford, dearest first (8, 6, 5), down to the spread's peak:
+        // none favoured for being next cheaper; below it, the cheapest of the class (4), dealt rarer by design
+        ImmutableList<PieceKindId> cheap = [WesternPawn, Noble, Minister];
 
         // Act
         ImmutableDictionary<PieceKindId, int> counts = Enumerable.Range(0, 400)
@@ -710,7 +711,7 @@ public sealed class QuickArmyTest
         ImmutableList<GrandPiece> army = QuickArmy.Pick(game, new(3));
 
         // Assert
-        Assert.Equal([Bishop, SilverGeneral], army.Select(piece => piece.Id).OrderBy(Name));
+        Assert.Equal([Lance, SilverGeneral], army.Select(piece => piece.Id).OrderBy(Name));
     }
 
     [Fact]

@@ -141,11 +141,14 @@ What the program does so far (2026-11-04), and the gaps against the above:
   The Manchu Chariot counted heavy, not artillery (the designer, 2026-11-27), moves both classes' averages, and so
   the budgets from then on, measured on the current catalogue:
 
-  | Size | Budget, the Chariot artillery | Budget, the Chariot heavy | Budget, every piece eligible |
-  |---|---|---|---|
-  | Small | 124 | 125 | 136 |
-  | Medium | 151 | 147 | 152 |
-  | Large | 288 | 279 | 272 |
+  | Size | Budget, the Chariot artillery | Budget, the Chariot heavy | Budget, every piece eligible | Promotion 5 at most |
+  |---|---|---|---|---|
+  | Small | 124 | 125 | 136 | 117 |
+  | Medium | 151 | 147 | 152 | 137 |
+  | Large | 288 | 279 | 272 | 256 |
+
+  The last, from 2026-11-28: promotion premiums of 5 at most, scaled over the board's length
+  ([pieces.md](pieces.md#promotion-premium)), lower the pieces that promote, and the averages with them.
 
   Every piece is eligible (the user, 2026-11-28), but for one a palace or a river holds where there is none; the
   weighting draws dear and cheap pieces seldom, never not at all ("seldom is not never!"), and no price cap bars

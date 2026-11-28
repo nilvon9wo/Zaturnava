@@ -6,31 +6,28 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 public sealed class BoardPricesTest
 {
     [Fact]
-    public void On_WhenTheBoardIsEightByEight_IsTheSheetsValuesButForPromotionsCountedFromTheFrontRow()
+    public void On_WhenTheBoardIsEightByEight_PricesPromotionAtFivePointsAtMost()
     {
-        // Arrange - the medium game's board, 8 × 8, its kingdoms' front row the sheet's row 2; the sheet counts the
-        // promotion of a piece not Infantry from row 1, 5 rows, the board from its front row, 4: the Lance's premium
-        // 12 there, 16 here; the Shogi Knight's 13 there, 16 here; the Man's, over 7 rows there and 6 here, 9 and 11
-        // (2026-11-25: without the leader promotion bonus, the gain into a leader is large, and the rows count more)
+        // Arrange - the medium game's board, 8 × 8; the user, 2026-11-28: "I don't think promotion potential should
+        // ever cost more than 5 points ... probably 1 or 2 points is much more balanced and reasonable"; a promotion
+        // into a leader gains what the leader does, not its worth as a target (the Lance was 20 here, 34 on 6 × 6)
         GrandBoard board = QuickTerrain.BoardOf(QuickGame.Medium, 0);
-        ImmutableHashSet<PieceKindId> repriced =
-            [GrandLegionsPieces.Lance, GrandLegionsPieces.ShogiKnight, GrandLegionsPieces.Man];
 
         // Act
         ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On(board);
 
-        // Assert - the three, and every other priced as the sheet prices it
+        // Assert - the pieces promoting into a leader cheap; none dearer than the sheet has it by more than 5
         Assert.Equal(
-            (20, 18, 15, string.Empty),
+            (4, 3, 4, 8, string.Empty),
             (
                 prices[GrandLegionsPieces.Lance],
                 prices[GrandLegionsPieces.ShogiKnight],
                 prices[GrandLegionsPieces.Man],
+                prices[GrandLegionsPieces.WesternPawn],
                 string.Join(
                     ",",
                     GrandLegionsPieces.Catalogue
-                        .Where(piece => !repriced.Contains(piece.Id))
-                        .Where(piece => prices[piece.Id] != piece.Value)
+                        .Where(piece => prices[piece.Id] > piece.Value + 5)
                         .Select(piece => $"{piece.Id.Value} {prices[piece.Id]}")
                 )
             )
@@ -38,12 +35,15 @@ public sealed class BoardPricesTest
     }
 
     [Theory]
-    [InlineData("grand-legions-small", 34)]
-    [InlineData("grand-legions-large", 11)]
-    public void On_WhenTheBoardIsLargerOrSmaller_PricesTheShogiKnightsPromotionByHowFarItIs(string game, int expected)
+    [InlineData("grand-legions-small", 3)]
+    [InlineData("grand-legions-large", 2)]
+    public void On_WhenTheBoardIsLargerOrSmaller_PricesTheShogiKnightsPromotionByTheBoardsLength(
+        string game,
+        int expected
+    )
     {
-        // Arrange - its reach, 2, the same on any board; the Gold General's 63 more over the rows from its kingdom's
-        // front row to the far three: on the small board, two, its kingdoms 3 × 2
+        // Arrange - its reach, 2, the same on any board; what the Gold General does more, over the board's length,
+        // scaled rather than divided by the rows to the zone, which made it 34 on the small board (2026-11-28)
         GrandBoard board = QuickTerrain.BoardOf(QuickGame.All.Single(quick => quick.Id == game), 0);
 
         // Act
@@ -54,8 +54,8 @@ public sealed class BoardPricesTest
     }
 
     [Theory]
-    [InlineData("grand-legions-small", 10, 70, 11, 1)]
-    [InlineData("grand-legions-medium", 14, 70, 9, 4)]
+    [InlineData("grand-legions-small", 10, 70, 9, 1)]
+    [InlineData("grand-legions-medium", 14, 70, 8, 4)]
     [InlineData("grand-legions-large", 22, 70, 7, 8)]
     public void On_WhenTheBoardIsLargerOrSmaller_PricesReachAndPromotionByItsDimensions(
         string game,
@@ -97,20 +97,18 @@ public sealed class BoardPricesTest
     }
 
     [Fact]
-    public void On_WhenTheBoardIsNotSquare_PricesPromotionAsEverySeatFacesSinceBothWaysCame()
+    public void On_WhenTheBoardIsNotSquare_PricesPromotionAsEverySeatFaces()
     {
-        // Arrange - the Western Pawn's Queen 6 rows up a board 9 high, kingdoms 3 deep, but 9 rows across it, 12 wide
+        // Arrange - the Western Pawn's Queen up a board 9 high, but across it, 12 wide, for the other two seats
         GrandBoard wide = new(12, 9, 4, 3);
         GrandBoard tall = new(9, 12, 4, 3);
-        int before = BoardPrices.BothWaysEdition - 1;
         PieceKindId pawn = GrandLegionsPieces.WesternPawn;
 
         // Act
-        bool isSameSince = BoardPrices.On(wide)[pawn] == BoardPrices.On(tall)[pawn];
-        bool wasSameBefore = BoardPrices.On(wide, before)[pawn] == BoardPrices.On(tall, before)[pawn];
+        bool isSame = BoardPrices.On(wide)[pawn] == BoardPrices.On(tall)[pawn];
 
         // Assert
-        Assert.Equal((true, false), (isSameSince, wasSameBefore));
+        Assert.True(isSame);
     }
 
     [Fact]

@@ -53,6 +53,24 @@ pieces to hop). Each had −1 before, now gone.
 
 ### Promotion premium
 
+*Stated* (2026-11-28, the Lance priced 34 on the small board, dearer than any other heavy piece): "promotion
+seems relatively rare so I don't think it should weigh much into the price as it asks players to pay a lot for
+something which may never actualize. I don't think promotion potential should ever cost more than 5 points ...
+probably 1 or 2 points is much more balanced and reasonable"; and scaling rather than dividing. *Done*: in play, a
+premium is what the promoted piece *does* more (a leader's worth as a target, its 60, left out, as the leader
+promotion bonus is) over the board's length, never over the rows to the zone, and never more than 5. On 8 × 8:
+
+| Piece | Premium | Price on 8 × 8 | Before | Price on 6 × 6 | Before |
+|---|---|---|---|---|---|
+| Lance (Shogi) | 0 | 4 | 20 | 3 | 34 |
+| Knight (Shogi) | 0 | 3 | 18 | 3 | 34 |
+| Pawn (Western) | 3 | 8 | 9 | 9 | 11 |
+| Noble, Minister, Courtier | 1 | 6, 5, 4 | 7, 6, 5 | | |
+
+The Lance and the Shogi Knight are then priced by their moves alone, as the sheet counts them (reach 4 and 2). The
+quick games' budgets follow the prices down: small 117, medium 137, large 256. What follows is the sheet's way,
+which the workbook still has; the workbook is to be brought in step.
+
 A piece that may promote is bought, in part, for what it may become: its price carries a premium,
 as an option's does. The premium is what promotion would gain it (the promoted piece's value, less
 its own without the premium) over the distance it has to cross and survive, counted on 8 × 8 from
