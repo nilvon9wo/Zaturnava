@@ -52,7 +52,7 @@ internal static class Ending
         return state.Proposal is { } proposal
             && proposal.Proposer != request.Seat
             && state.Teams.AreAllied(proposal.Proposer, request.Seat)
-            && !state.Position.Occupants.Values.Any(piece => piece.Owner == request.Seat);
+            && state.Position.Occupants.Values.All(piece => piece.Owner != request.Seat);
     }
 
     /// <summary>
