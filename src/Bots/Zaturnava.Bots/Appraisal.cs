@@ -145,6 +145,7 @@ internal static class Appraisal
             - (ExposureWeight(weights)
                 * (Careful.Exposure(request, state, theirs, ours)
                     + Careful.EscapeThreat(request, state)
+                    + Careful.PromotionThreat(request, state, ours)
                     + (weights.Hunting.AlliedThrones ? Careful.AlliedThroneThreat(request, state, theirs) : 0)
                     + (weights.Hunting.Forks ? Careful.ForkThreat(request, state, theirs, ours) : 0)))
             + (weights.Chances * Threats(request, state, ours, theirs))

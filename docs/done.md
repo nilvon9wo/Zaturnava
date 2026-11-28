@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-11-28
 
+- **Promotion races, first part** (the user: Green's Rook took a lone Horse rather than the enemy Pawn about to
+  promote; and Green blocked a Pawn promoting onto a square the team attacked, rather than letting it promote and
+  taking what it became). *Done*: Sage, and the bots that weigh a position as it does, count an enemy Pawn a step
+  from promoting, whose army moves before the team's next, as a threat worth what it would gain promoting (the
+  dearest it may become, less itself; as likely as its dice), so taking it pays; one that would promote onto a
+  square the team attacks does not count, so blocking it gains nothing.
+
 - **Hiring to deny** (the user: "If they captured a mercenary, even if they don't need it, if they are sufficently
   ahead on points, they might want to hire a mercenary even if they don't need it, just so it doesn't escape and
   return to services of their enemy", weighed against the margin and the tempo). *Done*: Sage, and the bots that

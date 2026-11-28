@@ -79,6 +79,48 @@ public sealed class CarefulTest
         Assert.Equal(expected, threat);
     }
 
+    [Theory]
+    [InlineData(1, 6, 1, 4)]
+    [InlineData(1, 6, 0.5, 2)]
+    [InlineData(1, 3, 1, 0)]
+    [InlineData(3, 6, 1, 0)]
+    public void PromotionThreat_WhenAnEnemyPawnCouldPromoteNext_IsWhatItGainsUnlessTheTeamTakesWhatItBecomes(
+        int owner,
+        int horse,
+        double pace,
+        double expected
+    )
+    {
+        // Arrange - an enemy Pawn on 1, a step from promoting on 0, gaining 4 there, of the enemy moving before our
+        // ally (1) or after it (3); our Horse, reaching 3 cells each way, on 3, guarding 0, or on 6, far off (the user,
+        // 2026-11-28: the Pawn about to promote is to be taken; one promoting where the team attacks, let promote and
+        // taken)
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            (1, LineRules.Pawn, new SeatId(owner)),
+            (horse, LineRules.Horse, Mine)
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Pace = pace,
+                PromotionGain = 4,
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 3),
+            },
+        };
+
+        // Act
+        double threat = Careful.PromotionThreat(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: true)
+        );
+
+        // Assert
+        Assert.Equal(expected, threat);
+    }
+
     /// <summary>
     /// Our two pieces of the <paramref name="kind"/> on 2 and 3; a Horse of <paramref name="owner"/>'s on 7, reaching
     /// 3 cells each way, at the <paramref name="pace"/>; and a Raja of the other enemy's on 6.

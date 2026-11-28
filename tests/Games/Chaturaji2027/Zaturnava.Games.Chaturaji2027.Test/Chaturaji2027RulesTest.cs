@@ -2560,6 +2560,35 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Fact]
+    public void PromotionGainOf_ForAPawnOnTheFarEdgeOrNotOrNone_IsTheDearestCapturedPieceLessThePawn()
+    {
+        // Arrange - Black's Pawns on d8, the far edge, and on d7, a row short; Red holding Yellow's Elephant and Horse
+        // (rules.md §8: a Pawn on the far edge may become any captured piece)
+        GameState state = this.StateWith(
+            (Grid.CellAt(3, 7), Piece(1, Chaturaji2027Pieces.Pawn, Black)),
+            (Grid.CellAt(3, 6), Piece(2, Chaturaji2027Pieces.Pawn, Black))
+        ) with
+        {
+            Prisoners =
+            [
+                new Prisoner(Piece(3, Chaturaji2027Pieces.Horse, Yellow), Red),
+                new Prisoner(Piece(4, Chaturaji2027Pieces.Elephant, Yellow), Red),
+            ],
+        };
+
+        // Act
+        ImmutableList<int> gains =
+        [
+            .. new[] { Grid.CellAt(3, 7), Grid.CellAt(3, 6), Grid.CellAt(5, 5) }
+                .Select(cell => this._rules.PromotionGainOf(state, cell)),
+        ];
+
+        // Assert
+        int gain = this._rules.WorthOf(Chaturaji2027Pieces.Elephant) - this._rules.WorthOf(Chaturaji2027Pieces.Pawn);
+        Assert.Equal(new[] { gain, 0, 0 }, gains);
+    }
+
+    [Fact]
     public void MoversOf_WhenOneOfTwoLeadersSitsOnAnAllysThrone_CommandsThatAllysArmy()
     {
         // Arrange - Grand Legions' several leaders in one army (roadmap Stage 3: "everything the rules say of the Raja,
