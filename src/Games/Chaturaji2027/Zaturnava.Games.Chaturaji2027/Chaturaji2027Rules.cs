@@ -1130,25 +1130,23 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     ];
 
     /// <summary>
-    /// What promoting the piece on <paramref name="cell"/> there would gain its owner at most: the most the piece it
-    /// may become scores, by its own promotion or into a captured piece, less what it scores itself; nothing, if it
-    /// may not be promoted there, or would lose by it.
+    /// The kinds the piece on <paramref name="cell"/> may become there, now: by its own promotion, or into a captured
+    /// piece; none, if it may not be promoted there.
     /// </summary>
-    public int PromotionGainOf([Required] GameState state, CellId cell) =>
+    public ImmutableList<PieceKindId> PromotionsOf([Required] GameState state, CellId cell) =>
         state.Position.PieceAt(cell) is { } piece
-            ? Math.Max(
-                0,
-                this.OwnPromotionsOf(state, piece.Owner, cell, piece)
-                    .Select(promotion => this.WorthOf(promotion.Becomes))
+            ?
+            [
+                .. this.OwnPromotionsOf(state, piece.Owner, cell, piece)
+                    .Select(promotion => promotion.Becomes)
                     .Concat(this.FarEdgePromotionsOf(state, piece.Owner, cell, piece, this.PoolOf(state))
-                        .Select(promotion => this.WorthOf(
+                        .Select(promotion =>
                             state.Prisoners.First(prisoner => prisoner.Piece.Id == promotion.Into).Piece.Kind
-                        ))
+                        )
                     )
-                    .Append(0)
-                    .Max() - this.WorthOf(piece.Kind)
-            )
-            : 0;
+                    .Distinct(),
+            ]
+            : [];
 
     /// <summary>
     /// A piece with a promotion of its own (<see cref="Chaturaji2027Variant.OwnPromotions"/>), standing within its

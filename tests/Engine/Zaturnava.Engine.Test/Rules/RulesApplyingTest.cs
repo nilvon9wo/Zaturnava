@@ -316,16 +316,16 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
-    public void PromotionGainOf_WhenTheRulesetSaysNoOther_IsNothing()
+    public void PromotionsOf_WhenTheRulesetSaysNoOther_IsNone()
     {
         // Arrange
         OneSizeRules rules = new();
 
         // Act
-        int gain = PromotionGainOf(rules);
+        ImmutableList<PieceKindId> kinds = PromotionsOf(rules);
 
         // Assert
-        Assert.Equal(0, gain);
+        Assert.Empty(kinds);
     }
 
     [Fact]
@@ -435,9 +435,9 @@ public sealed class RulesApplyingTest
         where TRules : IRulesApplying =>
         rules.StepsToPromotion(OneSizeRules.State, new CellId(0));
 
-    private static int PromotionGainOf<TRules>(TRules rules)
+    private static ImmutableList<PieceKindId> PromotionsOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>
-        rules.PromotionGainOf(OneSizeRules.State, new CellId(0));
+        rules.PromotionsOf(OneSizeRules.State, new CellId(0));
 
     private static int KeepingWorthOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>

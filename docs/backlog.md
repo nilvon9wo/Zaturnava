@@ -26,12 +26,13 @@ lifts... the difference between having a playable game or not." The plans:
 | Item | Status | What is left | Source |
 |---|---|---|---|
 | Athena for Grand Legions | Begun | The small board's network shipped (2026-11-28: three rounds from 4,000 seed games, the last beating Sage 114–83–3, 57.8% over 200 games; confirm over 400). Left: the medium and large boards, and custom sizes, which a network tied to one board cannot play | 2026-11-27 |
+| Athena's view of the board | To do | Athena sees each piece by its exact kind, not its class (the user, 2026-11-29: "Before I go into the water, I need to know if the fish is a guppy or shark"); add what generalises across kinds and boards: each piece's attack vectors (step, slide, leap, each way, a Queen a Rook's and a Bishop's both), and each square's attackers and defenders by side, X-rays besides; measured against the network as it is | 2026-11-29 |
 | Athena, further | To do | The kind of ending as a third prediction; people's games mixed in as they accumulate; search with the network (row 4 of the assessment: MCTS, policy + value) | ai-assessment |
 | Sage presses home | Check | See over the ratings whether Sage now finishes off a beaten army (game 3b5d749e, turn 22); if not, weigh a capture made ready | 2026-11-20 |
 | Safe captures taken | To do | Leaders and strong pieces left untaken, above all those threatening an ally | **X5** |
 | No pointless sacrifices | To do | Rooks given for Pawns; a Raja blocking an allied Pawn | **X6, F1** |
 | Promotion by command | Begun | The choice by who will command the piece, beside safety and worth | **F2–F4** |
-| Promotion races | Begun | An enemy Pawn a step from promoting now counts against the team as what it would gain, unless it would promote where the team attacks ([done.md](done.md)). Left: take the enemy piece blocking an ally's Pawn from promoting; the promotion measure, which weighs nothing yet; see in games that the Pawn is now taken | 2026-11-28 |
+| Promotion races | Begun | An enemy Pawn up to four steps from promoting counts against the team, as likely as its turns and lucky rolls get it there, by what the piece it becomes would attack and defend ([done.md](done.md)). Left: take the enemy piece blocking an ally's Pawn from promoting; the weapon counted beyond the attacks it makes at once; the promotion measure, which weighs nothing yet; see in games that the Pawn is now taken | 2026-11-28 |
 | No meandering | To do | Clean up a near-empty board rather than wander | **X3** |
 | Trades that prolong | Check | A decided game prolonged by ransoms, if one is seen | **X4** |
 | Resigning by judgement | Begun | Beyond points and hope: hope against the points in play; a second reason (a leader, a heavy, a Pawn about to promote) per temper | **F6**, strategy-plan |
@@ -43,7 +44,7 @@ lifts... the difference between having a playable game or not." The plans:
 | Grand Legions endgames | To do | Hand-set endgame starts for Grand Legions, as Chaturaji 2027 has | 2026-11-27 |
 | Bot ratings | Begun | Every bot rated at every ruleset; the large board's fit (*Proposed*: rate from pairs both sides sometimes win; bots by bot games alone) | **D2**, **M1–M5** |
 | Fairy-Stockfish's rating | To do | It plays; rate it | 2026-11-12 |
-| Hiring to deny | Check | Built for Sage and the bots that play as it does (clearly ahead after paying, no capture to be had: [done.md](done.md)); see in games whether the thresholds hold, and teach Athena it | 2026-11-28 |
+| Hiring to deny | Check | Built for Sage and the bots that play as it does (clearly ahead after paying, no capture to be had, a mercenary reaching a King's 8 squares or more: [done.md](done.md)); see in games whether the thresholds hold; vary them by bot and by how big a threat the mercenary is (the user, 2026-11-29); teach Athena it | 2026-11-28 |
 | Army strategies | To do | Bots drafting their own way (many cheap, few dear, balanced; one origin, sliders); answering what others pick and place | **E4**, Stage 4 |
 | Bots that spend | To do | Buying upgrades, promotions and lifts in play, once those exist | Stage 5 |
 | OpenSpiel | Idea | Evaluate an adapter: many players, chance, MCTS, AlphaZero, CFR | 2026-11-12 |
@@ -100,6 +101,7 @@ Detail in the [roadmap](grand/roadmap.md).
 | Games made by others, as data | Idea | Games described in JSON or XML from the engine's building blocks | 2026-10-31 |
 | Custom pieces | Idea | Pieces described in a file, priced by the sheet's rules | 2026-11-25 |
 | Custom pricing | Idea | Prices set by the creator, or moving with how pieces are bought and fare | 2026-11-25 |
+| A market in the draft | Idea | Prices rising with each piece bought, capped or limited editions; bulk, frequent-buyer, family and leader discounts. Not wanted now: too much weight on the draft; perhaps for Zaturnine Zphere | 2026-11-29 |
 | Secondary palaces | Idea | Not before purchases in play ([roadmap](grand/roadmap.md#later)) | **N1–N5** |
 | More kingdoms, pieces; no palaces | Idea | More than four or unequal kingdoms; games with bare thrones | Roadmap |
 | Fairy-Stockfish's pieces | Idea | Fold its variants' missing pieces into the catalogue | 2026-11-12 |

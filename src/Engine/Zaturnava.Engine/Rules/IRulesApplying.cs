@@ -309,11 +309,11 @@ public interface IRulesApplying
     int? StepsToPromotion([Required] GameState state, CellId cell) => null;
 
     /// <summary>
-    /// What promoting the piece on <paramref name="cell"/> there, now, would gain its owner at most: the most what it
-    /// may become is worth, less what it is worth itself; nothing, if it may not be promoted there, or for none at all,
-    /// unless the ruleset says otherwise. For one weighing whether to let an enemy piece reach where it promotes.
+    /// The kinds the piece on <paramref name="cell"/> may become by promotion there, now: none, if it may not be
+    /// promoted there, or for none at all, unless the ruleset says otherwise. For one weighing whether to let an enemy
+    /// piece reach where it promotes.
     /// </summary>
-    int PromotionGainOf([Required] GameState state, CellId cell) => 0;
+    ImmutableList<PieceKindId> PromotionsOf([Required] GameState state, CellId cell) => [];
 
     /// <summary>
     /// Whether a piece of <paramref name="kind"/>, not leading, is among the most dangerous to let loose, as a
