@@ -17,6 +17,9 @@ only in part, what is left is in the backlog, and its history here. The playtest
   more to get away. What it counts is the weapon: what the team would lose to the piece it becomes, more than to the
   Pawn there, and what the team could win there less, for the kind it may become that reaches farthest; *Proposed*,
   the attacks and defences it makes at once only.
+- **Promotion races, the team's own Pawns** (the user, 2026-11-28: take "the one blocking an ally's Pawn from
+  promoting"). *Done*: what the team could gain promoting, counted as the enemy's threat is but from an enemy's
+  seat, weighs among the team's chances; a Pawn whose way is blocked counts nothing, so taking the blocker pays.
 - **Hiring to deny, by threat** (the user: "A Pawn(S) isn't really much of a threat, but a Dragon Horse is a big
   one"). *Done*: the mercenary hired is the one reaching the most squares on an open board, and only one reaching a
   King's 8 or more (*Proposed*).

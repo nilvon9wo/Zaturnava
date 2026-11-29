@@ -128,6 +128,35 @@ public sealed class CarefulTest
         Assert.Equal(expected, threat, 9);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void ValueOf_WhenTheTeamsPawnCouldPromote_CountsItOnlyWithTheWayClear(bool isBlocked, bool counts)
+    {
+        // Arrange - our Pawn on 5, two steps from promoting into a Boat on 7, which would attack the enemy's Raja on
+        // 2; an enemy Horse on 6 in its way, or not (the user, 2026-11-28: take "the one blocking an ally's Pawn from
+        // promoting")
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            [
+                (5, LineRules.Pawn, Mine),
+                (2, LineRules.Raja, First),
+                .. new[] { (6, LineRules.Horse, First) }.Where(_ => isBlocked),
+            ]
+        );
+        DecisionRequest promoting = request with
+        {
+            Rules = new LineRules([.. request.LegalActions]) { PromotesTo = LineRules.Boat },
+        };
+
+        // Act
+        double gain = Appraisal.ValueOf(promoting, promoting.State, SageWeights.Default)
+            - Appraisal.ValueOf(request, request.State, SageWeights.Default);
+
+        // Assert
+        Assert.Equal(counts, gain > 0);
+    }
+
     [Fact]
     public void PromotionThreat_WhenTheWayOnIsBlocked_IsNothing()
     {
