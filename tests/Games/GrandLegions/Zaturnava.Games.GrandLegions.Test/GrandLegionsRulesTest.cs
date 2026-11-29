@@ -57,7 +57,7 @@ public sealed class GrandLegionsRulesTest
                 "grand-legions-custom",
                 "Grand Legions (12 × 10, kingdoms 4 × 4)",
                 120,
-                (int?)181,
+                (int?)179,
                 (BoardSize?)board,
                 true
             ),
@@ -776,7 +776,7 @@ public sealed class GrandLegionsRulesTest
 
         // Assert
         Assert.Equal(
-            (68, true),
+            (66, true),
             (taken.Scores[new SeatId(0)], taken.Prisoners.Contains(new Prisoner(general, new SeatId(0))))
         );
     }

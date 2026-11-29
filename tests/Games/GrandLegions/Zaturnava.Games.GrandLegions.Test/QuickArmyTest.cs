@@ -65,9 +65,9 @@ public sealed class QuickArmyTest
     }
 
     [Theory]
-    [InlineData("grand-legions-small", 110, 123)]
-    [InlineData("grand-legions-medium", 125, 137)]
-    [InlineData("grand-legions-large", 200, 217)]
+    [InlineData("grand-legions-small", 110, 122)]
+    [InlineData("grand-legions-medium", 125, 136)]
+    [InlineData("grand-legions-large", 200, 214)]
     public void BudgetOf_BeforeTheFormulaEditionOrFromIt_IsTheGamesOwnOrTheFormulas(string id, int before, int since)
     {
         // Arrange

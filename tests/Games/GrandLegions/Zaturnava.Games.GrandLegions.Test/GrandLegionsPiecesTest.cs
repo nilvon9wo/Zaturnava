@@ -365,17 +365,22 @@ public sealed class GrandLegionsPiecesTest
     }
 
     [Fact]
-    public void ValueAt_WhenTheGuardIsPricedInAGameBeforeEditionSevenOrSince_IsSevenThenSix()
+    public void ValueAt_WhenTheGuardIsPricedInAGameBeforeEditionSevenOrSince_IsSevenThenBelowTheMinister()
     {
-        // Arrange - six, the Minister's value when the Guard was repriced (the Minister's premium in it since smaller)
+        // Arrange - its reach counted inside its palace (pieces.md, The Guard's palace lines): below the Minister,
+        // which may roam the board and promote
         GrandPiece guard = GrandLegionsPieces.ById[GrandLegionsPieces.JanggiGuard];
+        GrandPiece minister = GrandLegionsPieces.ById[GrandLegionsPieces.Minister];
 
         // Act
-        (int Before, int Since) values =
-            (guard.ValueAt(GrandLegionsPieces.GuardRepriced - 1), guard.ValueAt(GrandLegionsPieces.GuardRepriced));
+        (int Before, int Since, int Minister) values = (
+            guard.ValueAt(GrandLegionsPieces.GuardRepriced - 1),
+            guard.ValueAt(GrandLegionsPieces.GuardRepriced),
+            minister.Value
+        );
 
         // Assert
-        Assert.Equal((7, 6), values);
+        Assert.Equal((7, 4, 5), values);
     }
 
     /// <summary>The cells the piece on d4 could move or capture on, each once.</summary>
