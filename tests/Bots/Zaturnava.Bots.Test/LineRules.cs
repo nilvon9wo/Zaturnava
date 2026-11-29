@@ -169,18 +169,18 @@ internal sealed class LineRules(ImmutableList<GameAction> legalActions) : IRules
     }
 
     /// <summary>
-    /// What a Pawn gains promoted at the end of the line it faces (cell 7 for the even seats, 0 for the odd): none
+    /// What a Pawn may become at the end of the line it faces (cell 7 for the even seats, 0 for the odd): none
     /// promotes, unless set.
     /// </summary>
-    public int PromotionGain { get; init; }
+    public PieceKindId? PromotesTo { get; init; }
 
     public int? StepsToPromotion([Required] GameState state, CellId cell) =>
-        this.PromotionGain > 0 && state.Position.PieceAt(cell) is { } piece && piece.Kind == Pawn
+        this.PromotesTo is not null && state.Position.PieceAt(cell) is { } piece && piece.Kind == Pawn
             ? piece.Owner.Value % 2 == 0 ? Length - 1 - cell.Value : cell.Value
             : null;
 
-    public int PromotionGainOf([Required] GameState state, CellId cell) =>
-        this.StepsToPromotion(state, cell) == 0 ? this.PromotionGain : 0;
+    public ImmutableList<PieceKindId> PromotionsOf([Required] GameState state, CellId cell) =>
+        this.StepsToPromotion(state, cell) == 0 && this.PromotesTo is { } kind ? [kind] : [];
 
     public bool IsLeader(PieceKindId kind) => kind == Raja;
 

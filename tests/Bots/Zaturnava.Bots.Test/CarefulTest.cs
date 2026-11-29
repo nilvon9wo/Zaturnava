@@ -80,24 +80,31 @@ public sealed class CarefulTest
     }
 
     [Theory]
-    [InlineData(1, 6, 1, 4)]
-    [InlineData(1, 6, 0.5, 2)]
-    [InlineData(1, 3, 1, 0)]
-    [InlineData(3, 6, 1, 0)]
-    public void PromotionThreat_WhenAnEnemyPawnCouldPromoteNext_IsWhatItGainsUnlessTheTeamTakesWhatItBecomes(
+    [InlineData(1, 1, 5, 1, 1, 3)]
+    [InlineData(1, 1, 5, 1, 0.5, 1.5)]
+    [InlineData(1, 2, 5, 1, 1, 1)]
+    [InlineData(1, 3, 5, 1, 1, 0)]
+    [InlineData(1, 1, 3, 3, 1, 0)]
+    [InlineData(3, 1, 5, 1, 1, 0)]
+    [InlineData(1, 0, 5, 1, 1, 0)]
+    [InlineData(1, 1, 5, 1, 0, 0)]
+    public void PromotionThreat_WhenAnEnemyPawnCouldPromote_IsWhatItWouldDoAsLikelyAsItGetsThere(
         int owner,
+        int pawn,
         int horse,
+        int reach,
         double pace,
         double expected
     )
     {
-        // Arrange - an enemy Pawn on 1, a step from promoting on 0, gaining 4 there, of the enemy moving before our
-        // ally (1) or after it (3); our Horse, reaching 3 cells each way, on 3, guarding 0, or on 6, far off (the user,
-        // 2026-11-28: the Pawn about to promote is to be taken; one promoting where the team attacks, let promote and
-        // taken)
+        // Arrange - an enemy Pawn on 1, 2 or 3, as many steps from promoting into a Boat on 0, of the enemy moving
+        // before our ally (1) or after it (3); our Horse on 5, which a Boat on 0 would attack, unguarded: 3; or on 3,
+        // reaching 3 cells each way, guarding 0, where it would take the Boat (4) for nothing, but the Pawn only (1).
+        // Two steps away, a lucky roll's (a third); three, out of reach in a turn (the user, 2026-11-29: what it would
+        // do as a weapon, not what it scores; and two steps away "with a lucky roll ... shares the threat")
         DecisionRequest request = LineRules.Request(
             [new PassAction(Mine)],
-            (1, LineRules.Pawn, new SeatId(owner)),
+            (pawn, LineRules.Pawn, new SeatId(owner)),
             (horse, LineRules.Horse, Mine)
         );
         request = request with
@@ -105,8 +112,8 @@ public sealed class CarefulTest
             Rules = new LineRules([.. request.LegalActions])
             {
                 Pace = pace,
-                PromotionGain = 4,
-                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 3),
+                PromotesTo = LineRules.Boat,
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, reach),
             },
         };
 
@@ -118,7 +125,55 @@ public sealed class CarefulTest
         );
 
         // Assert
-        Assert.Equal(expected, threat);
+        Assert.Equal(expected, threat, 9);
+    }
+
+    [Fact]
+    public void PromotionThreat_WhenTheWayOnIsBlocked_IsNothing()
+    {
+        // Arrange - the enemy Pawn on 2, two steps from promoting on 0, our Pawn on 1 in its way
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            (2, LineRules.Pawn, First),
+            (1, LineRules.Pawn, Mine),
+            (5, LineRules.Horse, Mine)
+        );
+        request = request with { Rules = new LineRules([.. request.LegalActions]) { PromotesTo = LineRules.Boat } };
+
+        // Act
+        double threat = Careful.PromotionThreat(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: true)
+        );
+
+        // Assert
+        Assert.Equal(0, threat);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 1, 1)]
+    [InlineData(2, 1, 1, 1d / 3)]
+    [InlineData(3, 1, 1, 0)]
+    [InlineData(1, 1, 0.5, 0.5)]
+    [InlineData(3, 2, 1, 5d / 9)]
+    [InlineData(4, 2, 1, 1d / 9)]
+    public void AtLeast_OverTurnsOfAMoveAndALuckySecond_IsTheChanceOfAsManyMoves(
+        int needed,
+        int turns,
+        double pace,
+        double expected
+    )
+    {
+        // Arrange - each turn a move, as likely as the pace, and a second on a lucky roll, a third as likely (the user,
+        // 2026-11-29: "With a lucky roll (which I think will happen 1 in 3?), two steps away shares the threat. If
+        // there is a regency, two lucky rolls (1 in 9?), four steps away shares the threat")
+
+        // Act
+        double chance = Careful.AtLeast(needed, turns, pace);
+
+        // Assert
+        Assert.Equal(expected, chance, 9);
     }
 
     /// <summary>

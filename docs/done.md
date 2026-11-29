@@ -6,6 +6,26 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-11-29
+
+- **Promotion races, reworked** (the user: two steps away shares the threat with a lucky roll, "1 in 3?", four with
+  a regency, "1 in 9?"; "the point value is its value as a target, not its value as a weapon"; and a regent may
+  move a piece promoted where the team attacks away before the team can take it). *Done*: an enemy Pawn up to four
+  steps from promoting counts, by its own moves, each nearer, onto empty cells but the last; as likely as its army's
+  turns before the team's next (its own seat's and each commanding ally's) give it that many moves, each turn one,
+  as likely as its dice, and a second, a third as likely; promoting where the team attacks, only as likely as a move
+  more to get away. What it counts is the weapon: what the team would lose to the piece it becomes, more than to the
+  Pawn there, and what the team could win there less, for the kind it may become that reaches farthest; *Proposed*,
+  the attacks and defences it makes at once only.
+- **Hiring to deny, by threat** (the user: "A Pawn(S) isn't really much of a threat, but a Dragon Horse is a big
+  one"). *Done*: the mercenary hired is the one reaching the most squares on an open board, and only one reaching a
+  King's 8 or more (*Proposed*).
+- **Prices by board size**: the designer asked for numbers; the table is in [open-questions.md](open-questions.md).
+- **A market in the draft** (prices rising with each bought, discounts): an idea, not wanted now
+  ([backlog](backlog.md)).
+- **Athena's view of the board** (the user doubts seeing pieces by class): Athena sees each piece by its exact kind
+  already; attack vectors and squares' attackers and defenders are in the [backlog](backlog.md).
+
 ## Asked 2026-11-28
 
 - **Promotion races, first part** (the user: Green's Rook took a lone Horse rather than the enemy Pawn about to

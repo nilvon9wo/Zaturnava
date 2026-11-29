@@ -14,7 +14,7 @@ public sealed class DenialTest
     private static readonly SeatId Yellow = new(1);
     private static readonly SeatId Green = new(2);
     private static readonly SeatId Red = new(3);
-    private static readonly Piece Mercenary = new(new PieceId(9), new PieceKindId("boat"), Yellow);
+    private static readonly Piece Mercenary = new(new PieceId(9), new PieceKindId("horse"), Yellow);
     private static readonly HireAction Hire = new(Black, Mercenary.Id);
     private static readonly PassAction Pass = new(Black);
 
@@ -29,7 +29,7 @@ public sealed class DenialTest
         bool hires
     )
     {
-        // Arrange - Black holds Yellow's mercenary Boat (the user, 2026-11-28: hired, even if not needed, "just so it
+        // Arrange - Black holds Yellow's mercenary Horse (the user, 2026-11-28: hired, even if not needed, "just so it
         // doesn't escape and return to services of their enemy", weighed against "the current margin of points" and
         // the tempo the move costs); a clear lead 10, which an even temper wants half as much again of: 15
         (GameState state, ScoringRules rules) = Holding(Mercenary, lead, cost);
@@ -69,9 +69,23 @@ public sealed class DenialTest
     }
 
     [Fact]
+    public void HireOf_WhenTheMercenaryIsLittleThreat_LeavesItHeld()
+    {
+        // Arrange - the mercenary Black holds is a Pawn, reaching 1 square (the user, 2026-11-29: "A Pawn(S) isn't
+        // really much of a threat, but a Dragon Horse is a big one")
+        (GameState state, ScoringRules rules) = Holding(Mercenary with { Kind = new PieceKindId("pawn") }, 30, 5);
+
+        // Act
+        HireAction? hire = Denial.HireOf(new DecisionRequest(rules, state, Black, [Hire, Pass]), Temper.Even);
+
+        // Assert
+        Assert.Null(hire);
+    }
+
+    [Fact]
     public void HireOf_WhenTheMercenaryIsAnAllys_LeavesItHeld()
     {
-        // Arrange - the Boat Black holds is Green's, its ally's
+        // Arrange - the Horse Black holds is Green's, its ally's
         Piece allys = Mercenary with { Owner = Green };
         (GameState state, ScoringRules rules) = Holding(allys, 30, 5);
 

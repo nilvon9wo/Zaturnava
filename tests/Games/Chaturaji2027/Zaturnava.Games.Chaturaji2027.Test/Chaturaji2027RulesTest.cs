@@ -2560,7 +2560,7 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Fact]
-    public void PromotionGainOf_ForAPawnOnTheFarEdgeOrNotOrNone_IsTheDearestCapturedPieceLessThePawn()
+    public void PromotionsOf_ForAPawnOnTheFarEdgeOrNotOrNone_IsEachKindCaptured()
     {
         // Arrange - Black's Pawns on d8, the far edge, and on d7, a row short; Red holding Yellow's Elephant and Horse
         // (rules.md §8: a Pawn on the far edge may become any captured piece)
@@ -2577,15 +2577,14 @@ public sealed class Chaturaji2027RulesTest
         };
 
         // Act
-        ImmutableList<int> gains =
+        ImmutableList<string> kinds =
         [
             .. new[] { Grid.CellAt(3, 7), Grid.CellAt(3, 6), Grid.CellAt(5, 5) }
-                .Select(cell => this._rules.PromotionGainOf(state, cell)),
+                .Select(cell => string.Join(",", this._rules.PromotionsOf(state, cell).Select(kind => kind.Value))),
         ];
 
         // Assert
-        int gain = this._rules.WorthOf(Chaturaji2027Pieces.Elephant) - this._rules.WorthOf(Chaturaji2027Pieces.Pawn);
-        Assert.Equal(new[] { gain, 0, 0 }, gains);
+        Assert.Equal(["elephant,horse", "", ""], kinds);
     }
 
     [Fact]

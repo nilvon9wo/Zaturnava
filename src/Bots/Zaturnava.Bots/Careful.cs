@@ -411,44 +411,152 @@ internal static class Careful
     }
 
     /// <summary>
+    /// How likely a lucky roll is to give a piece a second move in the same turn (the user, 2026-11-29: "With a lucky
+    /// roll (which I think will happen 1 in 3?), two steps away shares the threat").
+    /// </summary>
+    internal const double SecondMoveChance = 1d / 3;
+
+    /// <summary>How many moves a piece may have in a turn, at most: one, and a second on a lucky roll.</summary>
+    private const int MostMovesPerTurn = 2;
+
+    /// <summary>
+    /// How far from promotion, at most, a piece counts (<see cref="PromotionThreat"/>): two turns' lucky rolls, as a
+    /// regency gives.
+    /// </summary>
+    private const int FarthestSteps = 4;
+
+    /// <summary>
     /// The most an enemy could gain by promoting a piece before the team moves again (the user, 2026-11-28: Green's
-    /// Rook took a lone Horse rather than the enemy Pawn about to promote): a move of an enemy army whose turn comes
-    /// before the team's next, to where the piece may be promoted (<see cref="IRulesApplying.PromotionGainOf"/>), as
-    /// likely as the dice are to let it move. One onto a cell the team attacks does not count: let it promote, and take
-    /// what it becomes (the same day: Green blocked such a Pawn with the user's Boat, which then could not move, and no
-    /// points came of it).
+    /// Rook took a lone Horse rather than the enemy Pawn about to promote). The piece's army moves on the turns, before
+    /// the team's next, of its own seat and of each ally commanding it (a regency); each turn a move, as likely as its
+    /// dice let it, and a second one besides, as likely as a lucky roll (<see cref="SecondMoveChance"/>), so a Pawn two
+    /// steps away shares the threat, and one four away, with a regency (the user, 2026-11-29). What promotion gains it
+    /// is what the piece it becomes does, not what it scores taken (the same day: "the point value is its value as a
+    /// target, not its value as a weapon"): what it would leave the team to lose, and what it would save its own side
+    /// from losing, beyond the Pawn standing there (<see cref="WeaponOf"/>). One promoting where the team attacks
+    /// counts only if it has a move left to get away (the user, 2026-11-28: let it promote and take what it becomes;
+    /// but, 2026-11-29, a regent may move it away before the team can take it).
     /// </summary>
     internal static double PromotionThreat(DecisionRequest request, GameState after, ILookup<CellId, Attack> guards)
     {
-        ImmutableList<KeyValuePair<CellId, Piece>> near =
+        ImmutableList<(CellId Cell, Piece Piece, int Steps)> near =
         [
-            .. after.Position.Occupants.Where(occupant => !after.Teams.AreAllied(occupant.Value.Owner, request.Seat)
-                && request.Rules.StepsToPromotion(after, occupant.Key) == 1
-            ),
+            .. after.Position.Occupants
+                .Where(occupant => !after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
+                .Select(occupant => (
+                    Cell: occupant.Key,
+                    Piece: occupant.Value,
+                    Steps: request.Rules.StepsToPromotion(after, occupant.Key) ?? int.MaxValue
+                ))
+                .Where(pawn => pawn.Steps is > 0 and <= FarthestSteps),
         ];
         if (near.IsEmpty)
         {
             return 0;
         }
 
-        ImmutableDictionary<SeatId, int> turns = ArmyTurnsOf(request, after);
+        ImmutableDictionary<SeatId, int> turns = TurnsOf(request, after);
         int next = after.Seats
             .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat))
             .Min(seat => turns.GetValueOrDefault(seat.Id, int.MaxValue));
         return near
-            .Where(occupant => turns.GetValueOrDefault(occupant.Value.Owner, int.MaxValue) < next)
-            .GroupBy(occupant => occupant.Value.Owner)
-            .SelectMany(army => request.Rules.MovesOf(after, army.Key)
-                .Where(move => army.Any(occupant => occupant.Key == move.From) && !guards.Contains(move.Target))
-            )
-            .Select(move => request.Rules.PromotionGainOf(
-                    after with { Position = after.Position.Relocate(move.From, move.Target) },
-                    move.Target
-                )
-                * Math.Min(1, request.Rules.MovesPerTurn(move.Attacker.Kind))
-            )
+            .SelectMany(pawn =>
+            {
+                int moving = request.Rules.MoversOf(after, pawn.Piece.Owner)
+                    .Where(seat => after.Teams.AreAllied(seat, pawn.Piece.Owner))
+                    .Append(pawn.Piece.Owner)
+                    .Distinct()
+                    .Count(seat => turns.GetValueOrDefault(seat, int.MaxValue) < next);
+                double pace = Math.Min(1, request.Rules.MovesPerTurn(pawn.Piece.Kind));
+                return pawn.Steps > MostMovesPerTurn * moving
+                    ? []
+                    : LandingsOf(request, after, pawn.Cell, pawn.Piece, pawn.Steps)
+                        .Select(landing => (
+                            Landing: landing,
+                            Chance: AtLeast(pawn.Steps + (guards.Contains(landing) ? 1 : 0), moving, pace)
+                        ))
+                        .Where(landing => landing.Chance > 0)
+                        .Select(landing =>
+                            landing.Chance * WeaponOf(request, after, pawn.Cell, pawn.Piece, landing.Landing)
+                        );
+            })
             .Append(0)
             .Max();
+    }
+
+    /// <summary>
+    /// Where the piece on <paramref name="cell"/>, <paramref name="steps"/> from promotion, could be promoted: by its
+    /// own moves, each a step nearer, onto empty cells but the last, which it may take.
+    /// </summary>
+    private static ImmutableHashSet<CellId> LandingsOf(
+        DecisionRequest request,
+        GameState after,
+        CellId cell,
+        Piece piece,
+        int steps
+    ) =>
+    [
+        .. Enumerable.Range(1, steps)
+            .Aggregate(
+                ImmutableHashSet.Create(cell),
+                (frontier, step) =>
+                [
+                    .. frontier.SelectMany(from =>
+                    {
+                        GameState there = Moved(after, cell, from);
+                        return request.Rules.MovesOf(there, piece.Owner)
+                            .Where(move => move.From == from
+                                && (step == steps || there.Position.PieceAt(move.Target) is null)
+                                && request.Rules.StepsToPromotion(Moved(there, from, move.Target), move.Target)
+                                == steps - step
+                            )
+                            .Select(move => move.Target);
+                    }),
+                ]
+            )
+            .Where(landing => !request.Rules.PromotionsOf(Moved(after, cell, landing), landing).IsEmpty),
+    ];
+
+    private static GameState Moved(GameState after, CellId from, CellId to) =>
+        after with { Position = after.Position.Relocate(from, to) };
+
+    /// <summary>
+    /// How likely a piece is to have at least <paramref name="needed"/> moves over <paramref name="turns"/> turns: each
+    /// turn one, as likely as <paramref name="pace"/>, and then a second, as likely as <see cref="SecondMoveChance"/>.
+    /// </summary>
+    internal static double AtLeast(int needed, int turns, double pace)
+    {
+        ImmutableList<double> moves = Enumerable.Range(0, turns).Aggregate(
+            ImmutableList.Create(1d),
+            (sofar, _) =>
+            [
+                .. Enumerable.Range(0, sofar.Count + MostMovesPerTurn).Select(count =>
+                    (sofar.ElementAtOrDefault(count) * (1 - pace))
+                    + (count >= 1 ? sofar.ElementAtOrDefault(count - 1) * pace * (1 - SecondMoveChance) : 0)
+                    + (count >= 2 ? sofar.ElementAtOrDefault(count - 2) * pace * SecondMoveChance : 0)
+                ),
+            ]
+        );
+        return moves.Skip(needed).Sum();
+    }
+
+    /// <summary>
+    /// What the piece on <paramref name="cell"/> would gain its side as a weapon, promoted on
+    /// <paramref name="landing"/> into the kind it may become that reaches the most: what the team could lose there
+    /// more than to the Pawn standing there, and what the team could win there less (Proposed: the attacks and
+    /// defences it makes at once, not those of the moves after).
+    /// </summary>
+    private static double WeaponOf(DecisionRequest request, GameState after, CellId cell, Piece piece, CellId landing)
+    {
+        GameState pawn = Moved(after, cell, landing);
+        PieceKindId kind = request.Rules.PromotionsOf(pawn, landing)
+            .MaxBy(kind => request.Rules.GuideOf(kind).Diagram.Moves.Count); // a landing has some promotion
+        GameState promoted = pawn with { Position = pawn.Position.Place(landing, piece with { Kind = kind }) };
+        DecisionRequest enemy = request with { Seat = piece.Owner };
+        return Math.Max(
+            0,
+            Exposure(request, promoted) - Exposure(request, pawn) + Exposure(enemy, pawn) - Exposure(enemy, promoted)
+        );
     }
 
     /// <summary>What the enemy would win by the fork the move makes, if it makes one; else nothing.</summary>
