@@ -32,7 +32,7 @@ lifts... the difference between having a playable game or not." The plans:
 | Safe captures taken | To do | Leaders and strong pieces left untaken, above all those threatening an ally | **X5** |
 | No pointless sacrifices | To do | Rooks given for Pawns; a Raja blocking an allied Pawn | **X6, F1** |
 | Promotion by command | Begun | The choice by who will command the piece, beside safety and worth | **F2–F4** |
-| Promotion races | Begun | An enemy Pawn up to four steps from promoting counts against the team, as likely as its turns and lucky rolls get it there, by what the piece it becomes would attack and defend ([done.md](done.md)). Left: take the enemy piece blocking an ally's Pawn from promoting; the weapon counted beyond the attacks it makes at once; the promotion measure, which weighs nothing yet; see in games that the Pawn is now taken | 2026-11-28 |
+| Promotion races | Begun | An enemy Pawn up to four steps from promoting counts against the team, as likely as its turns and lucky rolls get it there, by what the piece it becomes would attack and defend ([done.md](done.md)). The team's own Pawns count for it the same way, so taking the piece blocking one pays. Left: the weapon counted beyond the attacks it makes at once; the promotion measure, which weighs nothing yet; see in games that the Pawn is now taken | 2026-11-28 |
 | No meandering | To do | Clean up a near-empty board rather than wander | **X3** |
 | Trades that prolong | Check | A decided game prolonged by ransoms, if one is seen | **X4** |
 | Resigning by judgement | Begun | Beyond points and hope: hope against the points in play; a second reason (a leader, a heavy, a Pawn about to promote) per temper | **F6**, strategy-plan |

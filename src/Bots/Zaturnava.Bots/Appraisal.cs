@@ -125,6 +125,18 @@ internal static class Appraisal
     }
 
     /// <summary>
+    /// The most the team could gain by promoting a piece before its enemies move again: the enemy's
+    /// <see cref="Careful.PromotionThreat"/>, seen from an enemy's seat, the enemies' attacks
+    /// (<paramref name="theirs"/>) guarding against it; nothing, with no enemy. So taking the enemy piece that blocks
+    /// an ally's Pawn from promoting counts (the user, 2026-11-28: take "the one blocking an ally's Pawn from
+    /// promoting, before a dearer piece far from anything").
+    /// </summary>
+    private static double Promotions(DecisionRequest request, GameState state, ILookup<CellId, Attack> theirs) =>
+        state.Seats.FirstOrDefault(seat => !state.Teams.AreAllied(seat.Id, request.Seat)) is { } enemy
+            ? Careful.PromotionThreat(request with { Seat = enemy.Id }, state, theirs)
+            : 0;
+
+    /// <summary>
     /// A game not over, as the weights weigh it, from one count of what each side attacks: the team's
     /// (<paramref name="ours"/>) and its enemies' (<paramref name="theirs"/>), which the exposure, the chances (the
     /// most the team could win next, by starting an exchange where an enemy piece stands) and mobility
@@ -148,7 +160,7 @@ internal static class Appraisal
                     + Careful.PromotionThreat(request, state, ours)
                     + (weights.Hunting.AlliedThrones ? Careful.AlliedThroneThreat(request, state, theirs) : 0)
                     + (weights.Hunting.Forks ? Careful.ForkThreat(request, state, theirs, ours) : 0)))
-            + (weights.Chances * Threats(request, state, ours, theirs))
+            + (weights.Chances * (Threats(request, state, ours, theirs) + Promotions(request, state, theirs)))
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
             + Measured(request, state, weights)
             + (Endgame.IsEndgame(request.Rules, state)
