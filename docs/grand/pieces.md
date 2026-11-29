@@ -61,42 +61,30 @@ premium is what the promoted piece *does* more (a leader's worth as a target, it
 promotion bonus is) over the 8 × 8 board's length, never over the rows to the zone, and never more than 5; on every
 board alike since 2026-11-29 ([Prices for each game](#prices-for-each-game)):
 
-| Piece | Premium | Price | Before |
-|---|---|---|---|
-| Lance (Shogi) | 0 | 4 | 20 |
-| Knight (Shogi) | 0 | 3 | 18 |
-| Pawn (Western) | 3 | 8 | 9 |
-| Noble, Minister, Courtier | 1 | 6, 5, 4 | 7, 6, 5 |
+| Piece | Promotes to | Gain | Premium | Price | Before |
+|---|---|---|---|---|---|
+| Lance (Shogi) | Gold General | 2 | 0 | 4 | 20 |
+| Knight (Shogi) | Gold General | 4 | 1 | 3 | 18 |
+| Pawn (Shogi) | the far edge (Rook) | 13 | 2 | 3 | 17 |
+| Pawn (Western) | Queen | 22 | 3 | 8 | 9 |
+| Pawn (Berolina) | Queen | 25 | 3 | 5 | 6 |
+| Pawn (Makruk), Soldier (Xiangqi) | the far edge (Rook) | 12 | 2 | 4 | 4 |
+| Noble, Soldier (Janggi), Minister, Courtier, Courier | the far edge (Rook) | 6 to 11 | 1 | 6, 6, 5, 4, 9 | 7, 7, 6, 5, 9 |
+| Man | King (Checkers) | 3 | 0 | 4 | 13 |
 
-The Lance and the Shogi Knight are then priced by their moves alone, as the sheet counts them (reach 4 and 2). What
-follows is the sheet's way, which the workbook still has; the workbook is to be brought in step.
+The gain is the promoted piece's value less a leader's 60 and less the piece's own value without its premium; the
+premium is the gain over 8, rounded. Every Infantry piece not confined to its palace may also promote at the far edge
+into any captured piece, which is not known when the army is bought, so that option is priced as a promotion into a
+stand-in, the Rook; such a piece pays the higher of its own premium and this one. The value is also what the piece
+scores when captured, so a piece taken before it promotes hands its captor the premium too.
 
-A piece that may promote is bought, in part, for what it may become: its price carries a premium,
-as an option's does. The premium is what promotion would gain it (the promoted piece's value, less
-its own without the premium) over the distance it has to cross and survive, counted on 8 × 8 from
-row 2 for Infantry and row 1 for the rest. At a premium factor of 1 the bet breaks even if one in
-"distance" such pieces gets through: cheap enough to be worth the risk, not so cheap as to be no
-risk. The value is also what the piece scores when captured, so a piece taken before it promotes
-hands its captor the premium too.
+The workbook has it so since 2026-11-29 (its values are the prices again, and `Values/` with them), its settings on
+a sheet of their own (Settings), to be tuned by playtesting: `PremiumFactor` (1), `PremiumLength` (8),
+`MostPremium` (5), `FarEdgeTarget` (the Rook) and `LeaderPromotionBonus` (0); `FarEdgeDistance` is no longer used.
 
-Every Infantry piece may also promote at the far edge into any captured piece. Which pieces will
-have been captured is not known when the army is bought, so that option is priced as a promotion
-into a stand-in, the Rook, over 6 rows; an Infantry piece pays the higher of its own premium and
-this one, as it can take only one of them. A piece confined to its palace cannot reach the far edge,
-and has no such premium.
-
-| Piece | Promotes to | Premium | Value |
-|---|---|---|---|
-| Lance (Shogi) | Gold General, 61 over 5 rows | 12 | 16 |
-| Knight (Shogi) | Gold General, 63 over 5 rows | 13 | 15 |
-| Pawn (Shogi) | Gold General, 64 over 4 rows | 16 | 17 |
-| Pawn (Western) | Queen, 22 over 6 rows | 4 | 9 |
-| Silver General (Shogi) | Gold General, 1 over 5 rows | 0 | 65 |
-| Pawn (Makruk) | Courtier, 3 over 4 rows; the far edge pays more | 2 | 4 |
-| Other Infantry, not confined | the far edge (Rook, 14), over 6 rows | 2 | +2 |
-
-The workbook keeps the four settings apart, on a sheet of their own (Settings), to be tuned by playtesting:
-`PremiumFactor` (1), `FarEdgeTarget` (the Rook), `FarEdgeDistance` (6) and `LeaderPromotionBonus` (0).
+Before, the premium was the gain over the rows the piece had to cross and survive, counted on 8 × 8 from row 2 for
+Infantry and row 1 for the rest, the far edge over 6 rows, with no ceiling (a premium factor of 1 broke even if one
+in "distance" such pieces got through). It gave the Shogi Pawn 16, the Shogi Knight 13 and the Lance 12.
 
 The sheet's formulas name what they look up (`PieceNames`, column B; `BaseValues`, column Y) and its settings, so
 that sorting the rows breaks none of them (*Stated* 2026-11-25), and a row added below is found as well. The settings
@@ -107,9 +95,9 @@ promotion's premium then looked up the wrong cells; on their own sheet, no sort 
 ### Leader promotion bonus
 
 None, *Stated* (2026-11-25): "it throws the pieces way out of balance and makes them unplayable". A piece that may
-promote into a leader is priced as any other, its promotion by its premium alone: the Lance is worth 16 (reach 4 +
-premium 12), the Shogi Pawn 17 (1 + 16), the Shogi Knight 15 (2 + 13), the Man 13 (reach 2 + premium 9 + powers 4 −
-limits 2). The setting stays on the sheet, at 0, should it be wanted again.
+promote into a leader is priced as any other, its promotion by its premium alone: the Lance is worth 4 (reach 4 +
+premium 0), the Shogi Pawn 3 (1 + 2), the Shogi Knight 3 (2 + 1), the Man 4 (reach 2 + powers 4 − limits 2). The
+setting stays on the sheet, at 0, should it be wanted again.
 
 Before, from 2026-10-31, such a piece started from a bonus of 50, as a leader starts from 60, since the premium
 assumes the whole distance crossed, where a Lance with an open file may reach the far three ranks on its first move.
@@ -124,7 +112,8 @@ slow, we need to increase the budget (which begs the question why we raised the 
 work of raising the budget when they create the games" (and: "A Ferari doesn't cost more if the owner buys it where
 they have access to highways"). *Done*: a piece's price is its sheet value, its promotion premium counted again as
 [the premium](#promotion-premium) has it, on 8 × 8, less its sheet premium (kept, as the sheet has it, in
-`Values/grand-legions-premiums.json`); never below 1 (*Proposed*). The price is what the piece costs in a quick
+`Values/grand-legions-premiums.json`; the two the same, since the workbook was brought in step); never below 1
+(*Proposed*). The price is what the piece costs in a quick
 army and what taking it scores. The quick games' budgets, a formula over the prices, follow them: small 123,
 medium 137, large 217.
 
@@ -220,18 +209,18 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 
 | Piece | Moves | Restrictions | Powers / promotion | Value | Lifts |
 |---|---|---|---|---|---|
-| Pawn (Shogi) | One square forward | Move: blocked straight ahead | → Gold General in the far three ranks | 55 | 2 / — |
-| Pawn (Western) | One square forward; captures one square diagonally forward | Move: blocked straight ahead | First move two squares; *en passant*, of any enemy piece moving two squares or more against it, past it, from two squares away; → Queen, Rook, Bishop or Knight on the last rank | 9 | 2 / — |
+| Pawn (Shogi) | One square forward | Move: blocked straight ahead | → Gold General in the far three ranks | 3 | 2 / — |
+| Pawn (Western) | One square forward; captures one square diagonally forward | Move: blocked straight ahead | First move two squares; *en passant*, of any enemy piece moving two squares or more against it, past it, from two squares away; → Queen, Rook, Bishop or Knight on the last rank | 8 | 2 / — |
 | Guard (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Palace lines | 6 | — / 5 |
-| Noble (Makruk) | One square diagonally, or straight forward | — | — | 7 | — / — |
-| Soldier (Janggi) | One square forward or sideways (diagonally forward along palace lines) | Move: may not go back; Area: palace diagonals only | Palace lines | 7 | 2 / 3 |
-| Minister | One square orthogonally | — | — | 6 | — / — |
-| Courtier | One square diagonally | One colour (by its move) | — | 5 | — / — |
+| Noble (Makruk) | One square diagonally, or straight forward | — | — | 6 | — / — |
+| Soldier (Janggi) | One square forward or sideways (diagonally forward along palace lines) | Move: may not go back; Area: palace diagonals only | Palace lines | 6 | 2 / 3 |
+| Minister | One square orthogonally | — | — | 5 | — / — |
+| Courtier | One square diagonally | One colour (by its move) | — | 4 | — / — |
 | Pawn (Makruk) | One square forward; captures one square diagonally forward | Move: blocked straight ahead | → Courtier on the sixth rank | 4 | 2 / — |
 | Soldier (Xiangqi) | One square forward, or sideways | Move: no sideways before crossing the river, never back | — | 4 | 2 / 3 |
 | Advisor (Xiangqi) | One square diagonally | Area: its 3 × 3 palace | — | 2 | — / 5 |
 | Courier | One square in any direction | — | — | 9 | — / — |
-| Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 6 | 2 / — |
+| Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
 Chaturaji 2027.
@@ -240,7 +229,7 @@ Chaturaji 2027.
 
 | Piece | Moves | Restrictions | Powers / promotion | Value | Lifts |
 |---|---|---|---|---|---|
-| Lance (Shogi) | Any distance straight forward | Move: blocked by pieces in its path | → Gold General in the far three ranks | 56 | 2 / — |
+| Lance (Shogi) | Any distance straight forward | Move: blocked by pieces in its path | → Gold General in the far three ranks | 4 | 2 / — |
 | Amazon | Any distance in any direction, or leaps 2+1 | — | — | 37 | — / — |
 | Queen (Western) | Any distance in any direction | — | — | 27 | — / — |
 | Manchu Chariot | Any distance orthogonally, or leaps 2+1 | — | Captures also by hopping one piece, at any distance beyond, orthogonally | 24 | — / — |
@@ -258,7 +247,7 @@ Chaturaji 2027.
 | Knightrider | Repeats 2+1 leaps in one direction | Move: each landing cell short of the last must be empty | 12 | 3 / — |
 | Zebra | Leaps 3+2 | — | 8 | — / — |
 | Knight | Leaps 2+1 | — | 8 | — / — |
-| Knight (Shogi) | Leaps 2+1, only forward: two squares straight forward and one to either side; → Gold General in the far three ranks | — | 55 | — / — |
+| Knight (Shogi) | Leaps 2+1, only forward: two squares straight forward and one to either side; → Gold General in the far three ranks | — | 3 | — / — |
 | Camel | Leaps 3+1 | One colour (by its move) | 7 | — / — |
 | Horse | Leaps 2+1 | Move: the first square of the two-square leg must be empty | 7 | 2 / — |
 | Elephant (Janggi) | One orthogonal step, then two diagonal steps outward | Move: each cell on the way must be empty | 7 | 2 / — |
@@ -272,7 +261,7 @@ Chaturaji 2027.
 
 | Piece | Moves | Captures | Restrictions | Value | Lifts |
 |---|---|---|---|---|---|
-| Man (Checkers) | One square diagonally forward | By [jumping](#jumping-and-custody), diagonally forward; → King (Checkers) on the last rank | One colour (by its move) | 13 | — / — |
+| Man (Checkers) | One square diagonally forward | By [jumping](#jumping-and-custody), diagonally forward; → King (Checkers) on the last rank | One colour (by its move) | 4 | — / — |
 | Cannon (Xiangqi) | Any distance orthogonally | By hopping one piece, at any distance beyond | — | 10 | — / — |
 | Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 8 | 3 / — |
 | Grasshopper | Along any line, over the first piece met, to the cell just beyond | Same | Move: must hop, landing just beyond | 8 | 9 / — |
@@ -316,7 +305,7 @@ Their values, by the sheet's columns:
 |---|---|---|---|---|---|---|
 | King (Tafl) | 60 | 14 | 0 | +4 | −4 | 74 |
 | King (Checkers) | 60 | 4 | 0 | +5 | −2 | 67 |
-| Man | 0 | 2 | 9 | +4 | −2 | 13 |
+| Man | 0 | 2 | 0 | +4 | −2 | 4 |
 | Swede | 0 | 14 | 0 | +4 | −4 | 14 |
 
 - Reach counts the cells a piece moves to or takes on. A jump takes on the cell next to the jumper, which its
@@ -328,8 +317,9 @@ Their values, by the sheet's columns:
   needs the cell beyond empty (−1). A custodian captures by custody, which needs a second piece. That costs
   what taking only by hopping costs the Xiangqi Cannon (−4).
 - The Man may promote into the Checkers King, a leader, but with no
-  [leader promotion bonus](#leader-promotion-bonus). Its premium is the 63 that promotion would gain
-  (67 less 4), over 7 rows: 9.
+  [leader promotion bonus](#leader-promotion-bonus). Its [premium](#promotion-premium) is what the King does
+  more (67, less a leader's 60, less its own 4: 3) over 8: none. Before 2026-11-28, the 63 promotion would gain
+  (67 less 4), over 7 rows: 9, and a value of 13.
 - The sheet also says the Tafl King "can permanently escape the game". **Escape**, *Stated* (2026-11-13): on its
   own army's far corner (the right-hand corner of the far row, as the army faces; z26 for Black on the largest board),
   and only there, the Tafl King may leave the board, by a deliberate move or on a die that moves it; and, *Stated*
@@ -362,7 +352,7 @@ From [edition 5](#editions):
 | King (Tafl) | 71 | 74 |
 | Swede | 11 | 14 |
 | King (Checkers) | 64 | 67 |
-| Man | 54 | 56 (13 since 2026-11-25) |
+| Man | 54 | 56 (13 since 2026-11-25, 4 since 2026-11-28) |
 
 A game of an earlier edition still prices and scores them as before. The Man's later price, without the
 [leader promotion bonus](#leader-promotion-bonus), was changed in place.
@@ -388,13 +378,14 @@ Their values, by the sheet's columns:
 |---|---|---|---|---|---|---|
 | Manchu Chariot | 0 | 22 | 0 | +2 | 0 | 24 |
 | Courier | 0 | 8 | 1 | 0 | 0 | 9 |
-| Pawn (Berolina) | 0 | 3 | 4 | 0 | −1 | 6 |
+| Pawn (Berolina) | 0 | 3 | 3 | 0 | −1 | 5 |
 
 - The Chariot's reach is the Chancellor's; the Cannon's capture adds +2.
-- The Berolina Pawn's premium is the Western Pawn's, a Queen over 6 rows (25 ÷ 6, about 4); unlike that Pawn,
+- The Berolina Pawn's premium is the Western Pawn's, a Queen, over 8 (25 ÷ 8, about 3; before 2026-11-28, over
+  6 rows, 4); unlike that Pawn,
   it has no first-move powers (the Western Pawn's +3). Its move is blocked diagonally, as the Western Pawn's is
   straight ahead (−1).
-- The Courier's premium is the far edge's, a Rook, over 6 rows ((14 − 8) ÷ 6 = 1).
+- The Courier's premium is the far edge's, a Rook, over 8 ((14 − 8) ÷ 8, about 1).
 
 ### The Evangelist
 
@@ -447,15 +438,14 @@ General, in the far three ranks. The program filled in its columns, by the sheet
 
 | Piece | Leader | Reach | Premium | Powers | Limits | Value |
 |---|---|---|---|---|---|---|
-| Knight (Shogi) | 0 | 2 | 13 | 0 | 0 | 15 |
+| Knight (Shogi) | 0 | 2 | 1 | 0 | 0 | 3 |
 
 - **Leader:** it may promote into a leader, but has no [leader promotion bonus](#leader-promotion-bonus), as no
   piece has since 2026-11-25 (before, 50, and a value of 55).
 - **Reach:** its two leaps, on any board.
-- **Premium:** the Gold General's 65 less its own 2 is 63, over the 5 rows from row 1 to the far three ranks
-  (it is Cavalry, not Infantry, so counted as the Lance is): 12.6, so 13. On a game's board, from its kingdom's
-  front row: 18 on the medium board (4 rows), 11 on the large, and 66 on the small, where it starts one row from
-  the zone and so costs what the Gold General does.
+- **Premium:** what the Gold General does more, its 66 less a leader's 60 less its own 2, is 4, over 8: 0.5, so 1
+  ([Promotion premium](#promotion-premium)), on every board. Before 2026-11-28, the 63 the Gold General would gain
+  it over the 5 rows to the far three ranks: 13, and up to 66 on the small board.
 - **Limits:** none. That it goes only forward is its move, which reach counts, as the Lance's; its leap cannot be
   blocked. Unlike the Lance and the Pawns, it does not swap back to back: it can leap out of the way (Stated
   2026-11-25).
@@ -538,8 +528,11 @@ Together, **Q20** of the [specification](specification.md#9-open-questions).
 
 - **Intended (Stated 2026-11-06): the Shogi Pawn costs more than the Western Pawn.** It is the
   weaker piece on its own, but it may be promoted into a leader (the Gold General), which its premium
-  prices (17 to 9; with the [leader promotion bonus](#leader-promotion-bonus), until 2026-11-25, 55). A discrepancy between a piece's price and its strength is not wrong in itself
-  (it may be a good or a bad investment), but it should be intended, not an accident of the formula.
+  prices (17 to 9; with the [leader promotion bonus](#leader-promotion-bonus), until 2026-11-25, 55). A
+  discrepancy between a piece's price and its strength is not wrong in itself (it may be a good or a bad
+  investment), but it should be intended, not an accident of the formula. Overtaken (2026-11-28) by the
+  [premium](#promotion-premium)'s ceiling, which the designer set: promotion "should [never] cost more than 5
+  points"; the Shogi Pawn is now 3, the Western 8.
 
 ### Review of the catalogue (2026-11-06)
 
@@ -550,7 +543,8 @@ What was found, and what is made of it:
   Minister (6), which move better; the Lance (then 56) more than the Amazon (37), the strongest piece that is not a
   leader. Both are the Shogi Pawn's case: the price is mostly the option to promote (into a Queen; into a Gold
   General, a leader). *Proposed*: intended, by the same reasoning as the Shogi Pawn's. The Lance's price was
-  brought down to 16 on 2026-11-25, without the [leader promotion bonus](#leader-promotion-bonus).
+  brought down to 16 on 2026-11-25, without the [leader promotion bonus](#leader-promotion-bonus), and to 4 on
+  2026-11-28, by the [premium](#promotion-premium)'s ceiling.
 - **What taking such a piece scores.** A piece's value is also what taking it scores, so taking a Lance or a Shogi
   Pawn (then 56 and 55) scored more than taking a Queen (27); no longer, since 2026-11-25. *Proposed*: intended, as
   it follows from two Stated rules (price is value; value is the score); a player who buys the option puts it at
