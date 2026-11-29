@@ -435,6 +435,23 @@ public sealed class RulesApplyingTest
         where TRules : IRulesApplying =>
         rules.StepsToPromotion(OneSizeRules.State, new CellId(0));
 
+    [Fact]
+    public void DraftKept_WhenTheRulesetDraftsNoArmies_LeavesTheGameAsItIs()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        GameState kept = DraftKept(rules);
+
+        // Assert
+        Assert.Same(OneSizeRules.State, kept);
+    }
+
+    private static GameState DraftKept<TRules>(TRules rules)
+        where TRules : IRulesApplying =>
+        rules.DraftKept(OneSizeRules.State, []);
+
     private static ImmutableList<PieceKindId> PromotionsOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>
         rules.PromotionsOf(OneSizeRules.State, new CellId(0));

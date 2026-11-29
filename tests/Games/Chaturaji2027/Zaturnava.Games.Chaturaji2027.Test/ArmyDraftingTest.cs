@@ -200,6 +200,54 @@ public sealed class ArmyDraftingTest
     }
 
     [Fact]
+    public void DraftKept_WhenTheArmiesStandAsDrafted_BeginsTheGameAsTheDraftItselfEnded()
+    {
+        // Arrange - Yellow drafts for all, and has its army filled; the same armies set on the draft as begun
+        GameState state = this._rules.Drafted(this._rules.CreateInitialState(), 7, new DraftSettings(Drafter: Yellow));
+        GameState started = this._rules.Apply(state, new FillArmyAction(Yellow)).State;
+        GameState placed = state with
+        {
+            Position = started.Position,
+            Thrones = started.Thrones,
+            Palaces = started.Palaces,
+            Lifts = started.Lifts,
+        };
+
+        // Act
+        GameState kept = this._rules.DraftKept(placed, started.Unspent);
+
+        // Assert
+        Assert.Equal(
+            (Occupants(started), Scores(started), string.Join(",", started.RollOff), (ArmyDraft?)null),
+            (Occupants(kept), Scores(kept), string.Join(",", kept.RollOff), kept.Draft)
+        );
+    }
+
+    [Fact]
+    public void DraftKept_WhenTheGameIsNotBeingDrafted_LeavesItAsItIs()
+    {
+        // Arrange
+        GameState state = this._rules.CreateInitialState();
+
+        // Act
+        GameState kept = this._rules.DraftKept(state, []);
+
+        // Assert
+        Assert.Same(state, kept);
+    }
+
+    private static string Scores(GameState state) =>
+        string.Join(";", state.Scores.OrderBy(each => each.Key.Value).Select(each => $"{each.Key.Value}:{each.Value}"));
+
+    private static string Occupants(GameState state) =>
+        string.Join(
+            ";",
+            state.Position.Occupants
+                .OrderBy(each => each.Key.Value)
+                .Select(each => $"{each.Key.Value}:{each.Value.Kind.Value}:{each.Value.Owner.Value}")
+        );
+
+    [Fact]
     public void DraftOffered_WhileTheArmiesAreDraftedAndNotOtherwise_OffersEveryKindDearestFirst()
     {
         // Arrange

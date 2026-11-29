@@ -51,7 +51,7 @@ public sealed record GameSnapshot(
         bool isPausing = ScenarioStart.FaceOffPauseOf(record.Actions) is not null;
         (Transition replayed, FaceOffOpening? opening) = record.Actions
             .Select((descriptor, index) => (Descriptor: descriptor, Index: index))
-            .Where(action => !ScenarioStart.IsStart(action.Descriptor))
+            .Where(action => ScenarioStart.IsReplayed(record.Actions, action.Index))
             .Aggregate(
                 (
                     Transition: new Transition(ScenarioStart.StateOf(record.Actions, rules), []),

@@ -83,7 +83,8 @@ public static class ScenarioStart
     private const string PalacePiecesArgument = "palace-pieces";
     private const string EdgePalacesArgument = "edge-palaces";
     private const string EditionArgument = "edition";
-    private const string DraftedArgument = "drafted";
+    /// <summary>The argument of a game's first action saying its armies were drafted by its players.</summary>
+    public const string DraftedArgument = "drafted";
     private const string BudgetArgument = "budget";
     private const string ArmyBudgetArgument = "army-budget";
     private const string DrafterArgument = "drafter";
@@ -100,6 +101,17 @@ public static class ScenarioStart
 
     /// <summary>The argument of a game's first action keeping what its deal dealt (<see cref="KeptDeal"/>).</summary>
     public const string KeptArgument = "kept";
+
+    /// <summary>
+    /// The argument of a drafted game's first action keeping its armies as drafted, once the draft is over
+    /// (<see cref="DraftKept"/>).
+    /// </summary>
+    public const string KeptDraftArgument = "kept-draft";
+
+    /// <summary>
+    /// The argument of a drafted game's first action saying how many actions drafted the armies it keeps.
+    /// </summary>
+    private const string DraftActionsArgument = "draft-actions";
 
     /// <summary>The roll that seeds a game dealt anew: one die of as many sides as a seed may be.</summary>
     private static readonly DiceRequest SeedRoll = new(1, int.MaxValue - 1);
@@ -462,12 +474,88 @@ public static class ScenarioStart
 
     /// <summary>
     /// Where a game of these actions starts: as the scenario its first carries, if any; as dealt by the seed it
-    /// carries, if it is dealt; else as new; without dice, if it says so.
+    /// carries, if it is dealt; else as new; without dice, if it says so; and, if it keeps its armies as drafted
+    /// (<see cref="DraftKept"/>), with its draft over, as it ended.
     /// </summary>
     public static GameState StateOf(
         [Required] ImmutableList<ActionDescriptor> actions,
         [Required] IRulesApplying rules
     )
+    {
+        GameState begun = Begun(actions, rules);
+        if (actions.FirstOrDefault() is not { Kind: DealKind } first
+            || !first.Arguments.TryGetValue(KeptDraftArgument, out string? kept))
+        {
+            return begun;
+        }
+
+        KeptDeal draft = KeptDeal.Parsed(kept);
+        return rules.DraftKept(draft.Placed(begun), draft.UnspentBySeat);
+    }
+
+    /// <summary>
+    /// Whether the action at <paramref name="index"/> of a game's <paramref name="actions"/> is replayed after where
+    /// it starts (<see cref="StateOf"/>): not one that begins the game, nor one of the picks that drafted armies it
+    /// keeps as drafted.
+    /// </summary>
+    public static bool IsReplayed([Required] ImmutableList<ActionDescriptor> actions, int index) =>
+        !IsStart(actions[index]) && (index == 0 || index > KeptDraftActionsOf(actions));
+
+    /// <summary>
+    /// How many actions, after the first, drafted the armies the game of <paramref name="actions"/> (one at least)
+    /// keeps as drafted (<see cref="DraftKept"/>); none, if it keeps none.
+    /// </summary>
+    public static int KeptDraftActionsOf([Required] ImmutableList<ActionDescriptor> actions) =>
+        actions[0].Arguments.TryGetValue(DraftActionsArgument, out string? count)
+            ? int.Parse(count, CultureInfo.InvariantCulture)
+            : 0;
+
+    /// <summary>
+    /// Whether the game the first of <paramref name="actions"/> began keeps its armies as drafted, or has none to
+    /// keep: it was not drafted.
+    /// </summary>
+    public static bool IsDraftKept([Required] ImmutableList<ActionDescriptor> actions) =>
+        DraftingOf(actions) is null || actions[0].Arguments.ContainsKey(KeptDraftArgument);
+
+    /// <summary>
+    /// The actions of a game whose armies its players drafted, its first keeping the armies as drafted, once the draft
+    /// is over, and how many actions drafted them, so that the game replays from them however the prices change after
+    /// (the user, 2026-11-29: "I really don't see why changing prices should stop in progress games from playing");
+    /// as they are, if the game was not drafted, its draft goes on, or it keeps its armies already.
+    /// </summary>
+    public static ImmutableList<ActionDescriptor> DraftKept(
+        [Required] ImmutableList<ActionDescriptor> actions,
+        [Required] IRulesApplying offered
+    )
+    {
+        if (IsDraftKept(actions))
+        {
+            return actions;
+        }
+
+        IRulesApplying rules = RulesOf(actions, offered);
+        GameState state = StateOf(actions, rules);
+        int drafted = 1;
+        while (drafted < actions.Count && state.Draft is not null)
+        {
+            state = rules.Apply(state, rules.Parse(actions[drafted])).State;
+            drafted++;
+        }
+
+        return state.Draft is not null
+            ? actions
+            : actions.SetItem(
+                0,
+                actions[0] with
+                {
+                    Arguments = actions[0].Arguments
+                        .SetItem(KeptDraftArgument, KeptDeal.Of(state).Serialized())
+                        .SetItem(DraftActionsArgument, (drafted - 1).ToString(CultureInfo.InvariantCulture)),
+                }
+            );
+    }
+
+    private static GameState Begun(ImmutableList<ActionDescriptor> actions, IRulesApplying rules)
     {
         GameState state = actions.FirstOrDefault() switch
         {

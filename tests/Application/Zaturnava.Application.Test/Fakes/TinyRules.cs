@@ -115,6 +115,10 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
             },
         };
 
+    /// <summary>The draft over, as a fill ends it: no draft left, and what each seat kept unspent.</summary>
+    public GameState DraftKept([Required] GameState drafting, [Required] ImmutableDictionary<SeatId, int> left) =>
+        drafting with { Draft = null, Unspent = left };
+
     public GameState Deal(
         [Required] GameState initial,
         int seed,

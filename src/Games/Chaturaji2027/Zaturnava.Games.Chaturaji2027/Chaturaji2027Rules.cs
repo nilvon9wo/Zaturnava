@@ -500,6 +500,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public Transition ApplyLegal([Required] GameState state, [Required] GameAction action) =>
         this.DraftingOf(state) is { } drafting ? drafting.Applied(state, action) : this.Played(state, action, true);
 
+    public GameState DraftKept([Required] GameState drafting, [Required] ImmutableDictionary<SeatId, int> left) =>
+        this.DraftingOf(drafting) is { } draft ? draft.Kept(drafting, left) : drafting;
+
     /// <summary>The draft, while the game's armies are being drafted.</summary>
     private ArmyDrafting? DraftingOf(GameState state) => state.Draft is null ? null : this._drafting;
 

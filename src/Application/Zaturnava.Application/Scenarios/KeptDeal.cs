@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
@@ -68,17 +69,34 @@ public sealed record KeptDeal(
     /// </summary>
     public GameState Applied([Required] GameState dealt)
     {
-        Position position = this.Pieces.Aggregate(
-            Position.Empty,
-            (board, piece) => board.Place(
-                new CellId(piece.Cell),
-                new Piece(new PieceId(piece.Id), new PieceKindId(piece.Kind), new SeatId(piece.Owner))
-            )
-        );
-        return dealt with
+        GameState placed = this.Placed(dealt);
+        return placed with
         {
-            Position = position,
-            Start = position,
+            Start = placed.Position,
+            Terrain = this.Terrain,
+            Scores = dealt.Scores.ToImmutableDictionary(
+                each => each.Key,
+                each => each.Value - dealt.Unspent.GetValueOrDefault(each.Key)
+                    + (this.Unspent?.GetValueOrDefault(each.Key.Value) ?? 0)
+            ),
+            Unspent = this.UnspentBySeat,
+        };
+    }
+
+    /// <summary>
+    /// <paramref name="state"/> with the armies standing as kept: its pieces, thrones, palaces and lifts, and nothing
+    /// else of it changed (what each army kept is <see cref="UnspentBySeat"/>).
+    /// </summary>
+    public GameState Placed([Required] GameState state) =>
+        state with
+        {
+            Position = this.Pieces.Aggregate(
+                Position.Empty,
+                (board, piece) => board.Place(
+                    new CellId(piece.Cell),
+                    new Piece(new PieceId(piece.Id), new PieceKindId(piece.Kind), new SeatId(piece.Owner))
+                )
+            ),
             Thrones = this.Thrones?.ToImmutableDictionary(
                 throne => new SeatId(throne.Key),
                 throne => new CellId(throne.Value)
@@ -87,13 +105,6 @@ public sealed record KeptDeal(
                 palace => new SeatId(palace.Key),
                 palace => palace.Value.Select(cell => new CellId(cell)).ToImmutableList()
             ),
-            Terrain = this.Terrain,
-            Scores = dealt.Scores.ToImmutableDictionary(
-                each => each.Key,
-                each => each.Value - dealt.Unspent.GetValueOrDefault(each.Key)
-                    + (this.Unspent?.GetValueOrDefault(each.Key.Value) ?? 0)
-            ),
-            Unspent = this.Unspent?.ToImmutableDictionary(each => new SeatId(each.Key), each => each.Value) ?? [],
             Lifts =
             [
                 .. (this.Lifts ?? []).Select(lift =>
@@ -101,7 +112,11 @@ public sealed record KeptDeal(
                 ),
             ],
         };
-    }
+
+    /// <summary>What each army kept of its budget, by seat; nothing, for none.</summary>
+    [JsonIgnore]
+    public ImmutableDictionary<SeatId, int> UnspentBySeat =>
+        this.Unspent?.ToImmutableDictionary(each => new SeatId(each.Key), each => each.Value) ?? [];
 
     public string Serialized() => JsonSerializer.Serialize(this, JsonSerializerOptions.Web);
 

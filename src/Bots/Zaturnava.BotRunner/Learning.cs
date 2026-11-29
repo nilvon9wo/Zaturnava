@@ -189,7 +189,7 @@ internal sealed class Learning(IRulesApplying rules, TextWriter progress)
         return
         [
             .. history.Actions
-                .Where(action => !ScenarioStart.IsStart(action))
+                .Where((_, index) => ScenarioStart.IsReplayed(history.Actions, index))
                 .Aggregate(
                     ImmutableList.Create(start),
                     (sofar, action) => sofar.Add(this._rules.Apply(sofar[^1], this._rules.Parse(action)).State)

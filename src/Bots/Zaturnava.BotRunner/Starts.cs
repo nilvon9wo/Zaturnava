@@ -67,14 +67,19 @@ internal static class Starts
         try
         {
             GameState state = ScenarioStart.StateOf(history.Actions, rules);
-            ImmutableList<ActionDescriptor> sofar = [.. history.Actions.Where(ScenarioStart.IsStart)];
+            ImmutableList<ActionDescriptor> sofar =
+            [
+                .. history.Actions.Where((_, index) => !ScenarioStart.IsReplayed(history.Actions, index)),
+            ];
             // a game begins undecided, so a game set up with so few pieces starts where it is set up
             if (state.Position.Occupants.Count <= pieces)
             {
                 return new Played(state, sofar);
             }
 
-            foreach (ActionDescriptor action in history.Actions.Where(action => !ScenarioStart.IsStart(action)))
+            foreach (ActionDescriptor action in history.Actions.Where((_, index) =>
+                ScenarioStart.IsReplayed(history.Actions, index)
+            ))
             {
                 GameState next = rules.Apply(state, rules.Parse(action)).State;
                 sofar = sofar.Add(action);

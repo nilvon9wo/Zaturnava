@@ -272,6 +272,26 @@ public sealed class InMemoryGameStoreTest
     }
 
     [Fact]
+    public async Task UnkeptDrafts_WhenGamesWereDraftedKeptOrNot_FindsThoseDraftedNotKeepingTheirArmies()
+    {
+        // Arrange - drafted, not keeping its armies; drafted, keeping them; dealt, not drafted; and not dealt
+        ActionDescriptor deal = new(ScenarioStart.DealKind, Arguments.Add("seed", "4"));
+        ActionDescriptor drafted = deal with { Arguments = deal.Arguments.Add(ScenarioStart.DraftedArgument, "true") };
+        ActionDescriptor kept =
+            drafted with { Arguments = drafted.Arguments.Add(ScenarioStart.KeptDraftArgument, "{}") };
+        await this._store.Add(Record("drafted") with { Actions = [drafted] }, this._cancellation);
+        await this._store.Add(Record("kept") with { Actions = [kept] }, this._cancellation);
+        await this._store.Add(Record("dealt") with { Actions = [deal] }, this._cancellation);
+        await this._store.Add(Record("plain"), this._cancellation);
+
+        // Act
+        ImmutableList<GameRecord> found = await this._store.UnkeptDrafts(this._cancellation);
+
+        // Assert
+        Assert.Equal("drafted", string.Join(",", found.Select(game => game.Id.Value)));
+    }
+
+    [Fact]
     public async Task KeepDeal_WhenGamesWereDealtKeptOrNot_KeepsTheDealOfTheOneNamedLeavingNoneUnkept()
     {
         // Arrange - dealt, not keeping its deal; dealt, keeping it; and not dealt
