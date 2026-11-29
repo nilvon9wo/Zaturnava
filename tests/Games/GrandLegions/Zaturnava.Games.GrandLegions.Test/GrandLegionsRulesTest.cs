@@ -57,7 +57,7 @@ public sealed class GrandLegionsRulesTest
                 "grand-legions-custom",
                 "Grand Legions (12 × 10, kingdoms 4 × 4)",
                 120,
-                (int?)199,
+                (int?)181,
                 (BoardSize?)board,
                 true
             ),
@@ -292,8 +292,7 @@ public sealed class GrandLegionsRulesTest
 
         // Assert - each army's score what its pieces and lifts left of the budget, unspent, earned by no one
         int whole = budget ?? QuickArmy.BudgetOf(QuickGame.Large with { Edition = QuickArmy.PalacesAnywhereEdition });
-        ImmutableDictionary<PieceKindId, int> prices =
-            BoardPrices.On(QuickTerrain.BoardOf(QuickGame.Large, 0), QuickArmy.PalacesAnywhereEdition);
+        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On(QuickArmy.PalacesAnywhereEdition);
         Assert.All(
             dealt.Seats,
             seat =>
@@ -365,7 +364,8 @@ public sealed class GrandLegionsRulesTest
     [Fact]
     public void WorthOf_WhenAsked_IsThePiecesPriceOnTheGamesBoard()
     {
-        // Arrange - the Dragon King, 78 on 8 × 8, reaching 8 cells more from the middle of 12 × 12
+        // Arrange - the Dragon King, 78 on 8 × 8, and so on 12 × 12 too (the user, 2026-11-29: "the 8x8 price on every
+        // board")
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Large);
 
         // Act
@@ -375,7 +375,7 @@ public sealed class GrandLegionsRulesTest
         );
 
         // Assert
-        Assert.Equal((86, "Dragon King (Shogi)"), worth);
+        Assert.Equal((78, "Dragon King (Shogi)"), worth);
     }
 
     [Fact]

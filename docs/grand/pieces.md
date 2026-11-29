@@ -32,8 +32,8 @@ piece is worth about its parts (Chancellor 22 = Rook 14 + Knight 8).
   before *en passant* was widened to take any enemy piece moving against the pawn, past it): 1 for the
   double first step, 2 for an *en passant* that may now, now and then, take a heavy piece. To be
   settled by playtesting (**Q14**).
-- The sheet counts reach on 8 × 8; a game on another board adjusts it, as
-  [Prices for each game](#prices-for-each-game) says.
+- The sheet counts reach on 8 × 8, and every game, on any board, plays at that price
+  ([Prices for each game](#prices-for-each-game)).
 
 ### Limitation devaluation
 
@@ -58,18 +58,18 @@ seems relatively rare so I don't think it should weigh much into the price as it
 something which may never actualize. I don't think promotion potential should ever cost more than 5 points ...
 probably 1 or 2 points is much more balanced and reasonable"; and scaling rather than dividing. *Done*: in play, a
 premium is what the promoted piece *does* more (a leader's worth as a target, its 60, left out, as the leader
-promotion bonus is) over the board's length, never over the rows to the zone, and never more than 5. On 8 × 8:
+promotion bonus is) over the 8 × 8 board's length, never over the rows to the zone, and never more than 5; on every
+board alike since 2026-11-29 ([Prices for each game](#prices-for-each-game)):
 
-| Piece | Premium | Price on 8 × 8 | Before | Price on 6 × 6 | Before |
-|---|---|---|---|---|---|
-| Lance (Shogi) | 0 | 4 | 20 | 3 | 34 |
-| Knight (Shogi) | 0 | 3 | 18 | 3 | 34 |
-| Pawn (Western) | 3 | 8 | 9 | 9 | 11 |
-| Noble, Minister, Courtier | 1 | 6, 5, 4 | 7, 6, 5 | | |
+| Piece | Premium | Price | Before |
+|---|---|---|---|
+| Lance (Shogi) | 0 | 4 | 20 |
+| Knight (Shogi) | 0 | 3 | 18 |
+| Pawn (Western) | 3 | 8 | 9 |
+| Noble, Minister, Courtier | 1 | 6, 5, 4 | 7, 6, 5 |
 
-The Lance and the Shogi Knight are then priced by their moves alone, as the sheet counts them (reach 4 and 2). The
-quick games' budgets follow the prices down: small 117, medium 137, large 256. What follows is the sheet's way,
-which the workbook still has; the workbook is to be brought in step.
+The Lance and the Shogi Knight are then priced by their moves alone, as the sheet counts them (reach 4 and 2). What
+follows is the sheet's way, which the workbook still has; the workbook is to be brought in step.
 
 A piece that may promote is bought, in part, for what it may become: its price carries a premium,
 as an option's does. The premium is what promotion would gain it (the promoted piece's value, less
@@ -118,39 +118,29 @@ already dealt keeps the armies it was dealt, but prices and scores them anew.
 
 ### Prices for each game
 
-The sheet prices every piece on an 8 × 8 board. A game may be set on a much larger board, where a
-promotion is further away and a slider reaches further, or a smaller one. *Stated* (2026-11-06): the
-program prices each game's pieces on that game's own board, if that is not too complicated; and from the
-board's actual dimensions, adjusting the base price, never from values set for each size, as the quick
-games' sizes are only conveniences. *Proposed*: by the same rules, on that game's board and kingdoms, the
-prices shown in the draft; the sheet stays the reference, on 8 × 8.
+The sheet prices every piece on an 8 × 8 board, and every game plays at that price, whatever its board. *Stated*
+(2026-11-29): "Let's simplify to the 8x8 price on every board. Making it more expensive either means the game gets
+slow, we need to increase the budget (which begs the question why we raised the price), or users need to do the
+work of raising the budget when they create the games" (and: "A Ferari doesn't cost more if the owner buys it where
+they have access to highways"). *Done*: a piece's price is its sheet value, its promotion premium counted again as
+[the premium](#promotion-premium) has it, on 8 × 8, less its sheet premium (kept, as the sheet has it, in
+`Values/grand-legions-premiums.json`); never below 1 (*Proposed*). The price is what the piece costs in a quick
+army and what taking it scores. The quick games' budgets, a formula over the prices, follow them: small 123,
+medium 137, large 217.
 
-- Reach is counted from the board's centre (d4 on 8 × 8), with a piece on every cell next to a hopper
-  if that reaches more.
-- A promotion's distance is counted from the kingdom's front row, the furthest forward a piece may
-  start, to the zone: placing a piece well forward cannot buy its premium cheap. A Western piece's
-  zone is the last row, a Shogi piece's the far three, a Makruk Pawn's the enemy kingdom ahead; the
-  far edge is the last row.
-- On a board that is not square, two seats promote up it and two across it, over different distances. From
-  edition 7 a premium is the mean of the two, to the nearest point, so that one price is fair to every army
-  (*Proposed*); before it, up the board alone.
+Before, from 2026-11-06 (*Stated* then: each game's pieces priced on its own board, from its actual dimensions),
+reach was counted again from the centre of the game's board and the premium over its length, so the riders grew
+dearer with the board:
 
-*Done*: a piece's price on a game's board is its sheet value, plus the cells it reaches there less
-those it reaches on 8 × 8, plus its premium there less its sheet premium (kept, as the sheet has it, in
-`Values/grand-legions-premiums.json`). On the medium game's 8 × 8 board, kingdoms 2 deep, the prices are
-the sheet's, but for the pieces that promote far from it: the Lance 20, not 16, as the sheet counts its promotion
-from row 1 (5 rows, premium 12) and the board from its kingdom's front row (4 rows, premium 16); the Shogi Knight
-18, not 15; the Man 15, not 13. *Proposed*: kept, the board's count being the one a
-player can use. *Proposed*: a price is never below 1, as a piece that reaches nothing from the centre of a
-small board (the Giraffe on 6 × 6) would otherwise be free, and an army could fill its kingdom with it.
-The price is what the piece costs in a quick army and what taking it scores.
-
-| Piece | Small (6 × 6) | Medium (8 × 8) | Large (12 × 12) |
-|---|---|---|---|
-| Rook | 10 | 14 | 22 |
-| King (Western) | 70 | 70 | 70 |
-| Pawn (Western) | 11 | 9 | 7 |
-| Giraffe | 1 | 4 | 8 |
+| Piece | Sheet | Small (6 × 6), before | Large (12 × 12), before | Every board, now |
+|---|---|---|---|---|
+| Knight | 8 | 8 | 8 | 8 |
+| Knightrider | 12 | 8 | 20 | 12 |
+| Rook | 14 | 10 | 22 | 14 |
+| Queen | 27 | 19 | 43 | 27 |
+| Amazon | 37 | 29 | 53 | 37 |
+| Pawn (Western) | 9 | 9 | 7 | 8 |
+| Giraffe | 4 | 1 | 8 | 4 |
 
 ### Binding
 
@@ -573,8 +563,9 @@ What was found, and what is made of it:
   cells, yet costs what it does on 8 × 8; on the large board sliders and leapers reach more. The Makruk Pawn's
   premium rests on four rows to its sixth rank, but it now promotes on entering an enemy kingdom: one row
   ahead on the small board; on the medium and large boards three and four rows ahead on the files that lead
-  into one, and on the others only by taking aside. *Done*:
-  [Prices for each game](#prices-for-each-game) settles it, each game's pieces priced on its own board.
+  into one, and on the others only by taking aside. *Stated* (2026-11-29):
+  [Prices for each game](#prices-for-each-game) settles it, the 8 × 8 price on every board (each game's pieces were
+  priced on its own board from 2026-11-06 till then).
 - **Hoppers are counted at their best.** A hopper's reach is counted with a piece on every cell next to it, the
   most it could reach; on an emptying board it may have nothing to hop, so the Grasshopper (8 since 2026-11-12; 7
   then) and the Janggi Cannon (8) may be dear beside the Knight (8). *Proposed*: kept as it is, for playtesting to settle.

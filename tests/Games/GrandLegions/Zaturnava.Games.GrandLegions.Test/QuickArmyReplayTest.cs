@@ -28,9 +28,9 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Deals =>
         new()
         {
-            { "grand-legions-small", "FD555CBCC9DA6E55" },
+            { "grand-legions-small", "813CFD297E5F753F" },
             { "grand-legions-medium", "B5DA63DDD913AD6D" },
-            { "grand-legions-large", "15424A00F45AC4B8" },
+            { "grand-legions-large", "E6DBBA75D95EF848" },
         };
 
     [Theory]
@@ -78,9 +78,9 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Fills =>
         new()
         {
-            { "grand-legions-small", "3C9F15B6C89E14FE" },
+            { "grand-legions-small", "FDE1A872376FD4B6" },
             { "grand-legions-medium", "94342CEC115C081B" },
-            { "grand-legions-large", "CE77791261C79ED8" },
+            { "grand-legions-large", "3823E9D22EF044B8" },
         };
 
     private static ImmutableList<ArmyFill> FillsOf(

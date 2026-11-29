@@ -141,14 +141,16 @@ What the program does so far (2026-11-04), and the gaps against the above:
   The Manchu Chariot counted heavy, not artillery (the designer, 2026-11-27), moves both classes' averages, and so
   the budgets from then on, measured on the current catalogue:
 
-  | Size | Budget, the Chariot artillery | Budget, the Chariot heavy | Budget, every piece eligible | Promotion 5 at most |
-  |---|---|---|---|---|
-  | Small | 124 | 125 | 136 | 117 |
-  | Medium | 151 | 147 | 152 | 137 |
-  | Large | 288 | 279 | 272 | 256 |
+  | Size | Budget, the Chariot artillery | Budget, the Chariot heavy | Budget, every piece eligible | Promotion 5 at most | 8 × 8 prices |
+  |---|---|---|---|---|---|
+  | Small | 124 | 125 | 136 | 117 | 123 |
+  | Medium | 151 | 147 | 152 | 137 | 137 |
+  | Large | 288 | 279 | 272 | 256 | 217 |
 
-  The last, from 2026-11-28: promotion premiums of 5 at most, scaled over the board's length
-  ([pieces.md](pieces.md#promotion-premium)), lower the pieces that promote, and the averages with them.
+  The fifth, from 2026-11-28: promotion premiums of 5 at most, scaled over the board's length
+  ([pieces.md](pieces.md#promotion-premium)), lower the pieces that promote, and the averages with them. The last,
+  from 2026-11-29: every board at the 8 × 8 price ([pieces.md](pieces.md#prices-for-each-game)), the small board's
+  riders dearer, the large board's cheaper.
 
   Every piece is eligible (the user, 2026-11-28), but for one a palace or a river holds where there is none; the
   weighting draws dear and cheap pieces seldom, never not at all ("seldom is not never!"), and no price cap bars
@@ -253,9 +255,9 @@ drawn simply, a shape for its class and a letter for its kind.
   (`StartRowMoves`), so not on the Large kingdom's third row.
 - Pieces confined to a palace placed in it.
 - Bots draft too: Random at random, Midas by value, Solomon… evenly.
-- Prices for each game, from its own board's actual dimensions and kingdoms (*Stated* 2026-11-06;
-  [pieces.md](pieces.md#prices-for-each-game)). *Done* for the quick games, in their armies and scores;
-  the draft, when it comes, shows the same prices.
+- Prices for each game: the 8 × 8 price on every board (*Stated* 2026-11-29, in place of each game's own board's
+  dimensions, *Stated* 2026-11-06; [pieces.md](pieces.md#prices-for-each-game)). *Done*, in the armies, the draft
+  and the scores.
 - *Done* (2026-11-12, #225), a first step: in turn and in view, for the quick games, without
   palaces or lifts. Each player sets a throne in their kingdom, then buys pieces one at a time at the
   game's prices, placing each on a free square, until done or the rest is filled at random; points

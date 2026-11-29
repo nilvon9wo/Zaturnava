@@ -162,7 +162,7 @@ public sealed class QuickDraftTest
         // Arrange - a throne on b1, nothing bought yet, the whole budget left
         QuickGame game = QuickGame.Small;
         ArmySquare throne = new(1, 0);
-        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On(QuickTerrain.BoardOf(game, 0));
+        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
 
         // Act
         ImmutableList<ArmyFilled> filled =
