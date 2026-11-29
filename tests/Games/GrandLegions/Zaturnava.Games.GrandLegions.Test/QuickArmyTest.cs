@@ -42,26 +42,32 @@ public sealed class QuickArmyTest
         });
     }
 
-    [Theory]
-    [InlineData(QuickArmy.EvenSpreadEdition - 1, true)]
-    [InlineData(QuickArmy.EvenSpreadEdition, false)]
-    public void Pick_WhenTheSpareBudgetIsSpreadEvenlyOrNot_GivesTheAmazonOnlyWhenNot(int edition, bool hasAmazon)
+    [Fact]
+    public void Pick_WhenTheSpareBudgetIsSpreadEvenlyOrNot_DealsDearerPiecesOnlyWhenNot()
     {
-        // Arrange - the large game, whose first slots could once spend what the last needed
-        QuickGame game = QuickGame.Large with { Edition = edition };
+        // Arrange - the large game, whose first slots could once spend what the last needed: each army's dearest piece
+        // but its leader, all told
+        int DearestDealt(int edition) =>
+            Enumerable.Range(0, 200)
+                .Sum(seed => QuickArmy.Pick(QuickGame.Large with { Edition = edition }, new(seed))
+                    .Where(piece => piece.Class != Leader)
+                    .Max(piece => piece.Value)
+                );
 
         // Act
-        bool dealt = Enumerable.Range(0, 200)
-            .Any(seed => QuickArmy.Pick(game, new(seed)).Any(piece => piece.Id == GrandLegionsPieces.Amazon));
+        (int Before, int Since) dearest = (
+            DearestDealt(QuickArmy.EvenSpreadEdition - 1),
+            DearestDealt(QuickArmy.EvenSpreadEdition)
+        );
 
         // Assert
-        Assert.Equal(hasAmazon, dealt);
+        Assert.True(dearest.Before > dearest.Since, $"{dearest}");
     }
 
     [Theory]
-    [InlineData("grand-legions-small", 110, 117)]
+    [InlineData("grand-legions-small", 110, 123)]
     [InlineData("grand-legions-medium", 125, 137)]
-    [InlineData("grand-legions-large", 200, 256)]
+    [InlineData("grand-legions-large", 200, 217)]
     public void BudgetOf_BeforeTheFormulaEditionOrFromIt_IsTheGamesOwnOrTheFormulas(string id, int before, int since)
     {
         // Arrange

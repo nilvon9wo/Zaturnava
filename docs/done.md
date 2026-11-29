@@ -20,7 +20,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 - **Hiring to deny, by threat** (the user: "A Pawn(S) isn't really much of a threat, but a Dragon Horse is a big
   one"). *Done*: the mercenary hired is the one reaching the most squares on an open board, and only one reaching a
   King's 8 or more (*Proposed*).
-- **Prices by board size**: the designer asked for numbers; the table is in [open-questions.md](open-questions.md).
+- **Prices by board size** (asked whether reach should be counted over every square, the designer asked for
+  numbers; shown them: "Let's simplify to the 8x8 price on every board. Making it more expensive either means the
+  game gets slow, we need to increase the budget (which begs the question why we raised the price), or users need to
+  do the work of raising the budget when they create the games"). *Done*: every board plays at the 8 × 8 price; the
+  quick games' budgets, a formula over the prices, follow: small 117 → 123, medium 137, large 256 → 217
+  ([pieces.md](grand/pieces.md#prices-for-each-game)). A game stored before replays at the new prices; one whose
+  draft no longer fits them does not (Grand Legions is a preview; no edition kept).
 - **A market in the draft** (prices rising with each bought, discounts): an idea, not wanted now
   ([backlog](backlog.md)).
 - **Athena's view of the board** (the user doubts seeing pieces by class): Athena sees each piece by its exact kind
