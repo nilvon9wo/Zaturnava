@@ -22,6 +22,10 @@ only in part, what is left is in the backlog, and its history here. The playtest
   thrones, palaces, lifts, what each kept), as a deal keeps what it dealt, and how many actions drafted them; the
   game replays from them, its picks not checked again against prices since changed. Games drafted before are kept
   once, as the server starts, while their picks still replay.
+- **Consistent prices** (the designer, 2026-11-29). *Done*: palace pieces' reach counted inside their palace,
+  without a flat −2 (the Guard 4, below the Minister's 5; the Generals 70 and 66; the Advisor 2); the Janggi
+  Soldier's palace diagonals counted once, not three times (4); the Amazon without a bonus for no power (35).
+  Budgets 122, 136, 214. [pieces.md](grand/pieces.md#consistent-prices).
 - **The workbook's premiums in step** (2026-11-28). *Done*: `docs/Other Potential Pieces.xlsx` prices promotion as
   play has since 2026-11-28 (what the promoted piece does more, a leader's 60 aside, over `PremiumLength` 8, rounded,
   `MostPremium` 5 at most), and `Values/` with it, so the sheet's values are the prices again: no price changed.

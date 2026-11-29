@@ -114,8 +114,8 @@ they have access to highways"). *Done*: a piece's price is its sheet value, its 
 [the premium](#promotion-premium) has it, on 8 × 8, less its sheet premium (kept, as the sheet has it, in
 `Values/grand-legions-premiums.json`; the two the same, since the workbook was brought in step); never below 1
 (*Proposed*). The price is what the piece costs in a quick
-army and what taking it scores. The quick games' budgets, a formula over the prices, follow them: small 123,
-medium 137, large 217.
+army and what taking it scores. The quick games' budgets, a formula over the prices, follow them: small 122,
+medium 136, large 214 (since the pieces were [repriced](#consistent-prices); 123, 137 and 217 before).
 
 Before, from 2026-11-06 (*Stated* then: each game's pieces priced on its own board, from its actual dimensions),
 reach was counted again from the centre of the game's board and the premium over its length, so the riders grew
@@ -127,7 +127,7 @@ dearer with the board:
 | Knightrider | 12 | 8 | 20 | 12 |
 | Rook | 14 | 10 | 22 | 14 |
 | Queen | 27 | 19 | 43 | 27 |
-| Amazon | 37 | 29 | 53 | 37 |
+| Amazon | 37 | 29 | 53 | 35 (since [repriced](#consistent-prices)) |
 | Pawn (Western) | 9 | 9 | 7 | 8 |
 | Giraffe | 4 | 1 | 8 | 4 |
 
@@ -198,8 +198,8 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Fairy General (custom) | One square in any direction, or leaps 2+1 | — | — | 76 | — / — |
 | King (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 74 | — / — |
 | King (Western) | One square in any direction | — | Castling | 70 | — / — |
-| General (Xiangqi) | One square orthogonally | Area: its 3 × 3 palace | Flying-general capture | 69 | — / 5 |
-| General (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Leader face-off; palace lines | 68 | — / 5 |
+| General (Xiangqi) | One square orthogonally | Area: its 3 × 3 palace | Flying-general capture | 70 | — / 5 |
+| General (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Leader face-off; palace lines | 66 | — / 5 |
 | Gold General (Shogi) | One square orthogonally, or diagonally forward | — | — | 66 | — / — |
 | Silver General (Shogi) | One square diagonally, or straight forward | — | → Gold General in the far three ranks | 65 | — / — |
 | King (Checkers) | One square diagonally; takes only by jumping | One colour (by its move) | [Jump chains](#jumping-and-custody) | 67 | — / — |
@@ -211,9 +211,9 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 |---|---|---|---|---|---|
 | Pawn (Shogi) | One square forward | Move: blocked straight ahead | → Gold General in the far three ranks | 3 | 2 / — |
 | Pawn (Western) | One square forward; captures one square diagonally forward | Move: blocked straight ahead | First move two squares; *en passant*, of any enemy piece moving two squares or more against it, past it, from two squares away; → Queen, Rook, Bishop or Knight on the last rank | 8 | 2 / — |
-| Guard (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Palace lines | 6 | — / 5 |
+| Guard (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Palace lines | 4 | — / 5 |
 | Noble (Makruk) | One square diagonally, or straight forward | — | — | 6 | — / — |
-| Soldier (Janggi) | One square forward or sideways (diagonally forward along palace lines) | Move: may not go back; Area: palace diagonals only | Palace lines | 6 | 2 / 3 |
+| Soldier (Janggi) | One square forward or sideways (diagonally forward along palace lines) | Move: may not go back; Area: palace diagonals only | Palace lines | 4 | 2 / 3 |
 | Minister | One square orthogonally | — | — | 5 | — / — |
 | Courtier | One square diagonally | One colour (by its move) | — | 4 | — / — |
 | Pawn (Makruk) | One square forward; captures one square diagonally forward | Move: blocked straight ahead | → Courtier on the sixth rank | 4 | 2 / — |
@@ -230,7 +230,7 @@ Chaturaji 2027.
 | Piece | Moves | Restrictions | Powers / promotion | Value | Lifts |
 |---|---|---|---|---|---|
 | Lance (Shogi) | Any distance straight forward | Move: blocked by pieces in its path | → Gold General in the far three ranks | 4 | 2 / — |
-| Amazon | Any distance in any direction, or leaps 2+1 | — | — | 37 | — / — |
+| Amazon | Any distance in any direction, or leaps 2+1 | — | — | 35 | — / — |
 | Queen (Western) | Any distance in any direction | — | — | 27 | — / — |
 | Manchu Chariot | Any distance orthogonally, or leaps 2+1 | — | Captures also by hopping one piece, at any distance beyond, orthogonally | 24 | — / — |
 | Chancellor | Any distance orthogonally, or leaps 2+1 | — | — | 22 | — / — |
@@ -485,6 +485,37 @@ Guards against armies with Ministers.
 
 They are worth the same. From edition 7 the lines add nothing (the sheet's R28, 0), and the Guard is worth 6,
 as the Minister is; a game of an earlier edition still prices and scores it at 7.
+
+The Minister fell to 5 when the [premium](#promotion-premium) was capped (2026-11-28: its far-edge premium 2 to
+1), the Guard, which has none, staying at 6: dearer than the piece that roams the board and may promote (the
+designer, 2026-11-29: "Why should the guard who can't leave the palace be more expensive than the minister"). Since,
+4: [Consistent prices](#consistent-prices).
+
+### Consistent prices
+
+*Stated* (2026-11-29, the designer, on the Guard above): every piece checked against the sheet's rules, and fixed
+where they were applied unevenly ("Please fix the prices as you suggested"); in place.
+
+- **A piece confined to its palace** had its reach counted from d4 on an open board, as though it roamed, less a
+  flat −2 for its confinement: the Guard's 8 counted the palace diagonals it has only from the palace's centre. Its
+  reach is now the average over the palace cells it may stand on, with no flat −2 (the sheet's P column):
+- **The Janggi Soldier** had its forward diagonals, which it has only in a palace, counted three times: in its reach
+  (5), as a power (+1) and as a limitation (−1). The palace lines proved worth nothing in the Guard's games above, so
+  it is counted as it moves outside a palace: reach 3.
+- **The Amazon** had a +2 special-power bonus for no power: it is the Queen and the Knight, 27 + 8, as the
+  Chancellor is the Rook and the Knight with none.
+
+| Piece | Reach | Powers | Limits | Premium | Price | Before |
+|---|---|---|---|---|---|---|
+| Guard (Janggi) | 8 → 4 (3.6) | 0 | −3 → 0 | 0 | 4 | 6 |
+| Advisor (Xiangqi) | 4 → 2 (1.6, on its 5 points) | 0 | −2 → 0 | 0 | 2 | 2 |
+| General (Xiangqi) | 4 → 3 (2.7) | +7 | −2 → 0 | 0 | 70 | 69 |
+| General (Janggi) | 8 → 4 (3.6) | +2 | −2 → 0 | 0 | 66 | 68 |
+| Soldier (Janggi) | 5 → 3 | +1 → 0 | −1 → 0 | 1 | 4 | 6 |
+| Amazon | 35 | +2 → 0 | 0 | 0 | 35 | 37 |
+
+The quick games' budgets follow: small 122, medium 136, large 214, a custom 12 × 10 board 179. Left as it is: the
+binding of the War Engine, to one cell in four, costs −2 as the Alfil's, to one in eight, does.
 
 ## Review notes
 

@@ -14,7 +14,8 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 /// may now buy; and 2026-11-25, the leader promotion bonus taken off the Lance, the Shogi Pawn, the Shogi Knight and
 /// the Man, so much cheaper; and 2026-11-26, the small game's kingdoms 3 × 2; and 2026-11-28, every piece averaged
 /// in its class, the river's hindered pieces offered without rivers, and the budget spent on dearer pieces once no
-/// more fit (the user's words of 2026-11-28: "Every piece should be elligible"). Games on the server keep what they
+/// more fit (the user's words of 2026-11-28: "Every piece should be elligible"); and 2026-11-29, the palace pieces,
+/// the Janggi Soldier and the Amazon repriced. Games on the server keep what they
 /// were dealt, so replay as dealt whatever this gives.
 /// </summary>
 public sealed class QuickArmyReplayTest
@@ -28,9 +29,9 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Deals =>
         new()
         {
-            { "grand-legions-small", "813CFD297E5F753F" },
-            { "grand-legions-medium", "B5DA63DDD913AD6D" },
-            { "grand-legions-large", "E6DBBA75D95EF848" },
+            { "grand-legions-small", "DCE9DF5D5CF85AAA" },
+            { "grand-legions-medium", "FA827FD7FE852722" },
+            { "grand-legions-large", "0C4BD5BCD3618FA8" },
         };
 
     [Theory]
@@ -78,9 +79,9 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Fills =>
         new()
         {
-            { "grand-legions-small", "FDE1A872376FD4B6" },
-            { "grand-legions-medium", "94342CEC115C081B" },
-            { "grand-legions-large", "3823E9D22EF044B8" },
+            { "grand-legions-small", "8F4D185C3CC796CF" },
+            { "grand-legions-medium", "995BB4F159AB31E3" },
+            { "grand-legions-large", "5C372DC3578F9D52" },
         };
 
     private static ImmutableList<ArmyFill> FillsOf(
