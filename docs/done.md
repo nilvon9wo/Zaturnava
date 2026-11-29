@@ -17,6 +17,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
   more to get away. What it counts is the weapon: what the team would lose to the piece it becomes, more than to the
   Pawn there, and what the team could win there less, for the kind it may become that reaches farthest; *Proposed*,
   the attacks and defences it makes at once only.
+- **Drafted armies kept** (the user, 2026-11-29: "I really don't see why changing prices should stop in progress
+  games from playing"). *Done*: once a draft is over, a game's first action keeps its armies as drafted (pieces,
+  thrones, palaces, lifts, what each kept), as a deal keeps what it dealt, and how many actions drafted them; the
+  game replays from them, its picks not checked again against prices since changed. Games drafted before are kept
+  once, as the server starts, while their picks still replay.
 - **The workbook's premiums in step** (2026-11-28). *Done*: `docs/Other Potential Pieces.xlsx` prices promotion as
   play has since 2026-11-28 (what the promoted piece does more, a leader's 60 aside, over `PremiumLength` 8, rounded,
   `MostPremium` 5 at most), and `Values/` with it, so the sheet's values are the prices again: no price changed.

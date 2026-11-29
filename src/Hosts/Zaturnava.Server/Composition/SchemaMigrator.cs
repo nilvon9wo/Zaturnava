@@ -7,7 +7,8 @@ namespace Net.NowhereAtAll.Zaturnava.Server.Composition;
 /// Brings the games' schema up to date when the server starts (<see cref="GameSchema"/>): a free database is
 /// handed over empty, and nobody runs migrations by hand on it. Then works out, once, what a lobby lists each game
 /// saved before that was kept by (<see cref="GameService.Summarize"/>), and keeps in each game dealt before games
-/// kept their deals what it was dealt (<see cref="GameService.KeepDeals"/>).
+/// kept their deals what it was dealt (<see cref="GameService.KeepDeals"/>), and in each drafted game whose draft is
+/// over its armies as drafted (<see cref="GameService.KeepDrafts"/>).
 /// </summary>
 internal sealed class SchemaMigrator(IServiceScopeFactory scopes) : IHostedService
 {
@@ -21,6 +22,7 @@ internal sealed class SchemaMigrator(IServiceScopeFactory scopes) : IHostedServi
         GameService games = scope.ServiceProvider.GetRequiredService<GameService>();
         await games.Summarize(cancellationToken);
         _ = await games.KeepDeals(cancellationToken);
+        _ = await games.KeepDrafts(cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

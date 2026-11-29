@@ -640,6 +640,13 @@ internal sealed class ArmyDrafting
     }
 
     /// <summary>
+    /// The draft <paramref name="drafting"/>, its armies standing as drafted already, finished as it finished, each
+    /// seat having kept what <paramref name="left"/> says (<see cref="IRulesApplying.DraftKept"/>).
+    /// </summary>
+    public GameState Kept(GameState drafting, ImmutableDictionary<SeatId, int> left) =>
+        this.Started(drafting with { Draft = drafting.Draft! with { Left = left } });
+
+    /// <summary>
     /// The game begun from the armies drafted: where they stand, where it starts; what each seat kept, its score, as
     /// unspent, earned by no one; and the seats rolling for who goes first.
     /// </summary>

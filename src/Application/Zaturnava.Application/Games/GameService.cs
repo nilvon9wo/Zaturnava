@@ -138,10 +138,12 @@ public sealed class GameService(
             _ => ScenarioStart.SetUp(choices) is { } setUp ? [setUp] : [],
         };
         IRulesApplying rules = ScenarioStart.RulesOf(start, offered);
-        GameState initial = start.Skip(1).Aggregate(
-            ScenarioStart.StateOf(start, rules),
-            (state, action) => rules.Apply(state, rules.Parse(action)).State
-        );
+        GameState initial = start
+            .Where((_, index) => ScenarioStart.IsReplayed(start, index))
+            .Aggregate(
+                ScenarioStart.StateOf(start, rules),
+                (state, action) => rules.Apply(state, rules.Parse(action)).State
+            );
         GameRecord created = new(GameId.New(), rules.Id, Held(this.ControllersFor(initial, seats), initial), start, 0);
         Played played = await this.PlayBots(rules, created, new Played(initial, start), cancellationToken);
         DateTimeOffset now = this._clock.Now;
@@ -342,13 +344,18 @@ public sealed class GameService(
 
     /// <summary>
     /// The actions that drafted the armies of a game that began with <paramref name="actions"/>, as many as it took
-    /// before play began; none, if they were not drafted.
+    /// before play began (as many as it keeps, if it keeps its armies as drafted); none, if they were not drafted.
     /// </summary>
     private static ImmutableList<ActionDescriptor> DraftOf(
         ImmutableList<ActionDescriptor> actions,
         IRulesApplying rules
     )
     {
+        if (ScenarioStart.KeptDraftActionsOf(actions) is > 0 and var kept)
+        {
+            return actions.GetRange(1, kept);
+        }
+
         GameState state = ScenarioStart.StateOf(actions, rules);
         int drafted = 1;
         while (drafted < actions.Count && state.Draft is not null)
@@ -1289,6 +1296,55 @@ public sealed class GameService(
     private async Task Save(GameRecord record, CancellationToken cancellationToken)
     {
         await this._store.Replace(record with { LastChanged = this._clock.Now }, cancellationToken);
+        _ = await this.KeepDraft(record, cancellationToken);
         await this._notifier.GameChanged(record.Id, record.Version, cancellationToken);
+    }
+
+    /// <summary>
+    /// Keeps in a drafted game's first action its armies as drafted, once its draft is over
+    /// (<see cref="ScenarioStart.DraftKept"/>), so that it replays from them whatever the prices are after; whether it
+    /// kept them now.
+    /// </summary>
+    private async Task<bool> KeepDraft(GameRecord record, CancellationToken cancellationToken)
+    {
+        if (this.Rulesets.FirstOrDefault(rules => rules.Id == record.RulesetId) is not { } offered)
+        {
+            return false;
+        }
+
+        ImmutableList<ActionDescriptor> kept = ScenarioStart.DraftKept(record.Actions, offered);
+        if (kept == record.Actions)
+        {
+            return false;
+        }
+
+        await this._store.KeepDeal(record.Id, kept[0], cancellationToken);
+        return true;
+    }
+
+    /// <summary>
+    /// Keeps, once, in every drafted game whose draft is over, its armies as drafted, while the prices still let its
+    /// picks replay; a game its rules no longer replay is left as it is. How many it kept.
+    /// </summary>
+    public async Task<int> KeepDrafts(CancellationToken cancellationToken)
+    {
+        int kept = 0;
+        foreach (GameRecord record in await this._store.UnkeptDrafts(cancellationToken))
+        {
+            try
+            {
+                kept += await this.KeepDraft(record, cancellationToken) ? 1 : 0;
+            }
+            catch (Exception unreplayable) when (unreplayable is IllegalActionException
+                or MalformedActionException
+                or KeyNotFoundException
+                or ArgumentException
+                or InvalidOperationException)
+            {
+                // a pick the prices, or a piece the rules, no longer allow: nothing to keep it from
+            }
+        }
+
+        return kept;
     }
 }

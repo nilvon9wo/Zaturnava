@@ -171,6 +171,14 @@ public interface IRulesApplying
     GameState Drafted([Required] GameState dealt, int seed, DraftSettings? settings = null) => dealt;
 
     /// <summary>
+    /// The game <paramref name="drafting"/>, its armies as they were drafted already (where its pieces, thrones,
+    /// palaces and lifts stand), its draft finished as a draft finishes, each seat having kept what
+    /// <paramref name="left"/> says: so that a game replays from the armies its players drafted, not from their
+    /// picks, which a change to the prices might no longer allow. As it is, for a ruleset whose players may not draft.
+    /// </summary>
+    GameState DraftKept([Required] GameState drafting, [Required] ImmutableDictionary<SeatId, int> left) => drafting;
+
+    /// <summary>
     /// Every kind a player may draft, while the armies are drafted, whether or not they can pay for it yet: the
     /// catalogue they choose from. None, at any other time, or for a ruleset whose players may not draft.
     /// </summary>

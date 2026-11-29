@@ -10,6 +10,8 @@ using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Persistence.InMemory;
@@ -199,6 +201,104 @@ public sealed class GameServiceTest
             )
         );
     }
+
+    [Fact]
+    public async Task Submit_WhenTheDraftEnds_KeepsTheArmiesAsDraftedSoTheGameReplaysWhateverItsPicks()
+    {
+        // Arrange - the first seat drafts for both; its fill places a King and ends the draft
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store, isDealt: true, filled: KingFilled);
+        GameId id = await service.Create(
+            TinyRules.RulesetId,
+            [SeatPlan.Open, SeatPlan.Open],
+            null,
+            new Dealing { Drafting = new DraftSettings(Drafter: First) },
+            this._cancellation
+        );
+        string token = await service.Claim(id, First, this._cancellation);
+
+        // Act
+        _ = await service.Submit(id, token, new FillArmyAction(First).Describe(), this._cancellation);
+
+        // Assert - kept, and replayed from what it kept: a pick the rules would now refuse is not replayed; a game
+        // played again with its armies keeps them, with the pick that drafted them
+        GameRecord kept = (await store.Find(id, this._cancellation))!;
+        GameRecord refused = kept with { Actions = kept.Actions.SetItem(1, new PassAction(Second).Describe()) };
+        GameSnapshot replayed = GameSnapshot.Of(refused, new TinyRules(2, isDealt: true));
+        GameId again = await service.Create(
+            TinyRules.RulesetId,
+            [SeatPlan.Open, SeatPlan.Open],
+            null,
+            new Dealing { ArmiesOf = id },
+            this._cancellation
+        );
+        GameRecord replaying = (await store.Find(again, this._cancellation))!;
+        Assert.Equal(
+            (true, 1, "king", (ArmyDraft?)null, 1, 2),
+            (
+                ScenarioStart.IsDraftKept(kept.Actions),
+                ScenarioStart.KeptDraftActionsOf(kept.Actions),
+                replayed.State.Position.PieceAt(new CellId(0))?.Kind.Value,
+                replayed.State.Draft,
+                ScenarioStart.KeptDraftActionsOf(replaying.Actions),
+                replaying.Actions.Count
+            )
+        );
+    }
+
+    [Fact]
+    public async Task KeepDrafts_WhenGamesWereDraftedBeforeDraftsWereKept_KeepsThoseWhoseDraftIsOverAndStillReplays()
+    {
+        // Arrange - drafted before drafts were kept: one whose draft is over; one whose draft goes on; one whose pick
+        // its rules no longer allow; and one not drafted at all
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store, isDealt: true, filled: KingFilled);
+        ActionDescriptor drafted = ScenarioStart.Dealt(new LoadedDice(4), drafting: new DraftSettings(Drafter: First));
+        GameRecord over = new(
+            new GameId("over"),
+            TinyRules.RulesetId,
+            [new OpenSeat(), new OpenSeat()],
+            [drafted, new FillArmyAction(First).Describe()],
+            0
+        );
+        GameRecord[] games =
+        [
+            over,
+            over with { Id = new GameId("going"), Actions = [drafted] },
+            over with { Id = new GameId("broken"), Actions = [drafted, new PassAction(Second).Describe()] },
+            over with { Id = new GameId("retired"), RulesetId = "retired" },
+            over with { Id = new GameId("dealt"), Actions = [ScenarioStart.Dealt(new LoadedDice(4))] },
+        ];
+        foreach (GameRecord game in games)
+        {
+            await store.Add(game, this._cancellation);
+        }
+
+        // Act
+        int kept = await service.KeepDrafts(this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (1, "broken,going,retired"),
+            (
+                kept,
+                string.Join(
+                    ",",
+                    (await store.UnkeptDrafts(this._cancellation))
+                        .Select(game => game.Id.Value)
+                        .Order(StringComparer.Ordinal)
+                )
+            )
+        );
+    }
+
+    /// <summary>A fill that places a King for the first seat and ends the draft.</summary>
+    private static GameState KingFilled(GameState state) =>
+        state with
+        {
+            Draft = null,
+            Position = Position.Empty.Place(new CellId(0), new Piece(new PieceId(0), new PieceKindId("king"), First)),
+        };
 
     [Fact]
     public async Task Create_WhenTheArmiesAreAskedForAlike_DealsThemAlike()

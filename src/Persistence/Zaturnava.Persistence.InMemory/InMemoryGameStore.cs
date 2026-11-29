@@ -91,6 +91,13 @@ public sealed class InMemoryGameStore : IGamePersisting
         return Task.FromResult(games);
     }
 
+    public Task<ImmutableList<GameRecord>> UnkeptDrafts(CancellationToken cancellationToken)
+    {
+        ImmutableList<GameRecord> games =
+            [.. this._games.Values.Where(game => !ScenarioStart.IsDraftKept(game.Actions))];
+        return Task.FromResult(games);
+    }
+
     public Task KeepDeal(GameId id, [Required] ActionDescriptor deal, CancellationToken cancellationToken)
     {
         GameRecord game = this._games[id];

@@ -147,6 +147,20 @@ public sealed class EfGameStore(GameDbContext context) : IGamePersisting
         return [.. entities.Select(GameRecordMapping.ToRecord)];
     }
 
+    public async Task<ImmutableList<GameRecord>> UnkeptDrafts(CancellationToken cancellationToken)
+    {
+        List<GameEntity> entities = await this.Games()
+            .AsNoTracking()
+            .Where(game => game.Actions.Any(action =>
+                action.Sequence == 0
+                && action.Kind == ScenarioStart.DealKind
+                && action.Arguments.Contains(Drafted)
+                && !action.Arguments.Contains(KeptDraft)
+            ))
+            .ToListAsync(cancellationToken);
+        return [.. entities.Select(GameRecordMapping.ToRecord)];
+    }
+
     public async Task KeepDeal(GameId id, [Required] ActionDescriptor deal, CancellationToken cancellationToken)
     {
         string arguments = GameRecordMapping.ArgumentsOf(deal);
@@ -256,6 +270,12 @@ public sealed class EfGameStore(GameDbContext context) : IGamePersisting
 
     /// <summary>A first action's arguments, as stored, keeping what its deal dealt.</summary>
     private const string Kept = $"\"{ScenarioStart.KeptArgument}\"";
+
+    /// <summary>A first action's arguments, as stored, saying its armies were drafted by its players.</summary>
+    private const string Drafted = $"\"{ScenarioStart.DraftedArgument}\"";
+
+    /// <summary>A first action's arguments, as stored, keeping its armies as drafted.</summary>
+    private const string KeptDraft = $"\"{ScenarioStart.KeptDraftArgument}\"";
 
     private IQueryable<GameEntity> Games() =>
         this._context.Games

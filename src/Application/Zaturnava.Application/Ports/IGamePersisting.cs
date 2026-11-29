@@ -54,6 +54,12 @@ public interface IGamePersisting
     Task<ImmutableList<GameRecord>> UnkeptDeals(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Every game whose armies its players drafted (<see cref="ScenarioStart.IsDrafted"/>) whose first action does not
+    /// yet keep them as drafted (<see cref="ScenarioStart.IsDraftKept"/>).
+    /// </summary>
+    Task<ImmutableList<GameRecord>> UnkeptDrafts(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Sets the game's first action to <paramref name="deal"/>, the deal it began with, keeping what it dealt; nothing
     /// else of it changes, nor its version.
     /// </summary>
