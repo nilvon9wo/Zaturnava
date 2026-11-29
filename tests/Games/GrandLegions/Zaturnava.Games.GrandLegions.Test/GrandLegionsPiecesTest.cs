@@ -328,7 +328,7 @@ public sealed class GrandLegionsPiecesTest
         // Assert
         Assert.Equal(table, values);
         Assert.Equal(
-            (78, 9, 2),
+            (78, 8, 2),
             (
                 values[GrandLegionsPieces.DragonKing],
                 values[GrandLegionsPieces.WesternPawn],
@@ -341,7 +341,7 @@ public sealed class GrandLegionsPiecesTest
     [InlineData("tafl-king", 71, 74)]
     [InlineData("swede", 11, 14)]
     [InlineData("checkers-king", 64, 67)]
-    [InlineData("man", 54, 13)]
+    [InlineData("man", 54, 4)]
     [InlineData("rook", 14, 14)]
     public void ValueAt_WhenThePieceWasRepricedOrNot_IsItsEarlierValueInAnEarlierGame(
         string kind,
@@ -350,7 +350,7 @@ public sealed class GrandLegionsPiecesTest
     )
     {
         // Arrange - the pieces that take several in one move, repriced in edition 5; the Rook, never; the Man since
-        // without the leader promotion bonus too (2026-11-25), in place
+        // without the leader promotion bonus too (2026-11-25) and with the premium played since 2026-11-28, in place
         GrandPiece piece = GrandLegionsPieces.ById[new PieceKindId(kind)];
 
         // Act
@@ -365,18 +365,17 @@ public sealed class GrandLegionsPiecesTest
     }
 
     [Fact]
-    public void ValueAt_WhenTheGuardIsPricedInAGameBeforeEditionSevenOrSince_IsSevenThenTheMinistersSix()
+    public void ValueAt_WhenTheGuardIsPricedInAGameBeforeEditionSevenOrSince_IsSevenThenSix()
     {
-        // Arrange
+        // Arrange - six, the Minister's value when the Guard was repriced (the Minister's premium in it since smaller)
         GrandPiece guard = GrandLegionsPieces.ById[GrandLegionsPieces.JanggiGuard];
-        GrandPiece minister = GrandLegionsPieces.ById[GrandLegionsPieces.Minister];
 
         // Act
         (int Before, int Since) values =
             (guard.ValueAt(GrandLegionsPieces.GuardRepriced - 1), guard.ValueAt(GrandLegionsPieces.GuardRepriced));
 
         // Assert
-        Assert.Equal((7, minister.Value), values);
+        Assert.Equal((7, 6), values);
     }
 
     /// <summary>The cells the piece on d4 could move or capture on, each once.</summary>
