@@ -1412,6 +1412,23 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Change_WhenAnotherSizeIsChosen_KeepsTheChoicesMade()
+    {
+        // Arrange - the user's reports of 2026-11-29 and 2026-11-30: settings kept reverting, armies dealt one way
+        // going back to each their own
+        this._page.Server.MoreRulesets = [.. GrandSizes.Select(ruleset => ruleset with { IsDealt = true })];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.game").Change("grand-legions");
+        lobby.Find("select.armies").Change("random-one");
+
+        // Act
+        lobby.Find("select.size").Change("grand-legions-large");
+
+        // Assert
+        Assert.Equal("random-one", lobby.Find("select.armies").GetAttribute("value"));
+    }
+
+    [Fact]
     public void Quick_WhenAnotherGameAndSizeAreChosen_StartsOneOfThatGameAtThatSize()
     {
         // Arrange

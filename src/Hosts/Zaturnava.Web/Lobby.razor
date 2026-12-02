@@ -949,14 +949,20 @@
     private RulesetDto Ruleset(CatalogDto catalog) =>
         catalog.Rulesets.First(ruleset => ruleset.Id == this._rulesetId);
 
-    /// <summary>The game, of the size, to set up; choosing another sets its seats up afresh.</summary>
+    /// <summary>
+    /// The game, of the size, to set up; choosing another sets its seats and its budget up afresh, but keeps every
+    /// other choice it still offers (the user's reports of 2026-11-29 and 2026-11-30: settings kept reverting, the
+    /// armies dealt one way going back to each their own).
+    /// </summary>
     private string RulesetId
     {
         get => this._rulesetId;
         set
         {
+            GameSetup kept = this.SetupNow(this._catalog!) with { Budget = null };
             this._rulesetId = value;
             this.Prepare(this._catalog!);
+            this.RestoreChoices(this._catalog!, kept);
         }
     }
 
