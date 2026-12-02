@@ -21,7 +21,16 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
     private readonly IBugReportPersisting _store = store;
     private readonly DecisionClock _clock = clock;
 
-    /// <summary>The report, kept: what the player says, trimmed of spaces, and the game as it stands.</summary>
+    /// <summary>
+    /// The game a report from the lobby is kept under, of no game at all (the user's report of 2026-11-29, #441:
+    /// "there is no report functionality in the lobby"): no game is ever given that id, as each is a GUID's 32 digits.
+    /// </summary>
+    public static readonly GameId Lobby = new("lobby");
+
+    /// <summary>
+    /// The report, kept: what the player says, trimmed of spaces, and the game as it stands; or, sent from the lobby
+    /// (<see cref="Lobby"/>), what they say alone, of no ruleset, at no version, after no action.
+    /// </summary>
     /// <exception cref="GameNotFoundException">There is no such game.</exception>
     /// <exception cref="InvalidBugReportException">The report says too much.</exception>
     public async Task<BugReport> Report(
@@ -38,12 +47,28 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
             throw new InvalidBugReportException();
         }
 
+        BugReport report = id == Lobby
+            ? new BugReport(Guid.NewGuid().ToString("N"), reporter, id, string.Empty, 0, 0, said, this._clock.Now)
+            : await this.OfGame(id, reporter, said, seen, cancellationToken);
+        await this._store.Add(report, cancellationToken);
+        return report;
+    }
+
+    /// <summary>The report of a game, with the game as it stands.</summary>
+    private async Task<BugReport> OfGame(
+        GameId id,
+        PlayerId reporter,
+        string said,
+        BugReportSeen seen,
+        CancellationToken cancellationToken
+    )
+    {
         GameSnapshot snapshot = await this._games.Get(id, cancellationToken);
         GameRecord record = snapshot.Record;
         int seat = record.Controllers.FindIndex(controller =>
             controller is HumanSeat human && reporter.Equals(human.Claimant)
         );
-        BugReport report = new(
+        return new BugReport(
             Guid.NewGuid().ToString("N"),
             reporter,
             id,
@@ -59,8 +84,6 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
             Seat = seat < 0 ? null : new SeatId(seat),
             Seen = seen,
         };
-        await this._store.Add(report, cancellationToken);
-        return report;
     }
 
     /// <summary>The report kept under the id, if any.</summary>

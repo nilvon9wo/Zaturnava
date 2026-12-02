@@ -1,6 +1,7 @@
 name: Bug reports to issues
 
-# Every bug report players send from the game's table (the report button), posted as an issue here, labelled
+# Every bug report players send from a game's table or the lobby (whose game is "lobby", of no ruleset, at version
+# 0 after no action), posted as an issue here, labelled
 # bug-report, so it can be seen, discussed and closed (the user's request of 2026-12-02). Reads the server's list
 # (api/bug-reports, which leaves out who sent each) and posts each report not yet posted: an issue whose body names the
 # report's id counts as posted, open or closed. Runs every hour, and by hand (Actions, "Run workflow"). Needs no secret:

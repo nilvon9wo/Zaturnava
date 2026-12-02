@@ -125,6 +125,27 @@ public sealed class BugReportServiceTest
     }
 
     [Fact]
+    public async Task Report_WhenSentFromTheLobby_KeepsWhatTheySayOfNoGame()
+    {
+        // Arrange - no game at all (the user's report of 2026-11-29, #441)
+        PlayerId ada = new("ada");
+
+        // Act
+        BugReport report =
+            await this._reports.Report(BugReportService.Lobby, ada, " The setup forgot me. ", Seen, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (
+                new BugReport(report.Id, ada, BugReportService.Lobby, "", 0, 0, "The setup forgot me.", report.At),
+                this._time.GetUtcNow(),
+                1
+            ),
+            (report, report.At, (await this._store.All(this._cancellation)).Count)
+        );
+    }
+
+    [Fact]
     public async Task Report_WhenTheGameIsUnknown_ThrowsGameNotFoundException()
     {
         // Arrange - nothing beyond the service
