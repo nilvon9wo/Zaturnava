@@ -332,4 +332,35 @@ public sealed class CarefulTest
         // Assert
         Assert.Equal(3, counted);
     }
+
+    [Theory]
+    [InlineData("into attack", true)]
+    [InlineData("guarded", false)]
+    [InlineData("taking", false)]
+    [InlineData("already attacked", false)]
+    [InlineData("away", false)]
+    [InlineData("passing", false)]
+    public void Hangs_WhenAMoveLeavesItsPieceAttackedAndUnguarded_SaysItGivesItAway(string how, bool hangs)
+    {
+        // Arrange - the user's report of 2026-11-28, #430: the Horse on 2 steps to 4, beside the enemy Pawn on 5; or
+        // with its own Pawn on 3 guarding 4; or taking an enemy Pawn on 4; or from 6, beside that Pawn already; or
+        // away to 1; or it passes
+        (int From, int To, (int, PieceKindId, SeatId)[] Others) setup = how switch
+        {
+            "guarded" => (2, 4, [(5, LineRules.Pawn, LineRules.Enemy), (3, LineRules.Pawn, Mine)]),
+            "taking" => (2, 4, [(5, LineRules.Pawn, LineRules.Enemy), (4, LineRules.Pawn, LineRules.Enemy)]),
+            "already attacked" => (6, 4, [(5, LineRules.Pawn, LineRules.Enemy)]),
+            "away" => (2, 1, [(5, LineRules.Pawn, LineRules.Enemy)]),
+            _ => (2, 4, [(5, LineRules.Pawn, LineRules.Enemy)]),
+        };
+        GameAction action = how == "passing" ? new PassAction(Mine) : LineRules.Move(setup.From, setup.To);
+        DecisionRequest request =
+            LineRules.Request([action], [(setup.From, LineRules.Horse, Mine), .. setup.Others]);
+
+        // Act
+        bool given = Careful.Hangs(request, action);
+
+        // Assert
+        Assert.Equal(hangs, given);
+    }
 }
