@@ -29,6 +29,8 @@ lifts... the difference between having a playable game or not." The plans:
 | Athena's view of the board | To do | Athena sees each piece by its exact kind, not its class (the user, 2026-11-29: "Before I go into the water, I need to know if the fish is a guppy or shark"); add what generalises across kinds and boards: each piece's attack vectors (step, slide, leap, each way, a Queen a Rook's and a Bishop's both), and each square's attackers and defenders by side, X-rays besides; measured against the network as it is | 2026-11-29 |
 | Athena, further | To do | The kind of ending as a third prediction; people's games mixed in as they accumulate; search with the network (row 4 of the assessment: MCTS, policy + value) | ai-assessment |
 | Sage presses home | Check | See over the ratings whether Sage now finishes off a beaten army (game 3b5d749e, turn 22); if not, weigh a capture made ready | 2026-11-20 |
+| Reported blunders | To do | Replay each as a test and fix: a Rook given for a guarded Horse (#426); pieces moved from safety onto attacked squares (#430, #431, #446); a Raja's guard left (#431); allies' pieces put in danger or given away (#434, #449, #452); a blocker moved off (#448); a Boat parked in the way (#433, #451); a Raja back to its own throne a step from the enemy's (#436) | issues |
+| Tactician's speed | To do | Often slow: check its deadline holds; keep what it evaluated between moves | issue #444 |
 | Safe captures taken | To do | Leaders and strong pieces left untaken, above all those threatening an ally | **X5** |
 | No pointless sacrifices | To do | Rooks given for Pawns; a Raja blocking an allied Pawn | **X6, F1** |
 | Promotion by command | Begun | The choice by who will command the piece, beside safety and worth | **F2–F4** |
@@ -82,6 +84,10 @@ Detail in the [roadmap](grand/roadmap.md).
 | Panels placed by each player | Idea | Draft list, turn panel, log and talk resized and moved | 2026-11-12 |
 | Pieces as pictures | Idea | Drawn pieces, beyond the chess glyphs | **2** |
 | Encyclopedia of pieces | Idea | Each piece's names, games, variants and moves | **N29** |
+| Play again, bots shuffled | To do | Bots chosen by strength or at random seated anew; bots picked by name kept. Needs the game to keep which seats were picked by name | issue #450 |
+| Side promotions by default | To do | Promotions at the side on by default where the game offers them | issue #440 |
+| Lobby: report, ratings | To do | A bug report from the lobby; the ratings selector placed and styled with the rest | issue #441 |
+| Bot grades explained | To do | Strengths are thirds of the bots by current Elo, so a bot's grade moves with ratings; say so where strengths are chosen, and seat a strength's nearest bot only when the strength has none left | issues #445, #447 |
 
 ## 4. Developers, outside AIs and writing
 
