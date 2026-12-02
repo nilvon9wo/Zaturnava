@@ -84,7 +84,7 @@ Detail in the [roadmap](grand/roadmap.md).
 | Panels placed by each player | Idea | Draft list, turn panel, log and talk resized and moved | 2026-11-12 |
 | Pieces as pictures | Idea | Drawn pieces, beyond the chess glyphs | **2** |
 | Encyclopedia of pieces | Idea | Each piece's names, games, variants and moves | **N29** |
-| Lobby: report, ratings | To do | A bug report from the lobby; the ratings selector placed and styled with the rest | issue #441 |
+| Lobby: report | To do | A bug report from the lobby, of no game: the report's game optional (a migration), its endpoint, and the issues workflow taking it. The rating choice is now a button among the page's settings, and the setup keeps its armies across sizes | issue #441 |
 | Bot grades | Check | Each bot is graded as built (easy, medium, hard), confirmed by its ratings at each board against the bots built for medium; a strength with no bot left offers no more seats. Check the live lobby: family bots weak on the small board (Desdemona, Palamedes) show as easy there | issues #445, #447 |
 | Hard bots for the small board | To do | On Grand Legions' small board the ratings bunch together (Sage 2027, Random 1000; on the large, Sage 2929) and several bots built hard play as medium: find why that board plays so differently, whether its grade scale needs adjusting, and make bots that are hard there (the user, 2026-12-02) | 2026-12-02 |
 

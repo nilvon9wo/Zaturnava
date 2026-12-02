@@ -193,6 +193,8 @@ select {
 .bar .brand, .table-nav .brand { font-weight: 700; letter-spacing: 0.04em; }
 .bar .build { font-family: ui-monospace, monospace; font-size: 0.8em; }
 .bar .settings { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+/* The lobby's rating choice, at the head of the page's settings, on the right (the user's report of 2026-11-29). */
+.bar .rating-setting + .settings { margin-left: 0; }
 .bar button, .table-nav button { font-size: 0.85rem; padding: 2px 10px; }
 
 /* At a table, the safety belongs under the player's corner of the board (bottom left), not among the page's looks

@@ -1655,13 +1655,33 @@ public sealed class LobbyTest : IDisposable
         IRenderedComponent<Lobby> lobby = this.ByStrength();
 
         // Act
-        lobby.Find("footer select.rating-choice").Change("glicko");
+        lobby.Find("footer button.rating-choice").Click();
 
         // Assert
         Assert.Equal(
             "Person|Your own AI|Easy bot (Glicko-2 1000)|Medium bot (Glicko-2 1100)|Hard bot (Glicko-2 1250–1400)",
             string.Join('|', lobby.Find("select.strength").Children.Select(option => option.TextContent.Trim()))
         );
+    }
+
+    [Theory]
+    [InlineData(0, "Rating: Elo")]
+    [InlineData(1, "Rating: Glicko-2")]
+    [InlineData(2, "Rating: TrueSkill")]
+    [InlineData(3, "Rating: Elo")]
+    public void RatingChoice_WhenClicked_ShowsTheNextSystemInTurn(int clicks, string expected)
+    {
+        // Arrange - a button among the page's settings, as the theme is (the user's report of 2026-11-29, #441)
+        IRenderedComponent<Lobby> lobby = this.Render();
+
+        // Act
+        foreach (int _ in Enumerable.Range(0, clicks))
+        {
+            lobby.Find("footer button.rating-choice").Click();
+        }
+
+        // Assert
+        Assert.Equal(expected, lobby.Find("footer button.rating-choice").TextContent.Trim());
     }
 
     [Fact]
@@ -2353,10 +2373,10 @@ public sealed class LobbyTest : IDisposable
         // Act
         IRenderedComponent<Lobby> lobby = this.Render();
 
-        // Assert
+        // Assert - none but the page's own, in its bar
         Assert.Equal(
             ("The server is asleep.", 0),
-            (lobby.Find("p.problem").TextContent, lobby.FindAll("button").Count)
+            (lobby.Find("p.problem").TextContent, lobby.FindAll("button").Count - lobby.FindAll("footer button").Count)
         );
     }
 

@@ -283,7 +283,7 @@ public sealed class AppTest : IDisposable
         Assert.Equal(
             (1, 0, 0),
             (
-                app.FindAll("footer.bar select.rating-choice").Count,
+                app.FindAll("footer.bar .settings button.rating-choice").Count,
                 app.FindAll("button.safety").Count,
                 app.FindAll(".leaderboard select.rating-choice").Count
             )
