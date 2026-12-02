@@ -2017,16 +2017,27 @@
     private async Task Create(CatalogDto catalog)
     {
         await this.Remember(catalog);
-        await this.Sit(async () => await GameStarter.Start(
-            this.Games,
-            this.Ruleset(catalog).Id,
-            GameStarter.ByStrength(this.ChoicesOfSeats()),
-            this._colour,
-            null,
-            await this.Browser.Claimant(),
-            armies: this.ArmiesAsked(catalog),
-            isForPlayers: this._isForPlayers && this._me is not null
+        ImmutableList<SeatChoice> choices = [.. this.ChoicesOfSeats()];
+        await this.Sit(async () => await this.Picked(
+            await GameStarter.Start(
+                this.Games,
+                this.Ruleset(catalog).Id,
+                GameStarter.ByStrength(choices),
+                this._colour,
+                null,
+                await this.Browser.Claimant(),
+                armies: this.ArmiesAsked(catalog),
+                isForPlayers: this._isForPlayers && this._me is not null
+            ),
+            BotPicks.OfSeats(choices)
         ));
+    }
+
+    /// <summary>The game started, its bots' <paramref name="picks"/> remembered, to choose them anew to play again.</summary>
+    private async Task<Seating> Picked(Seating seating, BotPicks picks)
+    {
+        await this.Browser.RememberPicks(seating.GameId, picks);
+        return seating;
     }
 
     /// <summary>
@@ -2154,13 +2165,16 @@
     {
         await this.Remember(catalog);
         await this.Sit(async () =>
-            await GameStarter.Quick(
-                this.Games,
-                catalog,
-                this.Ruleset(catalog),
-                difficulty,
-                await this.Browser.Claimant(),
-                this.BoardAsked(catalog)
+            await this.Picked(
+                await GameStarter.Quick(
+                    this.Games,
+                    catalog,
+                    this.Ruleset(catalog),
+                    difficulty,
+                    await this.Browser.Claimant(),
+                    this.BoardAsked(catalog)
+                ),
+                BotPicks.OfQuick(difficulty)
             )
         );
     }

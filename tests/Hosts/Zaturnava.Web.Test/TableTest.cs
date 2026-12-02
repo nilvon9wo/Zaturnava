@@ -3189,6 +3189,75 @@ public sealed class TableTest : IDisposable
         );
     }
 
+    [Theory]
+    [InlineData("seats:,Hard", "chaturaji-2027", "oracle|solomon", "seats:,Hard")]
+    [InlineData("seats:,Unknown", "chaturaji-2027", "random", "seats:,Unknown")]
+    [InlineData("seats:,Hard", "gone", "random", "seats:,Hard")]
+    [InlineData("seats:,", "chaturaji-2027", "random", null)]
+    [InlineData("quick:9", "chaturaji-2027", "random", null)]
+    [InlineData("nonsense", "chaturaji-2027", "random", null)]
+    public void PlayAgain_WhenTheBotsWereLeftToChance_ChoosesThemAnewAsBefore(
+        string picks,
+        string rulesetId,
+        string bots,
+        string? kept
+    )
+    {
+        // Arrange - Yellow was the Random bot, its strength as picked (the user's report of 2026-12-01, #450)
+        this._page.Server.View = Over() with
+        {
+            RulesetId = rulesetId,
+            Seats =
+            [
+                .. FakeGameServer.SeatZeroToMove.Seats
+                    .Select(held => held with { BotId = held.Bot is null ? null : "random" }),
+            ],
+        };
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.picks." + FakeGameServer.GameId)
+            .SetResult(picks);
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Act
+        table.Find("button.again").Click();
+
+        // Assert
+        Assert.Equal(
+            (true, kept),
+            (
+                bots.Split('|').Contains(this._page.Server.Created!.Bots[1]),
+                this.PicksSaved()
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PlayAgain_WhenItWasAQuickGame_ChoosesItsBotsAnewAsHard(bool isSeated)
+    {
+        // Arrange - a hard quick game; one watching it keeps its bots
+        this._page.Server.View = Over();
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.picks." + FakeGameServer.GameId)
+            .SetResult("quick:2");
+        IRenderedComponent<Table> table = this.Render(isSeated ? SeatZero : Seating.Watching(FakeGameServer.GameId));
+
+        // Act
+        table.Find("button.again").Click();
+
+        // Assert
+        Assert.Equal(
+            (isSeated ? 4 : FakeGameServer.SeatZeroToMove.Seats.Count, null, "quick:2"),
+            (this._page.Server.Created!.Bots.Count, this._page.Server.Created.Bots[0], this.PicksSaved())
+        );
+    }
+
+    /// <summary>The bots' picks the browser was asked to keep for a game, if any.</summary>
+    private string? PicksSaved() =>
+        this._page.JSInterop.Invocations["zaturnava.save"]
+            .Where(saved => ((string)saved.Arguments[0]!).StartsWith("zaturnava.picks.", StringComparison.Ordinal))
+            .Select(saved => (string?)saved.Arguments[1])
+            .LastOrDefault();
+
     [Fact]
     public void PlayAgain_WhenTheDealtGameIsOverAndTheSameArmiesAreChosen_DealsThemAgainAlikeAsBefore()
     {
