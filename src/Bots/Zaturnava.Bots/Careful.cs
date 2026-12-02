@@ -127,7 +127,7 @@ internal static class Careful
     )
     {
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
-        ImmutableList<(Loss First, Loss All)> losses =
+        ImmutableList<(Loss First, Loss All, double Chance)> losses =
         [
             .. pieces.Select(occupant =>
             {
@@ -142,7 +142,8 @@ internal static class Careful
                     [.. all.Where(attack => turns.GetValueOrDefault(attack.Attacker.Owner) < turn)];
                 return (
                     new Loss(LossOf(request, worth, first, retakers, isOnThrone), ArmiesOf(first)),
-                    new Loss(LossOf(request, worth, all, retakers, isOnThrone), ArmiesOf(all))
+                    new Loss(LossOf(request, worth, all, retakers, isOnThrone), ArmiesOf(all)),
+                    ChanceOf(request, occupant.Value.Kind)
                 );
             }),
         ];
@@ -150,8 +151,19 @@ internal static class Careful
             .Select((loss, index) => (loss.All.Worth, Index: index))
             .MaxBy(loss => loss.Worth)
             .Index;
-        return losses.Select((loss, index) => index == worstOfAll ? loss.First : loss.All);
+        return losses.Select((loss, index) =>
+            index == worstOfAll ? Saved(loss.First, loss.All, loss.Chance) : loss.All
+        );
     }
+
+    /// <summary>
+    /// What a piece the seat moves first to save may still lose: only as sure to be saved as its dice let it move
+    /// (<see cref="ChanceOf"/>), as the team's taking back is (Proposed, on the user's report of 2026-11-29, #431:
+    /// Argus left a Horse beside Green's Raja, its army to move first, so that the user, who moved it, had to spend
+    /// a turn saving it, if the dice let them).
+    /// </summary>
+    private static Loss Saved(Loss first, Loss all, double chance) =>
+        new(first.Worth + ((1 - chance) * (all.Worth - first.Worth)), chance < 1 ? all.Takers : first.Takers);
 
     /// <summary>
     /// The enemy's attacks on <paramref name="cell"/> that its cheapest attacker's taking there would open, as of a

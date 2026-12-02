@@ -17,6 +17,31 @@ public sealed class CarefulTest
     private static readonly (int, PieceKindId, SeatId)[] NoPieces = [];
 
     [Theory]
+    [InlineData(1, 0)]
+    [InlineData(0.5, 2)]
+    public void Exposure_WhenTheArmyMovesBeforeTheTaker_CountsItsPieceSavedOnlyAsSurelyAsItsDiceLetItMove(
+        double pace,
+        int exposure
+    )
+    {
+        // Arrange - the ally's Horse on 4 (3), unguarded, attacked by a Pawn of the enemy moving after the ally: the
+        // ally may move it away first, if its dice let it (the user's report of 2026-11-29, #431: Argus left Red's
+        // Horse beside Green's Raja, for Red's army, moving first, to save)
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            (4, LineRules.Horse, Ally),
+            (5, LineRules.Pawn, Second)
+        );
+        request = request with { Rules = new LineRules([.. request.LegalActions]) { Pace = pace } };
+
+        // Act
+        int counted = Careful.Exposure(request, request.State);
+
+        // Assert
+        Assert.Equal(exposure, counted);
+    }
+
+    [Theory]
     [InlineData(3, 6)]
     [InlineData(1, 5)]
     public void Exposure_WhenTwoPiecesHang_CountsEachInFullIfTwoEnemiesCouldTakeThemButHalfTheSecondIfOneMust(
