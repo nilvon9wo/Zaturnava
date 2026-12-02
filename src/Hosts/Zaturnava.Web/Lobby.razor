@@ -729,10 +729,25 @@
         </button>
     </span>
     @this.PageSettings?.Invoke(false)
+    @* A report of no game, sent from here (the user's report of 2026-11-29, #441), by a player signed in *@
+    @if (this._me is { } signedIn)
+    {
+        <button class="report-bug" title="Report a bug" @onclick="() => this._reporter = signedIn.Token">
+            &#x1F41E;
+        </button>
+    }
 </footer>
+
+@if (this._reporter is { } token)
+{
+    <BugReporting GameId="@ReportBugRequest.Lobby" Token="@token" OnClose="() => this._reporter = null" />
+}
 
 @code {
     private CatalogDto? _catalog;
+
+    /// <summary>The token of the player signed in, while they report a bug from the lobby; none, unless they do.</summary>
+    private string? _reporter;
 
     /// <summary>How many games started from scenarios there are, to delete; none, on a server offering none.</summary>
     private int _scenarioGames;

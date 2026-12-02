@@ -11,6 +11,12 @@ public sealed record ReportBugRequest(string Description)
 {
     public const int MaximumLength = 2000;
 
+    /// <summary>
+    /// The game a report sent from the lobby names, of no game at all (the user's report of 2026-11-29, #441): kept
+    /// with what the player says alone.
+    /// </summary>
+    public const string Lobby = "lobby";
+
     public int? ViewVersion { get; init; }
 
     public int? SelectedCell { get; init; }

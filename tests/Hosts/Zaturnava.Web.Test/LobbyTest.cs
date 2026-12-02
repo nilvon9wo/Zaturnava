@@ -1152,6 +1152,63 @@ public sealed class LobbyTest : IDisposable
     [Theory]
     [InlineData(false, 0)]
     [InlineData(true, 1)]
+    public void ReportBug_WhenSignedInOrNot_IsOfferedOnlyToAPlayerSignedIn(bool isSignedIn, int offered)
+    {
+        // Arrange
+        if (isSignedIn)
+        {
+            this.SignInAsAdaAtYellow();
+        }
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.RenderAsIs();
+
+        // Assert
+        Assert.Equal(offered, lobby.FindAll("footer button.report-bug").Count);
+    }
+
+    [Fact]
+    public void ReportBug_WhenSentFromTheLobby_KeepsWhatThePlayerSaysOfNoGame()
+    {
+        // Arrange - the user's report of 2026-11-29, #441: "there is no report functionality in the lobby"
+        this.SignInAsAdaAtYellow();
+        IRenderedComponent<Lobby> lobby = this.RenderAsIs();
+        lobby.Find("footer button.report-bug").Click();
+        lobby.Find("textarea.bug-description").Change("The setup forgot my armies.");
+
+        // Act
+        lobby.Find("button.send-report").Click();
+
+        // Assert
+        Assert.Equal(
+            (ReportBugRequest.Lobby, "player", new ReportBugRequest("The setup forgot my armies."), 1),
+            (
+                this._page.Server.Reported.Single().GameId,
+                this._page.Server.Reported.Single().Token,
+                this._page.Server.Reported.Single().Request,
+                lobby.FindAll("p.reported").Count
+            )
+        );
+    }
+
+    [Fact]
+    public void ReportBug_WhenClosed_ShowsTheLobbyAlone()
+    {
+        // Arrange
+        this.SignInAsAdaAtYellow();
+        IRenderedComponent<Lobby> lobby = this.RenderAsIs();
+        lobby.Find("footer button.report-bug").Click();
+
+        // Act
+        lobby.Find("button.close-report").Click();
+
+        // Assert
+        Assert.Empty(lobby.FindAll(".dialog.reporting"));
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
     public void Render_WhenAGameIsPlayedWithoutDice_SaysSoBesideIt(bool areDiceOff, int shown)
     {
         // Arrange
