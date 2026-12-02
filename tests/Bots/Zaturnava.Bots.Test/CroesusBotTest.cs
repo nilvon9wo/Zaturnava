@@ -1,7 +1,11 @@
 using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
+using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
+using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
 namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
@@ -66,6 +70,41 @@ public sealed class CroesusBotTest
 
         // Assert
         Assert.Equal([LineRules.Move(0, 2)], chosen);
+    }
+
+    [Fact]
+    public async Task Decide_WhenItsPieceMayEscapeToOneOfTwoCells_ComesBackWhereItCannotBeTakenAtOnce()
+    {
+        // Arrange - its Horse, held by Yellow, may come back to 3, which Yellow's Elephant on 2 attacks, or to 7 (the
+        // user's report of 2026-11-29, #449: Croesus brought its Rook back where Yellow's Rook took it at once)
+        Piece horse = new(new PieceId(20), new PieceKindId("horse"), Mine);
+        Piece elephant = new(new PieceId(40), new PieceKindId("elephant"), Theirs);
+        EscapeAction exposed = new(Mine, horse.Id, new CellId(3));
+        EscapeAction safe = new(Mine, horse.Id, new CellId(7));
+        GameState state = ScoringRules.State() with
+        {
+            Position = Position.Empty.Place(new CellId(2), elephant),
+            Seats = [new Seat(Mine, new Direction(1, 0)), new Seat(Theirs, new Direction(-1, 0))],
+            Teams = TeamGraph.FromTeams([[Mine], [Theirs]]),
+            Prisoners = [new Prisoner(horse, Theirs)],
+        };
+        ScoringRules rules = new(ImmutableDictionary<GameAction, int>.Empty.Add(exposed, 0).Add(safe, 0))
+        {
+            Results = ImmutableDictionary<GameAction, GameState>.Empty
+                .Add(exposed, Escaped(state, horse, 3))
+                .Add(safe, Escaped(state, horse, 7)),
+            Attacks = [new Attack(elephant, new CellId(2), new CellId(3))],
+        };
+
+        // Act
+        ImmutableHashSet<GameAction> chosen =
+            await Choices(new DecisionRequest(rules, state, Mine, rules.LegalActions(state)));
+
+        // Assert
+        Assert.Equal([safe], chosen);
+
+        static GameState Escaped(GameState state, Piece piece, int cell) =>
+            state with { Position = state.Position.Place(new CellId(cell), piece), Prisoners = [] };
     }
 
     [Theory]

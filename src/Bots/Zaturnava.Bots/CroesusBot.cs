@@ -8,10 +8,11 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// <summary>
 /// Midas, a little less careless (Stated 2026-11-13: "A less careless Midas might be an additional bot"): rich and
 /// greedy, like the king who learned caution only from his ruin, it takes whichever legal action scores the most at
-/// once, as Midas does; but when nothing scores, it would rather make a move that leaves none of its team's pieces
-/// newly open to capture (Proposed: no more exposed, as <see cref="Careful"/> weighs the worst an enemy could do in
-/// reply, than before), moving at random among those, and only if there are none at random among all. It still never
-/// weighs what it gives away for what it grabs. It trades prisoners, answers proposals and seizes chances as Midas.
+/// once, as Midas does; but among those that score as much, or when nothing scores, it would rather make one that
+/// leaves none of its team's pieces newly open to capture (Proposed: no more exposed, as <see cref="Careful"/> weighs
+/// the worst an enemy could do in reply, than before), choosing at random among those, and only if there are none at
+/// random among all. It still never weighs what it gives away for what it grabs, if nothing as good is safe. It trades
+/// prisoners, answers proposals and seizes chances as Midas.
 /// </summary>
 public sealed class CroesusBot(Random random) : IBotPlaying
 {
@@ -23,10 +24,10 @@ public sealed class CroesusBot(Random random) : IBotPlaying
         BotId,
         "Croesus",
         "Greedy, a little careful. Takes whatever scores the most right now, without asking what it might lose "
-            + "for it; when nothing scores, it moves at random, but among moves that leave no piece newly open to "
-            + "capture. Trades prisoners only at a profit. As an ally: scores quickly, but may trade a strong piece "
-            + "for a weak one. As an enemy: grabs any bait, so a guarded piece left in its reach is a trap it will "
-            + "walk into. A plain algorithm: no AI.",
+            + "for it, unless something scoring as much is safer; when nothing scores, it moves at random, but among "
+            + "moves that leave no piece newly open to capture. Trades prisoners only at a profit. As an ally: scores "
+            + "quickly, but may trade a strong piece for a weak one. As an enemy: grabs any bait, so a guarded piece "
+            + "left in its reach is a trap it will walk into. A plain algorithm: no AI.",
         UsesAi: false
     );
 
@@ -47,13 +48,14 @@ public sealed class CroesusBot(Random random) : IBotPlaying
             );
 
     /// <summary>
-    /// Midas's choice, if anything scores; else, of Midas's choices, those that leave the team no more exposed than
-    /// now, if any do.
+    /// Of Midas's choices, whether they score the most or nothing scores, those that leave the team no more exposed
+    /// than now, if any do (the user's report of 2026-11-29, #449: of the cells its Rook could escape to, all scoring
+    /// alike, Croesus chose one where Yellow's Rook took it at once).
     /// </summary>
     private GameAction Played(DecisionRequest request)
     {
-        (ImmutableList<GameAction> choices, bool scores) = Greedy.Weighed(request);
-        ImmutableList<GameAction> safe = scores ? choices : Safe(request, choices);
+        ImmutableList<GameAction> choices = Greedy.Choices(request);
+        ImmutableList<GameAction> safe = Safe(request, choices);
         ImmutableList<GameAction> kept = safe.IsEmpty ? choices : safe;
         return kept[this._random.Next(kept.Count)];
     }

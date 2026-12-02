@@ -3,6 +3,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Moves;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
@@ -30,22 +31,57 @@ internal static class Teamwork
         return choices[random.Next(choices.Count)];
     }
 
-    /// <summary>The most any of the bot's allies, not the bot itself, could win next in the state.</summary>
+    /// <summary>
+    /// The most any of the bot's allies' armies, not the bot's own, could win next in the state; but an enemy army
+    /// that moves before an attacker saves the piece it would lose most, as <see cref="Careful"/> has the team do
+    /// (the user's report of 2026-11-29, #452: Argus, commanding Black's Rook, sent it beside Red's Raja, Red to move
+    /// before Black, counting the Raja as good as Black's; Red's Raja took the Rook).
+    /// </summary>
     public static int ThreatOf(DecisionRequest request, GameState state)
     {
+        ImmutableDictionary<SeatId, int> turns = Careful.ArmyTurnsOf(request, state);
         ILookup<CellId, Attack> allies =
             AttacksBy(request, state, seat => seat != request.Seat && state.Teams.AreAllied(seat, request.Seat));
         ILookup<CellId, Attack> enemies =
             AttacksBy(request, state, seat => !state.Teams.AreAllied(seat, request.Seat));
         return state.Position.Occupants
             .Where(occupant => !state.Teams.AreAllied(occupant.Value.Owner, request.Seat))
-            .Select(occupant => Careful.Exchange(
-                request.Rules.WorthOf(occupant.Value.Kind),
-                Careful.WorthsOf(request, allies[occupant.Key]),
-                Careful.WorthsOf(request, enemies[occupant.Key])
-            ))
+            .GroupBy(occupant => occupant.Value.Owner)
+            .SelectMany(pieces => GainsOn(request, turns, pieces, allies, enemies))
             .Append(0)
             .Max();
+    }
+
+    /// <summary>
+    /// What the allies could win from each piece of one enemy army (<paramref name="pieces"/>): from the piece it would
+    /// lose most, only what armies moving before it could win.
+    /// </summary>
+    private static IEnumerable<int> GainsOn(
+        DecisionRequest request,
+        ImmutableDictionary<SeatId, int> turns,
+        IGrouping<SeatId, KeyValuePair<CellId, Piece>> pieces,
+        ILookup<CellId, Attack> allies,
+        ILookup<CellId, Attack> enemies
+    )
+    {
+        int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
+        ImmutableList<(int First, int All)> gains =
+        [
+            .. pieces.Select(occupant =>
+            {
+                int worth = request.Rules.WorthOf(occupant.Value.Kind);
+                ImmutableList<int> defenders = Careful.WorthsOf(request, enemies[occupant.Key]);
+                ImmutableList<Attack> attacks = [.. allies[occupant.Key]];
+                IEnumerable<Attack> first =
+                    attacks.Where(attack => turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue) < turn);
+                return (
+                    Careful.Exchange(worth, Careful.WorthsOf(request, first), defenders),
+                    Careful.Exchange(worth, Careful.WorthsOf(request, attacks), defenders)
+                );
+            }),
+        ];
+        int worst = gains.Select((gain, index) => (gain.All, Index: index)).MaxBy(gain => gain.All).Index;
+        return gains.Select((gain, index) => index == worst ? gain.First : gain.All);
     }
 
     private static ILookup<CellId, Attack> AttacksBy(

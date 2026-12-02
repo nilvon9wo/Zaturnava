@@ -230,7 +230,8 @@ public sealed class StrategicPositionsTest
         // Arrange - plan step 1, whose move is next (seen 2026-11-25: a Yellow Rook, moved on Red's turn by Red's
         // Raja): Green has just moved, so Red moves next, then Black, then Yellow; Yellow's Elephant on c3 attacks
         // Black's on f3 along the empty row. While Yellow has its Raja, only Yellow moves its army, after Black, who
-        // saves the Elephant first; without one, Red's Raja commands Yellow's army too, and Red moves before Black
+        // saves the Elephant first, if the dice let it move (the user's report of 2026-11-29, #431); without one, Red's
+        // Raja commands Yellow's army too, and Red moves before Black
         CellId blackElephant = CellAt(5, 2);
         GameState state = this.Deciding(
             Green,
@@ -251,7 +252,12 @@ public sealed class StrategicPositionsTest
         int exposure = Careful.Exposure(request, state);
 
         // Assert
-        Assert.Equal(isLost ? this._rules.KeepingWorthOf(Chaturaji2027Pieces.Elephant) : 0, exposure);
+        int worth = this._rules.KeepingWorthOf(Chaturaji2027Pieces.Elephant);
+        double unsaved = 1 - Math.Min(1, this._rules.MovesPerTurn(Chaturaji2027Pieces.Elephant));
+        Assert.Equal(
+            isLost ? worth : (int)Math.Round(worth * unsaved, MidpointRounding.AwayFromZero),
+            exposure
+        );
     }
 
     [Fact]

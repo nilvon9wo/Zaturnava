@@ -12,6 +12,9 @@ public sealed class ArgusBotTest
     private static readonly SeatId Mine = LineRules.Seat;
     private static readonly SeatId Theirs = LineRules.Enemy;
     private static readonly SeatId Ally = new(2);
+
+    /// <summary>The enemy whose turn comes after the ally's.</summary>
+    private static readonly SeatId Last = new(3);
     private static readonly GameAction Pass = new PassAction(Mine);
 
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
@@ -365,11 +368,12 @@ public sealed class ArgusBotTest
     [Fact]
     public async Task Decide_WhenAMoveWouldBlockAnAllysAttack_MovesElsewhere()
     {
-        // Arrange - the ally's Boat on 7 has the enemy Raja on 3 in its line, which the Horse would cut on 5
+        // Arrange - the ally's Boat on 7 has the Raja on 3 of the enemy moving after the ally in its line, which the
+        // Horse would cut on 5
         DecisionRequest request = LineRules.Request(
             [LineRules.Move(0, 1), LineRules.Move(0, 5)],
             (0, LineRules.Horse, Mine),
-            (3, LineRules.Raja, Theirs),
+            (3, LineRules.Raja, Last),
             (7, LineRules.Boat, Ally)
         );
 
@@ -380,22 +384,32 @@ public sealed class ArgusBotTest
         Assert.Equal([LineRules.Move(0, 1)], chosen);
     }
 
-    [Fact]
-    public async Task Decide_WhenAPieceBlocksAnAllysAttack_MovesItOutOfTheWay()
+    [Theory]
+    [InlineData(3, "aside")]
+    [InlineData(1, "either")]
+    public async Task Decide_WhenAPieceBlocksAnAllysAttack_MovesItOutOfTheWayUnlessTheEnemyMovesFirst(
+        int enemy,
+        string chosen
+    )
     {
-        // Arrange - the Horse on 5 cuts the ally's Boat on 7 off from the enemy Raja on 3
+        // Arrange - the Horse on 5 cuts the ally's Boat on 7 off from an enemy Raja on 3; the enemy moving before the
+        // ally escapes first (the user's report of 2026-11-29, #452: Argus sent Black's Rook beside Red's Raja, Red
+        // to move before Black, and Red's Raja took it)
         DecisionRequest request = LineRules.Request(
             [LineRules.Move(5, 6), LineRules.Move(5, 1)],
             (5, LineRules.Horse, Mine),
-            (3, LineRules.Raja, Theirs),
+            (3, LineRules.Raja, new SeatId(enemy)),
             (7, LineRules.Boat, Ally)
         );
 
         // Act
-        ImmutableHashSet<GameAction> chosen = await Choices(request);
+        ImmutableHashSet<GameAction> choices = await Choices(request);
 
         // Assert
-        Assert.Equal([LineRules.Move(5, 1)], chosen);
+        Assert.Equal(
+            chosen == "aside" ? [LineRules.Move(5, 1)] : [LineRules.Move(5, 1), LineRules.Move(5, 6)],
+            choices
+        );
     }
 
     [Fact]
