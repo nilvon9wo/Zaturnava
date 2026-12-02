@@ -272,30 +272,6 @@ public sealed class MercenariesTest
     /// Black to move with <paramref name="dice"/>, in a game with mercenaries: its Raja on its throne, d1, Yellow's on
     /// a8. The game started with Black's Pawn and Raja, Yellow's Raja and Horse.
     /// </summary>
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void IsMercenary_WhenTheArmiesAreBeingDrafted_JudgesEachPieceAsItIs(bool isDrafting, bool expected)
-    {
-        // Arrange - a Boat, no mercenary, of the id the Yellow Horse has as the rules start, and no start of the
-        // game's own: as the rules start, it started as the Horse; drafted, as itself (the user's report of 2026-11-29:
-        // pieces drafted marked as mercenaries at random)
-        Piece boat = new(YellowHorse.Id, Chaturaji2027Pieces.Boat, Black);
-        GameState start = BlackToMove([]);
-        GameState state = start with
-        {
-            Start = null,
-            Position = start.Position.Place(Grid.CellAt(5, 5), boat),
-            Draft = isDrafting ? new ArmyDraft(0, ImmutableDictionary<SeatId, int>.Empty.Add(Black, 10), []) : null,
-        };
-
-        // Act
-        bool isMercenary = this._rules.IsMercenary(state, boat);
-
-        // Assert
-        Assert.Equal(expected, isMercenary);
-    }
-
     private static GameState BlackToMove(int[] dice) =>
         new Chaturaji2027Rules().CreateInitialState() with
         {

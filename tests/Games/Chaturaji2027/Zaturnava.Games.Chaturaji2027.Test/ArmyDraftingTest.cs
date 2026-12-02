@@ -80,6 +80,35 @@ public sealed class ArmyDraftingTest
     }
 
     [Fact]
+    public void IsMercenary_WhileTheArmiesAreDrafted_JudgesAPieceByItsOwnKindNotTheRulesStart()
+    {
+        // Arrange - the drafting engine Grand Legions plays by, here with Pawns as mercenaries: a Boat drafted under
+        // the id a Pawn has as the rules set the board (the user's report of 2026-11-29: pieces drafted marked as
+        // mercenaries at random)
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Drafting = Drafting,
+                Mercenaries = [Chaturaji2027Pieces.Pawn],
+            }
+        );
+        GameState drafting = rules.Drafted(rules.CreateInitialState(), 7);
+        KeyValuePair<CellId, Piece> pawn = rules.CreateInitialState().Position.Occupants
+            .First(occupant => occupant.Value.Kind == Chaturaji2027Pieces.Pawn);
+        Piece boat = pawn.Value with { Kind = Chaturaji2027Pieces.Boat };
+        GameState state = drafting with { Edition = 2, Position = drafting.Position.Place(pawn.Key, boat) };
+
+        // Act
+        bool isMercenary = rules.IsMercenary(state, boat);
+
+        // Assert
+        Assert.False(isMercenary);
+    }
+
+    [Fact]
     public void Drafted_WhenTheVariantLetsPlayersDraft_EmptiesTheBoardForTheFirstSeatToDraftWithTheWholeBudget()
     {
         // Arrange
