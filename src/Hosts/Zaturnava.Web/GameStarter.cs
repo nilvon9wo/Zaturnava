@@ -258,7 +258,8 @@ internal static class GameStarter
     /// <summary>
     /// A game of the <paramref name="ruleset"/> at once, as hard as asked (<see cref="QuickSeats"/>): the player at a
     /// seat chosen at random, the bots at the others, its allies the other way about. The seat is the
-    /// <paramref name="claimant"/>'s. On a board of <paramref name="board"/>'s size, if set.
+    /// <paramref name="claimant"/>'s. On a board of <paramref name="board"/>'s size, if set. Promotions at the side
+    /// on, where the game offers them (the user's report of 2026-11-29: on by default).
     /// </summary>
     public static Task<Seating> Quick(
         IGameServing games,
@@ -277,7 +278,7 @@ internal static class GameStarter
             person,
             null,
             claimant,
-            armies: board is null ? null : new ArmyDeal(false) { Board = board }
+            armies: new ArmyDeal(false) { Board = board, PromotesAtSide = ruleset.MayPromoteAtSide }
         );
     }
 

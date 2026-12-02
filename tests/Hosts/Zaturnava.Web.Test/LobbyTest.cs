@@ -606,19 +606,19 @@ public sealed class LobbyTest : IDisposable
     [InlineData(false, false, 0, false)]
     [InlineData(true, false, 1, false)]
     [InlineData(true, true, 1, true)]
-    public void Play_WhenTheGameOffersPromotionAtTheSide_AsksForItIfChecked(
+    public void Play_WhenTheGameOffersPromotionAtTheSide_AsksForItCheckedByDefaultUnlessUnchecked(
         bool isOffered,
         bool isChecked,
         int shown,
         bool expected
     )
     {
-        // Arrange
+        // Arrange - on by default where offered (the user's report of 2026-11-29)
         this._page.Server.MayPromoteAtSide = isOffered;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
-        if (isChecked)
+        if (isOffered && !isChecked)
         {
-            lobby.Find("input.promotes-at-side").Change(true);
+            lobby.Find("input.promotes-at-side").Change(false);
         }
 
         // Act
@@ -1408,6 +1408,22 @@ public sealed class LobbyTest : IDisposable
         // Assert
         CreateGameRequest created = this._page.Server.Created!;
         Assert.Equal((new BoardSizeDto(10, 10, 5, 3), (int?)null), (created.Board, created.DraftBudget));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Quick_WhenTheGameOffersPromotionAtTheSideOrNot_AsksForItWhereOffered(bool isOffered)
+    {
+        // Arrange - on by default where offered (the user's report of 2026-11-29)
+        this._page.Server.MayPromoteAtSide = isOffered;
+        IRenderedComponent<Lobby> lobby = this.Render();
+
+        // Act
+        lobby.Find("button.quick.medium").Click();
+
+        // Assert
+        Assert.Equal(isOffered, this._page.Server.Created!.PromotesAtSide);
     }
 
     [Theory]

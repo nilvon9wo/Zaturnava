@@ -1851,7 +1851,7 @@
         this._picks = [.. Enumerable.Repeat(string.Empty, this.Ruleset(catalog).SeatCount)];
         this._armies = this.Ruleset(catalog).IsDraftable ? DraftOwn : RandomEach;
         this._budget = this.Ruleset(catalog).DraftBudget;
-        this._promotesAtSide = false;
+        this._promotesAtSide = this.Ruleset(catalog).MayPromoteAtSide; // on by default (the user's report of 2026-11-29)
         this._areDiceOff = false;
         this._idleRounds = null;
         this._opener = null;
@@ -1969,9 +1969,12 @@
     private int? RecommendedBudget(CatalogDto catalog)
     {
         RulesetDto ruleset = this.Ruleset(catalog);
-        return ruleset is { DraftBudget: { } budget, SizableBoard: { } board }
-            ? budget * this._kingdomWidth * this._kingdomDepth / (board.KingdomWidth * board.KingdomDepth)
-            : ruleset.DraftBudget;
+        return (ruleset.DraftBudget, ruleset.SizableBoard) switch
+        {
+            ({ } budget, { } board) =>
+                budget * this._kingdomWidth * this._kingdomDepth / (board.KingdomWidth * board.KingdomDepth),
+            var (budget, _) => budget,
+        };
     }
 
     /// <summary>
