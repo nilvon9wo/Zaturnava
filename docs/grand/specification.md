@@ -244,6 +244,17 @@ They may be added later. The program keeps their keys apart from the grand piece
 - **Stated.** A confined piece is confined to the palace it is in. Only one that has left its
   palace (the Xiangqi General, by its flying-general capture) or bought off its confinement can
   ever be in another, and one that bought it off is not confined in any palace.
+- **Stated (2026-12-02).** Pieces and diagonals in a palace fall into three cases (the designer's
+  sheet); the catalogue has pieces in the first two:
+
+  | Case | Pieces | In a palace |
+  |---|---|---|
+  | Moves diagonally, confined to the palace | Advisor (Xiangqi) | any diagonal step within it; lines do not matter |
+  | Also steps along the palace's lines | General and Guard (Janggi); Soldier (Janggi), forward only | along each line to the throne, diagonally too |
+  | Also steps diagonally anywhere in the palace | none | — |
+
+  The throne is seldom the palace's centre, so its lines are seldom the familiar X. The cards of the
+  second case draw the lines, with the throne in the centre and in a corner.
 - **Stated (2026-11-13).** A piece moving along a palace line takes along it too, as it moves: a
   step onto an enemy takes it. (So it already was played.) Its card draws it on the throne of a
   palace, with the palace's lines and the steps along them.
