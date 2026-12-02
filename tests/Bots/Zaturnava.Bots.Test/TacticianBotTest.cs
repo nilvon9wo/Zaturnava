@@ -215,15 +215,15 @@ public sealed class TacticianBotTest
     }
 
     [Fact]
-    public void Limit_WhenAsked_IsShorterThanTheBotsCommonOne()
+    public void Limit_WhenAsked_IsTheBotsCommonOne()
     {
-        // Arrange - the user's report of 2026-11-30, #444: "Tactician is often very slow"
+        // Arrange - the user, 2026-12-02: "30 seconds seems reasonable - if it is enforced properly"
 
         // Act
         TimeSpan limit = TacticianBot.Limit;
 
         // Assert
-        Assert.True(limit < Deadline.Limit);
+        Assert.Equal(Deadline.Limit, limit);
     }
 
     [Fact]

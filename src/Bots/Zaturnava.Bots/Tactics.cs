@@ -35,6 +35,13 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     private readonly int _width = width;
     private readonly TimeSpan _limit = limit;
 
+    /// <summary>
+    /// What positions were judged worth before, to judge each met again at once (<see cref="Judgements"/>); none,
+    /// unless given. Each still spends as much of the budget, so that it looks as far as it would without them, only
+    /// sooner.
+    /// </summary>
+    public Judgements? Remembered { get; init; }
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         ImmutableList<GameAction> playable = Playable.Of(request);
@@ -45,7 +52,10 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
 
     private GameAction Searched(DecisionRequest request, ImmutableList<GameAction> playable, Random random)
     {
-        Search search = new(request, this._valuing, this._budget, this._width, new Deadline(this._limit));
+        Search search = new(request, this._valuing, this._budget, this._width, new Deadline(this._limit))
+        {
+            Remembered = this.Remembered,
+        };
         ImmutableList<(GameAction Action, GameState After)> children =
         [
             .. playable.Select(action => (action, search.Apply(request.State, action))),
@@ -115,6 +125,8 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         private int _spent;
         private int _forced;
 
+        public Judgements? Remembered { get; init; }
+
         public bool IsSpent => this._spent >= this._budget || this._deadline.IsPast;
 
         /// <summary>Whether the last look stopped anywhere the game was not over.</summary>
@@ -163,7 +175,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         private double JudgeFor(DecisionRequest deciding, GameState state)
         {
             this._spent++;
-            return this._valuing.ValueOf(deciding, state);
+            return this.Remembered is { } remembered
+                ? remembered.Of(deciding, state, () => this._valuing.ValueOf(deciding, state))
+                : this._valuing.ValueOf(deciding, state);
         }
 
         /// <summary>
