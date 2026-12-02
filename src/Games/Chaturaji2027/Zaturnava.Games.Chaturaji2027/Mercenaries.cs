@@ -43,12 +43,14 @@ internal sealed class Mercenaries(
 
     /// <summary>
     /// Whether the piece started as a mercenary kind; one that started nowhere, as a scenario may add (no game dealt
-    /// has any), is judged as it is.
+    /// has any), is judged as it is; so is every piece while the armies are drafted, which start as they are drafted,
+    /// not as the rules set them (the user's report of 2026-11-29: pieces drafted marked as mercenaries at random, by
+    /// the ruleset's own start's pieces of the same ids).
     /// </summary>
     private bool StartedAsOne(GameState state, Piece piece)
     {
-        Piece started =
-            (state.Start ?? this._initial).Occupants.Values.FirstOrDefault(start => start.Id == piece.Id) ?? piece;
+        Position start = state.Start ?? (state.Draft is null ? this._initial : Position.Empty);
+        Piece started = start.Occupants.Values.FirstOrDefault(begun => begun.Id == piece.Id) ?? piece;
         return this._kinds.Contains(started.Kind);
     }
 
