@@ -283,11 +283,12 @@ public sealed class SolomonBotTest
     [Fact]
     public async Task Decide_WhenAMoveWouldBlockAnAllysAttack_MovesElsewhere()
     {
-        // Arrange - the ally's Boat on 7 has the enemy Raja on 3 in its line, which the Horse would cut on 5
+        // Arrange - the ally's Boat on 7 has the Raja on 3 of the enemy moving after the ally in its line, which the
+        // Horse would cut on 5
         DecisionRequest request = LineRules.Request(
             [LineRules.Move(0, 1), LineRules.Move(0, 5)],
             (0, LineRules.Horse, LineRules.Seat),
-            (3, LineRules.Raja, LineRules.Enemy),
+            (3, LineRules.Raja, new SeatId(3)),
             (7, LineRules.Boat, new SeatId(2))
         );
 
