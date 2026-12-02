@@ -237,8 +237,8 @@ internal static class GameStarter
 
     /// <summary>
     /// A bot for each seat: the one the player chose for it, if they chose one; else, for a seat played at a
-    /// strength, one of its strength's, at random, one not already seated or chosen while there is one (<see
-    /// cref="Pick"/>); for a seat without a strength, none, for a person.
+    /// strength, one of its strength's, at random, never one already seated or chosen (<see cref="Pick"/>); for a
+    /// seat without a strength, or whose strength has no bot left, none, for a person.
     /// </summary>
     public static ImmutableList<string?> ByStrength(IEnumerable<SeatChoice> seats)
     {
@@ -385,12 +385,13 @@ internal static class GameStarter
     }
 
     /// <summary>
-    /// One of the strength's bots, at random, not yet seated; with none left, one of them again, so that a seat asked
-    /// to be hard is never given a bot of another strength (the user's word of 2026-12-02).
+    /// One of the strength's bots, at random, not yet seated; none, for a person, should every one be: never one bot
+    /// twice, nor a bot of another strength, so that a seat asked to be hard is played by a hard bot (the user's word
+    /// of 2026-12-02); the lobby offers a strength no seat more than it has bots for (<see cref="HasRoom"/>).
     /// </summary>
-    private static string Pick(Strength strength, ImmutableList<string?> seated)
-    {
-        ImmutableList<string> shuffled = [.. strength.Bots.Select(bot => bot.Id).OrderBy(_ => Random.Shared.Next())];
-        return shuffled.FirstOrDefault(bot => !seated.Contains(bot)) ?? shuffled[0];
-    }
+    private static string? Pick(Strength strength, ImmutableList<string?> seated) =>
+        strength.Bots
+            .Select(bot => bot.Id)
+            .OrderBy(_ => Random.Shared.Next())
+            .FirstOrDefault(bot => !seated.Contains(bot));
 }

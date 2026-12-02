@@ -1296,10 +1296,17 @@ public sealed class LobbyTest : IDisposable
         Assert.Equal(expected, $"{boxes} {created.IsDraftSecret} {created.IsDraftHiddenFromAllies}");
     }
 
-    [Fact]
-    public void Play_WhenTheBoardAndKingdomsAreSet_AsksForThemAndGrowsTheBudgetWithTheKingdoms()
+    [Theory]
+    [InlineData(false, 75)]
+    [InlineData(true, 112)]
+    public void Play_WhenTheKingdomsGrow_KeepsTheBudgetWarningOfItAndRecommendingOneGrownWithThem(
+        bool isRecommendedUsed,
+        int expected
+    )
     {
-        // Arrange - 75 points for kingdoms of 4 x 3, at most 600, so 112 for 6 x 3, at most 900
+        // Arrange - 75 points for kingdoms of 4 x 3, at most 600; for 6 x 3, 112 recommended, at most 900: the budget
+        // never changed of itself, but warned of, on its tab and beside it, the game started with it all the same (the
+        // user, 2026-12-02)
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
         this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
@@ -1309,17 +1316,55 @@ public sealed class LobbyTest : IDisposable
         lobby.Find("input.board-height").Change("14");
         lobby.Find("input.kingdom-width").Change("6");
         lobby.Find("input.kingdom-depth").Change("3");
-        string budget = lobby.Find("input.draft-budget").GetAttribute("value") ?? string.Empty;
         string most = lobby.Find("input.draft-budget").GetAttribute("max") ?? string.Empty;
+        string recommended = lobby.Find(".budget-warning .recommended-budget").TextContent;
+        int marked = lobby.FindAll(".setup-tab .tab-warning").Count;
+        if (isRecommendedUsed)
+        {
+            lobby.Find(".budget-warning button.use-recommended").Click();
+        }
 
         // Act
         lobby.Find("button.create").Click();
 
-        // Assert
+        // Assert - once the recommended budget is used, no longer warned of
         CreateGameRequest created = this._page.Server.Created!;
         Assert.Equal(
-            ("10", "112", "900", new BoardSizeDto(12, 14, 6, 3), (int?)112),
-            (before, budget, most, created.Board, created.DraftBudget)
+            ("10", "900", "112", 1, new BoardSizeDto(12, 14, 6, 3), (int?)expected, isRecommendedUsed ? 0 : 1),
+            (
+                before,
+                most,
+                recommended,
+                marked,
+                created.Board,
+                created.DraftBudget,
+                lobby.FindAll(".budget-warning").Count
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("57", false)]
+    [InlineData("56", true)]
+    [InlineData("93", false)]
+    [InlineData("94", true)]
+    public void Render_WhenTheBudgetIsSet_WarnsOfItOnlyIfMoreThanAQuarterOffTheOneRecommended(
+        string budget,
+        bool isWarned
+    )
+    {
+        // Arrange - 75 recommended
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.Find("input.draft-budget").Change(budget);
+
+        // Assert
+        Assert.Equal(
+            (isWarned, isWarned),
+            (lobby.FindAll(".budget-warning").Count == 1, lobby.FindAll(".setup-tab .tab-warning").Count == 1)
         );
     }
 

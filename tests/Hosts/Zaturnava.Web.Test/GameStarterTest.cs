@@ -235,16 +235,17 @@ public sealed class GameStarterTest
     }
 
     [Fact]
-    public void ByStrength_WhenAStrengthRunsOutOfBots_SeatsOneOfItsOwnAgainNeverAnotherStrengths()
+    public void ByStrength_WhenAStrengthRunsOutOfBots_SeatsNeitherOneTwiceNorAnotherStrengths()
     {
-        // Arrange - the user's word of 2026-12-02: one asking for a hard bot never gets a medium one
+        // Arrange - the user's word of 2026-12-02: one asking for a hard bot never gets a medium one, nor one bot at
+        // two seats; the lobby offers no such seat
         ImmutableList<Strength> strengths = GameStarter.Strengths(Catalog(Random, Midas, Solomon, Oracle), Ruleset);
 
         // Act
         ImmutableList<string?> bots = GameStarter.ByStrength([new(strengths[2]), new(strengths[2])]);
 
         // Assert
-        Assert.Equal(["oracle", "oracle"], bots);
+        Assert.Equal(["oracle", null], bots);
     }
 
     [Fact]

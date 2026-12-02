@@ -87,7 +87,8 @@ Detail in the [roadmap](grand/roadmap.md).
 | Play again, bots shuffled | To do | Bots chosen by strength or at random seated anew; bots picked by name kept. Needs the game to keep which seats were picked by name | issue #450 |
 | Side promotions by default | To do | Promotions at the side on by default where the game offers them | issue #440 |
 | Lobby: report, ratings | To do | A bug report from the lobby; the ratings selector placed and styled with the rest | issue #441 |
-| Bot grades | Check | Each bot is graded as built (easy, medium, hard), confirmed by its ratings against the bots built for medium; a strength that runs out seats one of its own again. Check the live lobby: family bots weak on the small board (Desdemona, Palamedes) now show as easy there | issues #445, #447 |
+| Bot grades | Check | Each bot is graded as built (easy, medium, hard), confirmed by its ratings at each board against the bots built for medium; a strength with no bot left offers no more seats. Check the live lobby: family bots weak on the small board (Desdemona, Palamedes) show as easy there | issues #445, #447 |
+| Hard bots for the small board | To do | On Grand Legions' small board the ratings bunch together (Sage 2027, Random 1000; on the large, Sage 2929) and several bots built hard play as medium: find why that board plays so differently, whether its grade scale needs adjusting, and make bots that are hard there (the user, 2026-12-02) | 2026-12-02 |
 
 ## 4. Developers, outside AIs and writing
 
