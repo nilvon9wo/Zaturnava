@@ -606,19 +606,19 @@ public sealed class LobbyTest : IDisposable
     [InlineData(false, false, 0, false)]
     [InlineData(true, false, 1, false)]
     [InlineData(true, true, 1, true)]
-    public void Play_WhenTheGameOffersPromotionAtTheSide_AsksForItIfChecked(
+    public void Play_WhenTheGameOffersPromotionAtTheSide_AsksForItCheckedByDefaultUnlessUnchecked(
         bool isOffered,
         bool isChecked,
         int shown,
         bool expected
     )
     {
-        // Arrange
+        // Arrange - on by default where offered (the user's report of 2026-11-29)
         this._page.Server.MayPromoteAtSide = isOffered;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
-        if (isChecked)
+        if (isOffered && !isChecked)
         {
-            lobby.Find("input.promotes-at-side").Change(true);
+            lobby.Find("input.promotes-at-side").Change(false);
         }
 
         // Act
@@ -1296,10 +1296,17 @@ public sealed class LobbyTest : IDisposable
         Assert.Equal(expected, $"{boxes} {created.IsDraftSecret} {created.IsDraftHiddenFromAllies}");
     }
 
-    [Fact]
-    public void Play_WhenTheBoardAndKingdomsAreSet_AsksForThemAndGrowsTheBudgetWithTheKingdoms()
+    [Theory]
+    [InlineData(false, 75)]
+    [InlineData(true, 112)]
+    public void Play_WhenTheKingdomsGrow_KeepsTheBudgetWarningOfItAndRecommendingOneGrownWithThem(
+        bool isRecommendedUsed,
+        int expected
+    )
     {
-        // Arrange - 75 points for kingdoms of 4 x 3, at most 600, so 112 for 6 x 3, at most 900
+        // Arrange - 75 points for kingdoms of 4 x 3, at most 600; for 6 x 3, 112 recommended, at most 900: the budget
+        // never changed of itself, but warned of, on its tab and beside it, the game started with it all the same (the
+        // user, 2026-12-02)
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
         this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
@@ -1309,17 +1316,55 @@ public sealed class LobbyTest : IDisposable
         lobby.Find("input.board-height").Change("14");
         lobby.Find("input.kingdom-width").Change("6");
         lobby.Find("input.kingdom-depth").Change("3");
-        string budget = lobby.Find("input.draft-budget").GetAttribute("value") ?? string.Empty;
         string most = lobby.Find("input.draft-budget").GetAttribute("max") ?? string.Empty;
+        string recommended = lobby.Find(".budget-warning .recommended-budget").TextContent;
+        int marked = lobby.FindAll(".setup-tab .tab-warning").Count;
+        if (isRecommendedUsed)
+        {
+            lobby.Find(".budget-warning button.use-recommended").Click();
+        }
 
         // Act
         lobby.Find("button.create").Click();
 
-        // Assert
+        // Assert - once the recommended budget is used, no longer warned of
         CreateGameRequest created = this._page.Server.Created!;
         Assert.Equal(
-            ("10", "112", "900", new BoardSizeDto(12, 14, 6, 3), (int?)112),
-            (before, budget, most, created.Board, created.DraftBudget)
+            ("10", "900", "112", 1, new BoardSizeDto(12, 14, 6, 3), (int?)expected, isRecommendedUsed ? 0 : 1),
+            (
+                before,
+                most,
+                recommended,
+                marked,
+                created.Board,
+                created.DraftBudget,
+                lobby.FindAll(".budget-warning").Count
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("57", false)]
+    [InlineData("56", true)]
+    [InlineData("93", false)]
+    [InlineData("94", true)]
+    public void Render_WhenTheBudgetIsSet_WarnsOfItOnlyIfMoreThanAQuarterOffTheOneRecommended(
+        string budget,
+        bool isWarned
+    )
+    {
+        // Arrange - 75 recommended
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.Find("input.draft-budget").Change(budget);
+
+        // Assert
+        Assert.Equal(
+            (isWarned, isWarned),
+            (lobby.FindAll(".budget-warning").Count == 1, lobby.FindAll(".setup-tab .tab-warning").Count == 1)
         );
     }
 
@@ -1368,6 +1413,22 @@ public sealed class LobbyTest : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void Quick_WhenTheGameOffersPromotionAtTheSideOrNot_AsksForItWhereOffered(bool isOffered)
+    {
+        // Arrange - on by default where offered (the user's report of 2026-11-29)
+        this._page.Server.MayPromoteAtSide = isOffered;
+        IRenderedComponent<Lobby> lobby = this.Render();
+
+        // Act
+        lobby.Find("button.quick.medium").Click();
+
+        // Assert
+        Assert.Equal(isOffered, this._page.Server.Created!.PromotesAtSide);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void Quick_WhenTheBoardMayBeSet_StartsOneOnTheBoardAsSet(bool isSizable)
     {
         // Arrange
@@ -1409,6 +1470,23 @@ public sealed class LobbyTest : IDisposable
 
         // Assert
         Assert.Empty(lobby.FindAll("select.scenario"));
+    }
+
+    [Fact]
+    public void Change_WhenAnotherSizeIsChosen_KeepsTheChoicesMade()
+    {
+        // Arrange - the user's reports of 2026-11-29 and 2026-11-30: settings kept reverting, armies dealt one way
+        // going back to each their own
+        this._page.Server.MoreRulesets = [.. GrandSizes.Select(ruleset => ruleset with { IsDealt = true })];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.game").Change("grand-legions");
+        lobby.Find("select.armies").Change("random-one");
+
+        // Act
+        lobby.Find("select.size").Change("grand-legions-large");
+
+        // Assert
+        Assert.Equal("random-one", lobby.Find("select.armies").GetAttribute("value"));
     }
 
     [Fact]
@@ -1512,24 +1590,34 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Theory]
-    [InlineData("easy", "midas,oracle,random")]
-    [InlineData("hard", "oracle,random,solomon")]
+    [InlineData("easy", "midas,random", "oracle|solomon")]
+    [InlineData("hard", "oracle,solomon", "random")]
     public void Quick_WhenEasyOrHard_SeatsTheEasiestOrHardestEnemiesAndTheAllyTheOtherWayAbout(
         string difficulty,
-        string expected
+        string enemies,
+        string ally
     )
     {
-        // Arrange - Random is rated easiest, then Midas, Solomon and Oracle; Claude, paid for, is never seated; an easy
-        // game's enemies are Random and Midas, its ally Oracle, the strongest; a hard game's Solomon and Oracle, Random
+        // Arrange - Random is easy, Midas medium, Solomon and Oracle hard; Claude, paid for, is never seated; an easy
+        // game's enemies are Random and, too few easy, the easiest after, Midas, its ally a hard bot; a hard game's
+        // Solomon and Oracle, its ally Random
         IRenderedComponent<Lobby> lobby = this.Render();
 
         // Act
         lobby.Find($"button.quick.{difficulty}").Click();
 
-        // Assert
+        // Assert - whatever seat the player was given, its ally the seat two on
+        ImmutableList<string?> bots = this._page.Server.Created!.Bots;
+        int player = bots.IndexOf(null);
         Assert.Equal(
-            expected,
-            string.Join(",", this._page.Server.Created!.Bots.OfType<string>().Order(StringComparer.Ordinal))
+            (enemies, true),
+            (
+                string.Join(
+                    ",",
+                    new[] { bots[(player + 1) % 4], bots[(player + 3) % 4] }.Order(StringComparer.Ordinal)
+                ),
+                ally.Split('|').Contains(bots[(player + 2) % 4])
+            )
         );
     }
 
@@ -1567,13 +1655,33 @@ public sealed class LobbyTest : IDisposable
         IRenderedComponent<Lobby> lobby = this.ByStrength();
 
         // Act
-        lobby.Find("footer select.rating-choice").Change("glicko");
+        lobby.Find("footer button.rating-choice").Click();
 
         // Assert
         Assert.Equal(
             "Person|Your own AI|Easy bot (Glicko-2 1000)|Medium bot (Glicko-2 1100)|Hard bot (Glicko-2 1250–1400)",
             string.Join('|', lobby.Find("select.strength").Children.Select(option => option.TextContent.Trim()))
         );
+    }
+
+    [Theory]
+    [InlineData(0, "Rating: Elo")]
+    [InlineData(1, "Rating: Glicko-2")]
+    [InlineData(2, "Rating: TrueSkill")]
+    [InlineData(3, "Rating: Elo")]
+    public void RatingChoice_WhenClicked_ShowsTheNextSystemInTurn(int clicks, string expected)
+    {
+        // Arrange - a button among the page's settings, as the theme is (the user's report of 2026-11-29, #441)
+        IRenderedComponent<Lobby> lobby = this.Render();
+
+        // Act
+        foreach (int _ in Enumerable.Range(0, clicks))
+        {
+            lobby.Find("footer button.rating-choice").Click();
+        }
+
+        // Assert
+        Assert.Equal(expected, lobby.Find("footer button.rating-choice").TextContent.Trim());
     }
 
     [Fact]
@@ -2265,10 +2373,10 @@ public sealed class LobbyTest : IDisposable
         // Act
         IRenderedComponent<Lobby> lobby = this.Render();
 
-        // Assert
+        // Assert - none but the page's own, in its bar
         Assert.Equal(
             ("The server is asleep.", 0),
-            (lobby.Find("p.problem").TextContent, lobby.FindAll("button").Count)
+            (lobby.Find("p.problem").TextContent, lobby.FindAll("button").Count - lobby.FindAll("footer button").Count)
         );
     }
 

@@ -185,11 +185,14 @@ runner ([self-play](../bots/self-play.md#learning)):
 wsl -d Ubuntu -- bash scripts/wsl-athena.sh --rounds 6
 ```
 
-To leave the machine training and rating the bots unattended, run both in turn, for every ruleset, cycle
-after cycle, until stopped with Ctrl+C:
+To leave the machine training and rating the bots unattended, double-click `train-while-idle.cmd` in the
+repository's root (or type `train-while-idle` in a terminal there). No switches are needed. It runs both in
+turn, at the lowest priority, for every ruleset, cycle after cycle, until stopped with Ctrl+C or by closing
+its window. Started again, it goes on where it stopped. Every line it prints is timestamped. It is the same
+as:
 
 ```shell
-wsl -d Ubuntu -- bash scripts/wsl-overnight.sh
+wsl -d Ubuntu -- nice -n 19 bash scripts/wsl-overnight.sh
 ```
 
 Each cycle runs, for each ruleset, rounds of Athena's learning and then an Elo tournament of every
@@ -204,8 +207,9 @@ Options:
 | `--rulesets a,b` | which rulesets | `chaturaji-2027` and the three Grand Legions sizes |
 | `--rounds N` | Athena's rounds per ruleset each cycle | 2 |
 | `--games N` | games per round, and per pairing in the tournament | 100 |
-| `--continue [DIR]` | go on in an earlier run's folder (the latest, if none is named), from the cycle it stopped in: a ruleset already rated is skipped, and one whose tournament had begun goes straight on with it, without Athena's rounds again | a new folder |
-| `--ship` | hold the shipped bots at their ratings, and ship what each tournament measures of the others into `src/Bots/Zaturnava.Bots/Ratings/`, each measurement kept in `docs/bots/rating-history.jsonl`, for the next commit | nothing leaves `artifacts/` |
+| `--continue [DIR]` | go on in an earlier run's folder (the latest, if none is named), from the cycle it stopped in: a ruleset already rated is skipped, and one whose tournament had begun goes straight on with it, without Athena's rounds again | the latest run's folder, if any |
+| `--fresh` | start a new run's folder, rather than go on with the latest | off |
+| `--no-ship` | keep everything in `artifacts/`; otherwise it holds the shipped bots at their ratings, and ships what each tournament measures of the others into `src/Bots/Zaturnava.Bots/Ratings/`, each measurement kept in `docs/bots/rating-history.jsonl`, for the next commit | shipped |
 
 A failed stage is reported, and the run goes on. Each tournament keeps every pairing's result as it
 ends, in `<ruleset>-<cycle>.json.pairs.json`, and prints it (`12/150 sage vs midas: ...`); with

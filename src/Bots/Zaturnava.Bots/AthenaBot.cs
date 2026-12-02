@@ -48,7 +48,10 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             + "AI of its own, run on the server at no cost to anyone: no AI service. Offered only for games it has "
             + "a network for: so far, Chaturaji 2027.",
         UsesAi: true
-    );
+    )
+    {
+        Grade = BotGrade.Hard,
+    };
 
     /// <summary>
     /// Only a game it has a network for, that can judge the game's positions: at any other, it would play just as Sage
@@ -72,7 +75,8 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             ?? new Appraiser(WeightsFor(request.Rules));
         GameAction? ending = (request.State.Proposal, learned) switch
         {
-            ({ }, { } judge) => new AnswerEndAction(request.Seat, judge.IsBetterEnded(request)),
+            ({ }, { } judge) =>
+                new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
         return SageBot.Play(request, ending, valuing, this._random);

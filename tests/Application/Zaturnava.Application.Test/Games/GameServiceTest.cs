@@ -849,6 +849,44 @@ public sealed class GameServiceTest
         Assert.Equal(30, ScenarioStart.ArmyBudgetOf(snapshot.Record.Actions));
     }
 
+    [Theory]
+    [InlineData(99_999, null, 50)]
+    [InlineData(40, null, 40)]
+    [InlineData(99_999, 4, 200)]
+    public async Task Create_WhenTheArmiesDealtAreGivenMoreThanTheMost_HoldsTheirBudgetToIt(
+        int budget,
+        int? across,
+        int expected
+    )
+    {
+        // Arrange - the most an army may have, 50; on a board 4 cells across, 200 (the user's report of 2026-11-30:
+        // a budget of 99999 was taken)
+        GameService service = this.Service(
+            GameServiceSettings.Default,
+            isDealt: true,
+            sizable: new BoardSize(3, 3, 1, 1),
+            budgetLimit: 50
+        );
+        Dealing dealing = new()
+        {
+            Budget = budget,
+            Board = across is { } width ? new BoardSize(width, 3, 1, 1) : null,
+        };
+
+        // Act
+        GameId id = await service.Create(
+            TinyRules.RulesetId,
+            [SeatPlan.Open, SeatPlan.Open],
+            null,
+            dealing,
+            this._cancellation
+        );
+
+        // Assert
+        GameSnapshot snapshot = await service.Get(id, this._cancellation);
+        Assert.Equal(expected, ScenarioStart.ArmyBudgetOf(snapshot.Record.Actions));
+    }
+
     [Fact]
     public async Task Create_WhenTheArmiesDealtAreGivenNothingToSpend_ThrowsInvalidGameSetupException()
     {
@@ -3173,13 +3211,15 @@ public sealed class GameServiceTest
         bool hasDice = false,
         int? idleRounds = null,
         int? startRows = null,
-        int faceOffFrom = 0
+        int faceOffFrom = 0,
+        int? budgetLimit = null
     ) =>
         new(
             new RulesetCatalog(
                 [
                     new TinyRules(GameLength, isDealt, hasFaceOff: hasFaceOff)
                     {
+                        DraftBudgetLimit = budgetLimit,
                         FaceOffFrom = faceOffFrom,
                         IsDraftable = isDealt && isDraftable,
                         Filled = filled,

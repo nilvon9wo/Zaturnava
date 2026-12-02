@@ -47,6 +47,7 @@ public sealed class FamilyBot : IBotPlaying
                 )
                 {
                     Family = family.Family,
+                    Grade = BotGrade.Hard,
                 },
                 family.Family,
                 random

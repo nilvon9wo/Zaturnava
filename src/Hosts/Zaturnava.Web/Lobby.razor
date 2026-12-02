@@ -291,7 +291,13 @@
                                 role="tab"
                                 title="@tip"
                                 aria-selected="@(this.SetupTabOf(catalog) == name ? "true" : "false")"
-                                @onclick="() => this._setupTab = name">@name</button>
+                                @onclick="() => this._setupTab = name">
+                            @name
+                            @if (name == ArmiesTab && this.IsBudgetDubious(catalog))
+                            {
+                                <span class="tab-warning" title="The points to spend look unusual for this board">⚠</span>
+                            }
+                        </button>
                     }
                 </div>
                 <div class="setup-panel" role="tabpanel" hidden="@this.IsTabHidden(catalog, SeatsTab)">
@@ -373,8 +379,23 @@
                                    min="1"
                                    max="@this.BudgetLimit(catalog)"
                                    @bind="this._budget"
-                                   placeholder="@this.Ruleset(catalog).DraftBudget" />
+                                   placeholder="@this.RecommendedBudget(catalog)" />
                         </label>
+                        @if (this.IsBudgetDubious(catalog))
+                        {
+                            <div class="budget-warning"
+                                 role="status"
+                                 title="Unusual for this board. The game may still be started with it">
+                                <span class="warning-icon" aria-hidden="true">⚠</span>
+                                <dl>
+                                    <dt>Recommended</dt>
+                                    <dd class="recommended-budget">@this.RecommendedBudget(catalog)</dd>
+                                </dl>
+                                <button type="button"
+                                        class="action use-recommended"
+                                        @onclick="() => this._budget = this.RecommendedBudget(catalog)">Use</button>
+                            </div>
+                        }
                     }
                 </div>
                 @if (this._armies == DraftOwn)
@@ -698,15 +719,15 @@
         <span class="build" title="Which build of the page this is">@BuildStamp.Current</span>
         @this.HowToPlay
     </span>
-    @* Each counted from the same games; each viewer picks one, as a theme (the user's word of 2026-11-20). *@
-    <label class="choice">
-        <span class="choice-name">Rating</span>
-        <select class="rating-choice" value="@RatingSystems.KeyOf(this._rating)" @onchange="this.ChooseRating">
-            <option value="@RatingSystems.EloKey">Elo</option>
-            <option value="@RatingSystems.GlickoKey">Glicko-2</option>
-            <option value="@RatingSystems.TrueSkillKey">TrueSkill</option>
-        </select>
-    </label>
+    @* Each counted from the same games; each viewer picks one, as a theme (the user's word of 2026-11-20): so it is a
+       button among the page's settings, as the theme is (the user's report of 2026-11-29, #441). *@
+    <span class="settings rating-setting">
+        <button class="rating-choice"
+                title="Which rating system the leaderboard and the bots' strengths are shown by: click for the next"
+                @onclick="this.NextRating">
+            Rating: @RatingSystems.NameOf(this._rating)
+        </button>
+    </span>
     @this.PageSettings?.Invoke(false)
 </footer>
 
@@ -949,14 +970,21 @@
     private RulesetDto Ruleset(CatalogDto catalog) =>
         catalog.Rulesets.First(ruleset => ruleset.Id == this._rulesetId);
 
-    /// <summary>The game, of the size, to set up; choosing another sets its seats up afresh.</summary>
+    /// <summary>
+    /// The game, of the size, to set up; choosing another sets its seats up afresh, but keeps every other choice it
+    /// still offers (the user's reports of 2026-11-29 and 2026-11-30: settings kept reverting, the armies dealt one way
+    /// going back to each their own), the budget too, held to the size's limit, a warning saying if it looks unusual
+    /// for the size (the user, 2026-12-02: never changed of itself).
+    /// </summary>
     private string RulesetId
     {
         get => this._rulesetId;
         set
         {
+            GameSetup kept = this.SetupNow(this._catalog!);
             this._rulesetId = value;
             this.Prepare(this._catalog!);
+            this.RestoreChoices(this._catalog!, kept);
         }
     }
 
@@ -1092,7 +1120,12 @@
         RulesetDto ruleset = this.Ruleset(catalog);
         string[] offered = ruleset.IsDraftable ? [DraftOwn, DraftOne, RandomEach, RandomOne] : [RandomEach, RandomOne];
         this._armies = offered.Contains(setup.Armies) ? setup.Armies! : this._armies;
-        this._budget = setup.Budget is { } budget && budget <= this.BudgetLimit(catalog) ? budget : this._budget;
+        this._budget = (setup.Budget, ruleset.DraftBudgetLimit) switch
+        {
+            ({ } budget, null) => budget,
+            ({ } budget, _) => Math.Min(budget, this.BudgetLimit(catalog)),
+            _ => this._budget,
+        };
         this._isSecret = setup.IsSecret;
         this._isHiddenFromAllies = setup.IsHiddenFromAllies;
         this._isForPlayers = setup.IsForPlayers;
@@ -1818,7 +1851,7 @@
         this._picks = [.. Enumerable.Repeat(string.Empty, this.Ruleset(catalog).SeatCount)];
         this._armies = this.Ruleset(catalog).IsDraftable ? DraftOwn : RandomEach;
         this._budget = this.Ruleset(catalog).DraftBudget;
-        this._promotesAtSide = false;
+        this._promotesAtSide = this.Ruleset(catalog).MayPromoteAtSide; // on by default (the user's report of 2026-11-29)
         this._areDiceOff = false;
         this._idleRounds = null;
         this._opener = null;
@@ -1853,11 +1886,11 @@
     /// The rating system chosen in the lobby's bar: the leaderboard by it, and the bots' strengths shown by it, as they
     /// stand, since a bot's ratings by every system order alike (the user's request of 2026-11-20: the choice holds
     /// for the whole page). Grouping the strengths by the system chosen is still to do (backlog, "Rating systems,
-    /// further").
+    /// further"). Each click the next: Elo, Glicko-2, TrueSkill, and Elo again.
     /// </summary>
-    private void ChooseRating(ChangeEventArgs change)
+    private void NextRating()
     {
-        RatingSystem system = RatingSystems.Of($"{change.Value}");
+        RatingSystem system = (RatingSystem)(((int)this._rating + 1) % Enum.GetValues<RatingSystem>().Length);
         this._rating = system;
         this._strengths = [.. this._strengths.Select(strength => strength with { System = system })];
     }
@@ -1917,21 +1950,43 @@
     }
 
     /// <summary>
-    /// The budget again, for kingdoms of the size now set, as the game's grows with them; and the bots' strengths, as
-    /// rated at the size nearest it, each seat keeping its strength where it still may.
+    /// The bots' strengths again, as rated at the size nearest the board now set, each seat keeping its strength where
+    /// it still may. The budget stays as set, never changed of itself; a warning says if it looks unusual for the
+    /// board (<see cref="IsBudgetDubious"/>; the user, 2026-12-02).
     /// </summary>
     private void Resized() => this.Resized(this._catalog!);
 
     private void Resized(CatalogDto catalog)
     {
-        RulesetDto ruleset = this.Ruleset(catalog);
-        BoardSizeDto board = ruleset.SizableBoard!;
-        this._budget = ruleset.DraftBudget is { } budget
-            ? budget * this._kingdomWidth * this._kingdomDepth / (board.KingdomWidth * board.KingdomDepth)
-            : null;
         this._strengths = this.StrengthsOf(catalog);
         this._levels = [.. this._levels.Select(level => Math.Min(level, this._strengths.Count - 1))];
     }
+
+    /// <summary>
+    /// The budget recommended for the board as set: the game's own, grown or shrunk with the kingdoms, cell for cell,
+    /// for a board its creator sizes; none, for a game with no budget.
+    /// </summary>
+    private int? RecommendedBudget(CatalogDto catalog)
+    {
+        RulesetDto ruleset = this.Ruleset(catalog);
+        return (ruleset.DraftBudget, ruleset.SizableBoard) switch
+        {
+            ({ } budget, { } board) =>
+                budget * this._kingdomWidth * this._kingdomDepth / (board.KingdomWidth * board.KingdomDepth),
+            var (budget, _) => budget,
+        };
+    }
+
+    /// <summary>
+    /// Whether the budget set is more than a quarter off the one recommended for the board (Proposed: room for taste,
+    /// not an exact number), for a game whose armies are dealt: warned of, on its tab and beside it, but allowed (the
+    /// user, 2026-12-02).
+    /// </summary>
+    private bool IsBudgetDubious(CatalogDto catalog) =>
+        this.Ruleset(catalog).IsDealt
+        && this._budget is { } budget
+        && this.RecommendedBudget(catalog) is { } recommended
+        && (budget * 4 < recommended * 3 || budget * 4 > recommended * 5);
 
     /// <summary>
     /// The player's colour. A seat they take keeps no bot chosen for it, which another seat might have chosen
@@ -1962,16 +2017,27 @@
     private async Task Create(CatalogDto catalog)
     {
         await this.Remember(catalog);
-        await this.Sit(async () => await GameStarter.Start(
-            this.Games,
-            this.Ruleset(catalog).Id,
-            GameStarter.ByStrength(this.ChoicesOfSeats(), this._strengths),
-            this._colour,
-            null,
-            await this.Browser.Claimant(),
-            armies: this.ArmiesAsked(catalog),
-            isForPlayers: this._isForPlayers && this._me is not null
+        ImmutableList<SeatChoice> choices = [.. this.ChoicesOfSeats()];
+        await this.Sit(async () => await this.Picked(
+            await GameStarter.Start(
+                this.Games,
+                this.Ruleset(catalog).Id,
+                GameStarter.ByStrength(choices),
+                this._colour,
+                null,
+                await this.Browser.Claimant(),
+                armies: this.ArmiesAsked(catalog),
+                isForPlayers: this._isForPlayers && this._me is not null
+            ),
+            BotPicks.OfSeats(choices)
         ));
+    }
+
+    /// <summary>The game started, its bots' <paramref name="picks"/> remembered, to choose them anew to play again.</summary>
+    private async Task<Seating> Picked(Seating seating, BotPicks picks)
+    {
+        await this.Browser.RememberPicks(seating.GameId, picks);
+        return seating;
     }
 
     /// <summary>
@@ -2099,13 +2165,16 @@
     {
         await this.Remember(catalog);
         await this.Sit(async () =>
-            await GameStarter.Quick(
-                this.Games,
-                catalog,
-                this.Ruleset(catalog),
-                difficulty,
-                await this.Browser.Claimant(),
-                this.BoardAsked(catalog)
+            await this.Picked(
+                await GameStarter.Quick(
+                    this.Games,
+                    catalog,
+                    this.Ruleset(catalog),
+                    difficulty,
+                    await this.Browser.Claimant(),
+                    this.BoardAsked(catalog)
+                ),
+                BotPicks.OfQuick(difficulty)
             )
         );
     }

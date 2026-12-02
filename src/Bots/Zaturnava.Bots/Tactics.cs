@@ -18,9 +18,9 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// decision are followed. A position at the end of the look, or one in which the game is over, is worth what
 /// <paramref name="valuing"/> says (Sage's <see cref="Appraisal"/>, say). Among actions worth the same, it
 /// would rather do something than pass, and picks at random. Time counts as the budget does: once
-/// <paramref name="limit"/> (<see cref="Deadline.Limit"/>, if none) has passed, the budget is spent.
+/// <paramref name="limit"/> has passed, the budget is spent.
 /// </summary>
-internal sealed class Tactics(IPositionValuing valuing, int budget, int width, TimeSpan? limit = null)
+internal sealed class Tactics(IPositionValuing valuing, int budget, int width, TimeSpan limit)
 {
     private const double Tolerance = 1e-9;
 
@@ -33,7 +33,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     private readonly IPositionValuing _valuing = valuing;
     private readonly int _budget = budget;
     private readonly int _width = width;
-    private readonly TimeSpan _limit = limit ?? Deadline.Limit;
+    private readonly TimeSpan _limit = limit;
 
     public GameAction Choose(DecisionRequest request, Random random)
     {

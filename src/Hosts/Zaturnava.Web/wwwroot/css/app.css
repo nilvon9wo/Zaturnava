@@ -193,6 +193,8 @@ select {
 .bar .brand, .table-nav .brand { font-weight: 700; letter-spacing: 0.04em; }
 .bar .build { font-family: ui-monospace, monospace; font-size: 0.8em; }
 .bar .settings { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+/* The lobby's rating choice, at the head of the page's settings, on the right (the user's report of 2026-11-29). */
+.bar .rating-setting + .settings { margin-left: 0; }
 .bar button, .table-nav button { font-size: 0.85rem; padding: 2px 10px; }
 
 /* At a table, the safety belongs under the player's corner of the board (bottom left), not among the page's looks
@@ -410,6 +412,20 @@ html { scrollbar-gutter: stable; }
 .setup-tabs button.setup-tab:hover { border-bottom-color: color-mix(in srgb, var(--muted) 50%, transparent); }
 .setup-tabs button.setup-tab[aria-selected="true"] { border-bottom-color: var(--accent, currentColor); }
 .setup-panel[hidden] { display: none; }
+/* A budget unusual for the board: a mark on its tab, and beside it the budget recommended, a warning only (the user,
+   2026-12-02: never changed of itself, the game started with it all the same). */
+.setup-tabs .tab-warning,
+.budget-warning .warning-icon { color: #b26a00; margin-left: 4px; }
+.budget-warning {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    grid-column: 1 / -1;
+    margin: 4px 0;
+}
+.budget-warning dl { display: flex; gap: 6px; margin: 0; }
+.budget-warning dt { font-weight: 600; }
+.budget-warning dd { margin: 0; }
 .army-choices h4.setup-subgroup {
     grid-column: 1 / -1;
     margin: 8px 0 0;

@@ -126,7 +126,7 @@ public sealed class GameService(
                     PromotesAtSide = dealing.PromotesAtSide && offered.MayPromoteAtSide,
                     Budget = dealing.Budget is < 1
                         ? throw new InvalidGameSetupException("An army's budget is at least 1.")
-                        : dealing.Budget,
+                        : HeldToLimit(dealing.Budget, dealing.Board is { } sized ? offered.Sized(sized)! : offered),
                     Terrain = dealing.Terrain is { } terrain
                         ? terrain with { Mask = terrain.Mask & ChoosableOf(offered) }
                         : null,
@@ -330,6 +330,14 @@ public sealed class GameService(
                 $"{rules.Name} is not played on a board of {board.Width} × {board.Height} with kingdoms of "
                     + $"{board.KingdomWidth} × {board.KingdomDepth}."
             );
+
+    /// <summary>
+    /// The budget set for the armies dealt, held to the most a drafted army may have (<see
+    /// cref="IRulesApplying.DraftBudgetLimit"/>), so that no game gives away points it cannot spend (the user's report
+    /// of 2026-11-30: a budget of 99999 was taken); as set, if <paramref name="rules"/> set no limit.
+    /// </summary>
+    private static int? HeldToLimit(int? budget, IRulesApplying rules) =>
+        budget is { } set && rules.DraftBudgetLimit is { } limit ? Math.Min(set, limit) : budget;
 
     /// <summary>The draft as set, if its budget is something to spend and its drafter, if any, a seat.</summary>
     /// <exception cref="InvalidGameSetupException">It is not.</exception>

@@ -44,6 +44,7 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
     private const string LeaderboardKey = "zaturnava.leaderboard";
     private const string NewGamePlaceKey = "zaturnava.new-game-place";
     private const string ScenarioKey = "zaturnava.scenario";
+    private const string PicksKey = "zaturnava.picks.";
     private const string Custom = "strength";
     private const string SeatBySeat = "seats";
     private const string Scenarios = "scenarios";
@@ -248,6 +249,20 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
     {
         await this.Save(LastGameKey, game);
         await this.Save(SetupOfKey + game, setup.Text);
+    }
+
+    /// <summary>
+    /// How the bots of a game started here were chosen, if any was left to chance (<see cref="BotPicks"/>).
+    /// </summary>
+    public async ValueTask<BotPicks?> PicksOf(string gameId) => BotPicks.Parse(await this.Load(PicksKey + gameId));
+
+    /// <summary>Remembers how the bots of a game started here were chosen, if any was left to chance.</summary>
+    public async ValueTask RememberPicks(string gameId, BotPicks picks)
+    {
+        if (picks.IsAny)
+        {
+            await this.Store(PicksKey + gameId, picks.Text);
+        }
     }
 
     /// <summary>The token of the player signed in on this browser, if one is.</summary>

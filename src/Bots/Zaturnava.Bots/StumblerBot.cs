@@ -53,7 +53,10 @@ public sealed class StumblerBot : IBotPlaying
                     + "best. As an ally: seldom throws a piece away. As an enemy: a fair test that forgives mistakes. "
                     + "A plain algorithm: no AI.",
                 UsesAi: false
-            ),
+            )
+            {
+                Grade = BotGrade.Easy,
+            },
             EpimetheusShare,
             random
         );
@@ -69,7 +72,10 @@ public sealed class StumblerBot : IBotPlaying
                     + "may leave a piece to be taken. As an enemy: gentle, but takes what you leave loose. A plain "
                     + "algorithm: no AI.",
                 UsesAi: false
-            ),
+            )
+            {
+                Grade = BotGrade.Easy,
+            },
             NarcissusShare,
             random
         );

@@ -1318,6 +1318,30 @@ public sealed class GrandLegionsRulesTest
         );
     }
 
+    [Theory]
+    [InlineData("western-pawn", false)]
+    [InlineData("shogi-pawn", true)]
+    public void IsMercenary_WhileTheArmiesAreDrafted_JudgesEachPieceByItsOwnKind(string kind, bool expected)
+    {
+        // Arrange - a piece drafted under the id that a Shogi piece has as the rules set the board: judged by the
+        // ruleset's start, every one of them was a mercenary (the user's report of 2026-11-29)
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        GameState drafting = rules.Drafted(
+            rules.Deal(rules.CreateInitialState(), 5, edition: QuickArmy.PalacesAnywhereEdition),
+            5
+        );
+        KeyValuePair<CellId, Piece> shogi = rules.CreateInitialState().Position.Occupants
+            .First(occupant => rules.GuideOf(occupant.Value.Kind).IsMercenary);
+        Piece drafted = shogi.Value with { Kind = new PieceKindId(kind) };
+        GameState state = drafting with { Position = drafting.Position.Place(shogi.Key, drafted) };
+
+        // Act
+        bool isMercenary = rules.IsMercenary(state, drafted);
+
+        // Assert
+        Assert.Equal(expected, isMercenary);
+    }
+
     [Fact]
     public void GuideOf_WhenAKindIsAMercenary_SaysSoApartFromItsPowers()
     {

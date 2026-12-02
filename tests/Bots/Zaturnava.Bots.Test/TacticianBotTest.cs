@@ -215,6 +215,18 @@ public sealed class TacticianBotTest
     }
 
     [Fact]
+    public void Limit_WhenAsked_IsShorterThanTheBotsCommonOne()
+    {
+        // Arrange - the user's report of 2026-11-30, #444: "Tactician is often very slow"
+
+        // Act
+        TimeSpan limit = TacticianBot.Limit;
+
+        // Assert
+        Assert.True(limit < Deadline.Limit);
+    }
+
+    [Fact]
     public void Profile_WhenAsked_IsTacticiansWithoutAi()
     {
         // Arrange

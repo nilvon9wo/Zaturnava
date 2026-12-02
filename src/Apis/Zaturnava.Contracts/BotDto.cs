@@ -32,6 +32,12 @@ public sealed record BotDto(string Id, string Name, string Description, bool Use
     /// </summary>
     public string? Family { get; init; }
 
+    /// <summary>
+    /// How strong it is built to be (<see cref="BotGrades"/>): "medium", unless it says otherwise. Offered as such
+    /// only where its ratings bear it out.
+    /// </summary>
+    public string Grade { get; init; } = BotGrades.Medium;
+
     /// <summary>Whether it is offered for the ruleset of <paramref name="rulesetId"/>.</summary>
     public bool Plays(string rulesetId) => this.Rulesets?.Contains(rulesetId) ?? true;
 }

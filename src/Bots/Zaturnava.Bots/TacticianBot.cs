@@ -12,6 +12,7 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// counts what an enemy could take next. It looks as far as <paramref name="budget"/> lets it, following the
 /// <paramref name="width"/> most promising actions at each decision. Ends games and deals in prisoners as Sage does.
 /// It weighs a position as Sage has learned to for the ruleset, if it has; else as <paramref name="fallback"/> says.
+/// It thinks no longer than <see cref="Limit"/> over a decision.
 /// </summary>
 public sealed class TacticianBot(
     Random random,
@@ -28,6 +29,13 @@ public sealed class TacticianBot(
 
     /// <summary>How many actions it follows further at each decision past its first (Proposed).</summary>
     public const int Width = 6;
+
+    /// <summary>
+    /// The longest it thinks over one decision, whatever is left of its budget (Proposed; the user's report of
+    /// 2026-11-30, #444: "Tactician is often very slow"): a turn may hold several decisions, and on a crowded board,
+    /// on the server, the budget may take far longer than the bots' common <see cref="Deadline.Limit"/> allows a turn.
+    /// </summary>
+    public static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
 
     private readonly Random _random = random;
     private readonly int _budget = budget;
@@ -58,7 +66,10 @@ public sealed class TacticianBot(
             + "of traps. As an enemy: hard to bait, and plans captures beyond its own turn. A plain algorithm: no "
             + "AI.",
         UsesAi: false
-    );
+    )
+    {
+        Grade = BotGrade.Hard,
+    };
 
     /// <summary>A chance that gains its team points (<see cref="Chances"/>).</summary>
     public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>
@@ -76,7 +87,8 @@ public sealed class TacticianBot(
         Tactics tactics = new(
             valuing,
             Endgame.IsEndgame(request.Rules, request.State) ? Math.Max(this._budget, Endgame.Budget) : this._budget,
-            this._width
+            this._width,
+            Limit
         );
         return SageBot.Play(
             request,

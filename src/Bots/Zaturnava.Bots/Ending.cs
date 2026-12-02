@@ -34,12 +34,23 @@ internal static class Ending
         Temper own = temper ?? Temper.Even;
         return request.State.Proposal is null
             ? RestingWith(request, own) ?? Decided(request, own)
-            : new AnswerEndAction(
-                request.Seat,
-                IsAhead(request)
-                    || (!IsArmyWhole(request) && (IsHopeless(request, own) || IsConceded(request)))
-                    || DefersToAlly(request)
-            );
+            : new AnswerEndAction(request.Seat, Agrees(request, own));
+    }
+
+    /// <summary>
+    /// Whether the bot agrees to the proposal waiting, by its <paramref name="temper"/>, else
+    /// <see cref="Temper.Even"/>: its team ahead; or its army no longer whole and its hope gone, or the game
+    /// conceded; or its ally's word taken, it having nothing left of its own that could act. A bot that judges by a
+    /// network agrees whenever this does too (the user's report of 2026-11-29, #437: Athena, with one Guard left
+    /// about to be taken, would rather play on, as a game ended behind is always lost to the network, while one played
+    /// on is lost only nearly).
+    /// </summary>
+    public static bool Agrees(DecisionRequest request, Temper? temper = null)
+    {
+        Temper own = temper ?? Temper.Even;
+        return IsAhead(request)
+            || (!IsArmyWhole(request) && (IsHopeless(request, own) || IsConceded(request)))
+            || DefersToAlly(request);
     }
 
     /// <summary>

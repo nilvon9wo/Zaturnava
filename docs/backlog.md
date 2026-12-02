@@ -29,6 +29,8 @@ lifts... the difference between having a playable game or not." The plans:
 | Athena's view of the board | To do | Athena sees each piece by its exact kind, not its class (the user, 2026-11-29: "Before I go into the water, I need to know if the fish is a guppy or shark"); add what generalises across kinds and boards: each piece's attack vectors (step, slide, leap, each way, a Queen a Rook's and a Bishop's both), and each square's attackers and defenders by side, X-rays besides; measured against the network as it is | 2026-11-29 |
 | Athena, further | To do | The kind of ending as a third prediction; people's games mixed in as they accumulate; search with the network (row 4 of the assessment: MCTS, policy + value) | ai-assessment |
 | Sage presses home | Check | See over the ratings whether Sage now finishes off a beaten army (game 3b5d749e, turn 22); if not, weigh a capture made ready | 2026-11-20 |
+| Reported blunders | To do | Replay each as a test and fix: a Rook given for a guarded Horse (#426); pieces moved from safety onto attacked squares (#430, #431, #446); a Raja's guard left (#431); allies' pieces put in danger or given away (#434, #449, #452); a blocker moved off (#448); a Boat parked in the way (#433, #451); a Raja back to its own throne a step from the enemy's (#436) | issues |
+| Tactician's speed | Begun | Its deadline holds, now 10 s a decision (measured 2026-12-02: 1–8 s a decision on the small Grand Legions board, locally, the appraisal of a crowded board the cost). Left: keep what it judged between the decisions of a turn, and make the appraisal cheaper | issue #444 |
 | Safe captures taken | To do | Leaders and strong pieces left untaken, above all those threatening an ally | **X5** |
 | No pointless sacrifices | To do | Rooks given for Pawns; a Raja blocking an allied Pawn | **X6, F1** |
 | Promotion by command | Begun | The choice by who will command the piece, beside safety and worth | **F2–F4** |
@@ -82,6 +84,9 @@ Detail in the [roadmap](grand/roadmap.md).
 | Panels placed by each player | Idea | Draft list, turn panel, log and talk resized and moved | 2026-11-12 |
 | Pieces as pictures | Idea | Drawn pieces, beyond the chess glyphs | **2** |
 | Encyclopedia of pieces | Idea | Each piece's names, games, variants and moves | **N29** |
+| Lobby: report | To do | A bug report from the lobby, of no game: the report's game optional (a migration), its endpoint, and the issues workflow taking it. The rating choice is now a button among the page's settings, and the setup keeps its armies across sizes | issue #441 |
+| Bot grades | Check | Each bot is graded as built (easy, medium, hard), confirmed by its ratings at each board against the bots built for medium; a strength with no bot left offers no more seats. Check the live lobby: family bots weak on the small board (Desdemona, Palamedes) show as easy there | issues #445, #447 |
+| Hard bots for the small board | To do | On Grand Legions' small board the ratings bunch together (Sage 2027, Random 1000; on the large, Sage 2929) and several bots built hard play as medium: find why that board plays so differently, whether its grade scale needs adjusting, and make bots that are hard there (the user, 2026-12-02) | 2026-12-02 |
 
 ## 4. Developers, outside AIs and writing
 

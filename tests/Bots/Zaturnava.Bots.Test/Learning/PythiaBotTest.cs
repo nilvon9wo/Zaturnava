@@ -111,6 +111,27 @@ public sealed class PythiaBotTest
     }
 
     [Fact]
+    public async Task Decide_WhenAMoveLeavesOnlyOneThingToDo_JudgesItOnceThatIsDone()
+    {
+        // Arrange - moving to 1 looks 5 points up, but leaves Pythia only to end the game with none (the user's report
+        // of 2026-11-29, #430: a move made without rolling judged before its turn was passed); moving to 2 ends it 1 up
+        TreeRules rules = new(
+            ImmutableDictionary<int, TreeNode>.Empty
+                .Add(0, new TreeNode(TreeRules.Seat, 0, [1, 2]))
+                .Add(1, new TreeNode(TreeRules.Seat, 5, [3]))
+                .Add(2, TreeNode.Over(1))
+                .Add(3, TreeNode.Over(0))
+        );
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(Seed), 3, PythiaBot.Horizon, [])
+            .Decide(rules.Request(), this._cancellation);
+
+        // Assert
+        Assert.Equal(TreeRules.Move(0, 2), action);
+    }
+
+    [Fact]
     public async Task Decide_WhenEveryLineEndsTheSame_PlaysOneOfThem()
     {
         // Arrange
@@ -203,6 +224,31 @@ public sealed class PythiaBotTest
 
         // Assert
         Assert.Equal(new AnswerEndAction(LineRules.Seat, agrees), action);
+    }
+
+    [Fact]
+    public async Task Decide_WhenItsAllyAsksToEndALostGameAndItHasNothingLeft_AgreesThoughItsNetworkWouldPlayOn()
+    {
+        // Arrange - behind, nothing of its own on the board, its ally proposing; the network sure playing on wins (the
+        // user's report of 2026-11-29, #437)
+        AnswerEndAction agree = new(LineRules.Seat, true);
+        DecisionRequest request = LineRules.Request(
+            [agree, new AnswerEndAction(LineRules.Seat, false)],
+            (5, LineRules.Pawn, LineRules.Enemy)
+        );
+        GameState state = request.State with
+        {
+            Scores = ImmutableDictionary<SeatId, int>.Empty.Add(new SeatId(2), 5).Add(LineRules.Enemy, 20),
+            Proposal = new EndProposal(new SeatId(2), false, LineRules.Seat, null),
+        };
+        ValueNetworkData network = Taught.Network(request.Rules, (state, LineRules.Seat, 1));
+
+        // Act
+        GameAction action = await Pythia(network, PythiaBot.Horizon)
+            .Decide(request with { State = state }, this._cancellation);
+
+        // Assert
+        Assert.Equal(agree, action);
     }
 
     [Fact]

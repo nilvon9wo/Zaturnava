@@ -48,6 +48,7 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
             : new TinyRules(this._length, this.IsDealt, failure, hasFaceOff)
             {
                 IsDraftable = this.IsDraftable,
+                DraftBudgetLimit = this.DraftBudgetLimit * board.Width,
                 Filled = this.Filled,
                 SizableBoard = board,
                 IsSized = true,
@@ -81,6 +82,12 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
     /// a game drafted is told by its draft, kept by the seed it was dealt by, and nothing else.
     /// </summary>
     public bool IsDraftable { get; init; } = isDealt;
+
+    /// <summary>
+    /// The most an army may have to spend, if set: none, unless set; on a board set to another size, as many times
+    /// that as it is cells across.
+    /// </summary>
+    public int? DraftBudgetLimit { get; init; }
 
     /// <summary>Whether a game's creator may have pieces promoted at the side too; not, unless set.</summary>
     public bool MayPromoteAtSide { get; init; }

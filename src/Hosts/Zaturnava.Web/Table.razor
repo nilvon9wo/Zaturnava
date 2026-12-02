@@ -1426,35 +1426,70 @@
     /// only for players signed in if they were; for a game dealt its armies, armies alike if they were, and the very
     /// same armies if <paramref name="isSameArmies"/>; for armies drafted, drafted anew as they were, with the same
     /// budget and drafter (Stated, 2026-11-12), unless the very same armies are asked for. A game started from a
-    /// scenario starts from it again (the user's report of 2026-11-19).
+    /// scenario starts from it again (the user's report of 2026-11-19). Bots left to chance when this game was started
+    /// here, by strength or in a quick game, are chosen anew the same way (<see cref="BotPicks"/>; the user's report of
+    /// 2026-12-01, #450); those picked by name stay.
     /// </summary>
     private Task PlayAgain(GameViewDto view, bool isSameArmies = false) =>
-        this.SitAgain(async () => await GameStarter.Start(
-            this.Games,
-            view.RulesetId,
-            [.. view.Seats.Select(seat => seat.BotId)],
-            this.Seating.Claim is { } claim ? claim.Seat : -1,
-            view.Scenario,
-            await this.Browser.Claimant(),
-            view.Id,
-            new ArmyDeal(view.AreArmiesAlike, isSameArmies ? view.Id : null)
+        this.SitAgain(async () =>
+        {
+            int person = this.Seating.Claim is { } claim ? claim.Seat : -1;
+            BotPicks? picks = await this.Browser.PicksOf(view.Id);
+            Seating seating = await GameStarter.Start(
+                this.Games,
+                view.RulesetId,
+                await this.BotsAgain(view, picks, person),
+                person,
+                view.Scenario,
+                await this.Browser.Claimant(),
+                view.Id,
+                ArmiesAgain(view, isSameArmies),
+                view.IsForPlayers
+            );
+            if (picks is not null)
             {
-                IsDrafted = view.IsDrafted,
-                Budget = view.DraftBudget,
-                Drafter = view.Drafter,
-                IsSecret = view.IsDraftSecret,
-                IsHiddenFromAllies = view.IsDraftHiddenFromAllies,
-                Board = view.Board,
-                PromotesAtSide = view.PromotesAtSide,
-                AreDiceOff = view.AreDiceOff,
-                IdleRounds = view.IdleRounds,
-                IsLostWithoutLeaders = view.IsLostWithoutLeaders,
-                IdleSeconds = view.IdleSeconds,
-                StartRows = view.StartRows,
-                FaceOffPause = view.FaceOffPause,
-            },
-            view.IsForPlayers
-        ));
+                await this.Browser.RememberPicks(seating.GameId, picks);
+            }
+
+            return seating;
+        });
+
+    /// <summary>
+    /// The bots to play <paramref name="view"/>'s game again: as they were, unless <paramref name="picks"/> leaves any
+    /// to chance, and the server still offers its ruleset.
+    /// </summary>
+    private async Task<ImmutableList<string?>> BotsAgain(GameViewDto view, BotPicks? picks, int person)
+    {
+        ImmutableList<string?> before = [.. view.Seats.Select(seat => seat.BotId)];
+        if (picks is null)
+        {
+            return before;
+        }
+
+        CatalogDto catalog = await this.Games.Catalog(CancellationToken.None);
+        return catalog.Rulesets.Find(offered => offered.Id == view.RulesetId) is { } ruleset
+            ? picks.Bots(catalog, ruleset, view.Board, view.AreArmiesAlike, before, person)
+            : before;
+    }
+
+    /// <summary>The armies of <paramref name="view"/>'s game, to be dealt or drafted again as they were.</summary>
+    private static ArmyDeal ArmiesAgain(GameViewDto view, bool isSameArmies) =>
+        new(view.AreArmiesAlike, isSameArmies ? view.Id : null)
+        {
+            IsDrafted = view.IsDrafted,
+            Budget = view.DraftBudget,
+            Drafter = view.Drafter,
+            IsSecret = view.IsDraftSecret,
+            IsHiddenFromAllies = view.IsDraftHiddenFromAllies,
+            Board = view.Board,
+            PromotesAtSide = view.PromotesAtSide,
+            AreDiceOff = view.AreDiceOff,
+            IdleRounds = view.IdleRounds,
+            IsLostWithoutLeaders = view.IsLostWithoutLeaders,
+            IdleSeconds = view.IdleSeconds,
+            StartRows = view.StartRows,
+            FaceOffPause = view.FaceOffPause,
+        };
 
     /// <summary>A quick game, medium, of the same game as this: the server's first, should it offer this no more.</summary>
     private Task QuickGame(GameViewDto view) =>
@@ -1463,13 +1498,15 @@
             CatalogDto catalog = await this.Games.Catalog(CancellationToken.None);
             RulesetDto ruleset =
                 catalog.Rulesets.FirstOrDefault(offered => offered.Id == view.RulesetId) ?? catalog.Rulesets[0];
-            return await GameStarter.Quick(
+            Seating seating = await GameStarter.Quick(
                 this.Games,
                 catalog,
                 ruleset,
                 Difficulty.Medium,
                 await this.Browser.Claimant()
             );
+            await this.Browser.RememberPicks(seating.GameId, BotPicks.OfQuick(Difficulty.Medium));
+            return seating;
         });
 
     /// <summary>
@@ -1988,6 +2025,10 @@
         bool isFirst = this._view is null;
         bool isNew = view.Version != this._view?.Version;
         this._view = view;
+        // another's proposal to end the game, come while the player was choosing how to propose their own, puts
+        // theirs away, so that a click meant for one is never taken for the other (the user's report of 2026-11-29:
+        // a proposal sent, passing every turn, in the confusion)
+        this._isProposing &= view.Proposal is null;
         this._hasPieceSets = PieceStyle.HasChessForms(
             view.Pieces.Select(piece => piece.Kind)
                 .Concat(view.Seats.SelectMany(holder => holder.Prisoners).Select(prisoner => prisoner.Kind))

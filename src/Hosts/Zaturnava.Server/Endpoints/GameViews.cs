@@ -470,6 +470,12 @@ internal static class GameViews
             ),
             Rulesets = bot.RulesetsInOrder,
             Family = bot.Family,
+            Grade = bot.Grade switch
+            {
+                BotGrade.Easy => BotGrades.Easy,
+                BotGrade.Hard => BotGrades.Hard,
+                _ => BotGrades.Medium,
+            },
         };
 
     private static CellDto CellOf(
