@@ -75,7 +75,8 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             ?? new Appraiser(WeightsFor(request.Rules));
         GameAction? ending = (request.State.Proposal, learned) switch
         {
-            ({ }, { } judge) => new AnswerEndAction(request.Seat, judge.IsBetterEnded(request)),
+            ({ }, { } judge) =>
+                new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
         return SageBot.Play(request, ending, valuing, this._random);

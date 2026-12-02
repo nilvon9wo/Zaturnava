@@ -227,6 +227,31 @@ public sealed class PythiaBotTest
     }
 
     [Fact]
+    public async Task Decide_WhenItsAllyAsksToEndALostGameAndItHasNothingLeft_AgreesThoughItsNetworkWouldPlayOn()
+    {
+        // Arrange - behind, nothing of its own on the board, its ally proposing; the network sure playing on wins (the
+        // user's report of 2026-11-29, #437)
+        AnswerEndAction agree = new(LineRules.Seat, true);
+        DecisionRequest request = LineRules.Request(
+            [agree, new AnswerEndAction(LineRules.Seat, false)],
+            (5, LineRules.Pawn, LineRules.Enemy)
+        );
+        GameState state = request.State with
+        {
+            Scores = ImmutableDictionary<SeatId, int>.Empty.Add(new SeatId(2), 5).Add(LineRules.Enemy, 20),
+            Proposal = new EndProposal(new SeatId(2), false, LineRules.Seat, null),
+        };
+        ValueNetworkData network = Taught.Network(request.Rules, (state, LineRules.Seat, 1));
+
+        // Act
+        GameAction action = await Pythia(network, PythiaBot.Horizon)
+            .Decide(request with { State = state }, this._cancellation);
+
+        // Assert
+        Assert.Equal(agree, action);
+    }
+
+    [Fact]
     public async Task Decide_WhenAskedToEndAGameItHasNoNetworkFor_AnswersAsSageDoes()
     {
         // Arrange - its team behind, by less than it may hope to take back

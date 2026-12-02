@@ -80,7 +80,8 @@ public sealed class PythiaBot(
             ?? new Appraiser(WeightsFor(request.Rules));
         GameAction? ending = (request.State.Proposal, learned) switch
         {
-            ({ }, { } judge) => new AnswerEndAction(request.Seat, judge.IsBetterEnded(request)),
+            ({ }, { } judge) =>
+                new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
         MonteCarlo search = new(valuing, this._iterations, this._horizon, Exploration);
