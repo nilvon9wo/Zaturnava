@@ -13,14 +13,12 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// next cell the line passes through, toward the throne or away, even in a direction it could not otherwise take.
 /// Touching a cell's corner is not passing through it, so a line from a knight's move off the throne passes two cells
 /// on the way. A piece of <paramref name="forwardOnly"/> (the Janggi Soldier, which never goes back) only steps so
-/// toward its army's front. It moves onto an empty cell, or takes what it may there. A piece of
-/// <paramref name="lineDiagonals"/> (the Xiangqi Advisor) steps diagonally in a palace only along its lines.
+/// toward its army's front. It moves onto an empty cell, or takes what it may there.
 /// </summary>
 internal sealed class PalaceSteps(
     SquareGridTopology grid,
     ImmutableHashSet<PieceKindId> steppers,
-    ImmutableHashSet<PieceKindId> forwardOnly,
-    ImmutableHashSet<PieceKindId> lineDiagonals
+    ImmutableHashSet<PieceKindId> forwardOnly
 )
 {
     /// <summary>
@@ -32,26 +30,6 @@ internal sealed class PalaceSteps(
     private readonly SquareGridTopology _grid = grid;
     private readonly ImmutableHashSet<PieceKindId> _steppers = steppers;
     private readonly ImmutableHashSet<PieceKindId> _forwardOnly = forwardOnly;
-    private readonly ImmutableHashSet<PieceKindId> _lineDiagonals = lineDiagonals;
-
-    /// <summary>
-    /// Whether <paramref name="move"/> keeps to a palace's lines as it must: any move but a diagonal step, in a palace
-    /// with its throne, of a piece of <c>lineDiagonals</c> whose area restriction stands, does; such a step, only to
-    /// the next cell along a line.
-    /// </summary>
-    public bool KeepsToLines(GameState state, Move move) =>
-        !this._lineDiagonals.Contains(move.Mover.Kind)
-        || state.IsLifted(move.Mover, LiftKind.Area)
-        || !this.IsDiagonalStep(move.From, move.To)
-        || (state.Palaces ?? []).All(palace => !palace.Value.Contains(move.From)
-            || !(state.Thrones ?? []).TryGetValue(palace.Key, out CellId throne)
-            || this.NeighboursOn(palace.Value, throne, move.From).Contains(move.To)
-        );
-
-    /// <summary>Whether <paramref name="to"/> is a cell's corner away from <paramref name="from"/>.</summary>
-    private bool IsDiagonalStep(CellId from, CellId to) =>
-        Math.Abs(this._grid.ColumnOf(to) - this._grid.ColumnOf(from)) == 1
-        && Math.Abs(this._grid.RowOf(to) - this._grid.RowOf(from)) == 1;
 
     /// <summary>Each step the piece on <paramref name="cell"/> may make along a palace line, as its move.</summary>
     public IEnumerable<Move> MovesFrom(GameState state, CellId cell, Piece piece, Func<Piece, bool> isCapturable) =>

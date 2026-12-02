@@ -153,7 +153,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             this._variant.RiverBound,
             this._variant.PalaceSteppers,
             this._variant.ForwardPalaceSteppers,
-            this._variant.PalaceLineDiagonals,
             this._variant.Custodians,
             this._variant.SidewaysAcrossRiver,
             this._variant.Drafting?.PalaceBound ?? []
@@ -213,8 +212,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         this._palaceSteps = new PalaceSteps(
             this._grid,
             this._variant.PalaceSteppers,
-            this._variant.ForwardPalaceSteppers,
-            this._variant.PalaceLineDiagonals
+            this._variant.ForwardPalaceSteppers
         );
         this._faceOff = new FaceOff(this._grid, this._variant.FaceOffCallers, this._variant.Leaders);
         this._drafting = this._variant.Drafting is { } drafting
@@ -781,8 +779,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : null;
 
     public MoveDiagram? DiagramAt([Required] GameState state, CellId cell) =>
-        state.Position.PieceAt(cell) is { } piece
-        && (this._variant.PalaceSteppers.Contains(piece.Kind) || this._variant.PalaceLineDiagonals.Contains(piece.Kind))
+        state.Position.PieceAt(cell) is { } piece && this._variant.PalaceSteppers.Contains(piece.Kind)
             ? (state.Palaces ?? [])
                 .Where(palace => palace.Value.Contains(cell))
                 .Where(palace => (state.Thrones ?? []).ContainsKey(palace.Key))
@@ -1316,12 +1313,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ];
     }
 
-    /// <summary>
-    /// Whether the board lets a piece make the move its kind allows: as the variant says, and, in a palace, along its
-    /// lines, for a piece whose diagonal steps there must keep to them.
-    /// </summary>
-    private bool MayGo(GameState state, Move move) =>
-        this._palaceSteps.KeepsToLines(state, move) && (this._variant.MayMove?.Invoke(state, this._grid, move) ?? true);
+    /// <summary>Whether the board lets a piece make the move its kind allows.</summary>
+    private bool MayGo(GameState state, Move move) => this._variant.MayMove?.Invoke(state, this._grid, move) ?? true;
 
     /// <summary>
     /// A Pawn facing an allied Pawn of another army, back to back, may swap places with it: its move

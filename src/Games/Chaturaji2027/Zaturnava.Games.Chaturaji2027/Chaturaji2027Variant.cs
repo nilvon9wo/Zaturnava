@@ -223,13 +223,6 @@ public sealed record Chaturaji2027Variant(
     public ImmutableHashSet<PieceKindId> ForwardPalaceSteppers { get; init; } = [];
 
     /// <summary>
-    /// The kinds whose diagonal steps in a palace go only along its lines, as the Xiangqi Advisor's do (the user's
-    /// report of 2026-12-02): none, unless set. Off its lines, in a palace, such a piece takes no diagonal step, unless
-    /// its area restriction was bought off; outside every palace it steps as its kind does.
-    /// </summary>
-    public ImmutableHashSet<PieceKindId> PalaceLineDiagonals { get; init; } = [];
-
-    /// <summary>
     /// Where every piece of a game dealt by a seed starts, each game its own armies, as <see cref="ArmyDealing"/>
     /// asks; null, if every game starts as <see cref="Start"/> has it.
     /// </summary>

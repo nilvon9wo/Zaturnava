@@ -353,7 +353,6 @@ internal static class GameViews
                 }
                 : null,
             IsPalaceLined = diagram.IsPalaceLined,
-            IsDiagonalOnLines = diagram.IsDiagonalOnLines,
             Leaps = diagram.Leaps,
             Jumps = diagram.Jumps,
             Palace = diagram.Palace,

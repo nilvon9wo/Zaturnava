@@ -90,12 +90,6 @@ public sealed record MoveDiagram(
     public bool IsPalaceLined { get; init; } = true;
 
     /// <summary>
-    /// Whether the piece, in <see cref="Palace"/>, steps diagonally only along its lines, as the Xiangqi Advisor does,
-    /// rather than stepping along them every way.
-    /// </summary>
-    public bool IsDiagonalOnLines { get; init; }
-
-    /// <summary>
     /// The cells it moves to farther than the next cell by leaping, over anything between, as a Knight does, rather
     /// than sliding, stopped by the first piece in the way (the user's report of 2026-11-12, of not knowing which).
     /// </summary>

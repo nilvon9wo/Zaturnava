@@ -186,9 +186,8 @@ public static class GrandLegionsPieces
                 Moves(NeverBack, 2),
                 Area(Terrain.River, "Sideways only once across a river", 3)
             ),
-        // as in Xiangqi, its diagonal steps follow its palace's lines to the throne (the user's report of 2026-12-02)
         Piece(XiangqiAdvisor, "Advisor (Xiangqi)", Infantry, Xiangqi, DiagonalStep)
-            .Restricted(Confined(5) with { Description = Palace + ", diagonally only along its lines" }),
+            .Restricted(Confined(5)),
         // As in Berolina chess, the Western Pawn turned about: it moves diagonally forward and takes straight ahead,
         // and promotes as the Western Pawn does; without its double first step or en passant (Proposed).
         Piece(

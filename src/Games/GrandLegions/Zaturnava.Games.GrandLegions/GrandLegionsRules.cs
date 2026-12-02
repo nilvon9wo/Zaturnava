@@ -14,8 +14,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 /// scores its value, priced on the game's board (<see cref="BoardPrices"/>); and each piece's own promotion is played.
 /// Each army has a palace about its throne, where its kingdom has room for one, drawn on the board, which holds the
 /// pieces confined to one (<see cref="PalaceConfinement"/>), and along whose lines the Janggi General, Guard and
-/// Soldier step (the Soldier only forward), and only along which the Xiangqi Advisor steps diagonally there. The Tafl
-/// King and the Swede take by custody.
+/// Soldier step (the Soldier only forward). The Tafl King and the Swede take by custody.
 /// </summary>
 public static class GrandLegionsRules
 {
@@ -238,9 +237,6 @@ public static class GrandLegionsRules
                 GrandLegionsPieces.JanggiSoldier,
             ],
             ForwardPalaceSteppers = [GrandLegionsPieces.JanggiSoldier],
-            // as in Xiangqi, the Advisor steps diagonally only along the palace's lines (the user's report of
-            // 2026-12-02)
-            PalaceLineDiagonals = [GrandLegionsPieces.XiangqiAdvisor],
             DieNames = dice.Classes.ToImmutableDictionary(face => face.Key, face => NameOf(face.Value)),
             MayMove = MayMoveOn(game),
             RiverBound = [GrandLegionsPieces.XiangqiElephant],

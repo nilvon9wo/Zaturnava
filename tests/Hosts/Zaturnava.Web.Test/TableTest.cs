@@ -1332,43 +1332,6 @@ public sealed class TableTest : IDisposable
         );
     }
 
-    [Fact]
-    public void Render_WhenTheKindStepsDiagonallyOnlyAlongPalaceLines_DrawsTheLinesAndSaysSo()
-    {
-        // Arrange - the user's report of 2026-12-02, of the Advisor drawn as stepping on any diagonal
-        this._page.Server.View = FakeGameServer.SeatZeroToMove with
-        {
-            Kinds =
-            [
-                new PieceKindDto("raja", "Raja", 5)
-                {
-                    Diagram = new MoveDiagramDto(3, [0, 2, 6, 8], [], [])
-                    {
-                        Palace = [0, 1, 2, 3, 4, 5, 6, 7, 8],
-                        Throne = 4,
-                        IsDiagonalOnLines = true,
-                    },
-                },
-            ],
-        };
-        IRenderedComponent<Table> table = this.Render(SeatZero);
-
-        // Act
-        Cell(table, 0).Click();
-
-        // Assert
-        Assert.Equal(
-            (
-                8,
-                "its palace, which confines it but in rare cases: it steps diagonally only along a line to the throne"
-            ),
-            (
-                table.FindAll(".move-diagram .palace-line").Count,
-                table.FindAll(".diagram-key .key-item")[^1].TextContent
-            )
-        );
-    }
-
     [Theory]
     [InlineData(true, "By a river")]
     [InlineData(false, "In its palace")]
