@@ -5177,6 +5177,27 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
+    public void Poll_WhenAnotherProposesWhileThePlayerChoosesHowToPropose_PutsThePlayersChoiceAway()
+    {
+        // Arrange - the user's report of 2026-11-29: a click meant for a bot's proposal taken for their own
+        using PageContext page = new(TimeSpan.FromMilliseconds(10));
+        page.Server.View = Proposable(mayPropose: true);
+        IRenderedComponent<Table> table = page.Render<Table>(parameters => parameters.Add(x => x.Seating, SeatZero));
+        table.Find("button.end-game").Click();
+
+        // Act
+        page.Server.View = Proposed(deciding: 0) with { Version = 9 };
+
+        // Assert - asked to answer theirs, and no longer how to propose
+        table.WaitForAssertion(() =>
+            Assert.Equal(
+                (0, 1),
+                (table.FindAll(".dialog.proposing").Count, table.FindAll(".dialog.voting").Count)
+            )
+        );
+    }
+
+    [Fact]
     public void Rejoin_WhenTheSeatGaveUpItsTurns_IsOfferedInsteadOfEndingTheGameAndTakesThemBack()
     {
         // Arrange

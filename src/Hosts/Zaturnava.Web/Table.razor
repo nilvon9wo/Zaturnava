@@ -1988,6 +1988,10 @@
         bool isFirst = this._view is null;
         bool isNew = view.Version != this._view?.Version;
         this._view = view;
+        // another's proposal to end the game, come while the player was choosing how to propose their own, puts
+        // theirs away, so that a click meant for one is never taken for the other (the user's report of 2026-11-29:
+        // a proposal sent, passing every turn, in the confusion)
+        this._isProposing &= view.Proposal is null;
         this._hasPieceSets = PieceStyle.HasChessForms(
             view.Pieces.Select(piece => piece.Kind)
                 .Concat(view.Seats.SelectMany(holder => holder.Prisoners).Select(prisoner => prisoner.Kind))
