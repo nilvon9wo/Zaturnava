@@ -1,0 +1,69 @@
+name: Bug reports to issues
+
+# Every bug report players send from the game's table (the report button), posted as an issue here, labelled
+# bug-report, so it can be seen, discussed and closed (the user's request of 2026-12-02). Reads the server's list
+# (api/bug-reports, which leaves out who sent each) and posts each report not yet posted: an issue whose body names the
+# report's id counts as posted, open or closed. Runs every hour, and by hand (Actions, "Run workflow"). Needs no secret:
+# the workflow's own token may write issues.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+env:
+  SERVER_URL: https://zaturnava.runasp.net
+  LABEL: bug-report
+
+jobs:
+  post:
+    name: Post new reports
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh label create "$LABEL" --color d73a4a --description "Sent from the game's report button" || true
+          curl -sSf "$SERVER_URL/api/bug-reports" > reports.json
+          gh issue list --label "$LABEL" --state all --limit 1000 --json body --jq '.[].body' > posted.txt
+          jq -c '.[]' reports.json | while read -r report; do
+            id=$(jq -r '.id' <<< "$report")
+            if grep -qF "$id" posted.txt; then
+              continue
+            fi
+            # What the player said, fenced so that no markdown, mention or link in it does anything
+            said=$(jq -r '.description' <<< "$report" | sed 's/~~~/~ ~ ~/g')
+            title=$(jq -r '.description | gsub("[\\r\\n]+"; " ") | if length > 70 then .[:70] + "…" else . end' \
+              <<< "$report")
+            {
+              echo '~~~text'
+              echo "$said"
+              echo '~~~'
+              echo
+              echo '| | |'
+              echo '|---|---|'
+              jq -r '
+                def show: if . == null then "—" else tostring end;
+                "| Report | `\(.id)` |",
+                "| Sent | \(.at) |",
+                "| Game | `\(.gameId)` |",
+                "| Ruleset | `\(.rulesetId)` |",
+                "| Version | \(.version) |",
+                "| Actions | \(.actions) |",
+                "| To decide | \(.deciding | show) |",
+                "| Over | \(.isOver) |",
+                "| Reporter'"'"'s seat | \(.seat | show) |",
+                "| Page'"'"'s version | \(.viewVersion | show) |",
+                "| Cell selected | \(.selectedCell | show) |",
+                "| Card open | \(.inspectedPiece | show) |"
+              ' <<< "$report"
+              echo
+              echo "Read back: $SERVER_URL/api/bug-reports/$id"
+            } > body.md
+            gh issue create --title "Bug report: ${title:-(nothing said)}" --label "$LABEL" --body-file body.md
+          done

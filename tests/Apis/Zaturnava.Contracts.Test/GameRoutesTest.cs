@@ -171,6 +171,18 @@ public sealed class GameRoutesTest
     }
 
     [Fact]
+    public void AllBugReports_Always_RoutesBesideEachReport()
+    {
+        // Arrange - nothing
+
+        // Act
+        string route = GameRoutes.AllBugReports;
+
+        // Assert
+        Assert.Equal("api/bug-reports", route);
+    }
+
+    [Fact]
     public void Chat_WhenGivenAMessageToReadAfter_AsksForWhatCameLater()
     {
         // Arrange - nothing beyond the arguments

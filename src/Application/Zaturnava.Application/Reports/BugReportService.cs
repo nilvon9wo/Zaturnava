@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
 using Net.NowhereAtAll.Zaturnava.Application.Games;
 using Net.NowhereAtAll.Zaturnava.Application.Players;
@@ -64,5 +65,9 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
 
     /// <summary>The report kept under the id, if any.</summary>
     public async Task<BugReport?> Find([Required] string id, CancellationToken cancellationToken) =>
-        (await this._store.All(cancellationToken)).FirstOrDefault(report => report.Id == id);
+        (await this.All(cancellationToken)).FirstOrDefault(report => report.Id == id);
+
+    /// <summary>Every report kept, the earliest first.</summary>
+    public Task<ImmutableList<BugReport>> All(CancellationToken cancellationToken) =>
+        this._store.All(cancellationToken);
 }
