@@ -18,6 +18,11 @@
       "own": 0.05,
       "ally": 0.05,
       "enemy": 0
+    },
+    "in-lanes": {
+      "own": -1.5,
+      "ally": -1.5,
+      "enemy": 0
     }
   }
 }

@@ -33,6 +33,11 @@
     },
     "pawns-near-promotion": 0,
     "reach": 0,
-    "retreat": 0
+    "retreat": 0,
+    "in-lanes": {
+      "own": -1.5,
+      "ally": -1.5,
+      "enemy": 0
+    }
   }
 }

@@ -29,8 +29,10 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// its starting square, a throne for a leader, deep in the enemy's kingdom;</item>
 /// <item>how many of its Pawns, and the like, an ally's piece holds back (<see cref="HeldBackOf"/>): what a swap
 /// back to back would free;</item>
-/// <item>and its leaders' room: how many moves they have to cells no enemy attacks, so that walling one's own leader
-/// in, where it cannot step out of danger, costs (strategy plan, step 4).</item>
+/// <item>its leaders' room: how many moves they have to cells no enemy attacks, so that walling one's own leader
+/// in, where it cannot step out of danger, costs (strategy plan, step 4);</item>
+/// <item>and how many of its allies' pieces stand in the lanes of its Pawns near promoting
+/// (<see cref="InLanesOf"/>).</item>
 /// </list>
 /// </summary>
 internal sealed class ArmyMeasures(
@@ -53,6 +55,10 @@ internal sealed class ArmyMeasures(
     public const string UnderEscapes = "under-escapes";
     public const string HeldBack = "held-back";
     public const string LeaderRoom = "leader-room";
+    public const string InLanes = "in-lanes";
+
+    /// <summary>How near promoting, in rows, a Pawn's lane counts (<see cref="InLanesOf"/>).</summary>
+    public const int LaneRows = 3;
 
     private readonly ICellNavigating _grid = grid;
     private readonly ImmutableHashSet<PieceKindId> _promotables = promotables;
@@ -65,7 +71,7 @@ internal sealed class ArmyMeasures(
     public static ImmutableList<string> Names { get; } =
     [
         PawnProgress, NearPromotion, Reach, Retreat, LeadersAttacked, ThronesInDanger, Commanded, UnderEscapes,
-        HeldBack, LeaderRoom,
+        HeldBack, LeaderRoom, InLanes,
     ];
 
     public ImmutableList<double> Of(GameState state, SeatId seat)
@@ -101,8 +107,39 @@ internal sealed class ArmyMeasures(
             this.UnderEscapesOf(state, seat),
             this.HeldBackOf(state, seat, pawnCells, moves, back),
             moves.Count(move => leaders.Contains(move.From) && !attacked.Contains(move.To)),
+            this.InLanesOf(state, seat, pawnCells, forward, back),
         ];
     }
+
+    /// <summary>
+    /// How many of its allies' pieces stand in the lanes of the seat's Pawns, and whatever else is promoted at the far
+    /// edge, within <see cref="LaneRows"/> of promoting: on the line through the Pawn, ahead, where it must go, and
+    /// behind, where what it becomes would sweep back (the user's report of 2026-12-01, #451: Green's Boat stepped
+    /// onto the empty file behind Black's Pawn, a few moves from becoming a Rook, and blocked the file it would have
+    /// used). Its own army's pieces do not count: its own moves may clear them; nor do its allies' Pawns, which pass
+    /// it, swapping back to back (<see cref="HeldBackOf"/>), and go their own way.
+    /// </summary>
+    private int InLanesOf(
+        GameState state,
+        SeatId seat,
+        ImmutableList<CellId> pawnCells,
+        Direction forward,
+        Direction back
+    ) =>
+        pawnCells
+            .Where(cell => this.StepsFrom(cell, forward) <= LaneRows)
+            .Sum(cell => this.Line(cell, forward).Concat(this.Line(cell, back)).Count(lane =>
+                state.Position.PieceAt(lane) is { } piece
+                && piece.Owner != seat
+                && state.Teams.AreAllied(piece.Owner, seat)
+                && !this._promotables.Contains(piece.Kind)
+            ));
+
+    /// <summary>The cells from the cell, not counting it, to the board's edge, that way.</summary>
+    private IEnumerable<CellId> Line(CellId cell, Direction direction) =>
+        this._grid.Step(cell, direction) is { } next
+            ? this.Line(next, direction).Prepend(next)
+            : [];
 
     /// <summary>
     /// How many of the seat's Pawns, and whatever else is promoted at the far edge, an ally's piece holds back: one
