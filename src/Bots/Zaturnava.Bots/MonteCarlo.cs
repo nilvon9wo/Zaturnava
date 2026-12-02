@@ -12,7 +12,10 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// starts at the decision to make and follows the actions most worth trying, as UCT reckons them, down the tree,
 /// rolling the dice afresh wherever the game waits on them, so that the tree is of actions alone and every way the
 /// dice may fall is sampled as often as it is likely. Where the pass first reaches an action not tried yet, it
-/// tries it, and the position it leads to is judged by <paramref name="valuing"/> (Sage's learned
+/// tries it, and the position it leads to, once any decisions with one thing to do that follow are made (the user's
+/// report of 2026-11-29, #430: a move made without rolling was judged with the turn not yet passed, as if its
+/// Elephant, beside an enemy Raja, would take it before the Raja could take the Elephant), is judged by
+/// <paramref name="valuing"/> (Sage's learned
 /// <see cref="Appraisal"/>, say), as AlphaZero judges by its network rather than playing on at random; a pass also
 /// stops, and judges, once the game is over or <paramref name="horizon"/> decisions deep. The bot and its allies
 /// play for the most its team can make of a position, its enemies for the least; untried actions are tried in a
@@ -121,11 +124,16 @@ internal sealed class MonteCarlo(
             int depth = 0;
             int forced = 0;
             bool isNew = false;
-            while (!isNew && state.Outcome is null && depth < horizon)
+            while (state.Outcome is null && depth < horizon)
             {
                 SeatId seat = state.DecidingSeat.GetValueOrDefault(); // a game not over waits on someone
                 if (state.AwaitedDice is { } dice)
                 {
+                    if (isNew)
+                    {
+                        break;
+                    }
+
                     state = this.Apply(state, new DiceAction(seat, this.Roll(dice)));
                     continue;
                 }
@@ -144,6 +152,11 @@ internal sealed class MonteCarlo(
                     forced++;
                     state = this.Apply(state, legal[0]);
                     continue;
+                }
+
+                if (isNew)
+                {
+                    break;
                 }
 
                 (node, isNew) = this.Step(node, legal, deciding, state);

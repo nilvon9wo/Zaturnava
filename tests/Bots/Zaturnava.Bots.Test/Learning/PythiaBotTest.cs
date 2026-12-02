@@ -111,6 +111,27 @@ public sealed class PythiaBotTest
     }
 
     [Fact]
+    public async Task Decide_WhenAMoveLeavesOnlyOneThingToDo_JudgesItOnceThatIsDone()
+    {
+        // Arrange - moving to 1 looks 5 points up, but leaves Pythia only to end the game with none (the user's report
+        // of 2026-11-29, #430: a move made without rolling judged before its turn was passed); moving to 2 ends it 1 up
+        TreeRules rules = new(
+            ImmutableDictionary<int, TreeNode>.Empty
+                .Add(0, new TreeNode(TreeRules.Seat, 0, [1, 2]))
+                .Add(1, new TreeNode(TreeRules.Seat, 5, [3]))
+                .Add(2, TreeNode.Over(1))
+                .Add(3, TreeNode.Over(0))
+        );
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(Seed), 3, PythiaBot.Horizon, [])
+            .Decide(rules.Request(), this._cancellation);
+
+        // Assert
+        Assert.Equal(TreeRules.Move(0, 2), action);
+    }
+
+    [Fact]
     public async Task Decide_WhenEveryLineEndsTheSame_PlaysOneOfThem()
     {
         // Arrange
