@@ -31,17 +31,22 @@ public sealed class TacticianBot(
     public const int Width = 6;
 
     /// <summary>
-    /// The longest it thinks over one decision, whatever is left of its budget (Proposed; the user's report of
-    /// 2026-11-30, #444: "Tactician is often very slow"): a turn may hold several decisions, and on a crowded board,
-    /// on the server, the budget may take far longer than the bots' common <see cref="Deadline.Limit"/> allows a turn.
+    /// The longest it thinks over one decision, whatever is left of its budget: the bots' common
+    /// <see cref="Deadline.Limit"/>, checked before each position it looks at (the user, 2026-12-02: "30 seconds
+    /// seems reasonable - if it is enforced properly"); positions it judged before, in a decision or a turn gone as
+    /// it expected, it judges at once (<see cref="Judgements"/>; the user's report of 2026-11-30, #444: "Tactician is
+    /// often very slow").
     /// </summary>
-    public static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
+    public static readonly TimeSpan Limit = Deadline.Limit;
 
     private readonly Random _random = random;
     private readonly int _budget = budget;
     private readonly int _width = width;
     private readonly SageWeights _fallback = fallback;
     private readonly ImmutableDictionary<string, SageWeights> _learned = learned;
+
+    /// <summary>What it has judged positions worth, kept from decision to decision and turn to turn.</summary>
+    private readonly Judgements _remembered = new();
 
     /// <summary>Tactician weighing positions as Sage has learned to, as far as it looks by default.</summary>
     public TacticianBot(Random random)
@@ -89,7 +94,10 @@ public sealed class TacticianBot(
             Endgame.IsEndgame(request.Rules, request.State) ? Math.Max(this._budget, Endgame.Budget) : this._budget,
             this._width,
             Limit
-        );
+        )
+        {
+            Remembered = this._remembered,
+        };
         return SageBot.Play(
             request,
             Ending.AnswerTo(request, Temper.Realist),
