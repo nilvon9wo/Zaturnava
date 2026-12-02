@@ -48,7 +48,10 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             + "AI of its own, run on the server at no cost to anyone: no AI service. Offered only for games it has "
             + "a network for: so far, Chaturaji 2027.",
         UsesAi: true
-    );
+    )
+    {
+        Grade = BotGrade.Hard,
+    };
 
     /// <summary>
     /// Only a game it has a network for, that can judge the game's positions: at any other, it would play just as Sage

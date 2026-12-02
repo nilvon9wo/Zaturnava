@@ -7,16 +7,16 @@ public sealed class GameStarterTest
 {
     private const string Ruleset = "chaturaji-2027";
 
-    private static readonly BotDto Random = Bot("random", 1000);
-    private static readonly BotDto Midas = Bot("midas", 1100);
-    private static readonly BotDto Solomon = Bot("solomon", 1250);
-    private static readonly BotDto Oracle = Bot("oracle", 1400);
+    private static readonly BotDto Random = Bot("random", 1000, BotGrades.Easy);
+    private static readonly BotDto Midas = Bot("midas", 1100, BotGrades.Medium);
+    private static readonly BotDto Solomon = Bot("solomon", 1250, BotGrades.Medium);
+    private static readonly BotDto Oracle = Bot("oracle", 1400, BotGrades.Hard);
     private static readonly BotDto Claude = new("claude", "Claude", "Asks Claude.", UsesAi: true, IsPaid: true);
     private static readonly BotDto Pythia = Unrated("pythia");
     private static readonly BotDto Tactician = Unrated("tactician");
 
     [Fact]
-    public void Strengths_WhenThereAreEnoughBots_SplitsThemEasiestFirstLeavingOutThosePaidFor()
+    public void Strengths_WhenThereAreEnoughBots_GradesThemEasiestFirstLeavingOutThosePaidFor()
     {
         // Arrange
         CatalogDto catalog = Catalog(Oracle, Claude, Random, Solomon, Midas);
@@ -26,15 +26,40 @@ public sealed class GameStarterTest
 
         // Assert
         Assert.Equal(
-            "Easy bot (Elo 1000)|Medium bot (Elo 1100)|Hard bot (Elo 1250–1400)",
+            "Easy bot (Elo 1000)|Medium bot (Elo 1100–1250)|Hard bot (Elo 1400)",
             string.Join("|", strengths.Select(strength => strength.Label))
         );
     }
 
     [Theory]
-    [InlineData("elo", "Elo 1000|Elo 1100|Elo 1250–1400", "midas (Elo 1100)")]
-    [InlineData("glicko", "Glicko-2 1000|Glicko-2 1100|Glicko-2 1250–1400", "midas (Glicko-2 1100)")]
-    [InlineData("trueskill", "TrueSkill 22.0|TrueSkill 24.1|TrueSkill 27.2–30.5", "midas (TrueSkill 24.1)")]
+    [InlineData(BotGrades.Hard, 1250, "Hard")]
+    [InlineData(BotGrades.Hard, 1200, "Medium")]
+    [InlineData(BotGrades.Hard, 900, "Easy")]
+    [InlineData(BotGrades.Easy, 1100, "Medium")]
+    [InlineData(BotGrades.Easy, 1099, "Easy")]
+    [InlineData(BotGrades.Medium, 1300, "Medium")]
+    public void Strengths_WhenABotIsRated_GradesItAsBuiltOnlyIfItsRatingBearsItOut(
+        string built,
+        int rating,
+        string expected
+    )
+    {
+        // Arrange - Midas (1100) and Solomon (1250) built for the middle, the yardstick: hard, as high as both; easy,
+        // below both; medium, the rest (the user's word of 2026-12-02: not by a rule of thirds)
+        BotDto bot = Bot("bot", rating, built);
+        CatalogDto catalog = Catalog(Random, Midas, Solomon, Oracle, bot);
+
+        // Act
+        ImmutableList<Strength> strengths = GameStarter.Strengths(catalog, Ruleset);
+
+        // Assert
+        Assert.Equal(expected, strengths.Single(strength => strength.Bots.Contains(bot)).Name);
+    }
+
+    [Theory]
+    [InlineData("elo", "Elo 1000|Elo 1100–1250|Elo 1400", "midas (Elo 1100)")]
+    [InlineData("glicko", "Glicko-2 1000|Glicko-2 1100–1250|Glicko-2 1400", "midas (Glicko-2 1100)")]
+    [InlineData("trueskill", "TrueSkill 22.0|TrueSkill 24.1–27.2|TrueSkill 30.5", "midas (TrueSkill 24.1)")]
     public void Strengths_WhenARatingSystemIsChosen_ShowEachRatingByIt(string system, string shown, string midas)
     {
         // Arrange - the TrueSkill ratings as the server counts them from the bots' Elo
@@ -60,7 +85,7 @@ public sealed class GameStarterTest
     }
 
     [Fact]
-    public void Strengths_WhenThereAreFewerBotsThanStrengths_OffersOnlyThoseWithBots()
+    public void Strengths_WhenNoBotBuiltForTheMiddleIsRated_GradesEachAsBuiltOfferingOnlyThoseWithBots()
     {
         // Arrange
         CatalogDto catalog = Catalog(Random, Oracle);
@@ -69,7 +94,7 @@ public sealed class GameStarterTest
         ImmutableList<Strength> strengths = GameStarter.Strengths(catalog, Ruleset);
 
         // Assert
-        Assert.Equal("Medium|Hard", string.Join("|", strengths.Select(strength => strength.Name)));
+        Assert.Equal("Easy|Hard", string.Join("|", strengths.Select(strength => strength.Name)));
     }
 
     [Fact]
@@ -83,25 +108,25 @@ public sealed class GameStarterTest
 
         // Assert
         Assert.Equal(
-            ("Easy bot (Elo 1000)|Medium bot (Elo 1100)|Hard bot (Elo 1250)|Unrated bot", "pythia,tactician"),
+            ("Easy bot (Elo 1000)|Medium bot (Elo 1100–1250)|Unrated bot", "pythia,tactician"),
             (
                 string.Join("|", strengths.Select(strength => strength.Label)),
-                string.Join(",", strengths[3].Bots.Select(bot => bot.Id).Order(StringComparer.Ordinal))
+                string.Join(",", strengths[2].Bots.Select(bot => bot.Id).Order(StringComparer.Ordinal))
             )
         );
     }
 
     [Fact]
-    public void Strengths_WhenNoBotIsRated_SplitsThemAllWithoutRatings()
+    public void Strengths_WhenNoBotIsRated_GradesThemAsBuiltWithoutRatings()
     {
         // Arrange
-        CatalogDto catalog = Catalog(Pythia, Tactician, Unrated("sage"));
+        CatalogDto catalog = Catalog(Pythia, Tactician, Unrated("echo") with { Grade = BotGrades.Easy });
 
         // Act
         ImmutableList<Strength> strengths = GameStarter.Strengths(catalog, Ruleset);
 
         // Assert
-        Assert.Equal("Easy bot|Medium bot|Hard bot", string.Join("|", strengths.Select(strength => strength.Label)));
+        Assert.Equal("Easy bot|Hard bot", string.Join("|", strengths.Select(strength => strength.Label)));
     }
 
     [Theory]
@@ -200,26 +225,26 @@ public sealed class GameStarterTest
 
         // Act
         ImmutableList<string?> bots =
-            GameStarter.ByStrength([new(null), new(strengths[0]), new(strengths[2]), new(strengths[2])], strengths);
+            GameStarter.ByStrength([new(null), new(strengths[0]), new(strengths[1]), new(strengths[1])]);
 
         // Assert
         Assert.Equal(
-            (null, "random", "oracle,solomon"),
+            (null, "random", "midas,solomon"),
             (bots[0], bots[1], string.Join(",", bots.Skip(2).Order(StringComparer.Ordinal)))
         );
     }
 
     [Fact]
-    public void ByStrength_WhenAStrengthRunsOutOfBots_SeatsTheNearestLeft()
+    public void ByStrength_WhenAStrengthRunsOutOfBots_SeatsOneOfItsOwnAgainNeverAnotherStrengths()
     {
-        // Arrange
+        // Arrange - the user's word of 2026-12-02: one asking for a hard bot never gets a medium one
         ImmutableList<Strength> strengths = GameStarter.Strengths(Catalog(Random, Midas, Solomon, Oracle), Ruleset);
 
         // Act
-        ImmutableList<string?> bots = GameStarter.ByStrength([new(strengths[0]), new(strengths[0])], strengths);
+        ImmutableList<string?> bots = GameStarter.ByStrength([new(strengths[2]), new(strengths[2])]);
 
         // Assert
-        Assert.Equal(["random", "midas"], bots);
+        Assert.Equal(["oracle", "oracle"], bots);
     }
 
     [Fact]
@@ -229,24 +254,10 @@ public sealed class GameStarterTest
         ImmutableList<Strength> strengths = GameStarter.Strengths(Catalog(Random, Midas, Solomon, Oracle), Ruleset);
 
         // Act
-        ImmutableList<string?> bots =
-            GameStarter.ByStrength([new(strengths[2]), new(strengths[2], "solomon")], strengths);
+        ImmutableList<string?> bots = GameStarter.ByStrength([new(strengths[1]), new(strengths[1], "solomon")]);
 
         // Assert
-        Assert.Equal(["oracle", "solomon"], bots);
-    }
-
-    [Fact]
-    public void ByStrength_WhenEveryBotIsSeated_LeavesTheSeatToAPerson()
-    {
-        // Arrange
-        ImmutableList<Strength> strengths = GameStarter.Strengths(Catalog(Random), Ruleset);
-
-        // Act
-        ImmutableList<string?> bots = GameStarter.ByStrength([new(strengths[0]), new(strengths[0])], strengths);
-
-        // Assert
-        Assert.Equal(["random", null], bots);
+        Assert.Equal(["midas", "solomon"], bots);
     }
 
     [Theory]
@@ -255,7 +266,7 @@ public sealed class GameStarterTest
     public void LabelOf_WhenABotOfAStrengthIsOffered_NamesItWithItsRatingIfItHasOne(bool isRated, string expected)
     {
         // Arrange
-        Strength strength = GameStarter.Strengths(Catalog(Random, Midas, Solomon), Ruleset)[2];
+        Strength strength = GameStarter.Strengths(Catalog(Random, Midas, Solomon), Ruleset)[1];
         BotDto bot = isRated ? Solomon : Solomon with { Ratings = [] };
 
         // Act
@@ -275,8 +286,8 @@ public sealed class GameStarterTest
         int expected
     )
     {
-        // Arrange - a bot of each strength: Random easy, Midas medium, Solomon hard
-        ImmutableList<Strength> strengths = GameStarter.Strengths(Catalog(Random, Midas, Solomon), Ruleset);
+        // Arrange - a bot of each strength: Random easy, Midas medium, Oracle hard
+        ImmutableList<Strength> strengths = GameStarter.Strengths(Catalog(Random, Midas, Oracle), Ruleset);
 
         // Act
         int level = GameStarter.LevelWithRoom(strengths, taken, wanted);
@@ -285,10 +296,11 @@ public sealed class GameStarterTest
         Assert.Equal(expected, level);
     }
 
-    private static BotDto Bot(string id, int rating) =>
-        new(id, id, "Plays.", UsesAi: false) { Ratings = Rated(rating) };
+    private static BotDto Bot(string id, int rating, string grade) =>
+        new(id, id, "Plays.", UsesAi: false) { Ratings = Rated(rating), Grade = grade };
 
-    private static BotDto Unrated(string id) => new(id, id, "Plays.", UsesAi: true);
+    /// <summary>A bot not yet rated, built to be hard, as the bots with AI are.</summary>
+    private static BotDto Unrated(string id) => new(id, id, "Plays.", UsesAi: true) { Grade = BotGrades.Hard };
 
     private static ImmutableDictionary<string, int> Rated(int rating) =>
         ImmutableDictionary<string, int>.Empty.Add(Ruleset, rating);

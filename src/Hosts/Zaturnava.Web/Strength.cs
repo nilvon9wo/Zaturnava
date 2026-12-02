@@ -16,10 +16,6 @@ internal sealed record Strength(string Name, string RulesetId, ImmutableList<Bot
     /// <summary>The rating system its ratings are shown by: Elo, unless chosen otherwise on the leaderboard.</summary>
     public RatingSystem System { get; init; }
 
-    public int Lowest => this.RatingOf(this.Bots[0]);
-
-    public int Highest => this.RatingOf(this.Bots[^1]);
-
     /// <summary>
     /// "Easy bot (Elo 1000-1730)", or by another system ("TrueSkill 12.3-24.6"); one rating alone, if its bots share
     /// it; none, for bots not rated at the ruleset ("Unrated bot").
@@ -43,9 +39,6 @@ internal sealed record Strength(string Name, string RulesetId, ImmutableList<Bot
     /// <summary>How one of its bots is offered: "Argus (Elo 2341)"; its name alone, if it is not rated.</summary>
     public string LabelOf(BotDto bot) =>
         bot.Ratings.ContainsKey(this.RulesetId) ? $"{bot.Name} ({this.SystemName} {this.Shown(bot)})" : bot.Name;
-
-    /// <summary>How far the bot's rating is from the middle of this strength's.</summary>
-    public int DistanceTo(BotDto bot) => Math.Abs((2 * this.RatingOf(bot)) - this.Lowest - this.Highest);
 
     private string SystemName => RatingSystems.NameOf(this.System);
 

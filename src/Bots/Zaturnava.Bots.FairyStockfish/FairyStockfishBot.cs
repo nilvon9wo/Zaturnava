@@ -52,7 +52,10 @@ public sealed class FairyStockfishBot(UciEngine engine, IBotPlaying fallback) : 
             + "Drafting, prisoners and ending the game it decides by weighing the board. As an ally or an enemy: "
             + "sharp at the moment's tactics, unaware of luck. A plain algorithm: no AI.",
         UsesAi: false
-    );
+    )
+    {
+        Grade = BotGrade.Hard,
+    };
 
     /// <summary>A game whose board Fairy-Stockfish can hold, so that it, not Athena, makes the moves (D1).</summary>
     public bool Knows([Required] IRulesApplying rules) => FairyPosition.Fits(rules.Topology);

@@ -59,7 +59,10 @@ public sealed class PythiaBot(
             + "own, run on the server at no cost to anyone: no AI service. Only Chaturaji 2027 has a network so "
             + "far; at any other game, it judges positions by a weighing of points, pieces, leaders and thrones.",
         UsesAi: true
-    );
+    )
+    {
+        Grade = BotGrade.Hard,
+    };
 
     /// <summary>A chance that gains its team points (<see cref="Chances"/>).</summary>
     public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>

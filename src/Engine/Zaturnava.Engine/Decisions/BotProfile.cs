@@ -28,6 +28,9 @@ public sealed record BotProfile(string Id, string Name, string Description, bool
     /// </summary>
     public string? Family { get; init; }
 
+    /// <summary>How strong it is built to be: in between, unless it says otherwise.</summary>
+    public BotGrade Grade { get; init; }
+
     /// <summary><see cref="Rulesets"/> in order of id, as a list to send; null, if not told.</summary>
     public ImmutableList<string>? RulesetsInOrder =>
         this.Rulesets is { } known ? [.. known.Order(StringComparer.Ordinal)] : null;

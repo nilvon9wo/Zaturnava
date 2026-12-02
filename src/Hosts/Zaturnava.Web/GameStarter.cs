@@ -58,13 +58,14 @@ internal static class GameStarter
         [.. plans.Select(plan => plan.Length == 0 ? null : plan)];
 
     /// <summary>
-    /// The bots a quick game seats, <paramref name="count"/> of them, shuffled: of those rated at the ruleset, the
-    /// easiest, by their ratings, for an easy game; the hardest, for a hard one; any, for a medium one; and only if
-    /// too few are rated, any of those not yet rated, whose strength no one knows (Proposed; the user's report of
-    /// 2026-11-12, of new bots offered as easy at Elo 0). Never one paid for each use; nor, unless each army is
-    /// <paramref name="isOwnArmy"/> its seat's own, dealt for it, one that plays its own family's pieces, whatever its
-    /// rating, as in a scenario, whose armies are set (the user's word of 2026-11-20: such bots "should not be selected
-    /// at random" where they cannot have their armies).
+    /// The bots a quick game seats, <paramref name="count"/> of them, shuffled: those of the strength asked for
+    /// (<see cref="Strengths"/>), at random; should it have too few, the easiest of the rest, by their ratings, for an
+    /// easy game, the hardest, for a hard one, any, for a medium one; and only if too few are rated, any of those not
+    /// yet rated, whose strength no one knows (Proposed; the user's report of 2026-11-12, of new bots offered as easy
+    /// at Elo 0). Never one paid for each use; nor, unless each army is <paramref name="isOwnArmy"/> its seat's own,
+    /// dealt for it, one that plays its own family's pieces, whatever its rating, as in a scenario, whose armies are
+    /// set (the user's word of 2026-11-20: such bots "should not be selected at random" where they cannot have their
+    /// armies).
     /// </summary>
     public static IEnumerable<string> QuickBots(
         CatalogDto catalog,
@@ -76,16 +77,22 @@ internal static class GameStarter
     {
         (ImmutableList<BotDto> rated, ImmutableList<BotDto> unrated) =
             Ranked(isOwnArmy ? catalog : Familyless(catalog), rulesetId);
+        IEnumerable<BotDto> asked = Strengths(catalog, rulesetId, !isOwnArmy)
+            .Where(strength => strength.Name == StrengthNames[(int)difficulty])
+            .SelectMany(strength => strength.Bots)
+            .OrderBy(_ => Random.Shared.Next());
         IEnumerable<BotDto> ranked = difficulty switch
         {
             Difficulty.Easy => rated,
             Difficulty.Hard => Enumerable.Reverse(rated),
             _ => rated.OrderBy(_ => Random.Shared.Next()),
         };
-        return ranked
+        return asked
+            .Concat(ranked)
             .Concat(unrated.OrderBy(_ => Random.Shared.Next()))
-            .Take(count)
             .Select(bot => bot.Id)
+            .Distinct(StringComparer.Ordinal)
+            .Take(count)
             .OrderBy(_ => Random.Shared.Next());
     }
 
@@ -163,12 +170,15 @@ internal static class GameStarter
     private static int CellsOf(BoardSizeDto board) => board.KingdomWidth * board.KingdomDepth;
 
     /// <summary>
-    /// The bots at the ruleset, never one paid for each use: those rated at it in three strengths - easy, medium and
-    /// hard - of as nearly as may be the same number of bots, easiest first, fewer if fewer than three are rated; then
-    /// those not yet rated, apart, as <see cref="UnratedName"/> (Proposed), their strength unknown. If none is rated,
-    /// every bot is split into the three strengths as it comes. None that plays its own family's pieces where
-    /// <paramref name="areArmiesAlike"/> (the user's word of 2026-11-20: their armies would not be alike). Their
-    /// ratings shown by the <paramref name="system"/> chosen on the leaderboard.
+    /// The bots at the ruleset, never one paid for each use, in three strengths, easiest first, each strength's bots
+    /// easiest first: each bot at the grade it is built for, where its ratings bear it out, the bots built for the
+    /// middle the yardstick (the user's word of 2026-12-02: a hard bot is hard because it was made so and every test
+    /// bears it out, not by a rule of thirds). Easy, those rated below every bot built for the middle; hard, those
+    /// built to be hard rated as high as every one of them, at least; medium, the rest, in between for whatever reason.
+    /// Then those not yet rated, apart, as <see cref="UnratedName"/> (Proposed), their strength unknown. If none is
+    /// rated, or none built for the middle, each bot at the grade it is built for. None that plays its own family's
+    /// pieces where <paramref name="areArmiesAlike"/> (the user's word of 2026-11-20: their armies would not be alike).
+    /// Their ratings shown by the <paramref name="system"/> chosen on the leaderboard.
     /// </summary>
     public static ImmutableList<Strength> Strengths(
         CatalogDto catalog,
@@ -179,20 +189,30 @@ internal static class GameStarter
     {
         (ImmutableList<BotDto> rated, ImmutableList<BotDto> unrated) =
             Ranked(areArmiesAlike ? Familyless(catalog) : catalog, rulesetId);
-        ImmutableList<BotDto> banded = rated.IsEmpty ? unrated : rated;
-        int count = banded.Count;
-        int bands = StrengthNames.Length;
+        ImmutableList<BotDto> graded = rated.IsEmpty ? unrated : rated;
+        ImmutableList<int> middle =
+        [
+            .. rated.Where(bot => bot.Grade == BotGrades.Medium).Select(bot => bot.Ratings[rulesetId]),
+        ];
         return
         [
-            .. StrengthNames
-                .Select((name, band) => new Strength(name, rulesetId, BandOf(band)))
+            .. new[] { BotGrades.Easy, BotGrades.Medium, BotGrades.Hard }
+                .Select((grade, level) =>
+                    new Strength(StrengthNames[level], rulesetId, [.. graded.Where(bot => GradeOf(bot) == grade)])
+                )
                 .Append(new Strength(UnratedName, rulesetId, rated.IsEmpty ? [] : unrated))
                 .Where(strength => !strength.Bots.IsEmpty)
                 .Select(strength => strength with { System = system }),
         ];
 
-        ImmutableList<BotDto> BandOf(int band) =>
-            [.. banded.Take((band * count / bands)..((band + 1) * count / bands))];
+        string GradeOf(BotDto bot) =>
+            (middle.IsEmpty, bot.Ratings.GetValueOrDefault(rulesetId)) switch
+            {
+                (true, _) => bot.Grade,
+                var (_, rating) when rating < middle.Min() => BotGrades.Easy,
+                var (_, rating) when bot.Grade == BotGrades.Hard && rating >= middle.Max() => BotGrades.Hard,
+                _ => BotGrades.Medium,
+            };
     }
 
     /// <summary>The catalog, but for the bots that play their own family's pieces.</summary>
@@ -217,19 +237,18 @@ internal static class GameStarter
 
     /// <summary>
     /// A bot for each seat: the one the player chose for it, if they chose one; else, for a seat played at a
-    /// strength, one of its strength's, at random, never one already seated or chosen; failing that, the one
-    /// rated nearest it of those left; failing that, and for a seat without a strength, none, for a person.
+    /// strength, one of its strength's, at random, one not already seated or chosen while there is one (<see
+    /// cref="Pick"/>); for a seat without a strength, none, for a person.
     /// </summary>
-    public static ImmutableList<string?> ByStrength(IEnumerable<SeatChoice> seats, ImmutableList<Strength> strengths)
+    public static ImmutableList<string?> ByStrength(IEnumerable<SeatChoice> seats)
     {
         ImmutableList<SeatChoice> choices = [.. seats];
-        ImmutableList<BotDto> all = [.. strengths.SelectMany(strength => strength.Bots)];
         ImmutableList<string?> bots = [.. choices.Select(choice => choice.Bot)];
         foreach (int seat in Enumerable.Range(0, choices.Count))
         {
             SeatChoice choice = choices[seat];
             bots = choice.Bot is null && choice.Strength is { } strength
-                ? bots.SetItem(seat, Pick(strength, all, bots))
+                ? bots.SetItem(seat, Pick(strength, bots))
                 : bots;
         }
 
@@ -365,10 +384,13 @@ internal static class GameStarter
         return new Seating(gameId, claim);
     }
 
-    private static string? Pick(Strength strength, ImmutableList<BotDto> all, ImmutableList<string?> seated) =>
-        strength.Bots
-            .OrderBy(_ => Random.Shared.Next())
-            .Concat(all.OrderBy(strength.DistanceTo))
-            .Select(bot => bot.Id)
-            .FirstOrDefault(bot => !seated.Contains(bot));
+    /// <summary>
+    /// One of the strength's bots, at random, not yet seated; with none left, one of them again, so that a seat asked
+    /// to be hard is never given a bot of another strength (the user's word of 2026-12-02).
+    /// </summary>
+    private static string Pick(Strength strength, ImmutableList<string?> seated)
+    {
+        ImmutableList<string> shuffled = [.. strength.Bots.Select(bot => bot.Id).OrderBy(_ => Random.Shared.Next())];
+        return shuffled.FirstOrDefault(bot => !seated.Contains(bot)) ?? shuffled[0];
+    }
 }

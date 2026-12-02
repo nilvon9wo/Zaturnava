@@ -1971,7 +1971,7 @@
         await this.Sit(async () => await GameStarter.Start(
             this.Games,
             this.Ruleset(catalog).Id,
-            GameStarter.ByStrength(this.ChoicesOfSeats(), this._strengths),
+            GameStarter.ByStrength(this.ChoicesOfSeats()),
             this._colour,
             null,
             await this.Browser.Claimant(),

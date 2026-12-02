@@ -55,7 +55,10 @@ public sealed class SageBot(
             + "loose pieces, but sees only what could be taken next, not the reply after that. A plain algorithm: "
             + "no AI.",
         UsesAi: false
-    );
+    )
+    {
+        Grade = BotGrade.Hard,
+    };
 
     /// <summary>A chance that gains its team points (<see cref="Chances"/>).</summary>
     public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>

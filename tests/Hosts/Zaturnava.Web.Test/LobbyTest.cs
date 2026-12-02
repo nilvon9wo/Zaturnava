@@ -1529,24 +1529,34 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Theory]
-    [InlineData("easy", "midas,oracle,random")]
-    [InlineData("hard", "oracle,random,solomon")]
+    [InlineData("easy", "midas,random", "oracle|solomon")]
+    [InlineData("hard", "oracle,solomon", "random")]
     public void Quick_WhenEasyOrHard_SeatsTheEasiestOrHardestEnemiesAndTheAllyTheOtherWayAbout(
         string difficulty,
-        string expected
+        string enemies,
+        string ally
     )
     {
-        // Arrange - Random is rated easiest, then Midas, Solomon and Oracle; Claude, paid for, is never seated; an easy
-        // game's enemies are Random and Midas, its ally Oracle, the strongest; a hard game's Solomon and Oracle, Random
+        // Arrange - Random is easy, Midas medium, Solomon and Oracle hard; Claude, paid for, is never seated; an easy
+        // game's enemies are Random and, too few easy, the easiest after, Midas, its ally a hard bot; a hard game's
+        // Solomon and Oracle, its ally Random
         IRenderedComponent<Lobby> lobby = this.Render();
 
         // Act
         lobby.Find($"button.quick.{difficulty}").Click();
 
-        // Assert
+        // Assert - whatever seat the player was given, its ally the seat two on
+        ImmutableList<string?> bots = this._page.Server.Created!.Bots;
+        int player = bots.IndexOf(null);
         Assert.Equal(
-            expected,
-            string.Join(",", this._page.Server.Created!.Bots.OfType<string>().Order(StringComparer.Ordinal))
+            (enemies, true),
+            (
+                string.Join(
+                    ",",
+                    new[] { bots[(player + 1) % 4], bots[(player + 3) % 4] }.Order(StringComparer.Ordinal)
+                ),
+                ally.Split('|').Contains(bots[(player + 2) % 4])
+            )
         );
     }
 

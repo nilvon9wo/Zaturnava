@@ -58,7 +58,10 @@ public sealed class TacticianBot(
             + "of traps. As an enemy: hard to bait, and plans captures beyond its own turn. A plain algorithm: no "
             + "AI.",
         UsesAi: false
-    );
+    )
+    {
+        Grade = BotGrade.Hard,
+    };
 
     /// <summary>A chance that gains its team points (<see cref="Chances"/>).</summary>
     public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>

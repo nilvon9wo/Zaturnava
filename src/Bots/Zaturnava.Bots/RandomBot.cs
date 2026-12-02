@@ -22,7 +22,10 @@ public sealed class RandomBot(Random random) : IBotPlaying
             + "leads, and plays on long after a game looks lost. As an ally: no help, and may hand the enemy points. "
             + "As an enemy: no threat but by chance; a gentle first opponent. A plain algorithm: no AI.",
         UsesAi: false
-    );
+    )
+    {
+        Grade = BotGrade.Easy,
+    };
 
     /// <summary>Any chance, or none, at random.</summary>
     public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken)

@@ -53,7 +53,10 @@ public sealed class NoviceBot : IBotPlaying
                     + "the most right now, without asking what it might lose for it. As an ally: little help. As an "
                     + "enemy: now and then snaps up a piece left loose. A plain algorithm: no AI.",
                 UsesAi: false
-            ),
+            )
+            {
+                Grade = BotGrade.Easy,
+            },
             EchoShare,
             random
         );
@@ -69,7 +72,10 @@ public sealed class NoviceBot : IBotPlaying
                     + "but leaves pieces open. As an enemy: often snaps up a piece left loose. A plain algorithm: "
                     + "no AI.",
                 UsesAi: false
-            ),
+            )
+            {
+                Grade = BotGrade.Easy,
+            },
             IcarusShare,
             random
         );
@@ -92,7 +98,10 @@ public sealed class NoviceBot : IBotPlaying
                         + "whatever scores the most right now. As an ally: no help. As an enemy: hardly a threat, so "
                         + "you can learn the moves in peace. A plain algorithm: no AI.",
                     UsesAi: false
-                ),
+                )
+                {
+                    Grade = BotGrade.Easy,
+                },
                 bot.Share,
                 random
             )

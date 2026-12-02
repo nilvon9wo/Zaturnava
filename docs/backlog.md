@@ -87,7 +87,7 @@ Detail in the [roadmap](grand/roadmap.md).
 | Play again, bots shuffled | To do | Bots chosen by strength or at random seated anew; bots picked by name kept. Needs the game to keep which seats were picked by name | issue #450 |
 | Side promotions by default | To do | Promotions at the side on by default where the game offers them | issue #440 |
 | Lobby: report, ratings | To do | A bug report from the lobby; the ratings selector placed and styled with the rest | issue #441 |
-| Bot grades explained | To do | Strengths are thirds of the bots by current Elo, so a bot's grade moves with ratings; say so where strengths are chosen, and seat a strength's nearest bot only when the strength has none left | issues #445, #447 |
+| Bot grades | Check | Each bot is graded as built (easy, medium, hard), confirmed by its ratings against the bots built for medium; a strength that runs out seats one of its own again. Check the live lobby: family bots weak on the small board (Desdemona, Palamedes) now show as easy there | issues #445, #447 |
 
 ## 4. Developers, outside AIs and writing
 

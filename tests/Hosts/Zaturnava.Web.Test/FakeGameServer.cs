@@ -161,12 +161,14 @@ internal sealed class FakeGameServer : IGameServing
                     {
                         Ratings = Rated(1000),
                         TrueSkills = Skilled(11.6),
+                        Grade = BotGrades.Easy,
                     },
                     new BotDto("claude", "Claude", "Asks Claude.", UsesAi: true, IsPaid: true),
                     new BotDto("oracle", "Oracle", "Asks a model.", UsesAi: true)
                     {
                         Ratings = Rated(1400),
                         TrueSkills = Skilled(19.9),
+                        Grade = BotGrades.Hard,
                     },
                     new BotDto("midas", "Midas", "Greedy.", UsesAi: false)
                     {
@@ -177,6 +179,7 @@ internal sealed class FakeGameServer : IGameServing
                     {
                         Ratings = Rated(1250),
                         TrueSkills = Skilled(16.8),
+                        Grade = BotGrades.Hard,
                     },
                     .. this.MoreBots,
                 ]
