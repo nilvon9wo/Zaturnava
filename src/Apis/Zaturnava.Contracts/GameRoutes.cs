@@ -127,10 +127,13 @@ public static class GameRoutes
     public static string BugReports([Required] string gameId) => $"{Game(gameId)}/bug-reports";
 
     /// <summary>
-    /// A bug report kept, read back by its id (<see cref="BugReportDto"/>): only by its id, which is hard to guess,
-    /// as no list of them is offered.
+    /// Every bug report kept (<see cref="BugReportDto"/>), the earliest first, as they are posted as issues on the
+    /// project's public GitHub (the user's request of 2026-12-02); who sent each is not told.
     /// </summary>
-    public static string BugReport([Required] string id) => $"api/bug-reports/{id}";
+    public const string AllBugReports = "api/bug-reports";
+
+    /// <summary>A bug report kept, read back by its id (<see cref="BugReportDto"/>).</summary>
+    public static string BugReport([Required] string id) => $"{AllBugReports}/{id}";
 
     /// <summary>What was said at a game's table after message number <paramref name="after"/>.</summary>
     public static string Chat([Required] string gameId, int after) =>

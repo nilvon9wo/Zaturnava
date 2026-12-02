@@ -44,6 +44,7 @@ internal static class GameEndpoints
         _ = routes.MapPost(GameRoute + "/chat", Say);
         _ = routes.MapPost(GameRoute + "/bug-reports", ReportBug);
         _ = routes.MapGet(GameRoutes.BugReport("{id}"), ReadBugReport);
+        _ = routes.MapGet(GameRoutes.AllBugReports, ReadBugReports);
         return routes;
     }
 
@@ -56,26 +57,37 @@ internal static class GameEndpoints
         CancellationToken cancellationToken
     ) =>
         await reports.Find(id, cancellationToken) is { } report
-            ? TypedResults.Ok(
-                new BugReportDto(
-                    report.Id,
-                    report.Game.Value,
-                    report.RulesetId,
-                    report.Version,
-                    report.Actions,
-                    report.Description,
-                    report.At
-                )
-                {
-                    Deciding = NumberOf(report.Deciding),
-                    IsOver = report.IsOver,
-                    Seat = NumberOf(report.Seat),
-                    ViewVersion = report.Seen.ViewVersion,
-                    SelectedCell = report.Seen.SelectedCell,
-                    InspectedPiece = report.Seen.InspectedPiece,
-                }
-            )
+            ? TypedResults.Ok(DtoOf(report))
             : TypedResults.NotFound();
+
+    /// <summary>
+    /// Every bug report kept, the earliest first, as the workflow that posts them as GitHub issues reads them (the
+    /// user's request of 2026-12-02). Who sent each is left out.
+    /// </summary>
+    private static async Task<ImmutableList<BugReportDto>> ReadBugReports(
+        BugReportService reports,
+        CancellationToken cancellationToken
+    ) => [.. (await reports.All(cancellationToken)).Select(DtoOf)];
+
+    /// <summary>The report as told: all but who sent it.</summary>
+    private static BugReportDto DtoOf(BugReport report) =>
+        new(
+            report.Id,
+            report.Game.Value,
+            report.RulesetId,
+            report.Version,
+            report.Actions,
+            report.Description,
+            report.At
+        )
+        {
+            Deciding = NumberOf(report.Deciding),
+            IsOver = report.IsOver,
+            Seat = NumberOf(report.Seat),
+            ViewVersion = report.Seen.ViewVersion,
+            SelectedCell = report.Seen.SelectedCell,
+            InspectedPiece = report.Seen.InspectedPiece,
+        };
 
     /// <summary>The seat's number, if there is one.</summary>
     private static int? NumberOf(SeatId? seat) => seat?.Value;

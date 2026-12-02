@@ -330,6 +330,35 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
     }
 
     [Fact]
+    public async Task ReadBugReports_WhenReportsWereSent_ListsThemAll()
+    {
+        // Arrange
+        string token = TokenOf(await this.Done("GitHub|lists|Ada Lists", SigningInServer.Page));
+        HttpGameClient client = server.GameClient();
+        GameCreatedDto created = await client.Create(
+            new CreateGameRequest(ZaturnavaServer.Chaturaji2027, ZaturnavaServer.OneOpenSeat),
+            this._cancellation
+        );
+        BugReportedDto reported = (
+            await client.ReportBug(created.GameId, token, new("The Elephant flew."), this._cancellation)
+        )!;
+
+        // Act
+        ImmutableList<BugReportDto>? all = await this._http.GetFromJsonAsync<ImmutableList<BugReportDto>>(
+            GameRoutes.AllBugReports,
+            this._cancellation
+        );
+
+        // Assert
+        Assert.Equal(
+            (created.GameId, "The Elephant flew."),
+            all?.Where(report => report.Id == reported.Id)
+                .Select(report => (report.GameId, report.Description))
+                .Single()
+        );
+    }
+
+    [Fact]
     public async Task ReportBug_WhenTheTokenStandsForNoOne_IsNoOne()
     {
         // Arrange
