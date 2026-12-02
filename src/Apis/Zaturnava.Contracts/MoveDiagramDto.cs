@@ -70,6 +70,9 @@ public sealed record MoveDiagramDto(
     /// <summary>Whether <see cref="Palace"/> is drawn with the lines from each cell to its throne.</summary>
     public bool IsPalaceLined { get; init; } = true;
 
+    /// <summary>Whether, in <see cref="Palace"/>, the piece steps diagonally only along its lines.</summary>
+    public bool IsDiagonalOnLines { get; init; }
+
     /// <summary>
     /// The cells it moves to farther than the next cell by leaping, over anything between, as a Knight does; every
     /// other cell farther off, it slides to, stopped by the first piece in the way.

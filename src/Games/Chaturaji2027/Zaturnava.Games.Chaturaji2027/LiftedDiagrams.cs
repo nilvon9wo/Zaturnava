@@ -49,6 +49,7 @@ internal sealed class LiftedDiagrams(Chaturaji2027Variant variant)
             variant.RiverBound,
             variant.PalaceSteppers,
             variant.ForwardPalaceSteppers,
+            variant.PalaceLineDiagonals,
             variant.Custodians,
             variant.SidewaysAcrossRiver,
             variant.Drafting?.PalaceBound ?? []

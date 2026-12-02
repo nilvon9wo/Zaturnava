@@ -18,15 +18,19 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// One that steps along a palace's lines (<paramref name="palaceSteppers"/>) stands on the throne of a palace about it,
 /// stepping along each line to the next cell, as <see cref="PalaceSteps"/> lets it, those of
 /// <paramref name="forwardPalaceSteppers"/> only forward; either is drawn on an open board too, for the player to
-/// switch to. Pieces put in its way, where they stop it most, and, for a kind of <paramref name="custodians"/>, a
-/// capture by custody, are drawn for the player to ask for. What else the board or the game's rules add (the two-cell
-/// first move) is not drawn: the kind's powers and restrictions tell of it.
+/// switch to. One whose diagonal steps in a palace keep to its lines (<paramref name="palaceLineDiagonals"/>), as the
+/// Xiangqi Advisor's, is drawn with the lines too, and beside the throne as well, where no line runs diagonally (the
+/// user's report of 2026-12-02: drawn as stepping on any diagonal). Pieces put in its way, where they stop it most,
+/// and, for a kind of <paramref name="custodians"/>, a capture by custody, are drawn for the player to ask for. What
+/// else the board or the game's rules add (the two-cell first move) is not drawn: the kind's powers and restrictions
+/// tell of it.
 /// </summary>
 internal sealed class MoveDiagrams(
     ImmutableDictionary<PieceKindId, PieceKind> kinds,
     ImmutableHashSet<PieceKindId> riverBound,
     ImmutableHashSet<PieceKindId> palaceSteppers,
     ImmutableHashSet<PieceKindId> forwardPalaceSteppers,
+    ImmutableHashSet<PieceKindId> palaceLineDiagonals,
     ImmutableHashSet<PieceKindId> custodians,
     ImmutableHashSet<PieceKindId> sidewaysAcrossRiver,
     ImmutableHashSet<PieceKindId> palaceBound
@@ -44,7 +48,7 @@ internal sealed class MoveDiagrams(
     private static readonly PieceKindId Stand = new("diagram-stand");
 
     /// <summary>A palace's lines on the diagram's board, whoever steps along them.</summary>
-    private static readonly PalaceSteps Lines = new(Grid, [], []);
+    private static readonly PalaceSteps Lines = new(Grid, [], [], []);
 
     /// <summary>The 3 × 3 palace about the centre, its throne, row by row from the bottom.</summary>
     private static readonly ImmutableList<CellId> Palace =
@@ -64,7 +68,8 @@ internal sealed class MoveDiagrams(
     /// A kind that steps along a palace's lines drawn in a palace of <paramref name="palace"/>'s cells, its throne on
     /// <paramref name="throne"/>, each as far to the piece's right and ahead of it as the piece sees it; stepping along
     /// each line through its cell, as <see cref="PalaceSteps"/> lets it, and moving otherwise as on an open board,
-    /// which it is drawn on too (the user's report of 2026-11-15, B6).
+    /// which it is drawn on too (the user's report of 2026-11-15, B6); one whose diagonal steps keep to the lines,
+    /// stepping diagonally only along them.
     /// </summary>
     public MoveDiagram InPalace(
         PieceKindId kind,
@@ -73,17 +78,16 @@ internal sealed class MoveDiagrams(
     )
     {
         ImmutableList<CellId> cells = [.. palace.Select(At)];
-        ImmutableList<int> steps =
-        [
-            .. Lines.NeighboursOn(cells, At(throne), Centre)
-                .Where(cell => !forwardPalaceSteppers.Contains(kind) || Grid.RowOf(cell) > Middle)
-                .Select(cell => cell.Value),
-        ];
+        ImmutableHashSet<int> lined = [.. Lines.NeighboursOn(cells, At(throne), Centre).Select(cell => cell.Value)];
+        ImmutableList<int> steps = palaceSteppers.Contains(kind)
+            ? [.. lined.Where(cell => !forwardPalaceSteppers.Contains(kind) || cell / Side > Middle)]
+            : [];
         MoveDiagram open = this.Open(kind);
         ImmutableHashSet<int> inside = [.. cells.Select(cell => cell.Value)];
         ImmutableList<int> Held(IEnumerable<int> reached) =>
         [
             .. reached
+                .Where(cell => !palaceLineDiagonals.Contains(kind) || !IsCorner(cell) || lined.Contains(cell))
                 .Concat(steps)
                 .Distinct()
                 .Where(cell => !palaceBound.Contains(kind) || inside.Contains(cell))
@@ -115,6 +119,19 @@ internal sealed class MoveDiagrams(
         .. Enumerable.Range(0, 3).SelectMany(ahead => Enumerable.Range(0, 3).Select(right => (right, ahead))),
     ];
 
+    /// <summary>
+    /// A palace about a piece in the middle of its back row, the throne just ahead of it: no line through the piece's
+    /// cell runs diagonally.
+    /// </summary>
+    private static readonly ImmutableList<(int Right, int Ahead)> BesideThrone =
+    [
+        .. Enumerable.Range(0, 3).SelectMany(ahead => Enumerable.Range(-1, 3).Select(right => (right, ahead))),
+    ];
+
+    /// <summary>Whether <paramref name="cell"/> is a diagonal step from the centre.</summary>
+    private static bool IsCorner(int cell) =>
+        Math.Abs((cell % Side) - Middle) == 1 && Math.Abs((cell / Side) - Middle) == 1;
+
     /// <summary>The cell as far to the right of the centre and ahead of it as <paramref name="seen"/> says.</summary>
     private static CellId At((int Right, int Ahead) seen) => Grid.CellAt(Middle + seen.Right, Middle + seen.Ahead);
 
@@ -129,15 +146,19 @@ internal sealed class MoveDiagrams(
     /// </summary>
     private MoveDiagram DrawWithTerrain(PieceKindId kind) =>
         (
-            riverBound.Contains(kind) || palaceSteppers.Contains(kind) || palaceBound.Contains(kind),
+            riverBound.Contains(kind)
+                || palaceSteppers.Contains(kind)
+                || palaceBound.Contains(kind)
+                || palaceLineDiagonals.Contains(kind),
             sidewaysAcrossRiver.Contains(kind)
         ) switch
         {
             (true, _) => this.Draw(kind, isOnTerrain: true) with
             {
                 Elsewhere = this.OpenUnlessHeld(kind),
-                Alternates = palaceSteppers.Contains(kind)
-                    ?
+                Alternates = (palaceSteppers.Contains(kind), palaceLineDiagonals.Contains(kind)) switch
+                {
+                    (true, _) =>
                     [
                         // the throne in its palace's corner, the piece on it, its lines all running to that corner,
                         // not the centre (the user's word of 2026-11-20: "Off the throne" did not show anything useful)
@@ -145,8 +166,18 @@ internal sealed class MoveDiagrams(
                             "Throne in a corner",
                             this.InPalace(kind, Cornered, (0, 0)) with { Elsewhere = null }
                         ),
-                    ]
-                    : [],
+                    ],
+                    // beside the throne, where no line runs diagonally, so no diagonal step either (the user's report
+                    // of 2026-12-02)
+                    (_, true) =>
+                    [
+                        new NamedDiagram(
+                            "Beside the throne",
+                            this.InPalace(kind, BesideThrone, (0, 1)) with { Elsewhere = null }
+                        ),
+                    ],
+                    _ => [],
+                },
             },
             (_, true) => OnOwnSide(this.Open(kind)) with
             {
@@ -187,7 +218,10 @@ internal sealed class MoveDiagrams(
         ImmutableHashSet<CellId> reached = this.ReachedOn(alone, riverRow);
         ImmutableList<Move> jumps = this.JumpsOn(alone, this._kinds[kind]);
         ImmutableList<CellId> palace =
-            isOnTerrain && (palaceSteppers.Contains(kind) || palaceBound.Contains(kind)) ? Palace : [];
+            isOnTerrain
+            && (palaceSteppers.Contains(kind) || palaceBound.Contains(kind) || palaceLineDiagonals.Contains(kind))
+                ? Palace
+                : [];
         bool isHeld = isOnTerrain && palaceBound.Contains(kind);
         ImmutableList<CellId> obstacles = ObstaclesOn(alone, riverRow, position => this.ReachedOn(position, riverRow));
         ImmutableHashSet<CellId> unobstructed = this.ReachedOn(WithStands(alone, obstacles), riverRow);
@@ -229,7 +263,8 @@ internal sealed class MoveDiagrams(
         {
             Jumps = [.. jumps.Select(jump => jump.To.Value).Distinct().Order()],
             Palace = [.. palace.Select(cell => cell.Value)],
-            IsPalaceLined = palaceSteppers.Contains(kind),
+            IsPalaceLined = palaceSteppers.Contains(kind) || palaceLineDiagonals.Contains(kind),
+            IsDiagonalOnLines = palaceLineDiagonals.Contains(kind),
             RiverRow = riverRow,
             Obstacles = [.. obstacles.Select(cell => cell.Value).Order()],
             Obstructed =

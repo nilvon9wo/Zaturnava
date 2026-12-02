@@ -1262,6 +1262,31 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
+    public void GuideOf_WhenTheAdvisorIsDrawn_DrawsItsDiagonalStepsAlongThePalacesLinesOnly()
+    {
+        // Arrange - the user's report of 2026-12-02: drawn as stepping on any diagonal. On its throne, 40, every
+        // diagonal step is along a line; beside it, on the middle of the palace's back row, none is
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+
+        // Act
+        MoveDiagram diagram = rules.GuideOf(GrandLegionsPieces.XiangqiAdvisor).Diagram;
+
+        // Assert
+        NamedDiagram beside = Assert.Single(diagram.Alternates);
+        Assert.Equal(
+            ("30,32,48,50", true, true, "Beside the throne", string.Empty, 49),
+            (
+                string.Join(",", diagram.Moves),
+                diagram.IsPalaceLined,
+                diagram.IsDiagonalOnLines,
+                beside.Name,
+                string.Join(",", beside.Diagram.Moves),
+                beside.Diagram.Throne
+            )
+        );
+    }
+
+    [Fact]
     public void GuideOf_WhenAPalaceHoldsAKind_DrawsItInItsPalaceUnlinedAndItsFlyingGeneralOutOfIt()
     {
         // Arrange - the Xiangqi General steps orthogonally, in its palace; its flying general takes a leader on 76

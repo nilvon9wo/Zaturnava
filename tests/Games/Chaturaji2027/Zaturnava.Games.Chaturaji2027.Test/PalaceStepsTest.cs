@@ -17,6 +17,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027.Test;
 public sealed class PalaceStepsTest
 {
     private const int BoatDie = 1;
+    private const int RajaDie = 5;
 
     private static readonly SeatId Black = new(0);
     private static readonly SeatId Yellow = new(1);
@@ -211,6 +212,111 @@ public sealed class PalaceStepsTest
         // Assert
         Assert.Null(diagram);
         Assert.NotEmpty(why);
+    }
+
+    [Theory]
+    [InlineData(1, 0, false, "a1,b2,c1")]
+    [InlineData(0, 0, false, "a2,b1,b2")]
+    [InlineData(1, 0, true, "a1,a2,b2,c1,c2")]
+    [InlineData(4, 4, false, "d4,d5,d6,e4,e6,f4,f5,f6")]
+    public void LegalActions_WhenItsDiagonalStepsKeepToThePalacesLines_StepsDiagonallyOnlyAlongThem(
+        int column,
+        int row,
+        bool isLifted,
+        string expected
+    )
+    {
+        // Arrange - the throne b2, the Raja's diagonal steps kept to the palace's lines (the user's report of
+        // 2026-12-02, of the Xiangqi Advisor): from b1, no line runs diagonally; from a1, one runs to b2; its area
+        // restriction bought off, or outside the palace, it steps every way
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with { PalaceLineDiagonals = [Chaturaji2027Pieces.Raja] }
+        );
+        GameState placed = BlackToMove(Cell(1, 1), (Cell(column, row), BlackRaja)) with { Dice = [RajaDie] };
+        GameState state = isLifted
+            ? placed with { Lifts = [new Lift(BlackRaja.Id, BlackRaja.Kind, LiftKind.Area)] }
+            : placed;
+
+        // Act
+        ImmutableList<GameAction> actions = rules.LegalActions(state);
+
+        // Assert
+        Assert.Equal(
+            expected,
+            string.Join(
+                ',',
+                actions.OfType<MoveAction>()
+                    .Select(move => Grid.NameOf(move.To))
+                    .Order(StringComparer.Ordinal)
+            )
+        );
+    }
+
+    [Fact]
+    public void LegalActions_WhenThereAreNoPalaces_StepsDiagonallyAsItsKindDoes()
+    {
+        // Arrange - the Raja on b1, its diagonal steps kept to the palace's lines, but no palace
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with { PalaceLineDiagonals = [Chaturaji2027Pieces.Raja] }
+        );
+        GameState state = BlackToMove(Cell(1, 1), (Cell(1, 0), BlackRaja)) with { Dice = [RajaDie], Palaces = null };
+
+        // Act
+        ImmutableList<GameAction> actions = rules.LegalActions(state);
+
+        // Assert
+        Assert.Contains(new MoveAction(Black, Cell(1, 0), Cell(0, 1)), actions);
+    }
+
+    [Fact]
+    public void DiagramAt_WhenAPieceKeepingToTheLinesStandsBesideTheThrone_DrawsNoDiagonalStep()
+    {
+        // Arrange - the throne b2, the Raja on b1, facing up: from the diagram's centre, 40, it steps to 39, 41 and
+        // 49, the throne, but not diagonally, to 48 or 50
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with { PalaceLineDiagonals = [Chaturaji2027Pieces.Raja] }
+        );
+        GameState state = Facing(BlackToMove(Cell(1, 1), (Cell(1, 0), BlackRaja)), new Direction(0, 1));
+
+        // Act
+        MoveDiagram? diagram = rules.DiagramAt(state, Cell(1, 0));
+
+        // Assert
+        Assert.Equal(
+            ("31,39,41,49", true, true),
+            (string.Join(",", diagram!.Moves), diagram.IsPalaceLined, diagram.IsDiagonalOnLines)
+        );
+    }
+
+    [Fact]
+    public void GuideOf_WhenAKindsDiagonalStepsKeepToThePalacesLines_DrawsItOnTheThroneAndBesideIt()
+    {
+        // Arrange - the Raja on the throne, 40, steps every way; beside it, the throne ahead on 49, not diagonally
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with { PalaceLineDiagonals = [Chaturaji2027Pieces.Raja] }
+        );
+
+        // Act
+        MoveDiagram diagram = rules.GuideOf(Chaturaji2027Pieces.Raja).Diagram;
+
+        // Assert
+        NamedDiagram beside = Assert.Single(diagram.Alternates, alternate => alternate.Name == "Beside the throne");
+        Assert.Equal(
+            ("30,31,32,39,41,48,49,50", 9, "31,39,41,49"),
+            (string.Join(",", diagram.Moves), diagram.Palace.Count, string.Join(",", beside.Diagram.Moves))
+        );
     }
 
     /// <summary><paramref name="state"/>, Black's army facing <paramref name="forward"/>.</summary>

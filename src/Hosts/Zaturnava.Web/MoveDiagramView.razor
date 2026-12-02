@@ -198,11 +198,15 @@
     {
         <span class="key-item"><span class="key palace"></span>its palace, which confines it but in rare cases</span>
     }
+    else if (!this.Shown.Palace.IsEmpty && this.Shown.IsDiagonalOnLines)
+    {
+        <span class="key-item"><span class="key palace"></span>its palace, which confines it but in rare cases: it steps diagonally only along a line to the throne</span>
+    }
     else if (!this.Shown.Palace.IsEmpty && this.Shown.Throne is null)
     {
         <span class="key-item"><span class="key palace"></span>in a palace, standing on its throne: along each line to the throne it moves and captures, diagonally too</span>
     }
-    @if (this.Shown.Throne is not null)
+    @if (this.Shown.Throne is not null && !this.Shown.IsDiagonalOnLines)
     {
         <span class="key-item"><span class="key palace"></span>its palace, as it stands in it: along each line through its square to the throne, it moves and captures, diagonally too</span>
     }
