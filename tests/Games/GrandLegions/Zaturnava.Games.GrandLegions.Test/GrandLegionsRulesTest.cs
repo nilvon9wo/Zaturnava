@@ -1238,25 +1238,34 @@ public sealed class GrandLegionsRulesTest
         );
     }
 
-    [Fact]
-    public void GuideOf_WhenAKindStepsAlongAPalacesLines_DrawsItOnItsPalacesCornerToo()
+    [Theory]
+    [InlineData(0, "Throne in a corner", "39,41,49,50", 9)]
+    [InlineData(1, "Throne on a side", "39,41,48,49,50", 9)]
+    public void GuideOf_WhenAKindStepsAlongAPalacesLines_DrawsItOnAThroneOffItsPalacesCentreToo(
+        int index,
+        string name,
+        string moves,
+        int cells
+    )
     {
-        // Arrange - the Janggi Soldier on its throne, 40, in its palace's back left corner (the user's word of
-        // 2026-11-20: a throne off the palace's centre, its lines running otherwise)
+        // Arrange - the Janggi Soldier on its throne, 40, in its palace's back left corner, or the middle of its back
+        // side (the user's words of 2026-11-20 and 2026-12-02: a throne off the palace's centre, its lines running
+        // otherwise)
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
         MoveDiagram diagram = rules.GuideOf(GrandLegionsPieces.JanggiSoldier).Diagram;
 
         // Assert - forward, sideways, and along the lines ahead from the throne
-        NamedDiagram corner = Assert.Single(diagram.Alternates);
+        NamedDiagram drawn = diagram.Alternates[index];
         Assert.Equal(
-            ("Throne in a corner", "39,41,49,50", 40, true),
+            (name, moves, 40, true, cells),
             (
-                corner.Name,
-                string.Join(",", corner.Diagram.Moves),
-                corner.Diagram.Throne,
-                corner.Diagram.IsPalaceLined
+                drawn.Name,
+                string.Join(",", drawn.Diagram.Moves),
+                drawn.Diagram.Throne,
+                drawn.Diagram.IsPalaceLined,
+                drawn.Diagram.Palace.Count
             )
         );
     }
@@ -1291,7 +1300,7 @@ public sealed class GrandLegionsRulesTest
     [Theory]
     [InlineData("western-pawn", "First move,En passant,Swap")]
     [InlineData("western-king", "Castling")]
-    [InlineData("janggi-general", "Throne in a corner,Face-off")]
+    [InlineData("janggi-general", "Throne in a corner,Throne on a side,Face-off")]
     [InlineData("evangelist", "Converting")]
     [InlineData("tafl-king", "Escape,Berserk")]
     [InlineData("swede", "Berserk")]

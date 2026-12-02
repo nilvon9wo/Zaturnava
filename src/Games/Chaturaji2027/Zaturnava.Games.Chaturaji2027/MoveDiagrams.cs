@@ -115,6 +115,15 @@ internal sealed class MoveDiagrams(
         .. Enumerable.Range(0, 3).SelectMany(ahead => Enumerable.Range(0, 3).Select(right => (right, ahead))),
     ];
 
+    /// <summary>
+    /// A palace about a piece in the middle of its back side: each cell as far to the piece's right and ahead as the
+    /// piece sees it.
+    /// </summary>
+    private static readonly ImmutableList<(int Right, int Ahead)> Sided =
+    [
+        .. Enumerable.Range(0, 3).SelectMany(ahead => Enumerable.Range(-1, 3).Select(right => (right, ahead))),
+    ];
+
     /// <summary>The cell as far to the right of the centre and ahead of it as <paramref name="seen"/> says.</summary>
     private static CellId At((int Right, int Ahead) seen) => Grid.CellAt(Middle + seen.Right, Middle + seen.Ahead);
 
@@ -122,7 +131,7 @@ internal sealed class MoveDiagrams(
     /// The kind drawn by its river or in its palace, if either holds it or it steps along a palace's lines, with the
     /// kind drawn on an open board beside; one stepping along a palace's lines, on its throne in its palace's corner
     /// too, every line running to that corner (the user's reports of 2026-11-19 and 2026-11-20, of the Janggi
-    /// Soldier's card); one
+    /// Soldier's card), and on its throne in the middle of its palace's side (the user, 2026-12-02); one
     /// stepping sideways only across a river (sidewaysAcrossRiver), on its own side, without its sideways steps, with
     /// the kind across the river beside (the user's report of 2026-11-19, of a Xiangqi Soldier's card always stepping
     /// sideways); else on an open board alone.
@@ -144,6 +153,12 @@ internal sealed class MoveDiagrams(
                         new NamedDiagram(
                             "Throne in a corner",
                             this.InPalace(kind, Cornered, (0, 0)) with { Elsewhere = null }
+                        ),
+                        // the throne at the middle of its palace's back side, the piece on it, its lines fanning out
+                        // ahead (the user, 2026-12-02: the lines differ with the throne in the centre, corner or sides)
+                        new NamedDiagram(
+                            "Throne on a side",
+                            this.InPalace(kind, Sided, (0, 0)) with { Elsewhere = null }
                         ),
                     ]
                     : [],
