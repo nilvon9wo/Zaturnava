@@ -55,6 +55,49 @@ public sealed class StrategicPositionsTest
         Assert.Equal(new MoveAction(Black, pawn, ahead), action);
     }
 
+    [Fact]
+    public async Task Tactician_WhenItsBoatCouldStepIntoTheFileOfAnAllysPawnNearPromoting_KeepsOutOfIt()
+    {
+        // Arrange - the user's report of 2026-12-01, #451, as the board stood: Green, with dice 1 and 6, stepped its
+        // Boat from f6 to d4, behind Black's Pawn on d5, three rows from becoming a Rook, and blocked the file the
+        // Rook would have used; from d4 it would eye Yellow's Pawn on b6
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
+        [
+            (6, 7, Chaturaji2027Pieces.Horse, Green), (4, 6, Chaturaji2027Pieces.Pawn, Green),
+            (6, 6, Chaturaji2027Pieces.Pawn, Green), (1, 5, Chaturaji2027Pieces.Pawn, Yellow),
+            (2, 5, Chaturaji2027Pieces.Boat, Yellow), (4, 5, Chaturaji2027Pieces.Pawn, Green),
+            (5, 5, Chaturaji2027Pieces.Boat, Green), (7, 5, Chaturaji2027Pieces.Pawn, Green),
+            (3, 4, Chaturaji2027Pieces.Pawn, Black), (7, 4, Chaturaji2027Pieces.Raja, Red),
+            (1, 3, Chaturaji2027Pieces.Pawn, Black), (5, 3, Chaturaji2027Pieces.Pawn, Red),
+            (5, 2, Chaturaji2027Pieces.Boat, Red), (6, 2, Chaturaji2027Pieces.Pawn, Red),
+            (7, 2, Chaturaji2027Pieces.Elephant, Red), (1, 1, Chaturaji2027Pieces.Pawn, Black),
+            (7, 1, Chaturaji2027Pieces.Horse, Red), (4, 0, Chaturaji2027Pieces.Elephant, Green),
+        ];
+        GameState state = this._rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = Green,
+            Dice = [1, 6],
+            Scores = ImmutableDictionary<SeatId, int>.Empty.Add(Black, 10).Add(Yellow, 11).Add(Green, 6).Add(Red, 10),
+            Position = board.Select((placed, index) => (placed, index)).Aggregate(
+                Position.Empty,
+                (position, each) => position.Place(
+                    CellAt(each.placed.Column, each.placed.Row),
+                    new Piece(new PieceId(each.index + 1), each.placed.Kind, each.placed.Owner)
+                )
+            ),
+        };
+        DecisionRequest request = new(this._rules, state, Green, this._rules.LegalActions(state));
+        Assert.Contains(new MoveAction(Green, CellAt(5, 5), CellAt(3, 3)), request.LegalActions);
+
+        // Act
+        GameAction action = await new TacticianBot(new Random(7)).Decide(request, this._cancellation);
+
+        // Assert - not onto the d-file
+        Assert.False(action is MoveAction { From.Value: 45 } move && move.To.Value % Side == 3, action.ToString());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

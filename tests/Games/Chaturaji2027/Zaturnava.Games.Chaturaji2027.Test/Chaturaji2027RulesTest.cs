@@ -507,11 +507,11 @@ public sealed class Chaturaji2027RulesTest
         Assert.Equal(
             [
                 "pawn-progress", "pawns-near-promotion", "reach", "retreat", "leaders-attacked", "thrones-in-danger",
-                "commanded", "under-escapes", "held-back", "leader-room",
+                "commanded", "under-escapes", "held-back", "leader-room", "in-lanes",
             ],
             this._rules.Measures
         );
-        Assert.Equal([5d, 1d, 9d, 3d, 0d, 0d, 0d, 0d, 0d, 8d], black);
+        Assert.Equal([5d, 1d, 9d, 3d, 0d, 0d, 0d, 0d, 0d, 8d, 0d], black);
     }
 
     [Theory]
@@ -569,6 +569,44 @@ public sealed class Chaturaji2027RulesTest
 
         // Assert
         Assert.Equal(held, heldBack);
+    }
+
+    [Theory]
+    [InlineData("ally behind", 4, 1)]
+    [InlineData("ally ahead", 4, 1)]
+    [InlineData("ally beside", 4, 0)]
+    [InlineData("own behind", 4, 0)]
+    [InlineData("enemy behind", 4, 0)]
+    [InlineData("ally behind", 3, 0)]
+    [InlineData("ally's pawn behind", 4, 0)]
+    public void MeasuresOf_WhenAPieceStandsInALaneOfAPawnNearPromoting_CountsItOnlyIfAnAllysAndThePawnNear(
+        string where,
+        int pawnRow,
+        int inLanes
+    )
+    {
+        // Arrange - Black's Pawn on the d-file, three rows from promoting on row 5 (the user's report of 2026-12-01,
+        // #451: Green's Boat behind Black's Pawn blocked the file it would use, promoted), four on row 4; another
+        // piece behind it on d2, ahead on d8, or beside it on e2; or Green's Pawn behind it, passing it
+        (int column, int row, SeatId owner) = where switch
+        {
+            "ally ahead" => (3, 7, Green),
+            "ally beside" => (4, 1, Green),
+            "own behind" => (3, 1, Black),
+            "enemy behind" => (3, 1, Red),
+            _ => (3, 1, Green),
+        };
+        PieceKindId kind = where == "ally's pawn behind" ? Chaturaji2027Pieces.Pawn : Chaturaji2027Pieces.Boat;
+        GameState state = this.StateWith(
+            (Grid.CellAt(3, pawnRow), Piece(1, Chaturaji2027Pieces.Pawn, Black)),
+            (Grid.CellAt(column, row), Piece(2, kind, owner))
+        );
+
+        // Act
+        double lanes = this._rules.MeasuresOf(state, Black)[10];
+
+        // Assert
+        Assert.Equal(inLanes, lanes);
     }
 
     [Fact]
