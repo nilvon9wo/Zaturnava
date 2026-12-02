@@ -30,7 +30,7 @@ lifts... the difference between having a playable game or not." The plans:
 | Athena, further | To do | The kind of ending as a third prediction; people's games mixed in as they accumulate; search with the network (row 4 of the assessment: MCTS, policy + value) | ai-assessment |
 | Sage presses home | Check | See over the ratings whether Sage now finishes off a beaten army (game 3b5d749e, turn 22); if not, weigh a capture made ready | 2026-11-20 |
 | Reported blunders | To do | Replay each as a test and fix: a Rook given for a guarded Horse (#426); pieces moved from safety onto attacked squares (#430, #431, #446); a Raja's guard left (#431); allies' pieces put in danger or given away (#434, #449, #452); a blocker moved off (#448); a Boat parked in the way (#433, #451); a Raja back to its own throne a step from the enemy's (#436) | issues |
-| Tactician's speed | To do | Often slow: check its deadline holds; keep what it evaluated between moves | issue #444 |
+| Tactician's speed | Begun | Its deadline holds, now 10 s a decision (measured 2026-12-02: 1–8 s a decision on the small Grand Legions board, locally, the appraisal of a crowded board the cost). Left: keep what it judged between the decisions of a turn, and make the appraisal cheaper | issue #444 |
 | Safe captures taken | To do | Leaders and strong pieces left untaken, above all those threatening an ally | **X5** |
 | No pointless sacrifices | To do | Rooks given for Pawns; a Raja blocking an allied Pawn | **X6, F1** |
 | Promotion by command | Begun | The choice by who will command the piece, beside safety and worth | **F2–F4** |
