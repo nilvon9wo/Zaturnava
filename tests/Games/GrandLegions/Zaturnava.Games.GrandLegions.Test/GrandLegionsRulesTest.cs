@@ -701,21 +701,22 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("enemy's", 1)]
-    [InlineData("own", 0)]
-    public void Apply_WhenATurnPasses_CountsATurnMoreForEachPieceOnAnEnemysThroneOnly(string whose, int counted)
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Apply_WhenATurnPasses_CountsATurnMoreForEachPieceOnAnyThrone(int seat)
     {
-        // Arrange - Black's Rook on Yellow's throne, an enemy's, or on Black's own, three turns there already
+        // Arrange - Black's Rook on Black's own throne, Yellow's, an enemy's, or Green's, an ally's, three turns there
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
-        CellId throne = rules.Thrones[new SeatId(whose == "own" ? 0 : 1)];
+        CellId throne = rules.Thrones[new SeatId(seat)];
         Piece rook = BlackPiece(GrandLegionsPieces.Rook);
         GameState state = BlackDeciding(rules, (throne, rook)) with { ThroneTenure = [new(rook.Id, 3)] };
 
         // Act
         GameState passed = rules.Apply(state, new PassAction(new SeatId(0))).State;
 
-        // Assert
-        Assert.Equal(counted == 0 ? 0 : 4, passed.ThroneTenure.GetValueOrDefault(rook.Id));
+        // Assert - any throne counts (the user, 2026-12-03)
+        Assert.Equal(4, passed.ThroneTenure.GetValueOrDefault(rook.Id));
     }
 
     [Fact]

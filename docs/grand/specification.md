@@ -346,6 +346,10 @@ on, with what follows in place of the Raja-and-dice parts.
   enemy throne for 10 turns may, if its player chooses, become a Silver General there, free; its
   player then scores the bonus for a leader entering an enemy throne. *(Stated 2026-11-25)* Only
   its own army's turns count towards the 10: the piece must sit there a while to earn it.
+  *(Stated 2026-12-03)* Any throne earns it, its own army's and an ally's as well as an enemy's:
+  holding one that long is an accomplishment, as the board changes and the enemy attacks, and an
+  ally's throne may be a long journey away. Only an enemy's scores the bonus, as only an enemy's
+  does for a leader entering it.
 
 ### 6.3 Other Chaturaji 2027 scores
 

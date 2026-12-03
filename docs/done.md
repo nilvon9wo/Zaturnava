@@ -357,6 +357,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
   stepping onto that throne does. Only the army's own turns count, ten rounds (*Stated* 2026-11-25: "the piece
   needs to sit there for awhile to earn the promotion").
 
+  *Widened 2026-12-03* (the user: holding a throne that long "is really an accomplishment considering how much the
+  board can change", and a piece "might need to make a very long journey to get to the allied throne"): any throne
+  counts, the army's own and an ally's as well as an enemy's. Promoting scores the bonus only on an enemy's throne,
+  as a leader entering one does.
+
 ## Going public (playtest of 2026-11-04)
 
 - **N33** The sign-in corner, top right, tidied (*Stated* 2026-11-11, near the top of the list): no more "Signed in
