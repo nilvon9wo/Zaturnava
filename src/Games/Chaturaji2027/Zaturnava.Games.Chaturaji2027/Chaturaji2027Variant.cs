@@ -131,10 +131,15 @@ public sealed record Chaturaji2027Variant(
     public ImmutableDictionary<PieceKindId, OwnPromotion> OwnPromotions { get; init; } = [];
 
     /// <summary>
-    /// A piece, not a leader, that has stood on an enemy throne long enough may become a leader there: none, unless
-    /// set.
+    /// A piece, not a leader, that has stood on a throne long enough may become a leader there: none, unless set.
     /// </summary>
     public FieldPromotion? FieldPromotion { get; init; }
+
+    /// <summary>
+    /// A piece, not a leader, long enough in an ally's kingdom may ask to become that ally's: none, unless set; and
+    /// only where the game has kingdoms (<see cref="Drafting"/>).
+    /// </summary>
+    public Naturalization? Naturalization { get; init; }
 
     /// <summary>The kinds, leaders apart, most dangerous to let loose, as a Rook is: none, unless set.</summary>
     public ImmutableHashSet<PieceKindId> Heavies { get; init; } = [];

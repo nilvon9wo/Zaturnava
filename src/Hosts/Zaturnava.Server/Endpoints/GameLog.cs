@@ -275,6 +275,30 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 refused.Seat,
                 $"{this.Name(refused.Seat)} would rather play on, so the game goes on."
             ),
+            PetitionMade made => this.Add(
+                number,
+                EventDto.Shared,
+                made.Piece.Owner,
+                $"{this.Name(made.Piece.Owner)}'s {this.Rules.NameOf(made.Piece.Kind)} on "
+                    + $"{this.Rules.Topology.NameOf(made.Cell)}, long in {this.Name(made.To)}'s kingdom, asked to "
+                    + $"become {this.Name(made.To)}'s."
+            ),
+            PieceNaturalized naturalized => this.Add(
+                number,
+                EventDto.Shared,
+                naturalized.Now.Owner,
+                $"{this.Name(naturalized.Now.Owner)} welcomed {this.Name(naturalized.Was.Owner)}'s "
+                    + $"{this.Rules.NameOf(naturalized.Was.Kind)} on {this.Rules.Topology.NameOf(naturalized.Cell)}: "
+                    + $"it is {this.Name(naturalized.Now.Owner)}'s now."
+            ),
+            PetitionRefused refusedPetition => this.Add(
+                number,
+                EventDto.Declined,
+                refusedPetition.By,
+                $"{this.Name(refusedPetition.By)} refused {this.Name(refusedPetition.Piece.Owner)}'s "
+                    + $"{this.Rules.NameOf(refusedPetition.Piece.Kind)}: it stays "
+                    + $"{this.Name(refusedPetition.Piece.Owner)}'s."
+            ),
             Rejoined rejoined => this.Add(
                 number,
                 EventDto.Ending,

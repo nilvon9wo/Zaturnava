@@ -26,6 +26,8 @@ public sealed class ActionParser(ImmutableDictionary<string, Func<ActionDescript
             .Add(VoteAwayAction.Kind, VoteAwayAction.Parse)
             .Add(PassAwayAction.Kind, PassAwayAction.Parse)
             .Add(AnswerEndAction.Kind, AnswerEndAction.Parse)
+            .Add(PetitionAction.Kind, PetitionAction.Parse)
+            .Add(AnswerPetitionAction.Kind, AnswerPetitionAction.Parse)
             .Add(OfferAction.Kind, OfferAction.Parse)
             .Add(AcceptAction.Kind, AcceptAction.Parse)
             .Add(DeclineAction.Kind, DeclineAction.Parse)

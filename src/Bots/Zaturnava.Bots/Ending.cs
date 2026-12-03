@@ -26,15 +26,20 @@ internal static class Ending
     public const double Optimism = 1.25;
 
     /// <summary>
-    /// The answer to the proposal waiting, if one is; else giving up its turns beside a resting ally, if it
-    /// would; else null; each by the bot's own <paramref name="temper"/>, else <see cref="Temper.Even"/>.
+    /// The answer to the petition or proposal waiting, if one is; else giving up its turns beside a resting ally, if
+    /// it would; else null; each by the bot's own <paramref name="temper"/>, else <see cref="Temper.Even"/>. An ally's
+    /// petition for naturalization it always grants (Proposed): the piece stays on the team either way, and the ally
+    /// asking has judged it better so.
     /// </summary>
     public static GameAction? AnswerTo(DecisionRequest request, Temper? temper = null)
     {
         Temper own = temper ?? Temper.Even;
-        return request.State.Proposal is null
-            ? RestingWith(request, own) ?? Decided(request, own)
-            : new AnswerEndAction(request.Seat, Agrees(request, own));
+        return (request.State.Petition, request.State.Proposal) switch
+        {
+            ({ }, _) => new AnswerPetitionAction(request.Seat, true),
+            (_, null) => RestingWith(request, own) ?? Decided(request, own),
+            _ => new AnswerEndAction(request.Seat, Agrees(request, own)),
+        };
     }
 
     /// <summary>

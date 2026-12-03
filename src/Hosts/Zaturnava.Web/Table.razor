@@ -1044,6 +1044,11 @@
                 $"{Who(view.Seats[proposal.Proposer])} proposes ending the game: waiting for {Who(view.Seats[seat])}.",
             (_, { }, _, _, _) when view.Proposal is { } proposal =>
                 $"{Who(view.Seats[proposal.Proposer])} proposes ending the game: do you agree?",
+            (_, { } seat, null, _, _) when view.Petition is { } petition =>
+                $"{Who(view.Seats[petition.From])}'s {petition.Piece} asks to join {Who(view.Seats[seat])}'s army: "
+                    + "waiting for their answer.",
+            (_, { }, _, _, _) when view.Petition is { } petition =>
+                $"{Who(view.Seats[petition.From])}'s {petition.Piece}, long in your kingdom, asks to join your army.",
             (_, { } seat, null, _, _) when view.Returning is { } piece =>
                 $"{Who(view.Seats[seat])} is choosing where their {piece.Name} goes home.",
             (_, { }, _, _, _) when view.Returning is { } piece =>
