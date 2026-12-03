@@ -571,6 +571,139 @@ internal static class Careful
         );
     }
 
+    /// <summary>
+    /// The most an enemy could win, before the team moves again, from a leader or heavy of the team that a move of its
+    /// newly attacks (the user, 2026-12-03, on small games: bots "need to think more about downstream movements to keep
+    /// their leaders and heavies safe"). A move of an enemy army whose turn comes before the team's next, to a cell the
+    /// team does not attack, from which the piece attacks such a piece it did not: what taking it would win, the piece
+    /// less the attacker if guarded; in full if the piece then has nowhere to flee (no move to a cell no enemy
+    /// attacks), trapped, else only as likely as a lucky roll's second move (<see cref="SecondMoveChance"/>), the
+    /// enemy taking on the same turn; either as likely as the dice let the attacker move.
+    /// </summary>
+    internal static double TrapThreat(
+        DecisionRequest request,
+        GameState after,
+        ILookup<CellId, Attack> threats,
+        ILookup<CellId, Attack> guards
+    )
+    {
+        ImmutableDictionary<SeatId, int> turns = ArmyTurnsOf(request, after);
+        int next = after.Seats
+            .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat))
+            .Min(seat => turns.GetValueOrDefault(seat.Id, int.MaxValue));
+        return Traps(
+            request,
+            after,
+            threats,
+            guards,
+            seat => !after.Teams.AreAllied(seat, request.Seat) && turns.GetValueOrDefault(seat, int.MaxValue) < next,
+            trappedOnly: false
+        );
+    }
+
+    /// <summary>
+    /// The flip side of <see cref="TrapThreat"/>: the most the team could win by a trap it sets (the user, 2026-12-03:
+    /// "bots that deliberately set traps rather than just luck into them"). A move of any army of the team, to a cell
+    /// no enemy attacks, from which the piece newly attacks an enemy leader or heavy that would have nowhere to flee:
+    /// what taking it would win, as likely as the dice let the piece move. Only a trap counts, as the enemy moves
+    /// before the team can take, and saves a piece that can flee.
+    /// </summary>
+    internal static double TrapChance(
+        DecisionRequest request,
+        GameState after,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs
+    ) =>
+        after.Seats
+            .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat))
+            .Take(1)
+            .Select(enemy => Traps(
+                request with { Seat = enemy.Id },
+                after,
+                ours,
+                theirs,
+                seat => after.Teams.AreAllied(seat, request.Seat),
+                trappedOnly: true
+            ))
+            .Append(0)
+            .Max();
+
+    /// <summary>
+    /// The most a move of an army <paramref name="moving"/> could win from a leader or heavy of the team of
+    /// <paramref name="request"/>'s seat, as <see cref="TrapThreat"/> counts it; but for a piece trapped, nothing, if
+    /// <paramref name="trappedOnly"/>.
+    /// </summary>
+    private static double Traps(
+        DecisionRequest request,
+        GameState after,
+        ILookup<CellId, Attack> threats,
+        ILookup<CellId, Attack> guards,
+        Func<SeatId, bool> moving,
+        bool trappedOnly
+    )
+    {
+        ImmutableHashSet<CellId> prized =
+        [
+            .. after.Position.Occupants
+                .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                    && (request.Rules.IsLeader(occupant.Value.Kind) || request.Rules.IsHeavy(occupant.Value.Kind))
+                )
+                .Select(occupant => occupant.Key),
+        ];
+        return prized.IsEmpty
+            ? 0
+            : after.Seats
+                .Where(seat => moving(seat.Id))
+                .SelectMany(seat => request.Rules.MovesOf(after, seat.Id))
+                .Where(move => after.Position.PieceAt(move.Target) is null && !guards.Contains(move.Target))
+                .Select(move => Trapped(request, after, move, prized, threats, guards, trappedOnly))
+                .Append(0)
+                .Max();
+    }
+
+    /// <summary>What the enemy would win by the attack the move makes on a piece <paramref name="prized"/>.</summary>
+    private static double Trapped(
+        DecisionRequest request,
+        GameState after,
+        Attack move,
+        ImmutableHashSet<CellId> prized,
+        ILookup<CellId, Attack> threats,
+        ILookup<CellId, Attack> guards,
+        bool trappedOnly
+    )
+    {
+        int attacker = request.Rules.KeepingWorthOf(move.Attacker.Kind);
+        double luck = trappedOnly ? 0 : SecondMoveChance;
+        double pace = Math.Min(1, request.Rules.MovesPerTurn(move.Attacker.Kind));
+        GameState moved = after with { Position = after.Position.Relocate(move.From, move.Target) };
+        ImmutableList<Attack> reach =
+            [.. request.Rules.AttacksOf(moved, move.Attacker.Owner).Where(attack => attack.From == move.Target)];
+        ImmutableList<Attack> made =
+        [
+            .. reach.Where(attack => prized.Contains(attack.Target)
+                && threats[attack.Target].All(other => other.Attacker.Id != move.Attacker.Id)
+            ),
+        ];
+        return made
+            .Select(attack =>
+            {
+                Piece target = after.Position.PieceAt(attack.Target)!;
+                int won = request.Rules.KeepingWorthOf(target.Kind) - (guards.Contains(attack.Target) ? attacker : 0);
+                bool isTrapped = won > 0
+                    && !request.Rules.MovesOf(moved, target.Owner).Any(flight =>
+                        flight.From == attack.Target
+                        && flight.Target != move.Target
+                        && !(moved.Position.PieceAt(flight.Target) is { } there
+                            && after.Teams.AreAllied(there.Owner, target.Owner))
+                        && !threats.Contains(flight.Target)
+                        && reach.TrueForAll(other => other.Target != flight.Target)
+                    );
+                return Math.Max(0, won) * pace * (isTrapped ? 1 : luck);
+            })
+            .Append(0)
+            .Max();
+    }
+
     /// <summary>What the enemy would win by the fork the move makes, if it makes one; else nothing.</summary>
     private static double Forked(
         DecisionRequest request,

@@ -105,6 +105,41 @@ public sealed class CarefulTest
     }
 
     [Theory]
+    [InlineData(1, false, false, true, 1, 4d / 3)]
+    [InlineData(1, true, false, true, 1, 4)]
+    [InlineData(1, true, false, true, 0.5, 2)]
+    [InlineData(1, false, true, true, 1, 1)]
+    [InlineData(3, true, false, true, 1, 0)]
+    [InlineData(1, true, false, false, 1, 0)]
+    public void TrapThreat_WhenAnEnemyCouldMoveToAttackAHeavy_IsItsWorthIfTrappedElseALuckyRollsShare(
+        int owner,
+        bool isRooted,
+        bool isGuarded,
+        bool isHeavy,
+        double pace,
+        double expected
+    )
+    {
+        // Arrange - our Elephant (4) on 1; an enemy Horse on 5, reaching 2 cells each way, of the enemy moving before
+        // our ally (1) or after it (3), which from 3 would attack it. Free to step to 0, the Elephant is lost only to
+        // a lucky roll's second move; rooted, or with our Pawn on 0 guarding it but in its way, it is trapped, the
+        // Horse (3) lost for it if guarded (the user, 2026-12-03: bots "need to think more about downstream movements
+        // to keep their leaders and heavies safe")
+        DecisionRequest request = Trappable(owner, isRooted, isGuarded, isHeavy, pace);
+
+        // Act
+        double threat = Careful.TrapThreat(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: false),
+            Careful.AttacksBy(request, request.State, isAllied: true)
+        );
+
+        // Assert
+        Assert.Equal(expected, threat, 9);
+    }
+
+    [Theory]
     [InlineData(1, 1, 5, 1, 1, 3)]
     [InlineData(1, 1, 5, 1, 0.5, 1.5)]
     [InlineData(1, 2, 5, 1, 1, 1)]
@@ -228,6 +263,74 @@ public sealed class CarefulTest
 
         // Assert
         Assert.Equal(expected, chance, 9);
+    }
+
+    [Theory]
+    [InlineData(true, 1, 4)]
+    [InlineData(true, 0.5, 2)]
+    [InlineData(false, 1, 0)]
+    public void TrapChance_WhenTheTeamCouldMoveToAttackAnEnemyHeavy_IsItsWorthOnlyIfItCouldNotFlee(
+        bool isRooted,
+        double pace,
+        double expected
+    )
+    {
+        // Arrange - the enemy's Elephant (4) on 1; our Horse on 5, reaching 2 cells each way, which from 3 would attack
+        // it: rooted, it is trapped; free to step to 0, the enemy, moving first, saves it (the user, 2026-12-03: "bots
+        // that deliberately set traps rather than just luck into them")
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            (1, LineRules.Elephant, First),
+            (5, LineRules.Horse, Mine)
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Pace = pace,
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 2),
+                Heavies = [LineRules.Elephant],
+                Rooted = isRooted ? [LineRules.Elephant] : [],
+            },
+        };
+
+        // Act
+        double chance = Careful.TrapChance(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: true),
+            Careful.AttacksBy(request, request.State, isAllied: false)
+        );
+
+        // Assert
+        Assert.Equal(expected, chance, 9);
+    }
+
+    /// <summary>
+    /// Our Elephant on 1, heavy if <paramref name="isHeavy"/>, unable to move if <paramref name="isRooted"/>, and our
+    /// Pawn on 0 if <paramref name="isGuarded"/>; a Horse of <paramref name="owner"/>'s on 5, reaching 2 cells each
+    /// way, at the <paramref name="pace"/>.
+    /// </summary>
+    internal static DecisionRequest Trappable(int owner, bool isRooted, bool isGuarded, bool isHeavy, double pace)
+    {
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            [
+                (1, LineRules.Elephant, Mine),
+                (5, LineRules.Horse, new SeatId(owner)),
+                .. isGuarded ? [(0, LineRules.Pawn, Mine)] : NoPieces,
+            ]
+        );
+        return request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Pace = pace,
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 2),
+                Heavies = isHeavy ? [LineRules.Elephant] : [],
+                Rooted = isRooted ? [LineRules.Elephant] : [],
+            },
+        };
     }
 
     /// <summary>
