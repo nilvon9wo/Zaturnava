@@ -13,7 +13,10 @@ namespace Net.NowhereAtAll.Zaturnava.Bots.Learning;
 /// is worth more than winning, nor any worse than losing. A game going on
 /// is judged worse by <see cref="Wariness"/> for each point an enemy could win by taking next (as
 /// <see cref="Careful.Exposure(DecisionRequest, GameState)"/> counts it): the network, judging where the bot's
-/// turn ends, cannot see the reply, and would take a Pawn with a Raja only to lose the Raja. It is judged too, a
+/// turn ends, cannot see the reply, and would take a Pawn with a Raja only to lose the Raja. Points in hand count as
+/// much as points at risk: it is judged better by as much for each point its team's lead has grown since the decision
+/// began (the user, 2026-11-15, X5: bots ignored safe captures of leaders; Pythia passed over an enemy Raja, 5 points
+/// for certain, to guard a Pawn the network credits the points so little). It is judged too, a
 /// little (<see cref="Steadiness"/>), as Sage would, by <paramref name="weights"/> (<see cref="Appraisal"/>): a
 /// network sure of the end judges the moves that lead there alike, or nearly, and would leave which to the
 /// slightest of its errors, a sure taking passed over for a roll, a guarded piece moved off for nothing; Sage's
@@ -53,6 +56,7 @@ public sealed class NetworkValuing(PositionEncoder encoder, ValueNetwork network
                 + (MarginWeight * LeadOf(request.Seat, state) / ValueNetwork.MarginScale)
             : this.Judged(request, state)
                 - (Wariness * Careful.Exposure(request, state))
+                + (Wariness * (LeadOf(request.Seat, state) - LeadOf(request.Seat, request.State)))
                 + (this.Steadied * Appraisal.ValueOf(request, state, this._weights))
                 - (Blocking * Blocked(request, state));
 
