@@ -89,12 +89,18 @@ public sealed class PythiaBot(
     }
 
     /// <summary>
-    /// The request, without the moves that give a piece away (<see cref="Careful.Hangs"/>), as its network may judge
-    /// one well (the user's report of 2026-11-28, #430); as it is, if every move would.
+    /// The request, without the moves that give a piece away (<see cref="Careful.Hangs"/>) or step out of the way of
+    /// an enemy Pawn near promoting (<see cref="Careful.Unblocks"/>), as its network may judge one well, all but won
+    /// or lost (the user's reports of 2026-11-28, #430, and 2026-12-01, #448); as it is, if every move would.
     /// </summary>
     private static DecisionRequest Unhung(DecisionRequest request)
     {
-        ImmutableList<GameAction> kept = [.. request.LegalActions.Where(action => !Careful.Hangs(request, action))];
+        ImmutableList<GameAction> kept =
+        [
+            .. request.LegalActions.Where(action =>
+                !Careful.Hangs(request, action) && !Careful.Unblocks(request, action)
+            ),
+        ];
         return kept.IsEmpty
             ? request
             : request with { LegalActions = kept };

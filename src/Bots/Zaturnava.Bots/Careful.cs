@@ -613,6 +613,33 @@ internal static class Careful
         && IsHung(request, request.Rules.ApplyLegal(request.State, action).State, move.To)
         && !IsHung(request, request.State, move.From);
 
+    /// <summary>
+    /// Whether the action moves a piece of the bot's, safe where it stood and taking nothing, out of the way of an
+    /// enemy piece near promotion, letting it step nearer (the user's report of 2026-12-01, #448: Pythia's Elephant,
+    /// "perfectly blocking my black pawn", went "to Mars", and the Pawn went on).
+    /// </summary>
+    internal static bool Unblocks(DecisionRequest request, GameAction action) =>
+        action is MoveAction move
+        && request.State.Position.PieceAt(move.To) is null
+        && !IsHung(request, request.State, move.From)
+        && Freed(request, request.Rules.ApplyLegal(request.State, action).State, move.From);
+
+    /// <summary>
+    /// Whether an enemy piece within <see cref="FarthestSteps"/> of promotion could now step onto the cell, nearer
+    /// promotion.
+    /// </summary>
+    private static bool Freed(DecisionRequest request, GameState after, CellId cell) =>
+        after.Position.Occupants.Any(occupant =>
+            !after.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+            && request.Rules.MovesOf(after, occupant.Value.Owner).Any(step =>
+                step.From == occupant.Key
+                && step.Target == cell
+                && request.Rules.StepsToPromotion(Moved(after, occupant.Key, cell), cell)
+                    .GetValueOrDefault(int.MaxValue)
+                < Math.Min(FarthestSteps, request.Rules.StepsToPromotion(after, occupant.Key).GetValueOrDefault())
+            )
+        );
+
     /// <summary>Whether the bot's piece on the cell, if any, is attacked by an enemy and guarded by none.</summary>
     private static bool IsHung(DecisionRequest request, GameState state, CellId cell) =>
         state.Position.PieceAt(cell) is { } piece

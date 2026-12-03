@@ -334,6 +334,39 @@ public sealed class CarefulTest
     }
 
     [Theory]
+    [InlineData("unblocking", true)]
+    [InlineData("taking", false)]
+    [InlineData("hung", false)]
+    [InlineData("far", false)]
+    [InlineData("no pawn", false)]
+    [InlineData("passing", false)]
+    public void Unblocks_WhenAMoveLetsAnEnemyPawnNearPromotingStepNearer_SaysSo(string how, bool unblocks)
+    {
+        // Arrange - the user's report of 2026-12-01, #448: the Horse on 2, guarded by the Pawn on 1, stands in the way
+        // of the enemy Pawn on 3, three steps from promoting at 0, and steps off to 0; or takes the enemy Horse on 4;
+        // or, unguarded, gets out of the Pawn's reach; or the Pawn on 6, six steps off, is let through from 5; or
+        // it is a Horse on 3, never promoted; or the Horse passes
+        (int From, int To, (int, PieceKindId, SeatId)[] Others) setup = how switch
+        {
+            "taking" => (2, 4, [(1, LineRules.Pawn, Mine), (3, LineRules.Pawn, First), (4, LineRules.Horse, First)]),
+            "hung" => (2, 0, [(3, LineRules.Pawn, First)]),
+            "far" => (5, 7, [(4, LineRules.Pawn, Mine), (6, LineRules.Pawn, First)]),
+            "no pawn" => (2, 0, [(1, LineRules.Pawn, Mine), (3, LineRules.Horse, First)]),
+            _ => (2, 0, [(1, LineRules.Pawn, Mine), (3, LineRules.Pawn, First), (7, LineRules.Raja, First)]),
+        };
+        GameAction action = how == "passing" ? new PassAction(Mine) : LineRules.Move(setup.From, setup.To);
+        DecisionRequest request =
+            LineRules.Request([action], [(setup.From, LineRules.Horse, Mine), .. setup.Others]);
+        request = request with { Rules = new LineRules([action]) { PromotesTo = LineRules.Boat } };
+
+        // Act
+        bool unblocked = Careful.Unblocks(request, action);
+
+        // Assert
+        Assert.Equal(unblocks, unblocked);
+    }
+
+    [Theory]
     [InlineData("into attack", true)]
     [InlineData("guarded", false)]
     [InlineData("taking", false)]
