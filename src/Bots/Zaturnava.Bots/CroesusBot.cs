@@ -60,13 +60,19 @@ public sealed class CroesusBot(Random random) : IBotPlaying
         return kept[this._random.Next(kept.Count)];
     }
 
+    /// <remarks>
+    /// Nor any that gives a piece away (<see cref="Careful.Hangs"/>), though the exposure counts no more: the user's
+    /// report of 2026-12-01, #446, where Croesus's Boat stepped to where a Yellow Pawn took it for nothing, Yellow
+    /// having more to take already.
+    /// </remarks>
     private static ImmutableList<GameAction> Safe(DecisionRequest request, ImmutableList<GameAction> choices)
     {
         int now = Careful.Exposure(request, request.State);
         return
         [
             .. choices.Where(action =>
-                Careful.Exposure(request, request.Rules.ApplyLegal(request.State, action).State) <= now
+                !Careful.Hangs(request, action)
+                && Careful.Exposure(request, request.Rules.ApplyLegal(request.State, action).State) <= now
             ),
         ];
     }

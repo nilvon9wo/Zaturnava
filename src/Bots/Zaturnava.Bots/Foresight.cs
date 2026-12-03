@@ -10,7 +10,8 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// Play that looks ahead through the rest of the bot's own turn, as far as <paramref name="depth"/> of its
 /// decisions: each action is worth the best the bot could make of where it leads, and where it waits on the
 /// dice, the average of every way they could fall, each as likely as it is. So a roll is worth what the bot
-/// would expect to make of it, against what a deliberate move makes for certain. Where the turn passes, or
+/// would expect to make of it, against what a deliberate move makes for certain, though what it risks of that counts
+/// more than what it may gain (<see cref="Worths"/>). Where the turn passes, or
 /// the look ahead ends, the position is worth what <paramref name="valuing"/> says (Sage's
 /// <see cref="Appraisal"/>, say), the enemy's reply weighed only as that counts it. To keep it quick, only
 /// the <paramref name="beam"/> most promising actions at each step are followed further. Among actions
@@ -21,6 +22,15 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, TimeSpan? limit = null)
 {
     private const double Tolerance = 1e-9;
+
+    /// <summary>
+    /// How many times over what a roll may leave the bot short of its surest play counts against it: so a roll must
+    /// promise more than that many times what it risks. Proposed: people weigh losses about 2.25 times as heavily as
+    /// gains, as Kahneman and Tversky measured, and the user would rather not roll with a good move to hand, as at
+    /// #434, where Sage's roll promised about 2.5 times what it risked of a sure capture. A gamble with nothing to lose
+    /// by it is worth all it promises.
+    /// </summary>
+    private const double Hand = 3;
 
     private readonly IPositionValuing _valuing = valuing;
     private readonly int _depth = depth;
@@ -40,15 +50,34 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
         return choices[random.Next(choices.Count)];
     }
 
-    /// <summary>Each action the bot may play, with what it is worth, as this looks ahead.</summary>
+    /// <summary>
+    /// Each action the bot may play, with what it is worth, as this looks ahead; a roll, a bird in the bush, against
+    /// the best it could do for certain, the bird in the hand (the user, 2026-12-03, on #434: "When you have at least
+    /// one good move, rolling is probably not the best idea"): whatever each fall of the dice would leave it short of
+    /// that counts <see cref="Hand"/> times over.
+    /// </summary>
     internal ImmutableList<(GameAction Action, double Worth)> Worths(DecisionRequest request)
     {
         Deadline deadline = new(this._limit);
-        return
+        ImmutableList<(GameAction Action, ImmutableList<(double Chance, double Worth)> Outcomes)> played =
         [
             .. Playable.Of(request).Select(action => (
                 action,
-                this.WorthOf(request, Apply(request, request.State, action), this._depth - 1, deadline)
+                this.OutcomesOf(request, Apply(request, request.State, action), this._depth - 1, deadline)
+            )),
+        ];
+        double surest = played
+            .Where(each => each.Outcomes.Count == 1)
+            .Select(each => each.Outcomes[0].Worth)
+            .DefaultIfEmpty(double.NegativeInfinity)
+            .Max();
+        return
+        [
+            .. played.Select(each => (
+                each.Action,
+                each.Outcomes.Sum(outcome => outcome.Chance * outcome.Worth)
+                    - ((Hand - 1)
+                        * each.Outcomes.Sum(outcome => outcome.Chance * Math.Max(0, surest - outcome.Worth)))
             )),
         ];
     }
@@ -72,26 +101,40 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
         ];
     }
 
-    /// <summary>
-    /// What the state is worth to the bot: while an enemy holding its throne moves its army for it, the worst
-    /// that enemy could do with it; once its turn has passed (or the game is over), or the time is up, its value; the
-    /// average over the dice, if it waits on the bot's; else the best the bot could make of it.
-    /// </summary>
+    /// <summary>What the state is worth to the bot: the average of what it may come to.</summary>
     private double WorthOf(DecisionRequest request, GameState state, int stepsLeft, Deadline deadline) =>
+        this.OutcomesOf(request, state, stepsLeft, deadline).Sum(outcome => outcome.Chance * outcome.Worth);
+
+    /// <summary>
+    /// What the state may come to for the bot, each with how likely it is: if it waits on the bot's dice, what each
+    /// way they could fall is worth; else one, for certain: while an enemy holding its throne moves its army for it,
+    /// the worst that enemy could do with it; once its turn has passed (or the game is over), or the time is up, its
+    /// value; else the best the bot could make of it.
+    /// </summary>
+    private ImmutableList<(double Chance, double Worth)> OutcomesOf(
+        DecisionRequest request,
+        GameState state,
+        int stepsLeft,
+        Deadline deadline
+    ) =>
         (state.DecidingSeat == request.Seat && !deadline.IsPast, state.AwaitedDice) switch
         {
-            (false, _) when state.ActingFor == request.Seat && !deadline.IsPast => this.WorstReplyOf(request, state),
-            (false, _) => this._valuing.ValueOf(request, state),
-            (_, { } dice) => Outcomes(dice).Sum(outcome =>
-                outcome.Chance
-                * this.WorthOf(
-                    request,
-                    Apply(request, state, new DiceAction(request.Seat, outcome.Values)),
-                    stepsLeft,
-                    deadline
-                )
-            ),
-            _ => this.BestOf(request, state, stepsLeft, deadline),
+            (false, _) when state.ActingFor == request.Seat && !deadline.IsPast =>
+                [(1d, this.WorstReplyOf(request, state))],
+            (false, _) => [(1d, this._valuing.ValueOf(request, state))],
+            (_, { } dice) =>
+            [
+                .. Outcomes(dice).Select(outcome => (
+                    outcome.Chance,
+                    this.WorthOf(
+                        request,
+                        Apply(request, state, new DiceAction(request.Seat, outcome.Values)),
+                        stepsLeft,
+                        deadline
+                    )
+                )),
+            ],
+            _ => [(1d, this.BestOf(request, state, stepsLeft, deadline))],
         };
 
     /// <summary>

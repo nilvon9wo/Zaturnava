@@ -19,6 +19,9 @@ public sealed class StrategicPositionsTest
 {
     private const int Side = 8;
 
+    /// <summary>How many seeds a bot that chooses at random is tried with.</summary>
+    private const int Tries = 20;
+
     private static readonly SeatId Black = new(0);
     private static readonly SeatId Yellow = new(1);
     private static readonly SeatId Green = new(2);
@@ -82,6 +85,78 @@ public sealed class StrategicPositionsTest
 
         // Assert - not onto the d-file
         Assert.False(action is MoveAction { From.Value: 45 } move && move.To.Value % Side == 3, action.ToString());
+    }
+
+    [Fact]
+    public async Task Sage_WhenItCanTakeForCertainWhatARollWouldLikelyGiveIt_TakesItRatherThanRoll()
+    {
+        // Arrange - the user's report of 2026-12-01, #434, as the board stood, Yellow to roll or move, commanding Red's
+        // army: Red's Pawn on g2 could take Black's Elephant on f1 for certain; rolling would let it most of the time,
+        // with a second move besides, and was worth a little more on average (the user, 2026-12-03: "A bird in the
+        // hand is usually better than a bird in the bush")
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
+        [
+            (5, 7, Chaturaji2027Pieces.Elephant, Green), (7, 7, Chaturaji2027Pieces.Boat, Green),
+            (0, 6, Chaturaji2027Pieces.Horse, Yellow), (1, 6, Chaturaji2027Pieces.Pawn, Yellow),
+            (3, 6, Chaturaji2027Pieces.Pawn, Yellow), (4, 6, Chaturaji2027Pieces.Pawn, Green),
+            (6, 6, Chaturaji2027Pieces.Pawn, Green), (0, 5, Chaturaji2027Pieces.Elephant, Yellow),
+            (1, 5, Chaturaji2027Pieces.Pawn, Yellow), (2, 4, Chaturaji2027Pieces.Pawn, Yellow),
+            (0, 3, Chaturaji2027Pieces.Boat, Yellow), (6, 3, Chaturaji2027Pieces.Pawn, Green),
+            (7, 3, Chaturaji2027Pieces.Elephant, Red), (0, 2, Chaturaji2027Pieces.Pawn, Black),
+            (6, 2, Chaturaji2027Pieces.Pawn, Red), (1, 1, Chaturaji2027Pieces.Pawn, Black),
+            (2, 1, Chaturaji2027Pieces.Raja, Yellow), (3, 1, Chaturaji2027Pieces.Pawn, Black),
+            (6, 1, Chaturaji2027Pieces.Pawn, Red), (1, 0, Chaturaji2027Pieces.Horse, Black),
+            (5, 0, Chaturaji2027Pieces.Elephant, Black),
+        ];
+        GameState state = this.Placed(Yellow, [], (4, 9, 8, 11), board);
+        DecisionRequest request = new(this._rules, state, Yellow, this._rules.LegalActions(state));
+        MoveAction capture = new(Yellow, CellAt(6, 1), CellAt(5, 0));
+        Assert.Contains(capture, request.LegalActions);
+
+        // Act
+        GameAction action = await new SageBot(new Random(1)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(capture, action);
+    }
+
+    [Fact]
+    public async Task Croesus_WhenItsBoatCouldStepWhereAPawnTakesItForNothing_NeverDoes()
+    {
+        // Arrange - the user's report of 2026-12-01, #446, as the board stood, Green to roll or move: Croesus stepped
+        // its Boat from f6, guarded by its Pawn, to d4, where Yellow's Pawn on c5 took it, nothing guarding it; Yellow
+        // had as much to take already, so the team was no more exposed by Croesus's count
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
+        [
+            (0, 7, Chaturaji2027Pieces.Elephant, Yellow), (2, 7, Chaturaji2027Pieces.Pawn, Yellow),
+            (6, 7, Chaturaji2027Pieces.Horse, Green), (4, 6, Chaturaji2027Pieces.Pawn, Green),
+            (5, 6, Chaturaji2027Pieces.Pawn, Green), (6, 6, Chaturaji2027Pieces.Pawn, Green),
+            (7, 6, Chaturaji2027Pieces.Elephant, Red), (1, 5, Chaturaji2027Pieces.Pawn, Yellow),
+            (2, 5, Chaturaji2027Pieces.Horse, Yellow), (5, 5, Chaturaji2027Pieces.Boat, Green),
+            (0, 4, Chaturaji2027Pieces.Boat, Black), (2, 4, Chaturaji2027Pieces.Pawn, Yellow),
+            (1, 3, Chaturaji2027Pieces.Pawn, Black), (6, 3, Chaturaji2027Pieces.Pawn, Red),
+            (0, 2, Chaturaji2027Pieces.Pawn, Black), (2, 2, Chaturaji2027Pieces.Horse, Black),
+            (5, 2, Chaturaji2027Pieces.Pawn, Red), (2, 1, Chaturaji2027Pieces.Pawn, Black),
+            (3, 1, Chaturaji2027Pieces.Pawn, Black), (6, 1, Chaturaji2027Pieces.Pawn, Red),
+            (7, 1, Chaturaji2027Pieces.Horse, Red), (2, 0, Chaturaji2027Pieces.Elephant, Black),
+            (3, 0, Chaturaji2027Pieces.Raja, Black), (6, 0, Chaturaji2027Pieces.Pawn, Red),
+            (7, 0, Chaturaji2027Pieces.Boat, Red),
+        ];
+        GameState state = this.Placed(Green, [], (7, 5, 3, 5), board);
+        DecisionRequest request = new(this._rules, state, Green, this._rules.LegalActions(state));
+        MoveAction given = new(Green, CellAt(5, 5), CellAt(3, 3));
+        Assert.Contains(given, request.LegalActions);
+
+        // Act
+        ImmutableList<GameAction> actions =
+        [
+            .. await Task.WhenAll(Enumerable.Range(1, Tries).Select(seed =>
+                new CroesusBot(new Random(seed)).Decide(request, this._cancellation)
+            )),
+        ];
+
+        // Assert
+        Assert.DoesNotContain(given, actions);
     }
 
     [Theory]
