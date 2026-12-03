@@ -361,6 +361,17 @@ only in part, what is left is in the backlog, and its history here. The playtest
   board can change", and a piece "might need to make a very long journey to get to the allied throne"): any throne
   counts, the army's own and an ally's as well as an enemy's. Promoting scores the bonus only on an enemy's throne,
   as a leader entering one does.
+- **Naturalization** (asked 2026-12-03, Grand Legions only): "if a piece spends 20 uninterrupted rounds in an
+  allied kingdom, it can 'petition for naturalization' and if both the player and the ally agree it becomes the
+  ally's piece".
+
+  *Done*: as each army's turn ends, the game counts a turn more for each of its pieces, leaders apart, standing in
+  an ally's kingdom; any other piece starts again from nothing, so a piece out and back on one roll keeps its count.
+  Once a piece has 20, its player may petition on their turn ("Ask that your ... become Green's"); the play waits
+  while the ally welcomes or refuses it, a minute on the clock, refusing if it runs out. A refused piece may ask
+  again on a later turn. The bots answer and petition by the user's ideas (2026-12-03): grant if the bot is not the
+  weaker player by points, or if the piece, the bot's, would attack an enemy where it stands, or would move on more
+  turns (its owner commanding the bot's army too); petition by the inverse, but only when the ally leads outright.
 
 ## Going public (playtest of 2026-11-04)
 

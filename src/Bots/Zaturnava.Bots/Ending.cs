@@ -27,17 +27,19 @@ internal static class Ending
 
     /// <summary>
     /// The answer to the petition or proposal waiting, if one is; else giving up its turns beside a resting ally, if
-    /// it would; else null; each by the bot's own <paramref name="temper"/>, else <see cref="Temper.Even"/>. An ally's
-    /// petition for naturalization it always grants (Proposed): the piece stays on the team either way, and the ally
-    /// asking has judged it better so.
+    /// it would; else proposing ending a game decided; else petitioning for a piece of its own to become an ally's;
+    /// else null; each by the bot's own <paramref name="temper"/>, else <see cref="Temper.Even"/>. Petitions, its
+    /// ally's and its own, it weighs as <see cref="Naturalizing"/> does.
     /// </summary>
     public static GameAction? AnswerTo(DecisionRequest request, Temper? temper = null)
     {
         Temper own = temper ?? Temper.Even;
         return (request.State.Petition, request.State.Proposal) switch
         {
-            ({ }, _) => new AnswerPetitionAction(request.Seat, true),
-            (_, null) => RestingWith(request, own) ?? Decided(request, own),
+            ({ }, _) => new AnswerPetitionAction(request.Seat, Naturalizing.Grants(request)),
+            (_, null) => RestingWith(request, own)
+                ?? (GameAction?)Decided(request, own)
+                ?? Naturalizing.PetitionOf(request),
             _ => new AnswerEndAction(request.Seat, Agrees(request, own)),
         };
     }

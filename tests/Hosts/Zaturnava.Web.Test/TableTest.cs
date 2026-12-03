@@ -5673,6 +5673,27 @@ public sealed class TableTest : IDisposable
         );
     }
 
+    [Theory]
+    [InlineData(0, "Midas (Green)'s Horse, long in your kingdom, asks to join your army.")]
+    [InlineData(1, "Midas (Green)'s Horse asks to join Black's army: waiting for their answer.")]
+    public void Render_WhenAPieceAsksToBeNaturalized_TellsTheAllyAskedAndTheOthersWhoWaits(int seat, string status)
+    {
+        // Arrange - Green's Horse, long in Black's kingdom, asks to become Black's
+        GameViewDto view = FakeGameServer.SeatZeroToMove;
+        this._page.Server.View = view with
+        {
+            Seats = [.. view.Seats, new SeatDto(2, "Green", 0, 0, "bot", "Midas", [])],
+            Petition = new PetitionDto(2, 3, "Horse"),
+            LegalActions = [],
+        };
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(seat == 0 ? SeatZero : SeatOne);
+
+        // Assert
+        Assert.Equal(status, table.Find("p.status").TextContent);
+    }
+
     [Fact]
     public void Render_WhenAnotherSeatIsAskedWhetherToEndTheGame_SaysWhoWithoutAsking()
     {

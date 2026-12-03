@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
-using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
@@ -24,12 +23,6 @@ public sealed class NaturalizationTest
 
     /// <summary>A square of Green's kingdom, Black's a1 turned half way round the board: h8.</summary>
     private static readonly CellId InGreens = new(63);
-
-    /// <summary>A square of Black's own kingdom: b1.</summary>
-    private static readonly CellId InOwn = new(1);
-
-    /// <summary>A square of no one's kingdom: e4.</summary>
-    private static readonly CellId Outside = new(28);
 
     private static readonly Drafting Kingdoms = new(
         6,

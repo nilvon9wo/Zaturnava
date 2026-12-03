@@ -350,6 +350,16 @@ on, with what follows in place of the Raja-and-dice parts.
   holding one that long is an accomplishment, as the board changes and the enemy attacks, and an
   ally's throne may be a long journey away. Only an enemy's scores the bonus, as only an enemy's
   does for a leader entering it.
+- **Stated (2026-12-03) — naturalization.** A piece that spends 20 uninterrupted rounds in an
+  allied kingdom may petition for naturalization: if both its player and the ally agree, it
+  becomes the ally's piece. It may leave the kingdom and stay eligible only on a roll whose first
+  move takes it out and whose second brings it back.
+  *(Proposed)* Only the piece's own army's turns count, each one that ends with the piece in the
+  ally's kingdom, so that a piece out and back within one turn loses nothing; a piece ending a turn
+  anywhere else, or taken, starts again from nothing. Leaders cannot be naturalized. The player
+  petitions on their own turn, the play waiting while the ally answers; one refused may not ask
+  again that turn, but may on a later one. An ally that does not answer in time refuses. No
+  ending may be proposed while a petition waits.
 
 ### 6.3 Other Chaturaji 2027 scores
 

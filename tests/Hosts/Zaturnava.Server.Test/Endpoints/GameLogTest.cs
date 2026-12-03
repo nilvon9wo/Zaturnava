@@ -312,6 +312,33 @@ public sealed class GameLogTest
         );
     }
 
+    [Fact]
+    public void LatestOf_WhenAPieceAsksToBeNaturalized_TellsOfThePetitionAndItsAnswer()
+    {
+        // Arrange - Black's Horse, long in Green's kingdom, asks twice: refused, then welcomed
+        CellId cell = Cell("h8");
+        GameSnapshot snapshot = Snapshot(
+            new PetitionMade(Horse, cell, Green),
+            new PetitionRefused(Horse, cell, Green),
+            new PetitionMade(Horse, cell, Green),
+            new PieceNaturalized(Horse, Horse with { Owner = Green }, cell)
+        );
+
+        // Act
+        ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
+
+        // Assert
+        Assert.Equal(
+            [
+                "shared 0: Black's Horse on h8, long in Green's kingdom, asked to become Green's.",
+                "declined 2: Green refused Black's Horse: it stays Black's.",
+                "shared 0: Black's Horse on h8, long in Green's kingdom, asked to become Green's.",
+                "shared 2: Green welcomed Black's Horse on h8: it is Green's now.",
+            ],
+            log.Select(Told)
+        );
+    }
+
     [Theory]
     [InlineData(2, "2 rounds")]
     [InlineData(1, "1 round")]
