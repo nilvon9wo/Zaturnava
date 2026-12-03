@@ -73,7 +73,31 @@ internal sealed class MonteCarlo(
         ImmutableList<GameAction> choices = active.IsEmpty
             ? top
             : active;
-        return choices[random.Next(choices.Count)];
+        GameAction chosen = choices[random.Next(choices.Count)];
+        return Surer(root, chosen) ?? chosen;
+    }
+
+    /// <summary>
+    /// If the chosen action is the bot's roll, the sure action worth the most, if the roll, weighed against it as
+    /// <see cref="Foresight.Weighed"/> weighs one by how its dice fell, is worth less (the user, 2026-12-03, on #434:
+    /// "A bird in the hand is usually better than a bird in the bush"); else none.
+    /// </summary>
+    private static GameAction? Surer(Node root, GameAction chosen)
+    {
+        if (chosen is not RollAction)
+        {
+            return null;
+        }
+
+        ImmutableList<Node> sure = [.. root.Children.Where(child => child.Action is not RollAction)];
+        Node surest = sure.MaxBy(child => child.Mean)!; // with two or more choices, there is some sure one
+        Node roll = root.Children.First(child => child.Action == chosen);
+        int rolled = roll.Falls.Values.Sum(fall => fall.Visits);
+        ImmutableList<(double Chance, double Worth)> falls =
+            [.. roll.Falls.Values.Select(fall => ((double)fall.Visits / rolled, fall.Total / fall.Visits))];
+        return roll.Mean - Foresight.Risked(falls, surest.Mean) < surest.Mean
+            ? surest.Action
+            : null;
     }
 
     /// <summary>Whether an action is play on the board, not an offer, a proposal or a vote.</summary>
@@ -93,6 +117,12 @@ internal sealed class MonteCarlo(
         public double Total { get; set; }
 
         public List<Node> Children { get; } = [];
+
+        /// <summary>
+        /// For the bot's roll at the root, each way its dice fell, with how often passes went through it and the value
+        /// they found; for any other node, none.
+        /// </summary>
+        public Dictionary<string, (int Visits, double Total)> Falls { get; } = new(StringComparer.Ordinal);
 
         public double Mean => this.Total / this.Visits;
     }
@@ -124,6 +154,8 @@ internal sealed class MonteCarlo(
             int depth = 0;
             int forced = 0;
             bool isNew = false;
+            string? fall = null;
+            bool isRolling = false;
             while (state.Outcome is null && depth < horizon)
             {
                 SeatId seat = state.DecidingSeat.GetValueOrDefault(); // a game not over waits on someone
@@ -134,7 +166,14 @@ internal sealed class MonteCarlo(
                         break;
                     }
 
-                    state = this.Apply(state, new DiceAction(seat, this.Roll(dice)));
+                    ImmutableList<int> rolled = this.Roll(dice);
+                    if (isRolling)
+                    {
+                        fall = string.Join(',', rolled);
+                        isRolling = false;
+                    }
+
+                    state = this.Apply(state, new DiceAction(seat, rolled));
                     continue;
                 }
 
@@ -160,6 +199,7 @@ internal sealed class MonteCarlo(
                 }
 
                 (node, isNew) = this.Step(node, legal, deciding, state);
+                isRolling = node.Action is RollAction && path.Count == 1;
                 state = this.Apply(state, node.Action!);
                 path.Add(node);
                 depth++;
@@ -172,6 +212,12 @@ internal sealed class MonteCarlo(
             {
                 passed.Visits++;
                 passed.Total += value;
+            }
+
+            if (fall is not null)
+            {
+                (int visits, double total) = path[1].Falls.GetValueOrDefault(fall);
+                path[1].Falls[fall] = (visits + 1, total + value);
             }
         }
 

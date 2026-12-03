@@ -114,16 +114,27 @@ public sealed class TacticianBotTest
         Assert.Equal(LineRules.Move(3, 4), action);
     }
 
-    [Fact]
-    public async Task Decide_WhenEveryMoveWouldLeaveAPieceToBeTaken_Passes()
+    [Theory]
+    [InlineData("into attack")]
+    [InlineData("off guard")]
+    public async Task Decide_WhenEveryMoveLeavesItWorseThanStandingStill_StandsStill(string how)
     {
-        // Arrange - stepping to 4 would leave Tactician's Horse beside an enemy Pawn
+        // Arrange - the user, 2026-12-03: "they are allowed to stand still and that may often be the best move". Its
+        // Horse's only move takes it from 2 to 4, beside the enemy Pawn on 5; or, guarding its Pawn on 4 from 3, back
+        // to 2, leaving the Pawn to the enemy's on 5
         PassAction pass = new(LineRules.Seat);
-        DecisionRequest request = LineRules.Request(
-            [LineRules.Move(2, 4), pass],
-            (2, LineRules.Horse, LineRules.Seat),
-            (5, LineRules.Pawn, LineRules.Enemy)
-        );
+        DecisionRequest request = how == "into attack"
+            ? LineRules.Request(
+                [LineRules.Move(2, 4), pass],
+                (2, LineRules.Horse, LineRules.Seat),
+                (5, LineRules.Pawn, LineRules.Enemy)
+            )
+            : LineRules.Request(
+                [LineRules.Move(3, 2), pass],
+                (3, LineRules.Horse, LineRules.Seat),
+                (4, LineRules.Pawn, LineRules.Seat),
+                (5, LineRules.Pawn, LineRules.Enemy)
+            );
 
         // Act
         GameAction action = await new TacticianBot(new Random(Seed)).Decide(request, this._cancellation);

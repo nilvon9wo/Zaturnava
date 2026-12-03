@@ -176,12 +176,38 @@ public sealed class PythiaBotTest
         Assert.Contains(action, (GameAction[])[TreeRules.Move(0, 1), TreeRules.Move(0, 2)]);
     }
 
+    [Fact]
+    public async Task Decide_WhenTheEnemysDieDecidesWhatAMoveComesTo_WeighsItAtItsAverage()
+    {
+        // Arrange - moving to 1 leaves the enemy a die that ends the game at 0 or 8, so 4 on average; moving to 2 ends
+        // it at 3 for certain: the gamble is the enemy's, not Pythia's, and weighed no more than it is
+        TreeRules rules = new(
+            ImmutableDictionary<int, TreeNode>.Empty
+                .Add(0, new TreeNode(TreeRules.Seat, 0, [1, 2]))
+                .Add(1, new TreeNode(TreeRules.Enemy, 0, [3, 4]) { IsDie = true })
+                .Add(2, TreeNode.Over(3))
+                .Add(3, TreeNode.Over(0))
+                .Add(4, TreeNode.Over(8))
+        );
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(Seed)).Decide(rules.Request(), this._cancellation);
+
+        // Assert
+        Assert.Equal(TreeRules.Move(0, 1), action);
+    }
+
     [Theory]
     [InlineData(2, "roll")]
+    [InlineData(4, "move")]
     [InlineData(7, "move")]
-    public async Task Decide_WhenItMayRollOrMoveForCertain_TakesWhicheverItExpectsMoreOf(int certain, string chosen)
+    public async Task Decide_WhenItMayRollOrMoveForCertain_RollsOnlyIfItRisksTooLittleOfTheCertainty(
+        int certain,
+        string chosen
+    )
     {
-        // Arrange - the die scores 3 or 6, so 4.5 on average
+        // Arrange - the die scores 3 or 6, so 4.5 on average: but a certain 4 may come to 3, and a bird in the hand
+        // (the user, 2026-12-03, on #434); a certain 2, nothing
         DecisionRequest request = new ChanceRules(certain).Request();
 
         // Act
