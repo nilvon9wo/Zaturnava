@@ -145,22 +145,62 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         {
             this.IsCut = false;
             double best = double.NegativeInfinity;
-            ImmutableList<(GameAction Action, GameState After, double Worth)>.Builder worths =
-                ImmutableList.CreateBuilder<(GameAction Action, GameState After, double Worth)>();
+            ImmutableList<Looked>.Builder worths = ImmutableList.CreateBuilder<Looked>();
             foreach ((GameAction action, GameState after, _) in ordered)
             {
-                double worth = this.Value(after, depth - 1, best - (2 * Tolerance), double.PositiveInfinity);
+                ImmutableList<(double Chance, double Worth)> outcomes = this.IsRoll(after)
+                    ? this.Rolled(after, depth - 1)
+                    : [(1d, this.Value(after, depth - 1, best - (2 * Tolerance), double.PositiveInfinity))];
                 if (this.IsSpent)
                 {
                     break;
                 }
 
-                best = Math.Max(best, worth);
-                worths.Add((action, after, worth));
+                best = outcomes.Count == 1
+                    ? Math.Max(best, outcomes[0].Worth)
+                    : best;
+                worths.Add(new Looked(action, after, outcomes));
             }
 
-            return worths.ToImmutable();
+            return
+            [
+                .. worths.Select(each => (
+                    each.Action,
+                    each.After,
+                    each.Outcomes.Count == 1
+                        ? each.Outcomes[0].Worth
+                        : Foresight.Weighed(each.Outcomes, best)
+                )),
+            ];
         }
+
+        /// <summary>An action at the root, where it leads, and what that may come to, each with its chance.</summary>
+        private readonly record struct Looked(
+            GameAction Action,
+            GameState After,
+            ImmutableList<(double Chance, double Worth)> Outcomes
+        );
+
+        /// <summary>
+        /// Whether the action that led to the state was the bot's roll: a gamble, weighed against the best it could
+        /// do for certain (<see cref="Foresight.Weighed"/>).
+        /// </summary>
+        private bool IsRoll(GameState state) =>
+            state.AwaitedDice is not null && state.DecidingSeat.Equals(this._request.Seat);
+
+        /// <summary>What each way the bot's dice could fall is worth, looking <paramref name="depth"/> ahead.</summary>
+        private ImmutableList<(double Chance, double Worth)> Rolled(GameState state, int depth) =>
+        [
+            .. Foresight.Outcomes(state.AwaitedDice!).Select(outcome => (
+                outcome.Chance,
+                this.Value(
+                    this.Apply(state, new DiceAction(this._request.Seat, outcome.Values)),
+                    depth,
+                    double.NegativeInfinity,
+                    double.PositiveInfinity
+                )
+            )),
+        ];
 
         public GameState Apply(GameState state, GameAction action)
         {

@@ -87,8 +87,10 @@ public sealed class StrategicPositionsTest
         Assert.False(action is MoveAction { From.Value: 45 } move && move.To.Value % Side == 3, action.ToString());
     }
 
-    [Fact]
-    public async Task Sage_WhenItCanTakeForCertainWhatARollWouldLikelyGiveIt_TakesItRatherThanRoll()
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(TacticianBot.BotId)]
+    public async Task Bot_WhenItCanTakeForCertainWhatARollWouldLikelyGiveIt_TakesItRatherThanRoll(string bot)
     {
         // Arrange - the user's report of 2026-12-01, #434, as the board stood, Yellow to roll or move, commanding Red's
         // army: Red's Pawn on g2 could take Black's Elephant on f1 for certain; rolling would let it most of the time,
@@ -112,9 +114,12 @@ public sealed class StrategicPositionsTest
         DecisionRequest request = new(this._rules, state, Yellow, this._rules.LegalActions(state));
         MoveAction capture = new(Yellow, CellAt(6, 1), CellAt(5, 0));
         Assert.Contains(capture, request.LegalActions);
+        IBotPlaying playing = bot == SageBot.BotId
+            ? new SageBot(new Random(1))
+            : new TacticianBot(new Random(1));
 
         // Act
-        GameAction action = await new SageBot(new Random(1)).Decide(request, this._cancellation);
+        GameAction action = await playing.Decide(request, this._cancellation);
 
         // Assert
         Assert.Equal(capture, action);
