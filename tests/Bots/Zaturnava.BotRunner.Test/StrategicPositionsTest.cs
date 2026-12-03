@@ -27,6 +27,22 @@ public sealed class StrategicPositionsTest
     private static readonly SeatId Green = new(2);
     private static readonly SeatId Red = new(3);
 
+    /// <summary>The board of the user's report of 2026-12-01, #434, before Yellow rolled, and after.</summary>
+    private static readonly (int Column, int Row, PieceKindId Kind, SeatId Owner)[] ElephantsAt434 =
+    [
+        (5, 7, Chaturaji2027Pieces.Elephant, Green), (7, 7, Chaturaji2027Pieces.Boat, Green),
+        (0, 6, Chaturaji2027Pieces.Horse, Yellow), (1, 6, Chaturaji2027Pieces.Pawn, Yellow),
+        (3, 6, Chaturaji2027Pieces.Pawn, Yellow), (4, 6, Chaturaji2027Pieces.Pawn, Green),
+        (6, 6, Chaturaji2027Pieces.Pawn, Green), (0, 5, Chaturaji2027Pieces.Elephant, Yellow),
+        (1, 5, Chaturaji2027Pieces.Pawn, Yellow), (2, 4, Chaturaji2027Pieces.Pawn, Yellow),
+        (0, 3, Chaturaji2027Pieces.Boat, Yellow), (6, 3, Chaturaji2027Pieces.Pawn, Green),
+        (7, 3, Chaturaji2027Pieces.Elephant, Red), (0, 2, Chaturaji2027Pieces.Pawn, Black),
+        (6, 2, Chaturaji2027Pieces.Pawn, Red), (1, 1, Chaturaji2027Pieces.Pawn, Black),
+        (2, 1, Chaturaji2027Pieces.Raja, Yellow), (3, 1, Chaturaji2027Pieces.Pawn, Black),
+        (6, 1, Chaturaji2027Pieces.Pawn, Red), (1, 0, Chaturaji2027Pieces.Horse, Black),
+        (5, 0, Chaturaji2027Pieces.Elephant, Black),
+    ];
+
     private readonly Chaturaji2027Rules _rules = new();
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
 
@@ -96,21 +112,7 @@ public sealed class StrategicPositionsTest
         // army: Red's Pawn on g2 could take Black's Elephant on f1 for certain; rolling would let it most of the time,
         // with a second move besides, and was worth a little more on average (the user, 2026-12-03: "A bird in the
         // hand is usually better than a bird in the bush")
-        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
-        [
-            (5, 7, Chaturaji2027Pieces.Elephant, Green), (7, 7, Chaturaji2027Pieces.Boat, Green),
-            (0, 6, Chaturaji2027Pieces.Horse, Yellow), (1, 6, Chaturaji2027Pieces.Pawn, Yellow),
-            (3, 6, Chaturaji2027Pieces.Pawn, Yellow), (4, 6, Chaturaji2027Pieces.Pawn, Green),
-            (6, 6, Chaturaji2027Pieces.Pawn, Green), (0, 5, Chaturaji2027Pieces.Elephant, Yellow),
-            (1, 5, Chaturaji2027Pieces.Pawn, Yellow), (2, 4, Chaturaji2027Pieces.Pawn, Yellow),
-            (0, 3, Chaturaji2027Pieces.Boat, Yellow), (6, 3, Chaturaji2027Pieces.Pawn, Green),
-            (7, 3, Chaturaji2027Pieces.Elephant, Red), (0, 2, Chaturaji2027Pieces.Pawn, Black),
-            (6, 2, Chaturaji2027Pieces.Pawn, Red), (1, 1, Chaturaji2027Pieces.Pawn, Black),
-            (2, 1, Chaturaji2027Pieces.Raja, Yellow), (3, 1, Chaturaji2027Pieces.Pawn, Black),
-            (6, 1, Chaturaji2027Pieces.Pawn, Red), (1, 0, Chaturaji2027Pieces.Horse, Black),
-            (5, 0, Chaturaji2027Pieces.Elephant, Black),
-        ];
-        GameState state = this.Placed(Yellow, [], (4, 9, 8, 11), board);
+        GameState state = this.Placed(Yellow, [], (4, 9, 8, 11), ElephantsAt434);
         DecisionRequest request = new(this._rules, state, Yellow, this._rules.LegalActions(state));
         MoveAction capture = new(Yellow, CellAt(6, 1), CellAt(5, 0));
         Assert.Contains(capture, request.LegalActions);
@@ -123,6 +125,25 @@ public sealed class StrategicPositionsTest
 
         // Assert
         Assert.Equal(capture, action);
+    }
+
+    [Fact]
+    public async Task Athena_WhenCommandingItsHumanAllysArmy_KeepsItsElephantOutOfAnEnemysReach()
+    {
+        // Arrange - the user's report of 2026-12-01, #434, as the board stood, Yellow having rolled 4 and 2,
+        // commanding Red's army, the user's: Athena stepped Red's Elephant from h4 to h1, where Black's Elephant on f1
+        // attacked it, and the user, moving Red before Black, had to move it away or lose it (2026-12-03: bots often
+        // force their human ally into something terrible)
+        GameState state = this.Placed(Yellow, [4, 2], (4, 9, 8, 11), ElephantsAt434);
+        DecisionRequest request = new(this._rules, state, Yellow, this._rules.LegalActions(state));
+        MoveAction forcing = new(Yellow, CellAt(7, 3), CellAt(7, 0));
+        Assert.Contains(forcing, request.LegalActions);
+
+        // Act
+        GameAction action = await new AthenaBot(new Random(1)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(forcing, action);
     }
 
     [Theory]
