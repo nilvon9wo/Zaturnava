@@ -157,12 +157,11 @@ public sealed class TrapWiseSage(Random random) : Challenger(
 }
 
 /// <summary>
-/// Sage, weighing each piece a seat commands of an army not its own at half a point, each side's alike (the ruleset's
+/// Sage, weighing each piece an enemy commands of an army not its own at a fifth of a point against it (the ruleset's
 /// <c>commanded</c> measure, which Sage weighs at nothing). Taking an enemy leader hands its army to the leader's ally,
-/// who then moves it on two turns a round, so the capture is weighed against the tempo it gives; and the team's own
-/// leader, taken, gives the same to an ally of the bot's, so a bot may bait it (the user, 2026-12-03: capturing a
-/// leader "gives the enemy improved coordination and a faster tempo on shared pieces", and "bots might bate you into
-/// taking their king so their team gets the benefits").
+/// who then moves it on two turns a round, so the capture is weighed against the tempo it gives (the user,
+/// 2026-12-03: capturing a leader "gives the enemy improved coordination and a faster tempo on shared pieces"). At
+/// half a point on every side, its first weight, it lost to Sage 17–29 over 25 games each way, Grand Legions small.
 /// </summary>
 public sealed class CommandingSage(Random random) : Challenger(
     new SageBot(
@@ -177,7 +176,7 @@ public sealed class CommandingSage(Random random) : Challenger(
     private const string Commanded = "commanded";
 
     private static SageWeights Commanding(SageWeights weights) =>
-        weights with { Measures = weights.Measures.SetItem(Commanded, Sided.Alike(0.5)) };
+        weights with { Measures = weights.Measures.SetItem(Commanded, new Sided(0, 0, 0.2)) };
 }
 
 /// <summary>
