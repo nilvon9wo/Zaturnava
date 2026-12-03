@@ -45,7 +45,8 @@ Random, Echo and Icarus (for beginners: Midas a quarter and half of the time, el
 Epimetheus (for beginners: Sage's judgement of each move alone, then any of its better half or best third at random),
 Midas (greedy),
 Croesus (greedy, but leaving no piece newly open when nothing scores), Solomon (careful), Argus (watchful), Sage (looks ahead through the dice,
-its weights tuned by self-play), Tactician (Sage's judgement, but looking past its own turn, through its enemies'
+its weights tuned by self-play), Metis (Sage, but weighing no points scored, only position: a baseline for how much
+points should weigh), Tactician (Sage's judgement, but looking past its own turn, through its enemies'
 replies and its allies' turns), Athena (learned) and Pythia (Monte Carlo tree search guided by Athena's network).
 Their ratings against each other are there too. Beating Sage
 is a fair first goal.
