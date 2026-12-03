@@ -13,7 +13,9 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// judged by a neural network trained on games played (<see cref="NetworkValuing"/>): how the game will end for
 /// its team, and by how much. Asked to end the game, it agrees when ending it now, points deciding, is worth as
 /// much as playing on, as the network judges playing on. Deals in prisoners as Sage does, by the position a
-/// trade leaves, as the network judges it (<see cref="ByPosition"/>). It knows only the rulesets it has a network
+/// trade leaves, as the network judges it (<see cref="ByPosition"/>). Whatever its network says, it makes no move that
+/// gives a piece of its team's away or lets an enemy Pawn near promoting through, if it has another
+/// (<see cref="Careful.Guarded"/>). It knows only the rulesets it has a network
 /// for (<see cref="Knows"/>); asked to play another anyway, it plays as Sage does.
 /// </summary>
 public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNetworkData> networks) : IBotPlaying
@@ -79,7 +81,12 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
                 new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
-        return SageBot.Play(request, ending, valuing, this._random);
+        return SageBot.Play(
+            request,
+            ending,
+            valuing,
+            deciding => SageBot.OnBoard(Careful.Guarded(deciding), valuing, this._random, Endgame.SageLimit)
+        );
     }
 
     private NetworkValuing? LearnedFor(IRulesApplying rules) =>

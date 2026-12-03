@@ -100,6 +100,41 @@ public sealed class AthenaBotTest
         Assert.Equal(Step, action);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Decide_WhenItsNetworkLikesAMoveThatGivesAnAllysPieceAway_MakesAnotherIfItCan(bool canElse)
+    {
+        // Arrange - the user's report of 2026-12-01, #434: commanding its ally's army, taught that stepping the ally's
+        // Horse from 2 to 4, beside the enemy Pawn on 5 with nothing guarding it, wins, and stepping to 1 loses; judged
+        // by the network alone; or with no other move
+        MoveAction away = LineRules.Move(2, 1);
+        MoveAction given = LineRules.Move(2, 4);
+        DecisionRequest request = LineRules.Request(
+            canElse ? [given, away] : [given],
+            (2, LineRules.Horse, new SeatId(2)),
+            (5, LineRules.Pawn, LineRules.Enemy)
+        );
+        ValueNetworkData network = Taught.Network(
+            request.Rules,
+            (request.Rules.Apply(request.State, given).State, LineRules.Seat, 1),
+            (request.Rules.Apply(request.State, away).State, LineRules.Seat, -1)
+        );
+        AthenaBot athena = new(
+            new Random(Seed),
+            ImmutableDictionary<string, ValueNetworkData>.Empty.Add(network.RulesetId, network)
+        )
+        {
+            Steadiness = 0,
+        };
+
+        // Act
+        GameAction action = await athena.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(canElse ? away : given, action);
+    }
+
     [Fact]
     public async Task Decide_WhenTakingAGuardedPawnWithItsRajaOnlyLosesIt_StepsAsideInstead()
     {

@@ -614,6 +614,20 @@ internal static class Careful
         && !IsHung(request, request.State, move.From);
 
     /// <summary>
+    /// The request, without the moves that give a piece away (<see cref="Hangs"/>) or step out of the way of an enemy
+    /// Pawn near promoting (<see cref="Unblocks"/>), for a bot whose network may judge one well, all but won or lost
+    /// (the user's reports of 2026-11-28, #430, 2026-12-01, #434 and #448); as it is, if every move would.
+    /// </summary>
+    internal static DecisionRequest Guarded(DecisionRequest request)
+    {
+        ImmutableList<GameAction> kept =
+            [.. request.LegalActions.Where(action => !Hangs(request, action) && !Unblocks(request, action))];
+        return kept.IsEmpty
+            ? request
+            : request with { LegalActions = kept };
+    }
+
+    /// <summary>
     /// Whether the action moves a piece of the bot's, safe where it stood and taking nothing, out of the way of an
     /// enemy piece near promotion, letting it step nearer (the user's report of 2026-12-01, #448: Pythia's Elephant,
     /// "perfectly blocking my black pawn", went "to Mars", and the Pawn went on).
@@ -640,10 +654,14 @@ internal static class Careful
             )
         );
 
-    /// <summary>Whether the bot's piece on the cell, if any, is attacked by an enemy and guarded by none.</summary>
+    /// <summary>
+    /// Whether the team's piece on the cell, if any, is attacked by an enemy and guarded by none: the bot's own, or an
+    /// ally's it moves, commanding its army (the user's report of 2026-12-01, #434: Athena, commanding the user's army,
+    /// stepped the user's Elephant where Black's attacked it).
+    /// </summary>
     private static bool IsHung(DecisionRequest request, GameState state, CellId cell) =>
         state.Position.PieceAt(cell) is { } piece
-        && piece.Owner == request.Seat
+        && state.Teams.AreAllied(piece.Owner, request.Seat)
         && AttacksBy(request, state, isAllied: false).Contains(cell)
         && AttacksBy(request, state, isAllied: true)[cell].All(guard => guard.From == cell);
 

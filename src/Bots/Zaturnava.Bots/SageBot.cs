@@ -99,11 +99,22 @@ public sealed class SageBot(
             request,
             ending,
             valuing,
-            deciding => Endgame.IsEndgame(deciding.Rules, deciding.State)
-                ? new Tactics(valuing, Endgame.Budget, Endgame.Width, endgameLimit ?? Endgame.SageLimit)
-                    .Choose(deciding, random)
-                : new Foresight(valuing, Depth, Beam).Choose(deciding, random)
+            deciding => OnBoard(deciding, valuing, random, endgameLimit ?? Endgame.SageLimit)
         );
+
+    /// <summary>
+    /// Sage's play on the board: in an endgame, Tactician's search, as long as <paramref name="endgameLimit"/> allows;
+    /// else Sage's look ahead (<see cref="Foresight"/>).
+    /// </summary>
+    internal static GameAction OnBoard(
+        DecisionRequest deciding,
+        IPositionValuing valuing,
+        Random random,
+        TimeSpan endgameLimit
+    ) =>
+        Endgame.IsEndgame(deciding.Rules, deciding.State)
+            ? new Tactics(valuing, Endgame.Budget, Endgame.Width, endgameLimit).Choose(deciding, random)
+            : new Foresight(valuing, Depth, Beam).Choose(deciding, random);
 
     /// <summary>
     /// Sage's play, but for the board, where it plays as <paramref name="choose"/> does (Tactician's search, say).
