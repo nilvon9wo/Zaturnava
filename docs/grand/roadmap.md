@@ -157,6 +157,23 @@ What the program does so far (2026-11-04), and the gaps against the above:
   weighting draws dear and cheap pieces seldom, never not at all ("seldom is not never!"), and no price cap bars
   any. Once the kingdom is full, the dealer spends what is left on making pieces dearer, drawn by the same
   weighting, then on lifts, dearest first, keeping only the few points no step fits.
+
+  How often each class's dearest and cheapest pieces are dealt, as a share of the class's pieces dealt (2,000 armies
+  a board, edition 16, with palace pieces; measured 2026-12-03, against the target of under 10%, better under 5%):
+
+  | Class | Pieces | Cheapest, small / medium / large | Dearest, small / medium / large | Commonest |
+  |---|---|---|---|---|
+  | Leader | 8–10 | 3.2% / 3.0% / 3.5% | 8.9% / 14.2% / 12.9% | Western King, Evangelist, about 20% |
+  | Infantry | 10–12 | 2.5% / 2.0% / 6.4% | 3.1% / 3.6% / 1.2% | Noble, Minister, Berolina Pawn, about 20% |
+  | Heavy | 10 | 0.1% / 0.0% / 0.1% | 0.0% / 0.1% / 1.1% | Dragon Horse, 20–27% |
+  | Cavalry | 12 | 0.1% / 0.1% / 0.1% | 1.6% / 1.6% / 1.8% | Giraffe, 24–30% |
+  | Artillery | 4 | — / 14.2% / 15.6% | — / 24.1% / 19.6% | Grasshopper, Janggi Cannon, about 30% |
+
+  Read: the dearest leader passes 10% on the medium and large boards, not by the weighting but by the spending of
+  what is left, which makes a leader dearer step by step to the dearest; the heavies' and cavalry's outliers come
+  all but never, nearer never than seldom; artillery, four pieces, cannot keep any under 10%. A wider `Spread`
+  would bring the heavies' outliers up and the leaders' dearest further up with them, so the two are to be tuned
+  apart.
 - Pieces confined to a palace are left out, as quick games have no palaces; a piece with powers along
   palace lines, such as the Janggi Soldier, is not (Stated, 2026-11-05). River pieces are left out
   unless the game has rivers (each area restriction says which terrain it is about, `Terrain`, and
