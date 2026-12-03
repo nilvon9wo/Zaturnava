@@ -86,6 +86,11 @@ BotRunner's tests (`wsl -d Ubuntu -- bash scripts/wsl-test.sh --release Zaturnav
 fared, and how long it took, to `artifacts/arena/results.json`, a pair at a time. With no request, it is skipped,
 as on CI.
 
+To see which bots suit each other as allies, add `"teams"`, such as
+`{"bots": [], "teams": [["sage", "metis"], ["sage", "sage"], ["metis", "metis"]], "against": "tactician"}`. Each
+team's two bots sit as allies against `against` (Sage, unless named) in both enemy seats, each way round with the
+same dice. A pair is more than its parts if it does better than both bots do with themselves as allies.
+
 ### Blunders in games played
 
 `py -3 scripts/fetch-histories.py` downloads the server's finished games to `artifacts/blunders/histories.json`.

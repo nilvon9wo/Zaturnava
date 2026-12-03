@@ -39,6 +39,14 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// </summary>
     public bool ThronesByStake { get; init; }
 
+    /// <summary>
+    /// What each step between a hunted piece and the team's nearest piece counts against the team, by the piece's
+    /// share, in an endgame (<see cref="Endgame.Pressure"/>): so that closing in pays before any attack lands, where a
+    /// piece far off otherwise gains nothing by drawing nearer and wanders (X3, playtest 2026-11-15: meandering on a
+    /// near-empty board). None, unless set.
+    /// </summary>
+    public double Approach { get; init; }
+
     /// <summary>As the bots have hunted since the endgame came (2026-11-25): the enemy's leaders alone.</summary>
     public static Hunting OfLeaders { get; } = new(Leaders: 1, Heavies: 0, AlliedThrones: false);
 

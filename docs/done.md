@@ -59,6 +59,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-11-28
 
+- **End proposals time out** (P15: for players who do not answer, the answer defaulting to keeping the game going).
+  *Found done* (2026-12-03), since 2026-10-26: each player asked has the `end-answer` timer, 60 seconds on the
+  server, and an answer not given in time is a refusal, so the game goes on ([rules.md](rules.md) §10). Tests:
+  `Chaturaji2027RulesTest` (the timer and its default), `GameServiceTest` (a timed decision run out of time decided
+  by its timer).
+- **A lift kept on promotion** (P17: where it still means something for the new kind). *Found done* (2026-12-03),
+  since 2026-11-26: a piece promoting keeps each lift bought for it that its new kind may also have lifted, the rest
+  gone with what it was. Test: `OwnPromotionTest`.
 - **Promotion races, first part** (the user: Green's Rook took a lone Horse rather than the enemy Pawn about to
   promote; and Green blocked a Pawn promoting onto a square the team attacked, rather than letting it promote and
   taking what it became). *Done*: Sage, and the bots that weigh a position as it does, count an enemy Pawn a step

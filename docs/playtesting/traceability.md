@@ -87,7 +87,7 @@ Statuses (the specification's P1): **Done** (implemented and tested), **Done, pa
 |---|---|---|---|
 | X1 | Face-off flashy; Pass neutral, left of End game; Let Green take over left of Pass, in the ally's colour | Done | The face-off chance is a large red-to-gold button that pulses and glows; with reduced motion it is outlined instead. Passing and handing the turn over now sit at the foot of the panel, left of End game (or Rejoin): the hand-over first, in the ally's colour, then Pass, plain. Tests: `TableTest`. |
 | X2 | Palace-bound pieces put back outside a palace not full | Done | From edition 8, a palace-bound piece going home (ransom, gift or escape), with its own and its kind's squares taken, goes to the free palace squares nearest its own; outside only when the palace is full. Tests: `PalaceTest`, `GrandLegionsRulesTest`. |
-| X3 | Meandering on near-empty boards | To do | |
+| X3 | Meandering on near-empty boards | Begun | Closing in on hunted pieces counted in an endgame (`Hunting.Approach`), tried by challengers before it ships. Test: `EndgameTest` |
 | X4 | Ransoms offered and accepted when hopeless or harmful | To do | |
 | X5 | Safe captures of leaders and strong pieces ignored | Check | Sage, Tactician and Athena took them in positions built to test it, enemy Pawns facing away included. Pythia passed over a Raja to guard a Pawn, its network crediting points taken less than its wariness docks points at risk; now both count alike (pinned in StrategicPositionsTest) |
 | X6 | Rooks sacrificed for Pawns | Check | Every strong bot leaves an enemy Pawn guarded by another rather than give its Elephant for it (pinned in StrategicPositionsTest), as Sage and Tactician leave a Horse two Pawns guard; see in games whether any still do |

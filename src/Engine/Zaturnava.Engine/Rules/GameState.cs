@@ -251,7 +251,8 @@ public sealed record GameState(
 
     /// <summary>
     /// The restrictions bought off (specification §7): each for one piece, while it is still the kind it was bought
-    /// for; a piece promoted into another kind has the new kind's restrictions, none lifted.
+    /// for; a piece promoted into another kind has the new kind's restrictions, each lifted that was lifted before and
+    /// that the new kind may also have lifted.
     /// </summary>
     public ImmutableHashSet<Lift> Lifts { get; init; } = [];
 

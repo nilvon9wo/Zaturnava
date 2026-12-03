@@ -92,7 +92,27 @@ internal static class Endgame
                 .Sum(same => same.Key.Share
                     * Pressed(request, state, same.Key.Seat, [.. same.Select(piece => piece.Cell)], ours)
                 );
-        return scale * pressure;
+        double distance = hunting.Approach > 0
+            ? hunting.Approach * pressed.Sum(piece => piece.Share * StepsTo(request, state, piece.Cell))
+            : 0;
+        return scale * (pressure - distance);
+    }
+
+    /// <summary>
+    /// How many steps, as a King walks them, the team's nearest piece needs to stand beside <paramref name="cell"/>;
+    /// none, if the team has no piece on the board.
+    /// </summary>
+    private static int StepsTo(DecisionRequest request, GameState state, CellId cell)
+    {
+        CellLayout target = request.Rules.Topology.LayoutOf(cell);
+        return state.Position.Occupants
+            .Where(occupant => state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                && IsPlaying(state, occupant.Value)
+            )
+            .Select(occupant => request.Rules.Topology.LayoutOf(occupant.Key))
+            .Select(layout => (int)Math.Max(Math.Abs(layout.X - target.X), Math.Abs(layout.Y - target.Y)) - 1)
+            .DefaultIfEmpty(0)
+            .Min();
     }
 
     /// <summary>

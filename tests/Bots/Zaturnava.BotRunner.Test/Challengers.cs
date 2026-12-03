@@ -38,7 +38,40 @@ public abstract class Challenger(IBotPlaying bot, string id, string way) : IBotP
 
     /// <summary>Sage's default weights, hunting as <paramref name="hunting"/> says.</summary>
     protected static SageWeights Fallback(Hunting hunting) => SageWeights.Default with { Hunting = hunting };
+
+    /// <summary>Sage, weighing each side's points scored <paramref name="times"/> as much as it learned to.</summary>
+    protected static SageBot Scoring(Random random, double times)
+    {
+        SageWeights Scaled(SageWeights weights) =>
+            weights with
+            {
+                Score = new Sided(weights.Score.Own * times, weights.Score.Ally * times, weights.Score.Enemy * times),
+            };
+
+        return new SageBot(
+            random,
+            Scaled(SageWeights.Default),
+            SageWeights.Learned.ToImmutableDictionary(learned => learned.Key, learned => Scaled(learned.Value))
+        );
+    }
 }
+
+/// <summary>
+/// Sage, weighing points scored at half what it has learned: between Sage and Metis, who weighs none, to find the
+/// balance between points and position (the user, 2026-12-03: "try to then optimize the inbetween").
+/// </summary>
+public sealed class HalfPointsSage(Random random) : Challenger(
+    Scoring(random, 0.5),
+    "sage-half-points",
+    "weighing points at half"
+);
+
+/// <summary>Sage, weighing points scored twice what it has learned: the other side of Sage from Metis.</summary>
+public sealed class DoublePointsSage(Random random) : Challenger(
+    Scoring(random, 2),
+    "sage-double-points",
+    "weighing points twice"
+);
 
 /// <summary>Sage, hunting heavy pieces before leaders, and guarding its allies' thrones.</summary>
 public sealed class HuntingSage(Random random) : Challenger(
@@ -101,6 +134,32 @@ public sealed class PrudentSage(Random random) : Challenger(
     new SageBot(random) { Hand = 5 },
     "sage-prudent",
     "rolling seldom"
+);
+
+/// <summary>
+/// Sage, closing in on the pieces it hunts in an endgame, each step between them and its team's nearest piece counted
+/// against it at a tenth of a point of material (<see cref="Hunting.Approach"/>; X3, meandering on a near-empty board).
+/// </summary>
+public sealed class ClosingSage(Random random) : Challenger(
+    new SageBot(random, Fallback(Closing), Learned(Closing)),
+    "sage-closing",
+    "closing in"
+)
+{
+    internal static Hunting Closing => Hunting.OfLeaders with { Approach = 0.1 };
+}
+
+/// <summary>Tactician, closing in as <see cref="ClosingSage"/> does.</summary>
+public sealed class ClosingTactician(Random random) : Challenger(
+    new TacticianBot(
+        random,
+        TacticianBot.Budget,
+        TacticianBot.Width,
+        Fallback(ClosingSage.Closing),
+        Learned(ClosingSage.Closing)
+    ),
+    "tactician-closing",
+    "closing in"
 );
 
 /// <summary>Tactician, weighing a roll at its average, as <see cref="GamblingSage"/> does.</summary>
