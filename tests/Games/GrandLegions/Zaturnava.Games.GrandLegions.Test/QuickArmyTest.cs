@@ -19,6 +19,34 @@ public sealed class QuickArmyTest
         [.. QuickGame.All.Where(game => !PalaceSquares.Centres(game.Kingdom).IsEmpty).Select(game => game.Id)];
 
     [Theory]
+    [InlineData("grand-legions-small")]
+    [InlineData("grand-legions-medium")]
+    [InlineData("grand-legions-large")]
+    public void Pick_ForEachClass_DealsMostlyItsCorePiecesAndItsOutliersSeldomButSometimes(string id)
+    {
+        // Arrange
+        QuickGame game = QuickGame.All.Single(quick => quick.Id == id) with
+        {
+            Edition = QuickArmy.PalacesAnywhereEdition,
+            HasPalacePieces = true,
+        };
+
+        // Act
+        ImmutableList<GrandPiece> dealt =
+            [.. Enumerable.Range(0, 500).SelectMany(seed => QuickArmy.Pick(game, new Random(seed)))];
+
+        // Assert: the designer's 80% (2026-12-03), within what 500 armies may stray
+        Assert.All(
+            dealt.GroupBy(piece => piece.Class),
+            ofClass =>
+            {
+                double core = (double)ofClass.Count(piece => QuickArmy.Core.Contains(piece.Id)) / ofClass.Count();
+                Assert.InRange(core, 0.75, 0.97);
+            }
+        );
+    }
+
+    [Theory]
     [MemberData(nameof(Games))]
     public void Pick_ForEachQuickGame_MeetsTheMinimumsWithinTheBudgetAndTheKingdom(string id)
     {
@@ -65,9 +93,9 @@ public sealed class QuickArmyTest
     }
 
     [Theory]
-    [InlineData("grand-legions-small", 110, 122)]
-    [InlineData("grand-legions-medium", 125, 136)]
-    [InlineData("grand-legions-large", 200, 214)]
+    [InlineData("grand-legions-small", 110, 121)]
+    [InlineData("grand-legions-medium", 125, 134)]
+    [InlineData("grand-legions-large", 200, 211)]
     public void BudgetOf_BeforeTheFormulaEditionOrFromIt_IsTheGamesOwnOrTheFormulas(string id, int before, int since)
     {
         // Arrange

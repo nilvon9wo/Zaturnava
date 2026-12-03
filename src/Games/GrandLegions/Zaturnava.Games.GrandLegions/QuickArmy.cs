@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 using static Net.NowhereAtAll.Zaturnava.Games.GrandLegions.PieceClass;
 
@@ -52,8 +53,8 @@ public static class QuickArmy
     /// E1 to E3; <see cref="TargetOf"/>): a leader for each <see cref="PiecesPerLeader"/> pieces, about half infantry,
     /// the rest even among heavies, cavalry and artillery, filling at least <see cref="OccupiedPercent"/> of its
     /// kingdom; its budget what that composition costs at its classes' average prices
-    /// (<see cref="CompositionBudget"/>); and each piece of a class drawn the less often the further its price lies
-    /// from the class's commonest (<see cref="WeightOf"/>): dear pieces seldom, the cheapest seldom too. A game dealt
+    /// (<see cref="CompositionBudget"/>); and each class's core pieces drawn most, its outliers seldom
+    /// (<see cref="Drawn{T}"/>): dear pieces seldom, the cheapest seldom too. A game dealt
     /// before replays as it was.
     /// </summary>
     public const int CompositionEdition = 10;
@@ -83,16 +84,30 @@ public static class QuickArmy
     public const int PiecesPerLeader = 20;
 
     /// <summary>
-    /// Where, as a part of its class's median price, a piece is drawn most often (Proposed: a little under the median,
-    /// so that the dearer a piece the rarer, past it).
+    /// How much of a class's draws go to its core pieces (<see cref="Core"/>), the rest to its outliers (Stated,
+    /// 2026-12-03: "I expect 80% of all Cavalry to be ...").
     /// </summary>
-    private const double CommonestShare = 0.8;
+    private const double CoreShare = 0.8;
 
     /// <summary>
-    /// How fast a piece grows rarer as its price leaves the commonest, in the log of their ratio (Proposed: a piece at
-    /// twice or half the commonest price drawn about three times less often).
+    /// The pieces of each class dealt most, the others its outliers (the designer, 2026-12-03, by name, class by class:
+    /// "With both the less and more expensive leaders being treated as outliers"). Those the designer left open for
+    /// debate are outliers (Proposed): the Giraffe and the Shogi Knight, the Bishop, the Noble and the Shogi Pawn; but
+    /// the Xiangqi Cannon is core, as artillery would otherwise have only two.
     /// </summary>
-    private const double Spread = 0.45;
+    public static readonly ImmutableHashSet<PieceKindId> Core =
+    [
+        GrandLegionsPieces.TaflKing, GrandLegionsPieces.WesternKing, GrandLegionsPieces.XiangqiGeneral,
+        GrandLegionsPieces.Evangelist, GrandLegionsPieces.CheckersKing, GrandLegionsPieces.JanggiGeneral,
+        GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight, GrandLegionsPieces.Camel, GrandLegionsPieces.Horse,
+        GrandLegionsPieces.JanggiElephant,
+        GrandLegionsPieces.Chancellor, GrandLegionsPieces.DragonBishop, GrandLegionsPieces.DragonHorse,
+        GrandLegionsPieces.Rook, GrandLegionsPieces.Swede,
+        GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn, GrandLegionsPieces.JanggiGuard,
+        GrandLegionsPieces.JanggiSoldier, GrandLegionsPieces.Courtier, GrandLegionsPieces.MakrukPawn,
+        GrandLegionsPieces.XiangqiSoldier,
+        GrandLegionsPieces.JanggiCannon, GrandLegionsPieces.Grasshopper, GrandLegionsPieces.XiangqiCannon,
+    ];
 
     /// <summary>The bit left over, past the formula's sum, in hundredths of it (Proposed: a tenth).</summary>
     public const int LeftOverPercent = 10;
@@ -204,14 +219,21 @@ public static class QuickArmy
     /// The average price of the pieces of the class among <paramref name="eligible"/>, every one of them, whatever it
     /// may promote into (the user, 2026-11-28: "Potential for promotion should not disqualify selection ... Not for any
     /// reason!"; those that might promote into a leader were left out till then, so that Palamedes was dealt a King and
-    /// two Men of 288 points, a Man's class averaging 0); 0, if none.
+    /// two Men of 288 points, a Man's class averaging 0); 0, if none. As the pieces are drawn, core and outliers
+    /// (<see cref="Drawn{T}"/>): the core's average for <see cref="CoreShare"/> of it, the outliers' for the rest, so
+    /// that the budget and each class's share of it leave room for the core pieces (the designer, 2026-12-03: "you may
+    /// not be reserving enough for spending within each class").
     /// </summary>
-    private static double Average(ImmutableList<GrandPiece> eligible, PieceClass pieceClass) =>
-        eligible
-            .Where(piece => piece.Class == pieceClass)
-            .Select(piece => (double)piece.Value)
-            .DefaultIfEmpty()
-            .Average();
+    private static double Average(ImmutableList<GrandPiece> eligible, PieceClass pieceClass)
+    {
+        double all = Prices(_ => true).DefaultIfEmpty().Average();
+        double core = Prices(Core.Contains).DefaultIfEmpty(all).Average();
+        double outliers = Prices(id => !Core.Contains(id)).DefaultIfEmpty(all).Average();
+        return (CoreShare * core) + ((1 - CoreShare) * outliers);
+
+        IEnumerable<double> Prices(Func<PieceKindId, bool> isOf) =>
+            eligible.Where(piece => piece.Class == pieceClass && isOf(piece.Id)).Select(piece => (double)piece.Value);
+    }
 
     /// <summary>
     /// The most a piece added past the minimums may cost, from <see cref="FormulaEdition"/> on: its class's average
@@ -364,8 +386,8 @@ public static class QuickArmy
     /// <paramref name="army"/>, its budget spent on pieces as far as it will go once no piece more fits (the user,
     /// 2026-11-28: "when dealing, only a minimal amount of points should be left over"; "Dealing should maximize spend
     /// on pieces before buying lifts"): while any piece of it may be swapped for a dearer of its class, for what the
-    /// budget still leaves, one so swapped, drawn by <see cref="WeightOf"/>, so that "normal" pieces come most often
-    /// and the dearest and cheapest seldom, but never not at all (the user, 2026-11-28: "seldom is not never!"); a
+    /// budget still leaves, one so swapped, drawn by <see cref="Drawn{T}"/>, so that the core pieces come most often
+    /// and the outliers seldom, but never not at all (the user, 2026-11-28: "seldom is not never!"); a
     /// piece a palace holds only for another that a palace holds, and one it does not for another it does not, so
     /// that the army stands as it would. What is left after buys
     /// lifts (<see cref="Chaturaji2027Variant.BudgetDealer"/>).
@@ -395,16 +417,13 @@ public static class QuickArmy
             return army;
         }
 
-        ImmutableList<double> weights =
-            [.. dearer.Select(each => WeightOf(each.Piece, Typical(eligible, each.Piece.Class)))];
-        double drawn = random.NextDouble() * weights.Sum();
-        int chosen = 0;
-        while (chosen < dearer.Count - 1 && (drawn -= weights[chosen]) >= 0)
-        {
-            chosen++;
-        }
+        // a core piece swapped for an outlier only when no other swap is left, or the outliers dearer than the core
+        // would take more than their share (Stated, 2026-12-03, by the core share); but the budget spent first
+        ImmutableList<(int At, GrandPiece Piece)> keeping =
+            [.. dearer.Where(each => Core.Contains(each.Piece.Id) || !Core.Contains(army[each.At].Id))];
+        dearer = keeping.IsEmpty ? dearer : keeping;
 
-        (int at, GrandPiece swapped) = dearer[chosen];
+        (int at, GrandPiece swapped) = Drawn(dearer, each => each.Piece, random);
         return Upgraded(budget, eligible, army.SetItem(at, swapped), random);
     }
 
@@ -431,7 +450,7 @@ public static class QuickArmy
     /// none but has squares free. The piece may cost what is left once
     /// the classes still lacking are paid for at their cheapest, and no more than its class's share of what is left,
     /// in proportion to the classes' average prices. Among the pieces of the class that fit, one drawn by
-    /// <see cref="WeightOf"/>; if none fits, another class
+    /// <see cref="Drawn{T}"/>; if none fits, another class
     /// lacking; the class's cheapest, whatever it costs, while the army has fewer than the game's minimum of it.
     /// </summary>
     internal static GrandPiece? Next(
@@ -484,7 +503,7 @@ public static class QuickArmy
                 army.Count(piece => piece.Class == pieceClass) < game.Minimums.GetValueOrDefault(pieceClass);
             return (fits.IsEmpty, isWanting) switch
             {
-                (false, _) => Weighed(fits, Typical(eligible, pieceClass), random),
+                (false, _) => Drawn(fits, piece => piece, random),
                 (true, true) => Cheapest(fitting, pieceClass),
                 _ => null,
             };
@@ -514,48 +533,17 @@ public static class QuickArmy
     ];
 
     /// <summary>
-    /// The median price of the class's pieces among <paramref name="eligible"/>, every one of them
-    /// (<see cref="Average"/>), as the outliers would skew an average (E3); 1, if none.
+    /// One of <paramref name="choices"/>, at random: a core one (<see cref="Core"/>, by <paramref name="pieceOf"/>)
+    /// <see cref="CoreShare"/> of the time, an outlier the rest, evenly within each; from the other, if one has none.
+    /// Drawn so, and not piece by piece, the core keeps its share however many outliers the budget lets in.
     /// </summary>
-    private static double Typical(ImmutableList<GrandPiece> eligible, PieceClass pieceClass)
+    private static T Drawn<T>(ImmutableList<T> choices, Func<T, GrandPiece> pieceOf, Random random)
     {
-        ImmutableList<int> prices =
-        [
-            .. eligible
-                .Where(piece => piece.Class == pieceClass)
-                .Select(piece => piece.Value)
-                .Order()
-                .DefaultIfEmpty(1),
-        ];
-        return (prices[(prices.Count - 1) / 2] + prices[prices.Count / 2]) / 2.0;
-    }
-
-    /// <summary>
-    /// How often, relatively, a piece is drawn among its class (E3): most often at <see cref="CommonestShare"/> of the
-    /// class's <paramref name="typical"/> price, less often the further its price lies from that, either way, by the
-    /// ratio of the two - so that dear pieces are seldom drawn, and the cheapest seldom too.
-    /// </summary>
-    internal static double WeightOf([Required] GrandPiece piece, double typical)
-    {
-        double away = Math.Log(Math.Max(1, piece.Value) / (typical * CommonestShare));
-        return Math.Exp(-(away * away) / (2 * Spread * Spread));
-    }
-
-    /// <summary>One of <paramref name="pieces"/>, drawn by <see cref="WeightOf"/>.</summary>
-    private static GrandPiece Weighed(ImmutableList<GrandPiece> pieces, double typical, Random random)
-    {
-        ImmutableList<double> weights = [.. pieces.Select(piece => WeightOf(piece, typical))];
-        double at = random.NextDouble() * weights.Sum();
-        for (int index = 0; index < pieces.Count - 1; index++)
-        {
-            at -= weights[index];
-            if (at < 0)
-            {
-                return pieces[index];
-            }
-        }
-
-        return pieces[^1];
+        ImmutableList<T> core = [.. choices.Where(choice => Core.Contains(pieceOf(choice).Id))];
+        ImmutableList<T> outliers = [.. choices.Where(choice => !Core.Contains(pieceOf(choice).Id))];
+        bool isCore = random.NextDouble() < CoreShare;
+        ImmutableList<T> drawn = (isCore && !core.IsEmpty) || outliers.IsEmpty ? core : outliers;
+        return drawn[random.Next(drawn.Count)];
     }
 
     /// <summary>

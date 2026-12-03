@@ -413,6 +413,51 @@ public sealed class QuickDraftTest
     }
 
     [Fact]
+    public void Filled_AfterADraft_KeepsWhatWasDraftedAndBalancesTheRestAroundIt()
+    {
+        // Arrange - the designer (2026-12-03): dealing what a drafting player leaves weighs what was drafted, striving
+        // for comparable balances, but "whatever the player chose already is gospel"; here a King and all the heavies
+        // the small army aims at, Rooks
+        QuickGame game = QuickGame.Small with { Edition = ReportedEdition };
+        ArmySquare throne = game.Kingdom[1];
+        int heavies = QuickArmy.TargetOf(game, QuickArmy.AimOf(game))[Heavy];
+        ImmutableList<ArmyPiece> drafted =
+        [
+            new ArmyPiece(WesternKing, throne.Column, throne.Row),
+            .. game.Kingdom
+                .Where(square => square != throne)
+                .Take(heavies)
+                .Select(square => new ArmyPiece(Rook, square.Column, square.Row)),
+        ];
+        int left = QuickArmy.BudgetOf(game) - drafted.Sum(piece => ById[piece.Kind].Value);
+        int most = QuickArmy.TargetOf(game, game.Cells)[Heavy] - heavies;
+
+        // Act
+        ImmutableList<ArmyFilled> filled =
+        [
+            .. Seeds.Select(seed => QuickDraft.Filled(
+                game,
+                new ArmyFill(0, left, drafted, throne, new(seed)) { Edition = game.Edition }
+            )),
+        ];
+
+        // Assert
+        Assert.All(
+            filled,
+            army =>
+            {
+                Assert.DoesNotContain(
+                    army.Added,
+                    piece => drafted.Any(kept => (kept.Column, kept.Row) == (piece.Column, piece.Row))
+                );
+                Assert.DoesNotContain(army.Added, piece => ById[piece.Kind].Class == Leader);
+                Assert.InRange(army.Added.Count(piece => ById[piece.Kind].Class == Heavy), 0, Math.Max(0, most));
+                Assert.Equal(game.Cells, drafted.Count + army.Added.Count);
+            }
+        );
+    }
+
+    [Fact]
     public void Filled_WhenNothingIsLeftToSpend_AddsNothing()
     {
         // Arrange
