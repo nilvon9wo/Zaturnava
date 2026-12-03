@@ -602,6 +602,24 @@ internal static class Careful
     internal static int StakeOf(IRulesApplying rules, GameState state, SeatId owner) =>
         state.Position.Occupants.Values.Where(piece => piece.Owner == owner).Sum(piece => rules.WorthOf(piece.Kind));
 
+    /// <summary>
+    /// Whether the action moves a piece of the bot's, taking nothing, from where it was safe to where an enemy
+    /// attacks it and no piece of its team guards it: a piece given away (the user's report of 2026-11-28, #430:
+    /// Pythia's Elephant stepped beside Red's Raja, which moved next and took it, nothing guarding it).
+    /// </summary>
+    internal static bool Hangs(DecisionRequest request, GameAction action) =>
+        action is MoveAction move
+        && request.State.Position.PieceAt(move.To) is null
+        && IsHung(request, request.Rules.ApplyLegal(request.State, action).State, move.To)
+        && !IsHung(request, request.State, move.From);
+
+    /// <summary>Whether the bot's piece on the cell, if any, is attacked by an enemy and guarded by none.</summary>
+    private static bool IsHung(DecisionRequest request, GameState state, CellId cell) =>
+        state.Position.PieceAt(cell) is { } piece
+        && piece.Owner == request.Seat
+        && AttacksBy(request, state, isAllied: false).Contains(cell)
+        && AttacksBy(request, state, isAllied: true)[cell].All(guard => guard.From == cell);
+
     /// <summary>The attacks of the bot's team (<paramref name="isAllied"/>) or of its enemies, by target.</summary>
     internal static ILookup<CellId, Attack> AttacksBy(DecisionRequest request, GameState after, bool isAllied) =>
         after.Seats

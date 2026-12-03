@@ -42,6 +42,33 @@ public sealed class PythiaBotTest
         Assert.Equal(Take, action);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Decide_WhenItsNetworkLikesAMoveThatGivesAPieceAway_MakesAnotherIfItCan(bool canElse)
+    {
+        // Arrange - the user's report of 2026-11-28, #430: taught that stepping the Horse from 2 to 4, beside the
+        // enemy Pawn on 5 with nothing guarding it, wins, and stepping to 1 loses; or with no other move
+        MoveAction away = LineRules.Move(2, 1);
+        MoveAction given = LineRules.Move(2, 4);
+        DecisionRequest request = LineRules.Request(
+            canElse ? [given, away] : [given],
+            (2, LineRules.Horse, LineRules.Seat),
+            (5, LineRules.Pawn, LineRules.Enemy)
+        );
+        ValueNetworkData network = Taught.Network(
+            request.Rules,
+            (request.Rules.Apply(request.State, given).State, LineRules.Seat, 1),
+            (request.Rules.Apply(request.State, away).State, LineRules.Seat, -1)
+        );
+
+        // Act
+        GameAction action = await Pythia(network, 1).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(canElse ? away : given, action);
+    }
+
     [Fact]
     public async Task Decide_WhenItsNetworkJudgesTakingWorse_StepsAsideInstead()
     {
@@ -167,11 +194,13 @@ public sealed class PythiaBotTest
     [Fact]
     public async Task Decide_WhenEveryMoveWouldLeaveAPieceToBeTaken_Passes()
     {
-        // Arrange - stepping to 4 would leave Pythia's Horse beside an enemy Pawn
+        // Arrange - stepping to 4 would leave Pythia's Horse beside an enemy Pawn, its own Pawn on 3 guarding it: not
+        // given away, but traded for a Pawn
         PassAction pass = new(LineRules.Seat);
         DecisionRequest request = LineRules.Request(
             [LineRules.Move(2, 4), pass],
             (2, LineRules.Horse, LineRules.Seat),
+            (3, LineRules.Pawn, LineRules.Seat),
             (5, LineRules.Pawn, LineRules.Enemy)
         );
 

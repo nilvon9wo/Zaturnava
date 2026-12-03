@@ -73,21 +73,7 @@ public sealed class StrategicPositionsTest
             (7, 2, Chaturaji2027Pieces.Elephant, Red), (1, 1, Chaturaji2027Pieces.Pawn, Black),
             (7, 1, Chaturaji2027Pieces.Horse, Red), (4, 0, Chaturaji2027Pieces.Elephant, Green),
         ];
-        GameState state = this._rules.CreateInitialState() with
-        {
-            RollOff = [],
-            AwaitedDice = null,
-            DecidingSeat = Green,
-            Dice = [1, 6],
-            Scores = ImmutableDictionary<SeatId, int>.Empty.Add(Black, 10).Add(Yellow, 11).Add(Green, 6).Add(Red, 10),
-            Position = board.Select((placed, index) => (placed, index)).Aggregate(
-                Position.Empty,
-                (position, each) => position.Place(
-                    CellAt(each.placed.Column, each.placed.Row),
-                    new Piece(new PieceId(each.index + 1), each.placed.Kind, each.placed.Owner)
-                )
-            ),
-        };
+        GameState state = this.Placed(Green, [1, 6], (10, 11, 6, 10), board);
         DecisionRequest request = new(this._rules, state, Green, this._rules.LegalActions(state));
         Assert.Contains(new MoveAction(Green, CellAt(5, 5), CellAt(3, 3)), request.LegalActions);
 
@@ -617,6 +603,36 @@ public sealed class StrategicPositionsTest
     }
 
     private static CellId CellAt(int column, int row) => new((row * Side) + column);
+
+    /// <summary>
+    /// A reported game's board as it stood: <paramref name="seat"/> to decide, having rolled <paramref name="dice"/>
+    /// (none, to roll or move), the seats' scores in order, and each piece where it stood.
+    /// </summary>
+    private GameState Placed(
+        SeatId seat,
+        ImmutableList<int> dice,
+        (int Black, int Yellow, int Green, int Red) scores,
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board
+    ) =>
+        this._rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = seat,
+            Dice = dice,
+            Scores = ImmutableDictionary<SeatId, int>.Empty
+                .Add(Black, scores.Black)
+                .Add(Yellow, scores.Yellow)
+                .Add(Green, scores.Green)
+                .Add(Red, scores.Red),
+            Position = board.Select((placed, index) => (placed, index)).Aggregate(
+                Position.Empty,
+                (position, each) => position.Place(
+                    CellAt(each.placed.Column, each.placed.Row),
+                    new Piece(new PieceId(each.index + 1), each.placed.Kind, each.placed.Owner)
+                )
+            ),
+        };
 
     /// <summary>Black to decide, without dice, with only these pieces on the board.</summary>
     private GameState BlackDeciding(params (CellId Cell, Piece Piece)[] pieces) => this.Deciding(Black, pieces);
