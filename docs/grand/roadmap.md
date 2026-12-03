@@ -189,17 +189,20 @@ What the program does so far (2026-11-04), and the gaps against the above:
 
   | Class | Small | Medium | Large |
   |---|---|---|---|
-  | Leader | 78% | 76% | 79% |
-  | Infantry | 82% | 81% | 81% |
-  | Heavy | 79% | 81% | 79% |
-  | Cavalry | 81% (68% placed) | 85% | 82% |
-  | Artillery | — | 80% | 80% |
+  | Leader | 80.7% | 80.3% | 81.9% |
+  | Infantry | 79.1% | 79.2% | 79.7% |
+  | Heavy | 80.7% | 81.2% | 79.7% |
+  | Cavalry | 81.2% | 81.1% | 80.3% |
+  | Artillery | — | 80.7% | 80.4% |
 
-  Read: near the designer's 80% ("85% is acceptible. 90% is already showing red flags", 2026-12-03), once
-  upgrades kept to their group; before, an outlier could rise to a core piece but not the reverse, and the core
-  reached 95–99%. The small board's cavalry, once placed, is lower, as most of its core pieces would leap into an
-  enemy kingdom from the squares it has, and so are exchanged. Points left unspent: 1.7 on the small board, 1.9 on
-  the medium, 0.3 on the large, on average (at most 8–11), for lifts.
+  (2,000 armies a board, by seeds spread apart: seeds in a row draw alike at first, and 500 armies give only 500
+  leaders.) Read: the designer's 80% in each class ("90% is already showing red flags", 2026-12-03). Three things had
+  pushed it off: an upgrade let an outlier rise to a core piece but never the reverse (95–99% core), so each now
+  rises within its group; a slot whose share was below its class's cheapest core piece (the leaders, 67 to 74,
+  beside outliers of 65 and 66) drew an outlier, so the group is drawn first and its cheapest taken if what is left
+  pays for it; and on the small board, a core leaper that could reach an enemy kingdom was exchanged for an outlier
+  (cavalry 68% once placed), so it is exchanged for a core piece moved where it may stand (81% placed). Points
+  left unspent: 1.8 on the small and medium boards, 0.3 on the large, on average (at most 8–11), for lifts.
 - Pieces confined to a palace are left out, as quick games have no palaces; a piece with powers along
   palace lines, such as the Janggi Soldier, is not (Stated, 2026-11-05). River pieces are left out
   unless the game has rivers (each area restriction says which terrain it is about, `Terrain`, and

@@ -34,7 +34,7 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Deals =>
         new()
         {
-            { "grand-legions-small", "9175886E87CB0FC6" },
+            { "grand-legions-small", "05D7FCE7ABD779AB" },
             { "grand-legions-medium", "ECE7F58E318C43E4" },
             { "grand-legions-large", "0C4BD5BCD3618FA8" },
         };
@@ -84,7 +84,7 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Fills =>
         new()
         {
-            { "grand-legions-small", "DBC6039ABCA08519" },
+            { "grand-legions-small", "954A3E65D0C8EE11" },
             { "grand-legions-medium", "86B7DACB53047759" },
             { "grand-legions-large", "2FECACB2F275DB9C" },
         };

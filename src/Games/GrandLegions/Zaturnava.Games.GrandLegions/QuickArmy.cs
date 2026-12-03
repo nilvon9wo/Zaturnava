@@ -547,8 +547,7 @@ public static class QuickArmy
                 army.Count(piece => piece.Class == pieceClass) < game.Minimums.GetValueOrDefault(pieceClass);
             return (fits.IsEmpty, isWanting) switch
             {
-                (false, _) => Drawn(fits, piece => piece, random),
-                (true, true) => Cheapest(fitting, pieceClass),
+                (false, _) or (true, true) => InGroup(fits, fitting, pieceClass, left - reserve, random),
                 _ => null,
             };
         }
@@ -575,6 +574,35 @@ public static class QuickArmy
                 Math.Max(0, target.Value - army.Count(piece => piece.Class == target.Key))
             )),
     ];
+
+    /// <summary>
+    /// A piece of the class drawn as <see cref="Drawn{T}"/> draws among <paramref name="fits"/>, the group, core or
+    /// outlier, drawn first: if the slot's share fits none of that group, its cheapest that what is left still pays
+    /// for, so that a class whose core all cost more than the share (the leaders, 67 to 74, beside outliers of 65 and
+    /// 66) still deals its core <see cref="CoreShare"/> of the time (the designer, 2026-12-03: 80% in each class);
+    /// failing that, one of the other group that fits; failing that, the class's cheapest, which an army short of its
+    /// minimum takes whatever it costs.
+    /// </summary>
+    private static GrandPiece InGroup(
+        ImmutableList<GrandPiece> fits,
+        ImmutableList<GrandPiece> fitting,
+        PieceClass pieceClass,
+        int most,
+        Random random
+    )
+    {
+        bool isCore = random.NextDouble() < CoreShare;
+        ImmutableList<GrandPiece> group = [.. fits.Where(piece => Core.Contains(piece.Id) == isCore)];
+        GrandPiece? stretched = fitting
+            .Where(piece => piece.Class == pieceClass && Core.Contains(piece.Id) == isCore && piece.Value <= most)
+            .OrderBy(piece => piece.Value)
+            .FirstOrDefault();
+        ImmutableList<GrandPiece> drawn = !group.IsEmpty ? group
+            : stretched is not null ? [stretched]
+            : !fits.IsEmpty ? fits
+            : [Cheapest(fitting, pieceClass)];
+        return drawn[random.Next(drawn.Count)];
+    }
 
     /// <summary>
     /// One of <paramref name="choices"/>, at random: a core one (<see cref="Core"/>, by <paramref name="pieceOf"/>)

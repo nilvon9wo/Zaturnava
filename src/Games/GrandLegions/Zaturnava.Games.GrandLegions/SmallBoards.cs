@@ -198,19 +198,39 @@ public static class SmallBoards
                 .SetItem(swap, army[swap] with { Column = piece.Column, Row = piece.Row });
         }
 
+        // exchanged for a piece of its group if any may stand here, or on the square of another piece that may stand
+        // here, the two swapped; of the other group only if none of its own may (the designer, 2026-12-03: 80% core in
+        // each class, the small board's cavalry included)
         GrandPiece held = pieceOf(piece);
         int most = held.Value + Math.Max(0, budget - army.Sum(each => pieceOf(each).Value));
-        GrandPiece? instead = dealable
+        ImmutableList<int> places =
+        [
+            at,
+            .. Enumerable.Range(0, army.Count)
+                .Where(index =>
+                    index != at && !IsFixed(army[index]) && !Reaches(game, pieceOf(army[index]), SquareOf(piece))
+                ),
+        ];
+        // none at all, and it stays as it is
+        (GrandPiece instead, int place) = dealable
             .Where(each =>
-                each.Class == held.Class
-                && each.Value <= most
-                && !PalaceConfinement.Confined.Contains(each.Id)
-                && !Reaches(game, each, SquareOf(piece))
+                each.Class == held.Class && each.Value <= most && !PalaceConfinement.Confined.Contains(each.Id)
             )
-            .OrderByDescending(each => QuickArmy.IsWithin(held, each))
-            .ThenBy(each => Math.Abs(each.Value - held.Value))
-            .FirstOrDefault();
-        return instead is null ? army : army.SetItem(at, piece with { Kind = instead.Id });
+            .SelectMany(each => places
+                .Where(place => !Reaches(game, each, SquareOf(army[place])))
+                .Select(place => (Piece: each, Place: place))
+            )
+            .OrderByDescending(each => QuickArmy.IsWithin(held, each.Piece))
+            .ThenBy(each => Math.Abs(each.Piece.Value - held.Value))
+            .ThenBy(each => each.Place != at)
+            .DefaultIfEmpty((held, at))
+            .First();
+        ArmyPiece exchanged = piece with { Kind = instead.Id };
+        return place == at
+            ? army.SetItem(at, exchanged)
+            : army
+                .SetItem(at, army[place] with { Column = piece.Column, Row = piece.Row })
+                .SetItem(place, exchanged with { Column = army[place].Column, Row = army[place].Row });
     }
 
     private static ArmySquare SquareOf(ArmyPiece piece) => new(piece.Column, piece.Row);

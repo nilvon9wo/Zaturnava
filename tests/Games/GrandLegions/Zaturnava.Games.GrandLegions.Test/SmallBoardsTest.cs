@@ -32,6 +32,30 @@ public sealed class SmallBoardsTest
     }
 
     [Fact]
+    public void Layout_OnTheSmallBoard_KeepsItsCavalryCoreAsOftenAsItWasDrawn()
+    {
+        // Arrange - most core cavalry would leap into an enemy kingdom from some squares; exchanged, they stay core,
+        // moved where they may stand (the designer, 2026-12-03: 80% core in each class)
+        QuickGame game = GameOf("grand-legions-small");
+
+        // Act
+        ImmutableList<GrandPiece> cavalry =
+        [
+            .. Enumerable.Range(0, 1000)
+                .SelectMany(seed =>
+                {
+                    Random random = new((seed * 104_729) + 12_345);
+                    return QuickArmy.Layout(game, QuickArmy.Pick(game, random), random);
+                })
+                .Select(piece => ById[piece.Kind])
+                .Where(piece => piece.Class == PieceClass.Cavalry),
+        ];
+
+        // Assert
+        Assert.InRange((double)cavalry.Count(piece => QuickArmy.Core.Contains(piece.Id)) / cavalry.Count, 0.77, 0.85);
+    }
+
+    [Fact]
     public void Dealable_OnASmallBoard_LeavesOutTheGiraffeAndThePiecesAPalaceOrARiverHems()
     {
         // Arrange - the designer's example: the Giraffe; the Xiangqi Soldier, which the river holds back
