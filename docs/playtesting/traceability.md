@@ -52,7 +52,7 @@ Statuses (the specification's P1): **Done** (implemented and tested), **Done, pa
 
 | Id | Item | Status | Notes |
 |---|---|---|---|
-| F1 | Green Raja blocking a Black Pawn; Rook sacrificed to a Pawn | To do | |
+| F1 | Green Raja blocking a Black Pawn; Rook sacrificed to a Pawn | Check | Every strong bot steps its Raja aside from before an ally's Pawn a step from promoting, and leaves a guarded Pawn rather than give its Elephant for it (X6); both pinned in StrategicPositionsTest. See in games whether either recurs |
 | F2 | Promoting into a Black Raja, not a Green Rook | Done | Cause: the bots that weigh a promotion by what it brings back (Midas, Croesus, Careful and those built on them) weighed only points, what taking each piece scores: a Raja 5, an Elephant (the Rook) 4, so the Raja. Now, in that choice alone (no piece's value changes), a piece is weighed at its points and a point more for each 4 squares it reaches on an open board, as its card draws it: the Raja 5 + 2, the Rook 4 + 4, so the Rook; and among equal choices the bot's own army's piece comes first, as it moves on the bot's own turns (Stated 2026-11-19: selection should consider mobility and coordination, not just points). #296's stopgap, a leader at half its points, is gone. Sage and the bots searching with its judgement weigh the bot's own pieces, allies' and mobility apart, and were not changed. Tests: `MidasBotTest`. |
 | F3 | Promoting into a Raja, not the Rook that wins; meandering; not heading for the throne that matters | To do | |
 | F4 | Promotion, thrones, control, endgames, Rooks, Pawns, urgency | To do | |
