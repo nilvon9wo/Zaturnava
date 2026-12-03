@@ -259,6 +259,40 @@ public sealed class StrategicPositionsTest
         Assert.DoesNotContain(given, actions);
     }
 
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(TacticianBot.BotId)]
+    [InlineData(AthenaBot.BotId)]
+    [InlineData(PythiaBot.BotId)]
+    public async Task Strong_WhenItsRajaBlocksAnAllysPawnAboutToPromote_StepsAside(string bot)
+    {
+        // Arrange - the user, 2026-11-15 (F1): "Green Raja does not move, leaving the pawn unable to promote or even
+        // escape attackers". Green's Raja on d7 stands before Black's Pawn on d6, a step from promoting
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
+        [
+            (3, 6, Chaturaji2027Pieces.Raja, Green), (6, 6, Chaturaji2027Pieces.Pawn, Green),
+            (3, 5, Chaturaji2027Pieces.Pawn, Black), (3, 0, Chaturaji2027Pieces.Raja, Black),
+            (0, 3, Chaturaji2027Pieces.Raja, Yellow), (1, 2, Chaturaji2027Pieces.Pawn, Yellow),
+            (7, 1, Chaturaji2027Pieces.Raja, Red), (6, 1, Chaturaji2027Pieces.Pawn, Red),
+        ];
+        GameState state = this.Placed(Green, [], (10, 10, 10, 10), board);
+        DecisionRequest request = new(this._rules, state, Green, this._rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> actions =
+        [
+            .. await Task.WhenAll(
+                Enumerable.Range(1, 5).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
+            ),
+        ];
+
+        // Assert - the Raja leaves d7
+        Assert.True(
+            actions.All(action => action is MoveAction { From.Value: 51 }),
+            "Assert. " + string.Join(" | ", actions)
+        );
+    }
+
     /// <summary>
     /// What the bot of <paramref name="bot"/> does, Green to roll or move on <paramref name="board"/>, by each of five
     /// seeds, once <paramref name="take"/> is shown to be legal.
