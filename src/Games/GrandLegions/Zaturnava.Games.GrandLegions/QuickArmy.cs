@@ -197,7 +197,7 @@ public static class QuickArmy
     public static int CompositionBudget([Required] QuickGame game)
     {
         ImmutableList<GrandPiece> eligible =
-            Eligible(game with { Rivers = Rivers.None, HasPalacePieces = false, HasEdgePalaces = false });
+            Dealable(game with { Rivers = Rivers.None, HasPalacePieces = false, HasEdgePalaces = false });
         double sum = TargetOf(game, AimOf(game)).Sum(target => target.Value * Average(eligible, target.Key));
         return (int)Math.Round(sum * (100 + LeftOverPercent) / 100, MidpointRounding.AwayFromZero);
     }
@@ -272,6 +272,13 @@ public static class QuickArmy
     }
 
     /// <summary>
+    /// The pieces the program deals a quick army, or fills one with at random: <see cref="Eligible"/>, but on a small
+    /// board none the designer would not have dealt there (<see cref="SmallBoards.Dealable"/>).
+    /// </summary>
+    public static ImmutableList<GrandPiece> Dealable([Required] QuickGame game) =>
+        SmallBoards.Dealable(game, Eligible(game));
+
+    /// <summary>
     /// Every seat's army, as <paramref name="seed"/> deals them, seat by seat; or, if <paramref name="areAlike"/>
     /// (Stated: only if the game's creator asks), the first seat's for every seat, laid out alike, each in its own
     /// kingdom. Each army spends <paramref name="budget"/>, if the game's creator set one (Stated 2026-11-19: "I still
@@ -334,7 +341,7 @@ public static class QuickArmy
     {
         if (game.Edition >= CompositionEdition)
         {
-            ImmutableList<GrandPiece> ofFamily = OfFamily(Eligible(game), family);
+            ImmutableList<GrandPiece> ofFamily = OfFamily(Dealable(game), family);
             ImmutableList<GrandPiece> composed = Composed(
                 game,
                 ofFamily,
@@ -397,10 +404,24 @@ public static class QuickArmy
         [Required] ImmutableList<GrandPiece> eligible,
         [Required] ImmutableList<GrandPiece> army,
         [Required] Random random
+    ) =>
+        Raised(budget, eligible, army, random, []);
+
+    /// <summary>
+    /// As <see cref="Upgraded"/>, in rounds: no piece of <paramref name="raised"/> rises again till every other that
+    /// can has risen once, so that what is left spreads through the army rather than climbing one piece to its class's
+    /// dearest.
+    /// </summary>
+    private static ImmutableList<GrandPiece> Raised(
+        int budget,
+        ImmutableList<GrandPiece> eligible,
+        ImmutableList<GrandPiece> army,
+        Random random,
+        ImmutableHashSet<int> raised
     )
     {
         int left = budget - army.Sum(each => each.Value);
-        ImmutableList<(int At, GrandPiece Piece)> dearer =
+        ImmutableList<(int At, GrandPiece Piece)> every =
         [
             .. army.SelectMany((held, index) => eligible
                 .Where(piece =>
@@ -412,19 +433,38 @@ public static class QuickArmy
                 .Select(piece => (index, piece))
             ),
         ];
-        if (dearer.IsEmpty)
+        if (every.IsEmpty)
         {
             return army;
         }
 
-        // a core piece swapped for an outlier only when no other swap is left, or the outliers dearer than the core
-        // would take more than their share (Stated, 2026-12-03, by the core share); but the budget spent first
-        ImmutableList<(int At, GrandPiece Piece)> keeping =
-            [.. dearer.Where(each => Core.Contains(each.Piece.Id) || !Core.Contains(army[each.At].Id))];
-        dearer = keeping.IsEmpty ? dearer : keeping;
+        // a core piece never swapped for an outlier, or the outliers dearer than the core would take more than their
+        // share (the designer, 2026-12-03: 80% core); what no core step fits buys lifts instead
+        ImmutableList<(int At, GrandPiece Piece)> pool =
+            [.. every.Where(each => Core.Contains(each.Piece.Id) || !Core.Contains(army[each.At].Id))];
+        if (pool.IsEmpty)
+        {
+            return army;
+        }
 
-        (int at, GrandPiece swapped) = Drawn(dearer, each => each.Piece, random);
-        return Upgraded(budget, eligible, army.SetItem(at, swapped), random);
+        ImmutableList<(int At, GrandPiece Piece)> dearer = [.. pool.Where(each => !raised.Contains(each.At))];
+        if (dearer.IsEmpty)
+        {
+            return Raised(budget, eligible, army, random, []);
+        }
+
+        // spread through the classes, a step at a time (the designer, 2026-12-03: the extra tenth "to be spent ...
+        // throughout all the classes"), not climbing one piece to its class's dearest: a class drawn evenly among those
+        // that can rise, a piece of it, and the next price up for it
+        ImmutableList<PieceClass> classes = [.. dearer.Select(each => army[each.At].Class).Distinct()];
+        PieceClass risen = classes[random.Next(classes.Count)];
+        ImmutableList<int> pieces =
+            [.. dearer.Where(each => army[each.At].Class == risen).Select(each => each.At).Distinct()];
+        int at = pieces[random.Next(pieces.Count)];
+        ImmutableList<(int At, GrandPiece Piece)> steps = [.. dearer.Where(each => each.At == at)];
+        int next = steps.Min(each => each.Piece.Value);
+        (_, GrandPiece swapped) = Drawn([.. steps.Where(each => each.Piece.Value == next)], each => each.Piece, random);
+        return Raised(budget, eligible, army.SetItem(at, swapped), random, raised.Add(at));
     }
 
     /// <summary>
@@ -654,7 +694,12 @@ public static class QuickArmy
                 ? spread
                 : Balanced(spread, index)
         );
-        return game.Edition >= CompositionEdition ? Crowned(balanced, seat) : balanced;
+        return SmallBoards.Placed(
+            game,
+            game.Edition >= CompositionEdition ? Crowned(balanced, seat) : balanced,
+            Dealable(game),
+            game.Budget
+        );
     }
 
     /// <summary>

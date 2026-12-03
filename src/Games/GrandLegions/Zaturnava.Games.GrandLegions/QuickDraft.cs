@@ -75,8 +75,9 @@ public static class QuickDraft
             return new ArmyFilled(dealt, new ArmySquare(leader.Column, leader.Row));
         }
 
-        ImmutableList<GrandPiece> eligible = QuickArmy.Eligible(played);
-        return new ArmyFilled(Spent(eligible, Added(played, eligible, fill, throne, []), fill), throne);
+        ImmutableList<GrandPiece> eligible = QuickArmy.Dealable(played);
+        ImmutableList<ArmyPiece> spent = Spent(eligible, Added(played, eligible, fill, throne, []), fill);
+        return new ArmyFilled(SmallBoards.Placed(played, spent, eligible, fill.Left), throne);
     }
 
     /// <summary>
@@ -156,7 +157,9 @@ public static class QuickDraft
         }
 
         ArmySquare square =
-            QuickArmy.IsHeld(piece, fill.Edition, hasLeader) ? palace[0] : SquareFor(piece, free, throne);
+            QuickArmy.IsHeld(piece, fill.Edition, hasLeader)
+                ? palace[0]
+                : SquareFor(piece, SmallBoards.SafeFor(game, piece, free, throne), throne);
         return Added(game, eligible, fill, throne, added.Add(new ArmyPiece(piece.Id, square.Column, square.Row)));
     }
 
