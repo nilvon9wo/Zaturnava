@@ -42,6 +42,12 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     /// </summary>
     public Judgements? Remembered { get; init; }
 
+    /// <summary>
+    /// How many times over what its roll may leave the bot short of its surest play counts against it
+    /// (<see cref="Foresight.DefaultHand"/>, unless set).
+    /// </summary>
+    public double Hand { get; init; } = Foresight.DefaultHand;
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         ImmutableList<GameAction> playable = Playable.Of(request);
@@ -55,6 +61,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         Search search = new(request, this._valuing, this._budget, this._width, new Deadline(this._limit))
         {
             Remembered = this.Remembered,
+            Hand = this.Hand,
         };
         ImmutableList<(GameAction Action, GameState After)> children =
         [
@@ -127,6 +134,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
 
         public Judgements? Remembered { get; init; }
 
+        /// <summary>How many times over what its roll may leave the bot short of its surest play counts.</summary>
+        public double Hand { get; init; }
+
         public bool IsSpent => this._spent >= this._budget || this._deadline.IsPast;
 
         /// <summary>Whether the last look stopped anywhere the game was not over.</summary>
@@ -169,7 +179,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
                     each.After,
                     each.Outcomes.Count == 1
                         ? each.Outcomes[0].Worth
-                        : Foresight.Weighed(each.Outcomes, best)
+                        : Foresight.Weighed(each.Outcomes, best, this.Hand)
                 )),
             ];
         }

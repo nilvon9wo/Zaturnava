@@ -87,6 +87,30 @@ public sealed class WarySage(Random random) : Challenger(
 }
 
 /// <summary>
+/// Sage, weighing a roll at its average, whatever it risks of its best sure move (the user, 2026-12-03: a bird in the
+/// hand is their own bias, "it may not be correct for all bots to share it or to weigh it equally").
+/// </summary>
+public sealed class GamblingSage(Random random) : Challenger(
+    new SageBot(random) { Hand = 1 },
+    "sage-gambling",
+    "rolling on the average"
+);
+
+/// <summary>Sage, counting what a roll risks of its best sure move five times over, not three.</summary>
+public sealed class PrudentSage(Random random) : Challenger(
+    new SageBot(random) { Hand = 5 },
+    "sage-prudent",
+    "rolling seldom"
+);
+
+/// <summary>Tactician, weighing a roll at its average, as <see cref="GamblingSage"/> does.</summary>
+public sealed class GamblingTactician(Random random) : Challenger(
+    new TacticianBot(random) { Hand = 1 },
+    "tactician-gambling",
+    "rolling on the average"
+);
+
+/// <summary>
 /// Athena, her network's judgement steadied ten times as much by Sage's (2026-11-27: between quiet moves it swung by
 /// more than a Rook left to be taken counted).
 /// </summary>

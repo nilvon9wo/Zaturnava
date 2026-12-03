@@ -60,6 +60,12 @@ public sealed class TacticianBot(
     {
     }
 
+    /// <summary>
+    /// How many times over what a roll may leave it short of its best sure move counts against the roll
+    /// (<see cref="Foresight.DefaultHand"/>, unless set, as a challenger may).
+    /// </summary>
+    public double Hand { get; init; } = Foresight.DefaultHand;
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Tactician",
@@ -97,6 +103,7 @@ public sealed class TacticianBot(
         )
         {
             Remembered = this._remembered,
+            Hand = this.Hand,
         };
         return SageBot.Play(
             request,

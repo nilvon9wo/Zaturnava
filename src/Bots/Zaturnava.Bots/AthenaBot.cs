@@ -38,6 +38,12 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
     /// </summary>
     public double Steadiness { get; init; } = NetworkValuing.Steadiness;
 
+    /// <summary>
+    /// How many times over what a roll may leave it short of its best sure move counts against the roll
+    /// (<see cref="Foresight.DefaultHand"/>, unless set, as a challenger may).
+    /// </summary>
+    public double Hand { get; init; } = Foresight.DefaultHand;
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Athena",
@@ -85,7 +91,13 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             request,
             ending,
             valuing,
-            deciding => SageBot.OnBoard(Careful.Guarded(deciding), valuing, this._random, Endgame.SageLimit)
+            deciding => SageBot.OnBoard(
+                Careful.Guarded(deciding),
+                valuing,
+                this._random,
+                Endgame.SageLimit,
+                this.Hand
+            )
         );
     }
 

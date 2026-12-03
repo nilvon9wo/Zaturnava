@@ -218,6 +218,20 @@ public sealed class PythiaBotTest
     }
 
     [Fact]
+    public async Task Decide_WhenItWeighsARollAtItsAverage_RollsForMoreThanItCouldMakeForCertain()
+    {
+        // Arrange - a bird in the hand is the user's bias, not every bot's (2026-12-03): the die's 4.5 on average
+        // beats a certain 4, risked or not
+        DecisionRequest request = new ChanceRules(4).Request();
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(Seed)) { Hand = 1 }.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(ChanceRules.Roll, action);
+    }
+
+    [Fact]
     public async Task Decide_WhenEveryMoveWouldLeaveAPieceToBeTaken_Passes()
     {
         // Arrange - stepping to 4 would leave Pythia's Horse beside an enemy Pawn, its own Pawn on 3 guarding it: not

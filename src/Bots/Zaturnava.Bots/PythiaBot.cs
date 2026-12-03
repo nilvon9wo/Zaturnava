@@ -47,6 +47,12 @@ public sealed class PythiaBot(
     {
     }
 
+    /// <summary>
+    /// How many times over what a roll may leave it short of its best sure move counts against the roll
+    /// (<see cref="Foresight.DefaultHand"/>, unless set, as a challenger may).
+    /// </summary>
+    public double Hand { get; init; } = Foresight.DefaultHand;
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Pythia",
@@ -84,7 +90,7 @@ public sealed class PythiaBot(
                 new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
-        MonteCarlo search = new(valuing, this._iterations, this._horizon, Exploration);
+        MonteCarlo search = new(valuing, this._iterations, this._horizon, Exploration) { Hand = this.Hand };
         return SageBot.Play(
             request,
             ending,

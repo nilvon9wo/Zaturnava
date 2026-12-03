@@ -44,6 +44,12 @@ public sealed class SageBot(
     /// </summary>
     internal TimeSpan EndgameLimit { get; init; } = Endgame.SageLimit;
 
+    /// <summary>
+    /// How many times over what a roll may leave it short of its best sure move counts against the roll
+    /// (<see cref="Foresight.DefaultHand"/>, unless set, as a challenger may; 1 weighs a roll at its average).
+    /// </summary>
+    public double Hand { get; init; } = Foresight.DefaultHand;
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Sage",
@@ -73,7 +79,8 @@ public sealed class SageBot(
                     Ending.AnswerTo(request, Temper.Realist),
                     new Appraiser(this._learned.GetValueOrDefault(request.Rules.Id, this._fallback)),
                     this._random,
-                    this.EndgameLimit
+                    this.EndgameLimit,
+                    this.Hand
                 )
             );
 
@@ -93,28 +100,26 @@ public sealed class SageBot(
         GameAction? ending,
         IPositionValuing valuing,
         Random random,
-        TimeSpan? endgameLimit = null
+        TimeSpan endgameLimit,
+        double hand
     ) =>
-        Play(
-            request,
-            ending,
-            valuing,
-            deciding => OnBoard(deciding, valuing, random, endgameLimit ?? Endgame.SageLimit)
-        );
+        Play(request, ending, valuing, deciding => OnBoard(deciding, valuing, random, endgameLimit, hand));
 
     /// <summary>
     /// Sage's play on the board: in an endgame, Tactician's search, as long as <paramref name="endgameLimit"/> allows;
-    /// else Sage's look ahead (<see cref="Foresight"/>).
+    /// else Sage's look ahead (<see cref="Foresight"/>); either weighing a roll against its best sure move as
+    /// <paramref name="hand"/> says.
     /// </summary>
     internal static GameAction OnBoard(
         DecisionRequest deciding,
         IPositionValuing valuing,
         Random random,
-        TimeSpan endgameLimit
+        TimeSpan endgameLimit,
+        double hand
     ) =>
         Endgame.IsEndgame(deciding.Rules, deciding.State)
-            ? new Tactics(valuing, Endgame.Budget, Endgame.Width, endgameLimit).Choose(deciding, random)
-            : new Foresight(valuing, Depth, Beam).Choose(deciding, random);
+            ? new Tactics(valuing, Endgame.Budget, Endgame.Width, endgameLimit) { Hand = hand }.Choose(deciding, random)
+            : new Foresight(valuing, Depth, Beam) { Hand = hand }.Choose(deciding, random);
 
     /// <summary>
     /// Sage's play, but for the board, where it plays as <paramref name="choose"/> does (Tactician's search, say).
