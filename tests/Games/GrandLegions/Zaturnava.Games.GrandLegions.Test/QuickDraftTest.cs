@@ -9,6 +9,9 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 
 public sealed class QuickDraftTest
 {
+    /// <summary>The edition of the game bug report #435 was sent from.</summary>
+    private const int ReportedEdition = Chaturaji2027Rules.FreeFlightEdition;
+
     private static readonly ImmutableList<int> Seeds = [.. Enumerable.Range(0, 20)];
 
     [Theory]
@@ -337,6 +340,78 @@ public sealed class QuickDraftTest
         Assert.DoesNotContain(filled.Added, piece => piece is { Row: 0, Column: 1 });
     }
 
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(1, 1)]
+    public void Filled_FromAThrone_PutsALeaderOnItAndSpendsAllButAFewPoints(int column, int row)
+    {
+        // Arrange - the small game as the report's (#435), its throne on the back rank, or the front, where infantry
+        // went once, leaving no square for a leader; then a quarter of the budget and more went unspent
+        QuickGame game = QuickGame.Small with
+        {
+            HasPalacePieces = true,
+            HasEdgePalaces = true,
+            Edition = ReportedEdition,
+        };
+        ArmySquare throne = new(column, row);
+        int budget = QuickArmy.BudgetOf(game);
+
+        // Act
+        ImmutableList<ArmyFilled> filled =
+        [
+            .. Seeds.Select(seed => QuickDraft.Filled(
+                game,
+                new ArmyFill(0, budget, [], throne, new(seed))
+                {
+                    Edition = game.Edition,
+                    HasPalacePieces = true,
+                    HasEdgePalaces = true,
+                }
+            )),
+        ];
+
+        // Assert
+        Assert.All(
+            filled,
+            army =>
+            {
+                Assert.Contains(army.Added, piece => IsLeaderOn(piece, throne));
+                Assert.Equal(game.Cells, army.Added.Count);
+                Assert.InRange(budget - army.Added.Sum(piece => ById[piece.Kind].Value), 0, 2);
+            }
+        );
+    }
+
+    [Fact]
+    public void Filled_WhenItsThroneHoldsAnotherPieceAndEveryOtherClassHasItsShare_StillFillsTheSquareFree()
+    {
+        // Arrange - Morpheus's army in the report (#435): a Courtier on its throne, so no leader may join it, its
+        // infantry, heavies and cavalry all it aims at, one square free and 75 points left, which it kept
+        ArmyFill fill = new(
+            0,
+            75,
+            [
+                new ArmyPiece(Courtier, 1, 1),
+                new ArmyPiece(Queen, 0, 1),
+                new ArmyPiece(Knightrider, 0, 0),
+                new ArmyPiece(Courier, 2, 1),
+                new ArmyPiece(Courier, 2, 0),
+            ],
+            new ArmySquare(1, 1),
+            new(7)
+        )
+        {
+            Edition = ReportedEdition,
+        };
+
+        // Act
+        ArmyFilled filled = QuickDraft.Filled(QuickGame.Small, fill);
+
+        // Assert
+        ArmyPiece added = Assert.Single(filled.Added);
+        Assert.Equal((1, 0), (added.Column, added.Row));
+    }
+
     [Fact]
     public void Filled_WhenNothingIsLeftToSpend_AddsNothing()
     {
@@ -379,4 +454,7 @@ public sealed class QuickDraftTest
 
     private static bool IsHeld(ArmyPiece piece) =>
         PalaceConfinement.Confined.Contains(piece.Kind) && ById[piece.Kind].Class != Leader;
+
+    private static bool IsLeaderOn(ArmyPiece piece, ArmySquare square) =>
+        ById[piece.Kind].Class == Leader && piece.Column == square.Column && piece.Row == square.Row;
 }

@@ -427,7 +427,8 @@ public static class QuickArmy
     /// <paramref name="left"/> still to spend; none, once its kingdom is full or nothing more fits. While the army
     /// falls
     /// short of the composition it aims at (<see cref="TargetOf"/> of <see cref="AimOf"/>), a class it lacks, drawn
-    /// as often as it is lacking; past that, a class it lacks for a kingdom full. The piece may cost what is left once
+    /// as often as it is lacking; past that, a class it lacks for a kingdom full, or any class that fits, if it lacks
+    /// none but has squares free. The piece may cost what is left once
     /// the classes still lacking are paid for at their cheapest, and no more than its class's share of what is left,
     /// in proportion to the classes' average prices. Among the pieces of the class that fit, one drawn by
     /// <see cref="WeightOf"/>; if none fits, another class
@@ -447,7 +448,12 @@ public static class QuickArmy
         // an army of a family's pieces, which the budget, reckoned from every class, may not buy a whole aim of, buys
         // as one past its aim does, keeping nothing back for pieces it may never afford (Proposed, 2026-11-20)
         bool isPast = aimed.IsEmpty || present is not null;
-        ImmutableList<PieceClass> wanted = isPast ? Lacking(game, fitting, army, game.Cells, present) : aimed;
+        ImmutableList<PieceClass> full = isPast ? Lacking(game, fitting, army, game.Cells, present) : aimed;
+        // a kingdom with squares free once every class it may still be given has its share, as one whose throne holds
+        // another piece, so that no leader can join it, takes any class that fits (#435: Morpheus left 75 points and a
+        // square)
+        ImmutableList<PieceClass> wanted = isPast && full.IsEmpty ? [.. fitting.Select(each => each.Class).Distinct()]
+            : full;
         if (army.Count >= game.Cells || wanted.IsEmpty)
         {
             return null;

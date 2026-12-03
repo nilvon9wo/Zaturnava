@@ -15,7 +15,9 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 /// the Man, so much cheaper; and 2026-11-26, the small game's kingdoms 3 × 2; and 2026-11-28, every piece averaged
 /// in its class, the river's hindered pieces offered without rivers, and the budget spent on dearer pieces once no
 /// more fit (the user's words of 2026-11-28: "Every piece should be elligible"); and 2026-11-29, the palace pieces,
-/// the Janggi Soldier and the Amazon repriced. Games on the server keep what they
+/// the Janggi Soldier and the Amazon repriced; and 2026-12-03, an army filled from its throne spends what is left on
+/// dearer pieces, its infantry spares the throne, and a square free past every class's share takes any class (#435).
+/// Games on the server keep what they
 /// were dealt, so replay as dealt whatever this gives.
 /// </summary>
 public sealed class QuickArmyReplayTest
@@ -79,9 +81,9 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Fills =>
         new()
         {
-            { "grand-legions-small", "8F4D185C3CC796CF" },
-            { "grand-legions-medium", "995BB4F159AB31E3" },
-            { "grand-legions-large", "5C372DC3578F9D52" },
+            { "grand-legions-small", "B6BACBF3EC068716" },
+            { "grand-legions-medium", "7B2AADFBE37379D4" },
+            { "grand-legions-large", "0036D44CD99C7904" },
         };
 
     private static ImmutableList<ArmyFill> FillsOf(
