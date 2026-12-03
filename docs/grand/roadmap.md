@@ -151,29 +151,43 @@ What the program does so far (2026-11-04), and the gaps against the above:
   ([pieces.md](pieces.md#promotion-premium)), lower the pieces that promote, and the averages with them. The last,
   from 2026-11-29: every board at the 8 × 8 price ([pieces.md](pieces.md#prices-for-each-game)), the small board's
   riders dearer, the large board's cheaper. Repriced, 2026-11-29: the palace pieces, the Janggi Soldier and the
-  Amazon ([pieces.md](pieces.md#consistent-prices)), the Amazon 2 cheaper.
+  Amazon ([pieces.md](pieces.md#consistent-prices)), the Amazon 2 cheaper. From 2026-12-03, each class priced as
+  its core pieces are dealt (below): small 121, medium 134, large 211.
 
-  Every piece is eligible (the user, 2026-11-28), but for one a palace or a river holds where there is none; the
-  weighting draws dear and cheap pieces seldom, never not at all ("seldom is not never!"), and no price cap bars
-  any. Once the kingdom is full, the dealer spends what is left on making pieces dearer, drawn by the same
-  weighting, then on lifts, dearest first, keeping only the few points no step fits.
+  Every piece is eligible (the user, 2026-11-28), but for one a palace or a river holds where there is none, and no
+  price cap bars any. Each class has core pieces, named by the designer (Stated, 2026-12-03: "I expect 80% of all
+  Cavalry to be ..."), dealt 80% of the time; the rest are its outliers, the cheap and the dear alike, dealt seldom
+  but never not at all ("seldom is not never!"):
 
-  How often each class's dearest and cheapest pieces are dealt, as a share of the class's pieces dealt (2,000 armies
-  a board, edition 16, with palace pieces; measured 2026-12-03, against the target of under 10%, better under 5%):
+  | Class | Core (80%) | Outliers |
+  |---|---|---|
+  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Checkers King, Janggi General | the cheaper and the dearer |
+  | Infantry | Minister, Berolina Pawn, Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier | Noble and Shogi Pawn (left open by the designer; outliers, Proposed), the rest |
+  | Heavy | Chancellor, Dragon Bishop, Dragon Horse, Rook, Swede | Bishop (left open; an outlier, Proposed), the rest |
+  | Cavalry | Zebra, Knight, Camel, Horse, Janggi Elephant | Giraffe and Shogi Knight (left open; outliers, Proposed), the rest |
+  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (left open; core, Proposed, or artillery would have two) | Man |
 
-  | Class | Pieces | Cheapest, small / medium / large | Dearest, small / medium / large | Commonest |
-  |---|---|---|---|---|
-  | Leader | 8–10 | 3.2% / 3.0% / 3.5% | 8.9% / 14.2% / 12.9% | Western King, Evangelist, about 20% |
-  | Infantry | 10–12 | 2.5% / 2.0% / 6.4% | 3.1% / 3.6% / 1.2% | Noble, Minister, Berolina Pawn, about 20% |
-  | Heavy | 10 | 0.1% / 0.0% / 0.1% | 0.0% / 0.1% / 1.1% | Dragon Horse, 20–27% |
-  | Cavalry | 12 | 0.1% / 0.1% / 0.1% | 1.6% / 1.6% / 1.8% | Giraffe, 24–30% |
-  | Artillery | 4 | — / 14.2% / 15.6% | — / 24.1% / 19.6% | Grasshopper, Janggi Cannon, about 30% |
+  Each draw takes a core piece 80% of the time, an outlier the rest, evenly within each, among those the slot can
+  pay for. The budget and each class's share of it are reckoned at the price such a draw expects, 80% the core's
+  average and 20% the outliers', so that a slot can pay for its core pieces (the designer, 2026-12-03: "you may not
+  be reserving enough for spending within each class"), and the bit left over, a tenth, on top. Once the kingdom is
+  full, the dealer spends what is left on making pieces dearer, a core piece only for another core piece while any
+  such step fits, then on lifts, dearest first, keeping only the few points no step fits. Filling a drafted army
+  deals only what is left, balancing the classes around what was drafted, which is never replaced.
 
-  Read: the dearest leader passes 10% on the medium and large boards, not by the weighting but by the spending of
-  what is left, which makes a leader dearer step by step to the dearest; the heavies' and cavalry's outliers come
-  all but never, nearer never than seldom; artillery, four pieces, cannot keep any under 10%. A wider `Spread`
-  would bring the heavies' outliers up and the leaders' dearest further up with them, so the two are to be tuned
-  apart.
+  How much of each class's pieces are core pieces (500 armies a board, with palace pieces; measured 2026-12-03):
+
+  | Class | Small | Medium | Large |
+  |---|---|---|---|
+  | Leader | 91% | 90% | 84% |
+  | Infantry | 88% | 85% | 85% |
+  | Heavy | 94% | 95% | 87% |
+  | Cavalry | 91% | 93% | 87% |
+  | Artillery | — | 90% | 87% |
+
+  Read: above 80%, as an outlier the slot can pay for is not always there to draw and a core piece is never made an
+  outlier while another step fits; on a custom board of kingdoms 4 × 4 the cavalry is two-thirds core, its share of
+  the budget smaller.
 - Pieces confined to a palace are left out, as quick games have no palaces; a piece with powers along
   palace lines, such as the Janggi Soldier, is not (Stated, 2026-11-05). River pieces are left out
   unless the game has rivers (each area restriction says which terrain it is about, `Terrain`, and

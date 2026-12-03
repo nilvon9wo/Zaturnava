@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-11-29
 
+- **Dealing's spread measured** (P4, 2026-11-28; measured 2026-12-03: the dearest leader 13–14% on the medium and
+  large boards, the heavies' and cavalry's outliers all but never). *Done* (2026-12-03), by the designer's answer
+  of that day: each class's core pieces, named, dealt 80% of the time, the cheap and the dear its outliers; the
+  budget and each class's share reckoned at the price that draw expects, 80% the core's average and 20% the
+  outliers', and a tenth on top; what is left spent making a core piece dearer only for another core piece while
+  one fits; a drafted army's picks kept, the rest balanced around them. Measured: 84–95% core on the three boards
+  ([roadmap](grand/roadmap.md#stage-2--the-board-and-the-dice)).
+
 - **Armies filled at random leaving points** (the user's report #435: "Why did filling in armies at random leave so
   many points on the table for most players!?!"; Black kept 44 of 136, Morpheus as Yellow 75). *Done* (2026-12-03):
   an army filled from nothing already spent all but 0–2 points since the prices of 2026-11-29; one filled from its
