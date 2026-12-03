@@ -12,6 +12,27 @@ public sealed class TacticianBotTest
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Decide_WhenTheEnemysDieDecidesWhatAMoveComesTo_WeighsItAtItsAverage()
+    {
+        // Arrange - moving to 1 leaves the enemy a die that ends the game at 0 or 8, so 4 on average; moving to 2 ends
+        // it at 3 for certain: the gamble is the enemy's, not Tactician's, and weighed no more than it is
+        TreeRules rules = new(
+            ImmutableDictionary<int, TreeNode>.Empty
+                .Add(0, new TreeNode(TreeRules.Seat, 0, [1, 2]))
+                .Add(1, new TreeNode(TreeRules.Enemy, 0, [3, 4]) { IsDie = true })
+                .Add(2, TreeNode.Over(3))
+                .Add(3, TreeNode.Over(0))
+                .Add(4, TreeNode.Over(8))
+        );
+
+        // Act
+        GameAction action = await Tactician(Nothing with { Score = 1 }).Decide(rules.Request(), this._cancellation);
+
+        // Assert
+        Assert.Equal(TreeRules.Move(0, 1), action);
+    }
+
+    [Fact]
     public async Task Decide_WhenTheEnemyCouldAnswerTheMoveThatLooksBest_PlaysTheOneThatHoldsUpToItsReply()
     {
         // Arrange - moving to 2 looks better at once, but the enemy's best reply leaves Tactician 1 at most; moving
@@ -150,11 +171,16 @@ public sealed class TacticianBotTest
     }
 
     [Theory]
-    [InlineData(4, "roll")]
+    [InlineData(3, "roll")]
+    [InlineData(4, "move")]
     [InlineData(5, "move")]
-    public async Task Decide_WhenItMayRollOrMoveForCertain_TakesWhicheverItExpectsMoreOf(int certain, string chosen)
+    public async Task Decide_WhenItMayRollOrMoveForCertain_RollsOnlyIfItRisksTooLittleOfTheCertainty(
+        int certain,
+        string chosen
+    )
     {
-        // Arrange - the die scores 3 or 6, so 4.5 on average
+        // Arrange - the die scores 3 or 6, so 4.5 on average: but a certain 4 may come to 3, and a bird in the hand
+        // (the user, 2026-12-03, on #434); a certain 3, nothing
         DecisionRequest request = new ChanceRules(certain).Request();
 
         // Act

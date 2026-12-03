@@ -75,12 +75,22 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
         [
             .. played.Select(each => (
                 each.Action,
-                each.Outcomes.Sum(outcome => outcome.Chance * outcome.Worth)
-                    - ((Hand - 1)
-                        * each.Outcomes.Sum(outcome => outcome.Chance * Math.Max(0, surest - outcome.Worth)))
+                each.Outcomes.Count == 1
+                    ? each.Outcomes[0].Worth
+                    : Weighed(each.Outcomes, surest)
             )),
         ];
     }
+
+    /// <summary>
+    /// What a roll is worth, of what it may come to, against the <paramref name="surest"/> the bot could do for
+    /// certain: the average, less <see cref="Hand"/> - 1 times what each outcome falls short of that, as likely as it
+    /// is; so a roll that risks nothing is worth its average.
+    /// </summary>
+    internal static double Weighed(IEnumerable<(double Chance, double Worth)> outcomes, double surest) =>
+        outcomes.Sum(outcome =>
+            outcome.Chance * (outcome.Worth - ((Hand - 1) * Math.Max(0, surest - outcome.Worth)))
+        );
 
     /// <summary>Each way the dice could fall, its values in order, with how likely it is.</summary>
     internal static ImmutableList<(ImmutableList<int> Values, double Chance)> Outcomes(DiceRequest dice)
