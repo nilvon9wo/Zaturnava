@@ -1922,10 +1922,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     }
 
     /// <summary>
-    /// Each piece, not a leader, standing on an enemy throne as <paramref name="ended"/>'s turn ends: one turn longer
-    /// there than it had been, if it is that seat's own, as only its own army's turns count (Stated 2026-11-25: "the
-    /// piece needs to sit there for awhile to earn the promotion"); as long as it had been, if not. None, unless the
-    /// rules promote in the field (<see cref="Chaturaji2027Variant.FieldPromotion"/>).
+    /// Each piece, not a leader, standing on a throne as <paramref name="ended"/>'s turn ends: one turn longer there
+    /// than it had been, if it is that seat's own, as only its own army's turns count (Stated 2026-11-25: "the piece
+    /// needs to sit there for awhile to earn the promotion"); as long as it had been, if not. None, unless the rules
+    /// promote in the field (<see cref="Chaturaji2027Variant.FieldPromotion"/>).
     /// </summary>
     private ImmutableDictionary<PieceId, int> TenureAfterTurn(GameState state, SeatId ended) =>
         this._variant.FieldPromotion is null
@@ -1933,7 +1933,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             :
             [
                 .. state.Position.Occupants
-                    .Where(occupant => this.IsOnEnemyThrone(state, occupant.Key, occupant.Value))
+                    .Where(occupant => this.IsOnThrone(state, occupant.Key, occupant.Value))
                     .Select(occupant => KeyValuePair.Create(
                         occupant.Value.Id,
                         state.ThroneTenure.GetValueOrDefault(occupant.Value.Id)
@@ -1941,33 +1941,36 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     )),
             ];
 
-    /// <summary>Whether the piece, not a leader, stands on the throne of a seat not its owner's ally.</summary>
-    private bool IsOnEnemyThrone(GameState state, CellId cell, Piece piece) =>
-        !this.IsLeader(piece.Kind)
-        && this._control.OwnerOf(state, cell) is { } throne
-        && !state.Teams.AreAllied(throne, piece.Owner);
+    /// <summary>
+    /// Whether the piece, not a leader, stands on a throne: any seat's, its own army's, an ally's or an enemy's (the
+    /// user, 2026-12-03: holding any throne that long "is really an accomplishment considering how much the board can
+    /// change", and the piece "might need to make a very long journey to get to the allied throne"; before, an enemy's
+    /// alone).
+    /// </summary>
+    private bool IsOnThrone(GameState state, CellId cell, Piece piece) =>
+        !this.IsLeader(piece.Kind) && this._control.OwnerOf(state, cell) is not null;
 
     /// <summary>
-    /// A piece that has stood on an enemy throne for as many turns as the rules ask may become the leader they name,
-    /// for its own army (<see cref="Chaturaji2027Variant.FieldPromotion"/>); a retired seat's may not.
+    /// A piece that has stood on a throne for as many turns as the rules ask may become the leader they name, for its
+    /// own army (<see cref="Chaturaji2027Variant.FieldPromotion"/>); a retired seat's may not.
     /// </summary>
     private IEnumerable<PromoteOwnAction> FieldPromotionsOf(GameState state, SeatId seat, CellId cell, Piece piece) =>
         this._variant.FieldPromotion is { } field
         && state.ThroneTenure.GetValueOrDefault(piece.Id) >= field.Turns
-        && this.IsOnEnemyThrone(state, cell, piece)
+        && this.IsOnThrone(state, cell, piece)
         && !state.Retired.Contains(piece.Owner)
             ? [new PromoteOwnAction(seat, cell, field.Into)]
             : [];
 
     /// <summary>
-    /// Promoting in the field scores as a leader entering the enemy's throne would (asked 2026-11-25); any other
-    /// promotion of a piece's own scores nothing of itself.
+    /// Promoting in the field scores as a leader entering the throne would (asked 2026-11-25): the bonus on an
+    /// enemy's, nothing on its own army's or an ally's; any other promotion of a piece's own scores nothing of itself.
     /// </summary>
     private Transition PromotedOwn(GameState state, PromoteOwnAction promote)
     {
         Piece piece = state.Position.PieceAt(promote.Cell)!; // the promotion is legal, so the piece stands there
         bool isInField = this._variant.FieldPromotion?.Into == promote.Becomes
-            && this.IsOnEnemyThrone(state, promote.Cell, piece);
+            && this.IsOnThrone(state, promote.Cell, piece);
         Transition entered = isInField
             ? this.EnteredThrone(new Transition(state, []), piece with { Kind = promote.Becomes }, promote.Cell)
             : new Transition(state, []);

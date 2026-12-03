@@ -75,9 +75,9 @@ public sealed class FieldPromotionTest
 
     [Theory]
     [InlineData("boat", "red", Turns + 1)]
-    [InlineData("boat", "black", 0)]
+    [InlineData("boat", "black", Turns + 1)]
     [InlineData("raja", "red", 0)]
-    public void Apply_WhenATurnPasses_CountsATurnMoreOnlyForAPieceNotALeaderOnAnEnemysThrone(
+    public void Apply_WhenATurnPasses_CountsATurnMoreOnlyForAPieceNotALeaderOnAThrone(
         string kind,
         string throne,
         int counted
@@ -129,6 +129,30 @@ public sealed class FieldPromotionTest
         Assert.Equal(
             (raja, new ThroneEntered(raja, Red, Promoting.Scoring.ThroneEntryBonus)),
             (promoted.State.Position.PieceAt(this.RedThrone), promoted.Events.OfType<ThroneEntered>().Single())
+        );
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void Apply_WhenAPieceIsPromotedInTheFieldOnItsOwnOrAnAllysThrone_BecomesTheLeaderAndScoresNothing(int seat)
+    {
+        // Arrange - Black's Boat on Black's own throne, or on Green's, its ally's
+        CellId throne = this._rules.Thrones[new SeatId(seat)];
+        GameState state = this.BlackDeciding(throne, Chaturaji2027Pieces.Boat, Turns);
+
+        // Act
+        Transition promoted = this._rules.Apply(state, new PromoteOwnAction(Black, throne, Chaturaji2027Pieces.Raja));
+
+        // Assert - any throne earns it (the user, 2026-12-03); only an enemy's scores
+        Piece raja = new(new PieceId(1), Chaturaji2027Pieces.Raja, Black);
+        Assert.Equal(
+            (raja, state.Scores[Black], false),
+            (
+                promoted.State.Position.PieceAt(throne),
+                promoted.State.Scores[Black],
+                promoted.Events.OfType<ThroneEntered>().Any()
+            )
         );
     }
 
