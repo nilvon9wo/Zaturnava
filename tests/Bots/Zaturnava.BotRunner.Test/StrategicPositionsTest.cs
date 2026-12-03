@@ -176,6 +176,83 @@ public sealed class StrategicPositionsTest
         Assert.False(action is MoveAction { From.Value: 42 } move && move.To != CellAt(2, 4), action.ToString());
     }
 
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(TacticianBot.BotId)]
+    [InlineData(AthenaBot.BotId)]
+    [InlineData(PythiaBot.BotId)]
+    public async Task Strong_WhenAnEnemyElephantThreateningItsAllyCanBeTakenSafely_TakesIt(string bot)
+    {
+        // Arrange - the user, 2026-11-15 (X5): intelligent bots ignore safe captures of strong pieces, especially ones
+        // threatening their allies, perhaps misreading which way Pawns take. Green's Pawn on e7 can take Yellow's
+        // Elephant on f6, which threatens Black's Horse on f3; the enemy Pawns beside f6 face away from it
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
+        [
+            (4, 7, Chaturaji2027Pieces.Raja, Green), (1, 7, Chaturaji2027Pieces.Horse, Green),
+            (4, 6, Chaturaji2027Pieces.Pawn, Green), (5, 5, Chaturaji2027Pieces.Elephant, Yellow),
+            (6, 4, Chaturaji2027Pieces.Pawn, Yellow), (0, 3, Chaturaji2027Pieces.Raja, Yellow),
+            (4, 4, Chaturaji2027Pieces.Pawn, Red), (7, 1, Chaturaji2027Pieces.Raja, Red),
+            (5, 2, Chaturaji2027Pieces.Horse, Black), (3, 1, Chaturaji2027Pieces.Pawn, Black),
+            (3, 0, Chaturaji2027Pieces.Raja, Black),
+        ];
+
+        // Act
+        MoveAction take = new(Green, CellAt(4, 6), CellAt(5, 5));
+        ImmutableList<GameAction> actions = await this.TakenBy(bot, board, take);
+
+        // Assert
+        Assert.All(actions, action => Assert.Equal(take, action));
+    }
+
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(TacticianBot.BotId)]
+    [InlineData(AthenaBot.BotId)]
+    [InlineData(PythiaBot.BotId)]
+    public async Task Strong_WhenAnEnemyRajaCanBeTakenSafely_TakesItRatherThanGuardAPawn(string bot)
+    {
+        // Arrange - X5 again, for a leader: Green's Horse on d6 can take Yellow's Raja on c4, safe there, as Yellow's
+        // Pawn on b4 and Red's on d4 face away; but Yellow's Elephant on a7 attacks Green's Pawn on g7, and only
+        // Green's Raja stepping to f8 would guard it. Pythia, its network crediting 5 points taken less than its
+        // wariness docked it for a Pawn left open, stepped the Raja
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
+        [
+            (4, 7, Chaturaji2027Pieces.Raja, Green), (3, 5, Chaturaji2027Pieces.Horse, Green),
+            (6, 6, Chaturaji2027Pieces.Pawn, Green), (2, 3, Chaturaji2027Pieces.Raja, Yellow),
+            (1, 3, Chaturaji2027Pieces.Pawn, Yellow), (0, 6, Chaturaji2027Pieces.Elephant, Yellow),
+            (3, 3, Chaturaji2027Pieces.Pawn, Red), (7, 1, Chaturaji2027Pieces.Raja, Red),
+            (3, 1, Chaturaji2027Pieces.Pawn, Black), (3, 0, Chaturaji2027Pieces.Raja, Black),
+        ];
+
+        // Act
+        MoveAction take = new(Green, CellAt(3, 5), CellAt(2, 3));
+        ImmutableList<GameAction> actions = await this.TakenBy(bot, board, take);
+
+        // Assert
+        Assert.All(actions, action => Assert.Equal(take, action));
+    }
+
+    /// <summary>
+    /// What the bot of <paramref name="bot"/> does, Green to roll or move on <paramref name="board"/>, by each of five
+    /// seeds, once <paramref name="take"/> is shown to be legal.
+    /// </summary>
+    private async Task<ImmutableList<GameAction>> TakenBy(
+        string bot,
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board,
+        MoveAction take
+    )
+    {
+        GameState state = this.Placed(Green, [], (10, 10, 10, 10), board);
+        DecisionRequest request = new(this._rules, state, Green, this._rules.LegalActions(state));
+        Assert.Contains(take, request.LegalActions);
+        return
+        [
+            .. await Task.WhenAll(
+                Enumerable.Range(1, 5).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
+            ),
+        ];
+    }
+
     [Fact]
     public async Task Croesus_WhenItsBoatCouldStepWhereAPawnTakesItForNothing_NeverDoes()
     {
@@ -521,6 +598,7 @@ public sealed class StrategicPositionsTest
         {
             TacticianBot.BotId => new TacticianBot(new Random(seed)),
             AthenaBot.BotId => new AthenaBot(new Random(seed)),
+            PythiaBot.BotId => new PythiaBot(new Random(seed)),
             _ => new SageBot(new Random(seed)),
         };
 

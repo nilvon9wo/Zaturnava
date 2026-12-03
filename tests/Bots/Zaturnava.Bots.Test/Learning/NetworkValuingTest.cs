@@ -46,10 +46,27 @@ public sealed class NetworkValuingTest
         double outcome = network.Evaluate(new PositionEncoder(Rules).Encode(state, LineRules.Seat)).Outcome;
 
         // Act
-        double value = Valuing(network).ValueOf(Request, state);
+        double value = Valuing(network).ValueOf(Request with { State = state }, state);
 
         // Assert
         Assert.Equal(outcome, value, 1e-9);
+    }
+
+    [Fact]
+    public void ValueOf_WhenItsTeamHasScoredSinceTheDecisionBegan_IsBetterByWhatItHasInHand()
+    {
+        // Arrange - X5: points taken count as much as points at risk
+        ValueNetwork network = Untrained();
+        GameState before = Scored(5, 5);
+        GameState after = Scored(20, 5);
+        NetworkValuing valuing = Valuing(network);
+        double settled = valuing.ValueOf(Request with { State = after }, after);
+
+        // Act
+        double value = valuing.ValueOf(Request with { State = before }, after);
+
+        // Assert
+        Assert.Equal(settled + (NetworkValuing.Wariness * 15), value, 1e-9);
     }
 
     [Fact]
