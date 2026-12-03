@@ -557,6 +557,58 @@ public sealed class QuickArmyTest
     }
 
     [Theory]
+    [MemberData(nameof(Games))]
+    public void Dealt_WhenEverySeatIsNamedAFamily_DealsEachArmyALeader(string id)
+    {
+        // Arrange - the user's report of 2026-12-03: training crashed dealing the medium game, an army with no leader
+        // (a family whose leaders the board deals none of: Xiangqi's palace-bound Generals, with no palace pieces);
+        // and palaces asked for where no kingdom has room for one; every way a game is dealt by composition
+        QuickGame quick = QuickGame.All.Single(each => each.Id == id);
+        ImmutableList<string?> families = [null, .. Enum.GetNames<Tradition>()];
+        ImmutableList<QuickGame> games =
+        [
+            .. Enumerable.Range(0, 8).SelectMany(flags => Enum.GetValues<Rivers>().SelectMany(rivers =>
+                Enumerable.Range(QuickArmy.CompositionEdition, 4).Select(edition => quick with
+                {
+                    Rivers = rivers,
+                    HasPalaces = (flags & 1) != 0,
+                    HasPalacePieces = (flags & 2) != 0,
+                    HasEdgePalaces = (flags & 4) != 0,
+                    Edition = edition,
+                })
+            )),
+        ];
+
+        // Act
+        ImmutableList<string> leaderless =
+        [
+            .. games.SelectMany(game => families
+                .Where(family => IsLeaderless(game, 0, family))
+                .Select(family => $"{game.Edition} {game.Rivers} {game.HasPalaces} {game.HasPalacePieces} {family}")
+            ),
+        ];
+
+        // Assert
+        Assert.Empty(leaderless);
+    }
+
+    /// <summary>Whether, as <paramref name="seed"/> deals, a seat has no leader, or dealing fails.</summary>
+    private static bool IsLeaderless(QuickGame game, int seed, string? family)
+    {
+        try
+        {
+            ImmutableList<Placement> dealt = QuickArmy.Dealt(game, seed, families: [family, family, family, family]);
+            return Enumerable.Range(0, 4).Any(seat => !dealt.Any(placed =>
+                placed.Owner == new SeatId(seat) && ById[placed.Kind].Class == Leader
+            ));
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return true;
+        }
+    }
+
+    [Theory]
     [InlineData("Makruk", "King (Western)|Noble (Makruk)|Courtier|Pawn (Makruk)|Rook (Western)|Knight (Western)", 18)]
     // a host of Men, not the two the minimum asks (the user's report of 2026-11-28: Palamedes dealt a King and two Men)
     [InlineData("Checkers", "King (Checkers)|Man", 18)]

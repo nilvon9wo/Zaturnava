@@ -252,7 +252,7 @@ public sealed record GameState(
     /// <summary>A petition to be naturalized, waiting on the deciding seat's answer; null if none is.</summary>
     public Petition? Petition { get; init; }
 
-    /// <summary>The turn on which each piece's last petition was refused: it may ask again only on a later one.</summary>
+    /// <summary>The turn each piece's last petition was refused on: it may ask again only on a later one.</summary>
     public ImmutableDictionary<PieceId, int> PetitionRefusedOn { get; init; } = [];
 
     /// <summary>

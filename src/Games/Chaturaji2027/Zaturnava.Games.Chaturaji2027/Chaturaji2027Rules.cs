@@ -585,8 +585,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// commands; and, while it does not decide, each <i>en passant</i> it may take with a piece of such an army, for
     /// no die (Stated 2026-11-06), as on its own turn it would be an ordinary move. None while the game waits on
     /// something else first (Proposed): dice, a promotion, prisoners going home, an offer, a proposal to end, a
-    /// petition for naturalization, or the roll for who goes first; nor once it is over, or the seat retired. While the armies are drafted all at once, a
-    /// seat whose turn it is not has its choices of the draft (<see cref="ArmyDrafting.ChoicesOf"/>), and only those.
+    /// petition for naturalization, or the roll for who goes first; nor once it is over, or the seat retired. While
+    /// the armies are drafted all at once, a seat whose turn it is not has its choices of the draft
+    /// (<see cref="ArmyDrafting.ChoicesOf"/>), and only those.
     /// </summary>
     public ImmutableList<GameAction> ChancesOf([Required] GameState state, SeatId seat) =>
         state.Draft switch
