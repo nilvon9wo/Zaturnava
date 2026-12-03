@@ -210,6 +210,36 @@ public sealed class EndgameTest
         Assert.Equal(-0.125, pressure);
     }
 
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(false, 0)]
+    public void Pressure_WhenTheApproachIsWeighed_CountsEachStepFromTheTeamsNearestPieceAgainstIt(
+        bool hasPieces,
+        int steps
+    )
+    {
+        // Arrange - the enemy's Raja at the line's end; our Pawns on 0 and 3, the nearer three steps from standing
+        // beside it; or none of ours on the board, nothing to draw near (X3: meandering on a near-empty board)
+        DecisionRequest request = LineRules.Request(
+            [],
+            [
+                (7, LineRules.Raja, LineRules.Enemy),
+                .. hasPieces ? [(0, LineRules.Pawn, LineRules.Seat), (3, LineRules.Pawn, LineRules.Seat)] : Nothing,
+            ]
+        );
+        Hunting approaching = Hunting.OfLeaders with { Approach = 0.1 };
+
+        // Act
+        double pressure = Pressure(request, approaching);
+
+        // Assert - against the same without the approach, a tenth of a point of material for each step
+        Assert.Equal(
+            Pressure(request, Hunting.OfLeaders) - (0.1 * steps * Endgame.ScaleOf(SageWeights.Default)),
+            pressure,
+            9
+        );
+    }
+
     private static double Pressure(DecisionRequest request) => Pressure(request, Hunting.OfLeaders);
 
     private static double Pressure(DecisionRequest request, Hunting hunting) =>

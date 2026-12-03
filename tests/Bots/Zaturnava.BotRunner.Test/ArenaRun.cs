@@ -18,8 +18,9 @@ namespace Net.NowhereAtAll.Zaturnava.BotRunner.Test;
 /// <c>"self"</c> names this one, with its challengers (<see cref="Challenger"/>). Each game is played with the bots
 /// seated both ways, with the same dice, and the pairs of games are counted too. With <c>starts</c>, a file of games
 /// played before (as <c>artifacts/blunders/histories.json</c>), the games start where those came down to
-/// <c>pieces</c> pieces (<see cref="Starts"/>): for ways of ending a game, each game spent where they show.
-/// With no request, or one of fewer than two bots, it is skipped, as on CI.
+/// <c>pieces</c> pieces (<see cref="Starts"/>): for ways of ending a game, each game spent where they show. With
+/// <c>teams</c>, each team of two allies plays <c>against</c> (Sage, unless named) in both enemy seats.
+/// With no request, or one of fewer than two bots and no teams, it is skipped, as on CI.
 /// </summary>
 public sealed class ArenaRun
 {
@@ -38,14 +39,23 @@ public sealed class ArenaRun
             await File.ReadAllTextAsync(requestPath, TestContext.Current.CancellationToken),
             Json
         )!;
-        Assert.SkipWhen(request.Bots.Count < 2, "The arena requested has no pair of bots.");
+        Assert.SkipWhen(
+            request.Bots.Count < 2 && request.Teams is not { Count: > 0 },
+            "The arena requested has no pair of bots, nor teams."
+        );
 
-        // Act - one pair at a time, so that each is timed alone
+        // Act - one pair, or one team, at a time, so that each is timed alone
+        ImmutableList<Func<Task<object>>> matches =
+        [
+            .. request.Bots
+                .SelectMany((first, at) => request.Bots.Skip(at + 1).Select(second => (first, second)))
+                .Select(pair => (Func<Task<object>>)(() => Pair(request, pair.first, pair.second))),
+            .. (request.Teams ?? []).Select(team => (Func<Task<object>>)(() => Teamed(request, team))),
+        ];
         ImmutableList<object> results = [];
-        foreach ((string first, string second) in request.Bots
-            .SelectMany((first, at) => request.Bots.Skip(at + 1).Select(second => (first, second))))
+        foreach (Func<Task<object>> match in matches)
         {
-            results = results.Add(await Pair(request, first, second));
+            results = results.Add(await match());
             await File.WriteAllTextAsync(
                 Path.Combine(folder, "results.json"),
                 JsonSerializer.Serialize(results, Json),
@@ -55,6 +65,28 @@ public sealed class ArenaRun
 
         // Assert
         Assert.NotEmpty(results);
+    }
+
+    /// <summary>
+    /// How two bots fared as allies (<paramref name="team"/>) against <see cref="ArenaRequest.Against"/> in both enemy
+    /// seats (the user, 2026-12-03: whether "certain bots may pair well together because ... their strategies or
+    /// preferred armies somehow compliment each other"): a team of two, set beside the same two bots each alone with
+    /// itself as its ally, shows whether the pair is more, or less, than its parts.
+    /// </summary>
+    private static async Task<object> Teamed(ArenaRequest request, ImmutableList<string> team)
+    {
+        string against = request.Against;
+        Matched matched = await Match(request, (team[0], team[^1]), (against, against));
+        return new
+        {
+            Team = team,
+            Against = against,
+            Won = matched.Games.Count(game => game.Margin > 0),
+            Lost = matched.Games.Count(game => game.Margin < 0),
+            Drawn = matched.Games.Count(game => game.Margin == 0),
+            Pairs = PairsOf(matched),
+            matched.Seconds,
+        };
     }
 
     /// <summary>
@@ -76,6 +108,43 @@ public sealed class ArenaRun
     /// </remarks>
     private static async Task<object> Pair(ArenaRequest request, string first, string second)
     {
+        Matched matched = await Match(request, (first, first), (second, second));
+        ImmutableList<Fared> games = matched.Games;
+        return new
+        {
+            First = first,
+            Second = second,
+            Won = games.Count(game => game.Margin > 0),
+            Lost = games.Count(game => game.Margin < 0),
+            Drawn = games.Count(game => game.Margin == 0),
+            Pairs = PairsOf(matched),
+            ThronesSeized = new
+            {
+                ByFirst = games.Count(game => game.Seized),
+                BySecond = games.Count(game => game.WasSeized),
+            },
+            Finishing = matched.HasStarts
+                ? new
+                {
+                    First = Finishing(games),
+                    Second = Finishing(games.Select(game => game with { Lead = -game.Lead, Margin = -game.Margin })),
+                }
+                : null,
+            matched.Seconds,
+        };
+    }
+
+    /// <summary>
+    /// The games of a <paramref name="team"/>, its bots in seats 0 and 2, against the <paramref name="enemies"/>, in 1
+    /// and 3; then again, each team in the other's seats, with the same dice; and each pair of them, for the team, as
+    /// it came out of the two: won both, or one and drawn the other, as above 0.
+    /// </summary>
+    private static async Task<Matched> Match(
+        ArenaRequest request,
+        (string First, string Second) team,
+        (string First, string Second) enemies
+    )
+    {
         Stopwatch watch = Stopwatch.StartNew();
         int seed = Random.Shared.Next(1, int.MaxValue / 2);
         ImmutableList<Played> starts = request.Starts is { } file
@@ -85,39 +154,47 @@ public sealed class ArenaRun
                 request.Pieces
             )
             : [];
-        ImmutableList<Fared> ahead = await Margins(request, [first, second, first, second], [0, 2], seed, starts);
-        ImmutableList<Fared> behind = await Margins(request, [second, first, second, first], [1, 3], seed, starts);
-        ImmutableList<Fared> games = [.. ahead, .. behind];
-        ImmutableList<int> pairs =
-            [.. ahead.Zip(behind, (one, other) => Math.Sign(one.Margin) + Math.Sign(other.Margin))];
-        return new
-        {
-            First = first,
-            Second = second,
-            Won = games.Count(game => game.Margin > 0),
-            Lost = games.Count(game => game.Margin < 0),
-            Drawn = games.Count(game => game.Margin == 0),
-            Pairs = new
-            {
-                Won = pairs.Count(pair => pair > 0),
-                Lost = pairs.Count(pair => pair < 0),
-                Even = pairs.Count(pair => pair == 0),
-            },
-            ThronesSeized = new
-            {
-                ByFirst = games.Count(game => game.Seized),
-                BySecond = games.Count(game => game.WasSeized),
-            },
-            Finishing = starts.IsEmpty
-                ? null
-                : new
-                {
-                    First = Finishing(games),
-                    Second = Finishing(games.Select(game => game with { Lead = -game.Lead, Margin = -game.Margin })),
-                },
-            Seconds = Math.Round(watch.Elapsed.TotalSeconds),
-        };
+        ImmutableList<Fared> ahead = await Margins(
+            request,
+            [team.First, enemies.First, team.Second, enemies.Second],
+            [0, 2],
+            seed,
+            starts
+        );
+        ImmutableList<Fared> behind = await Margins(
+            request,
+            [enemies.First, team.First, enemies.Second, team.Second],
+            [1, 3],
+            seed,
+            starts
+        );
+        return new Matched(
+            [.. ahead, .. behind],
+            [.. ahead.Zip(behind, (one, other) => Math.Sign(one.Margin) + Math.Sign(other.Margin))],
+            !starts.IsEmpty,
+            Math.Round(watch.Elapsed.TotalSeconds)
+        );
     }
+
+    /// <summary>How the pairs of games came out for the team: won, lost, or even.</summary>
+    private static object PairsOf(Matched matched) =>
+        new
+        {
+            Won = matched.Pairs.Count(pair => pair > 0),
+            Lost = matched.Pairs.Count(pair => pair < 0),
+            Even = matched.Pairs.Count(pair => pair == 0),
+        };
+
+    /// <summary>
+    /// A match's games, for the team, each way round; how each pair of them came out; whether they began from games
+    /// played before; and how long they took, in seconds.
+    /// </summary>
+    private sealed record Matched(
+        ImmutableList<Fared> Games,
+        ImmutableList<int> Pairs,
+        bool HasStarts,
+        double Seconds
+    );
 
     /// <summary>
     /// How a bot finished the games it was given, for its team: of those it began ahead in (on points and on the
@@ -267,8 +344,9 @@ public sealed class ArenaRun
 
     /// <summary>
     /// The bots to play one another, the ruleset, the games each way, and the most steps in each; an assembly of
-    /// more bots to seat beside ours, if any, from the repository's root or anywhere (as Fairy-Stockfish's); and games
-    /// to start from, if any, and at how few pieces.
+    /// more bots to seat beside ours, if any, from the repository's root or anywhere (as Fairy-Stockfish's); games
+    /// to start from, if any, and at how few pieces; and teams of two bots, allies, each to play
+    /// <paramref name="Against"/>, a bot in both enemy seats (<see cref="Teamed"/>).
     /// </summary>
     private sealed record ArenaRequest(
         ImmutableList<string> Bots,
@@ -277,7 +355,9 @@ public sealed class ArenaRun
         int MaximumSteps = 2000,
         string? BotAssembly = null,
         string? Starts = null,
-        int Pieces = 8
+        int Pieces = 8,
+        ImmutableList<ImmutableList<string>>? Teams = null,
+        string Against = "sage"
     );
 
     /// <summary>

@@ -236,7 +236,8 @@ internal sealed class LineTopology(int counted = 8) : ICellNavigating
 
     public ImmutableList<Direction> WaypointsOf(Direction leap) => [];
 
-    public CellLayout LayoutOf(CellId cell) => throw new NotSupportedException();
+    /// <summary>Each cell a square, its number across, on the one row.</summary>
+    public CellLayout LayoutOf(CellId cell) => new(cell.Value, 0, "square");
 
     public string NameOf(CellId cell) => throw new NotSupportedException();
 }
