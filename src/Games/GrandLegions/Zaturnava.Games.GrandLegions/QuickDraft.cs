@@ -75,7 +75,28 @@ public static class QuickDraft
             return new ArmyFilled(dealt, new ArmySquare(leader.Column, leader.Row));
         }
 
-        return new ArmyFilled(Added(played, QuickArmy.Eligible(played), fill, throne, []), throne);
+        ImmutableList<GrandPiece> eligible = QuickArmy.Eligible(played);
+        return new ArmyFilled(Spent(eligible, Added(played, eligible, fill, throne, []), fill), throne);
+    }
+
+    /// <summary>
+    /// The pieces <paramref name="added"/>, what is left once they are paid for spent on dearer pieces of their class
+    /// (<see cref="QuickArmy.Upgraded"/>), each on its square, as an army dealt from nothing is: the user's report of
+    /// 2026-11-29 (#435), armies filled at random leaving a quarter of their budget and more unspent.
+    /// </summary>
+    private static ImmutableList<ArmyPiece> Spent(
+        ImmutableList<GrandPiece> eligible,
+        ImmutableList<ArmyPiece> added,
+        ArmyFill fill
+    )
+    {
+        ImmutableList<GrandPiece> upgraded = QuickArmy.Upgraded(
+            fill.Left,
+            eligible,
+            [.. added.Select(piece => eligible.First(each => each.Id == piece.Kind))],
+            fill.Random
+        );
+        return [.. added.Select((piece, index) => piece with { Kind = upgraded[index].Id })];
     }
 
     private static QuickGame GameOn(QuickGame game, int terrain) =>
@@ -151,14 +172,17 @@ public static class QuickDraft
 
     /// <summary>
     /// Where a piece drawn goes, if not one a palace holds: a leader on the throne, while it is free; infantry on the
-    /// free square furthest forward; any other on the free square furthest back, sparing the throne while another is
-    /// free.
+    /// free square furthest forward; any other on the free square furthest back; either sparing the throne while
+    /// another is free (infantry took a throne on the front rank, leaving no square for a leader: #435).
     /// </summary>
     private static ArmySquare SquareFor(GrandPiece piece, ImmutableList<ArmySquare> free, ArmySquare throne) =>
         piece.Class switch
         {
             Leader when free.Contains(throne) => throne,
-            Infantry => free.OrderByDescending(square => square.Row).ThenBy(square => square.Column).First(),
+            Infantry => free.OrderBy(square => square == throne)
+                .ThenByDescending(square => square.Row)
+                .ThenBy(square => square.Column)
+                .First(),
             _ => free.OrderBy(square => square == throne).ThenBy(square => square.Row).ThenBy(square => square.Column)
                 .First(),
         };

@@ -8,6 +8,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-11-29
 
+- **Armies filled at random leaving points** (the user's report #435: "Why did filling in armies at random leave so
+  many points on the table for most players!?!"; Black kept 44 of 136, Morpheus as Yellow 75). *Done* (2026-12-03):
+  an army filled from nothing already spent all but 0–2 points since the prices of 2026-11-29; one filled from its
+  throne, as every bot's draft is and a person's often, measured over 50 armies, kept 31 on average (its throne at
+  the back) and 63 (at the front), a third of those with no leader and a square empty. Three causes, fixed: infantry
+  took the free square furthest forward, a throne on the front rank too, so no leader could join; an army then
+  wanting nothing of any class it could still be given stopped with squares free; and an army filled from its throne
+  never spent what was left on dearer pieces, as one dealt does. Now none is left without a leader or a square, and
+  the same 50 keep 0.1 points on average. Games already drafted keep their armies.
 - **Promotion races, reworked** (the user: two steps away shares the threat with a lucky roll, "1 in 3?", four with
   a regency, "1 in 9?"; "the point value is its value as a target, not its value as a weapon"; and a regent may
   move a piece promoted where the team attacks away before the team can take it). *Done*: an enemy Pawn up to four
