@@ -48,6 +48,12 @@ internal sealed class MonteCarlo(
     private readonly double _exploration = exploration;
     private readonly TimeSpan _limit = limit ?? Deadline.Limit;
 
+    /// <summary>
+    /// How many times over what its roll may leave the bot short of its surest play counts against it
+    /// (<see cref="Foresight.DefaultHand"/>, unless set).
+    /// </summary>
+    public double Hand { get; init; } = Foresight.DefaultHand;
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         ImmutableList<GameAction> playable = Playable.Of(request);
@@ -74,7 +80,7 @@ internal sealed class MonteCarlo(
             ? top
             : active;
         GameAction chosen = choices[random.Next(choices.Count)];
-        return Surer(root, chosen) ?? chosen;
+        return Surer(root, chosen, this.Hand) ?? chosen;
     }
 
     /// <summary>
@@ -82,7 +88,7 @@ internal sealed class MonteCarlo(
     /// <see cref="Foresight.Weighed"/> weighs one by how its dice fell, is worth less (the user, 2026-12-03, on #434:
     /// "A bird in the hand is usually better than a bird in the bush"); else none.
     /// </summary>
-    private static GameAction? Surer(Node root, GameAction chosen)
+    private static GameAction? Surer(Node root, GameAction chosen, double hand)
     {
         if (chosen is not RollAction)
         {
@@ -95,7 +101,7 @@ internal sealed class MonteCarlo(
         int rolled = roll.Falls.Values.Sum(fall => fall.Visits);
         ImmutableList<(double Chance, double Worth)> falls =
             [.. roll.Falls.Values.Select(fall => ((double)fall.Visits / rolled, fall.Total / fall.Visits))];
-        return roll.Mean - Foresight.Risked(falls, surest.Mean) < surest.Mean
+        return roll.Mean - Foresight.Risked(falls, surest.Mean, hand) < surest.Mean
             ? surest.Action
             : null;
     }

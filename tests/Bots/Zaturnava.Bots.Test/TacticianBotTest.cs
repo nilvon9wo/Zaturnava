@@ -202,6 +202,29 @@ public sealed class TacticianBotTest
     }
 
     [Fact]
+    public async Task Decide_WhenItWeighsARollAtItsAverage_RollsForMoreThanItCouldMakeForCertain()
+    {
+        // Arrange - a bird in the hand is the user's bias, not every bot's (2026-12-03): the die's 4.5 on average
+        // beats a certain 4, risked or not
+        DecisionRequest request = new ChanceRules(4).Request();
+        TacticianBot tactician = new(
+            new Random(Seed),
+            TacticianBot.Budget,
+            TacticianBot.Width,
+            Nothing with { Score = 1 }
+        )
+        {
+            Hand = 1,
+        };
+
+        // Act
+        GameAction action = await tactician.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(ChanceRules.Roll, action);
+    }
+
+    [Fact]
     public async Task Decide_WhenATakingIsFreeAndItCouldLookAheadForever_TakesItWithinItsBudget()
     {
         // Arrange - Tactician's Pawn beside an enemy Horse no one guards; passing changes nothing, so there is no end

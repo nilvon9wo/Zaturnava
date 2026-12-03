@@ -24,18 +24,25 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
     private const double Tolerance = 1e-9;
 
     /// <summary>
-    /// How many times over what a roll may leave the bot short of its surest play counts against it: so a roll must
-    /// promise more than that many times what it risks. Proposed: people weigh losses about 2.25 times as heavily as
-    /// gains, as Kahneman and Tversky measured, and the user would rather not roll with a good move to hand, as at
-    /// #434, where Sage's roll promised about 2.5 times what it risked of a sure capture. A gamble with nothing to lose
-    /// by it is worth all it promises.
+    /// How many times over what a roll may leave the bot short of its surest play counts against it, unless a bot
+    /// says otherwise (<see cref="Hand"/>): so a roll must promise more than that many times what it risks. Proposed:
+    /// people weigh losses about 2.25 times as heavily as gains, as Kahneman and Tversky measured, and the user would
+    /// rather not roll with a good move to hand, as at #434, where Sage's roll promised about 2.5 times what it risked
+    /// of a sure capture. But that is the user's own bias, they say (2026-12-03), not right for every bot alike: so
+    /// each may weigh it its own way. A gamble with nothing to lose by it is worth all it promises.
     /// </summary>
-    private const double Hand = 3;
+    public const double DefaultHand = 3;
 
     private readonly IPositionValuing _valuing = valuing;
     private readonly int _depth = depth;
     private readonly int _beam = beam;
     private readonly TimeSpan _limit = limit ?? Deadline.Limit;
+
+    /// <summary>
+    /// How many times over what a roll may leave the bot short of its surest play counts against it:
+    /// <see cref="DefaultHand"/>, unless set; 1, a roll weighed at its average.
+    /// </summary>
+    public double Hand { get; init; } = DefaultHand;
 
     public GameAction Choose(DecisionRequest request, Random random)
     {
@@ -77,25 +84,30 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
                 each.Action,
                 each.Outcomes.Count == 1
                     ? each.Outcomes[0].Worth
-                    : Weighed(each.Outcomes, surest)
+                    : Weighed(each.Outcomes, surest, this.Hand)
             )),
         ];
     }
 
     /// <summary>
     /// What a roll is worth, of what it may come to, against the <paramref name="surest"/> the bot could do for
-    /// certain: the average, less <see cref="Hand"/> - 1 times what each outcome falls short of that, as likely as it
-    /// is; so a roll that risks nothing is worth its average.
+    /// certain: the average, less <paramref name="hand"/> - 1 times what each outcome falls short of that, as likely
+    /// as it is; so a roll that risks nothing is worth its average.
     /// </summary>
-    internal static double Weighed(IReadOnlyList<(double Chance, double Worth)> outcomes, double surest) =>
-        outcomes.Sum(outcome => outcome.Chance * outcome.Worth) - Risked(outcomes, surest);
+    internal static double Weighed(
+        IReadOnlyList<(double Chance, double Worth)> outcomes,
+        double surest,
+        double hand
+    ) =>
+        outcomes.Sum(outcome => outcome.Chance * outcome.Worth) - Risked(outcomes, surest, hand);
 
     /// <summary>
-    /// What a roll risks, beyond what its average counts: <see cref="Hand"/> - 1 times what each way the dice could
-    /// fall would leave the bot short of the <paramref name="surest"/> it could do for certain, as likely as it is.
+    /// What a roll risks, beyond what its average counts: <paramref name="hand"/> - 1 times what each way the dice
+    /// could fall would leave the bot short of the <paramref name="surest"/> it could do for certain, as likely as it
+    /// is.
     /// </summary>
-    internal static double Risked(IReadOnlyList<(double Chance, double Worth)> outcomes, double surest) =>
-        (Hand - 1) * outcomes.Sum(outcome => outcome.Chance * Math.Max(0, surest - outcome.Worth));
+    internal static double Risked(IReadOnlyList<(double Chance, double Worth)> outcomes, double surest, double hand) =>
+        (hand - 1) * outcomes.Sum(outcome => outcome.Chance * Math.Max(0, surest - outcome.Worth));
 
     /// <summary>Each way the dice could fall, its values in order, with how likely it is.</summary>
     internal static ImmutableList<(ImmutableList<int> Values, double Chance)> Outcomes(DiceRequest dice)
