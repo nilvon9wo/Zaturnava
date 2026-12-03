@@ -373,11 +373,14 @@ public sealed class CarefulTest
     [InlineData("already attacked", false)]
     [InlineData("away", false)]
     [InlineData("passing", false)]
+    [InlineData("an ally's", true)]
+    [InlineData("an enemy's", false)]
     public void Hangs_WhenAMoveLeavesItsPieceAttackedAndUnguarded_SaysItGivesItAway(string how, bool hangs)
     {
         // Arrange - the user's report of 2026-11-28, #430: the Horse on 2 steps to 4, beside the enemy Pawn on 5; or
         // with its own Pawn on 3 guarding 4; or taking an enemy Pawn on 4; or from 6, beside that Pawn already; or
-        // away to 1; or it passes
+        // away to 1; or it passes; or the Horse is an ally's, its army commanded by the bot (the user's report of
+        // 2026-12-01, #434); or, as no rules would let it be, an enemy's
         (int From, int To, (int, PieceKindId, SeatId)[] Others) setup = how switch
         {
             "guarded" => (2, 4, [(5, LineRules.Pawn, LineRules.Enemy), (3, LineRules.Pawn, Mine)]),
@@ -387,8 +390,14 @@ public sealed class CarefulTest
             _ => (2, 4, [(5, LineRules.Pawn, LineRules.Enemy)]),
         };
         GameAction action = how == "passing" ? new PassAction(Mine) : LineRules.Move(setup.From, setup.To);
+        SeatId owner = how switch
+        {
+            "an ally's" => Ally,
+            "an enemy's" => Second,
+            _ => Mine,
+        };
         DecisionRequest request =
-            LineRules.Request([action], [(setup.From, LineRules.Horse, Mine), .. setup.Others]);
+            LineRules.Request([action], [(setup.From, LineRules.Horse, owner), .. setup.Others]);
 
         // Act
         bool given = Careful.Hangs(request, action);

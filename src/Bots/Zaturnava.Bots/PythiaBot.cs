@@ -85,25 +85,12 @@ public sealed class PythiaBot(
             _ => Ending.AnswerTo(request),
         };
         MonteCarlo search = new(valuing, this._iterations, this._horizon, Exploration);
-        return SageBot.Play(request, ending, valuing, deciding => search.Choose(Unhung(deciding), this._random));
-    }
-
-    /// <summary>
-    /// The request, without the moves that give a piece away (<see cref="Careful.Hangs"/>) or step out of the way of
-    /// an enemy Pawn near promoting (<see cref="Careful.Unblocks"/>), as its network may judge one well, all but won
-    /// or lost (the user's reports of 2026-11-28, #430, and 2026-12-01, #448); as it is, if every move would.
-    /// </summary>
-    private static DecisionRequest Unhung(DecisionRequest request)
-    {
-        ImmutableList<GameAction> kept =
-        [
-            .. request.LegalActions.Where(action =>
-                !Careful.Hangs(request, action) && !Careful.Unblocks(request, action)
-            ),
-        ];
-        return kept.IsEmpty
-            ? request
-            : request with { LegalActions = kept };
+        return SageBot.Play(
+            request,
+            ending,
+            valuing,
+            deciding => search.Choose(Careful.Guarded(deciding), this._random)
+        );
     }
 
     private NetworkValuing? LearnedFor(IRulesApplying rules) =>
