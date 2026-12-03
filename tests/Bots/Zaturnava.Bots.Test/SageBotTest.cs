@@ -20,11 +20,16 @@ public sealed class SageBotTest
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData(4, "roll")]
+    [InlineData(3, "roll")]
+    [InlineData(4, "move")]
     [InlineData(5, "move")]
-    public async Task Decide_WhenItMayRollOrMoveForCertain_TakesWhicheverItExpectsMoreOf(int certain, string chosen)
+    public async Task Decide_WhenItMayRollOrMoveForCertain_RollsOnlyIfItRisksTooLittleOfTheCertainty(
+        int certain,
+        string chosen
+    )
     {
-        // Arrange - the die scores 3 or 6, so 4.5 on average
+        // Arrange - the die scores 3 or 6, so 4.5 on average: but a certain 4 may come to 3, and a bird in the hand
+        // (the user, 2026-12-03, on #434); a certain 3, nothing
         DecisionRequest request = new ChanceRules(certain).Request();
 
         // Act
