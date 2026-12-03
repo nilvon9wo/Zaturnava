@@ -232,6 +232,33 @@ public sealed class StrategicPositionsTest
         Assert.All(actions, action => Assert.Equal(take, action));
     }
 
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(TacticianBot.BotId)]
+    [InlineData(AthenaBot.BotId)]
+    [InlineData(PythiaBot.BotId)]
+    public async Task Strong_WhenItsElephantCouldTakeAGuardedPawn_LeavesIt(string bot)
+    {
+        // Arrange - the user, 2026-11-15 (X6): "Intelligent bots should not sacrifice rooks to capture pawns!" Green's
+        // Elephant on c8 could slide to c5 and take Yellow's Pawn there, which Yellow's Pawn on b4 guards
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
+        [
+            (4, 7, Chaturaji2027Pieces.Raja, Green), (2, 7, Chaturaji2027Pieces.Elephant, Green),
+            (6, 6, Chaturaji2027Pieces.Pawn, Green), (5, 6, Chaturaji2027Pieces.Pawn, Green),
+            (2, 4, Chaturaji2027Pieces.Pawn, Yellow), (1, 3, Chaturaji2027Pieces.Pawn, Yellow),
+            (0, 3, Chaturaji2027Pieces.Raja, Yellow), (7, 1, Chaturaji2027Pieces.Raja, Red),
+            (6, 2, Chaturaji2027Pieces.Pawn, Red), (3, 0, Chaturaji2027Pieces.Raja, Black),
+            (3, 1, Chaturaji2027Pieces.Pawn, Black),
+        ];
+        MoveAction given = new(Green, CellAt(2, 7), CellAt(2, 4));
+
+        // Act
+        ImmutableList<GameAction> actions = await this.TakenBy(bot, board, given);
+
+        // Assert
+        Assert.DoesNotContain(given, actions);
+    }
+
     /// <summary>
     /// What the bot of <paramref name="bot"/> does, Green to roll or move on <paramref name="board"/>, by each of five
     /// seeds, once <paramref name="take"/> is shown to be legal.
