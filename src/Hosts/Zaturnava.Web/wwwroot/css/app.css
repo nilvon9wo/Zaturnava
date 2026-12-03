@@ -1331,20 +1331,23 @@ button.report-bug {
 .profile-dialog label.description { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .profile-dialog textarea.description { font: inherit; resize: vertical; }
 .public-profile .player-description { white-space: pre-wrap; overflow-wrap: anywhere; }
-/* A player's standing at the game, one row under its headings, and their streaks, a row each, named on the left;
-   a bot's facts, each by its label. */
-.public-profile table.player-standing,
-.public-profile table.player-streaks { border-collapse: collapse; margin: 10px 0 0; }
-.public-profile table.player-standing caption,
-.public-profile table.player-streaks caption { text-align: left; color: var(--muted); padding-bottom: 4px; }
-.public-profile table.player-standing th,
-.public-profile table.player-streaks th { color: var(--muted); font-weight: 400; text-align: right; }
-.public-profile table.player-standing th,
-.public-profile table.player-standing td,
-.public-profile table.player-streaks th,
-.public-profile table.player-streaks td { padding: 2px 8px; text-align: right; font-variant-numeric: tabular-nums; }
-.public-profile table.player-streaks th[scope=row] { text-align: left; }
-.public-profile .bot-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 10px 0 0; }
+/* Every table of a profile alike (the user's report of 2026-12-03: "the formatting is all over the place"): the full
+   width, its caption on the left, headings muted, figures on the right, each row's name on the left; each game a
+   heading of its own; a bot's facts, each by its label. */
+.public-profile h3.profile-game { margin: 16px 0 0; font-size: 1em; }
+.public-profile table.profile-table { width: 100%; border-collapse: collapse; margin: 8px 0 0; }
+.public-profile table.profile-table caption { text-align: left; color: var(--muted); padding-bottom: 2px; }
+.public-profile table.profile-table th,
+.public-profile table.profile-table td {
+    padding: 2px 8px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.public-profile table.profile-table th { color: var(--muted); font-weight: 400; }
+.public-profile table.profile-table th:first-child,
+.public-profile table.profile-table th[scope=row] { text-align: left; }
+.public-profile table.player-standing th:first-child { text-align: right; }
+.public-profile .bot-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0 0; }
 .public-profile .bot-facts dt { color: var(--muted); }
 .public-profile .bot-facts dd { margin: 0; }
 .dialog .resign { background: var(--danger); color: var(--danger-ink); border-color: var(--danger); }

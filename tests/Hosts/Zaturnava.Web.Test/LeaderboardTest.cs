@@ -461,7 +461,7 @@ public sealed class LeaderboardTest : IDisposable
 
         // Assert
         Assert.Equal(
-            ("Ada Lovelace", "1516|0|1|0|0"),
+            ("Ada Lovelace", "1|0|0|0"),
             (
                 board.Find(".public-profile h2").TextContent,
                 string.Join(

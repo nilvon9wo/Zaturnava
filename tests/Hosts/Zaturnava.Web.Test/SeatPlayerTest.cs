@@ -53,7 +53,7 @@ public sealed class SeatPlayerTest : IDisposable
 
         // Assert
         Assert.Equal(
-            "Ada|Counts.|Signs in with GitHub, Google.|Not yet on this game's leaderboard.",
+            "Ada|Counts.|Signs in with GitHub, Google.|Not yet on its leaderboard.",
             string.Join('|', player.FindAll("[role=dialog] h2, [role=dialog] p").Select(line => line.TextContent))
         );
     }
@@ -74,12 +74,15 @@ public sealed class SeatPlayerTest : IDisposable
         // Act
         player.Find("button.player").Click();
 
-        // Assert - laid out as a table, each figure under its heading
+        // Assert - under the game's name (the user's report of 2026-12-03: "it's not clear what 'this game'
+        // means"), laid out as a table, each figure under its heading; the Elo once, among the ratings
         Assert.Equal(
-            ("Elo|Experience|Won|Lost|Drawn", "1516|450|3|2|1"),
+            ("Chaturaji 2027", "Won|Lost|Drawn|Experience", "3|2|1|450", "1516"),
             (
+                player.Find("h3.profile-game").TextContent,
                 string.Join('|', player.FindAll("table.player-standing th").Select(cell => cell.TextContent)),
-                string.Join('|', player.FindAll("table.player-standing td").Select(cell => cell.TextContent))
+                string.Join('|', player.FindAll("table.player-standing td").Select(cell => cell.TextContent)),
+                player.Find("table.player-ratings td.elo").TextContent
             )
         );
     }
@@ -110,7 +113,7 @@ public sealed class SeatPlayerTest : IDisposable
         // Assert - a row for each streak, the figures under their headings
         Assert.Equal(
             (
-                "Of|Won in a row|Mean Elo beaten",
+                "Counting|Won in a row|Mean Elo beaten",
                 "Every game|4|1580;Rated games|3|1612;Games against people|0|—"
             ),
             (
@@ -156,7 +159,7 @@ public sealed class SeatPlayerTest : IDisposable
 
         // Assert
         Assert.Equal(
-            "Grand Legions|1580|900|5|1|0",
+            "Grand Legions|1580|5|1|0|900",
             string.Join(
                 ';',
                 player.FindAll("table.player-elsewhere tbody tr")
@@ -197,7 +200,7 @@ public sealed class SeatPlayerTest : IDisposable
 
         // Assert - each fact by its label
         Assert.Equal(
-            (about, $"Plays by|{kind}|Elo at this game|{rated ?? "Not yet rated"}"),
+            (about, $"Plays by|{kind}|Elo among bots|{rated ?? "Not yet rated"}"),
             (
                 string.Join(
                     '|',
@@ -206,6 +209,54 @@ public sealed class SeatPlayerTest : IDisposable
                 string.Join('|', bot.FindAll("dl.bot-facts dt, dl.bot-facts dd").Select(line => line.TextContent))
             )
         );
+    }
+
+    [Fact]
+    public void OpenBot_WhenItsDescriptionSaysHowItPlaysAsAnAllyAndAnEnemy_ShowsEachAsItsOwnField()
+    {
+        // Arrange - the user's report of 2026-12-03: "the As an ally and As an Enemy could each be their own field"
+        this._page.Server.MoreBots =
+        [
+            new BotDto(
+                "argus",
+                "Argus",
+                "Watchful. As an ally: careful. As an enemy: hard to catch. Rated only at Chaturaji 2027.",
+                UsesAi: false
+            ),
+        ];
+        IRenderedComponent<SeatPlayer> bot = this.RenderedBot("argus");
+
+        // Act
+        bot.Find("button.bot-profile").Click();
+
+        // Assert
+        Assert.Equal(
+            (
+                "Watchful.",
+                "As an ally|Careful.|As an enemy|Hard to catch.|Plays by|Plain algorithm|Also|"
+                    + "Rated only at Chaturaji 2027.|Elo among bots|Not yet rated"
+            ),
+            (
+                bot.Find("p.bot-description").TextContent,
+                string.Join('|', bot.FindAll("dl.bot-facts dt, dl.bot-facts dd").Select(line => line.TextContent))
+            )
+        );
+    }
+
+    [Fact]
+    public void Open_WhenTheCatalogNoLongerOffersTheTablesGame_CallsItThisTablesGame()
+    {
+        // Arrange
+        this._page.Server.Profiles = this._page.Server.Profiles.Add("p", Ada);
+        IRenderedComponent<SeatPlayer> player = this._page.Render<SeatPlayer>(parameters =>
+            parameters.Add(x => x.Text, "Ada").Add(x => x.PlayerId, "p").Add(x => x.RulesetId, "gone")
+        );
+
+        // Act
+        player.Find("button.player").Click();
+
+        // Assert
+        Assert.Equal("This table's game", player.Find("h3.profile-game").TextContent);
     }
 
     [Fact]

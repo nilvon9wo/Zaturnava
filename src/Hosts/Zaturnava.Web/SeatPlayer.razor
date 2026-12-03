@@ -4,8 +4,10 @@
    request of 2026-11-12), and their three winning streaks, each with the mean Elo it beat (Proposed); and how they
    stand at each other game they have played (Stated 2026-11-12). A bot may be looked at too: its name opens its
    profile, from the server's catalog - what it
-   does, whether it asks an AI (and costs tokens each use), and its rating at this game. Figures are laid out as
-   labelled fields, a table or a list of terms, never run into a sentence (Stated 2026-11-13). *@
+   does, how it plays as an ally and as an enemy, each its own field (<see cref="BotSketch"/>), whether it asks an AI
+   (and costs tokens each use), and its ratings at the game. Figures are laid out as labelled fields, a table or a
+   list of terms, never run into a sentence (Stated 2026-11-13); each game named, never "this game", every table
+   styled alike, each figure shown once (the user's report of 2026-12-03). *@
 @using System.Globalization
 @inject IGameServing Games
 
@@ -39,26 +41,28 @@ else
                 {
                     <p class="player-services">Signs in with @string.Join(", ", profile.Services).</p>
                 }
+                @* Each game by its name, never "this game" (the user's report of 2026-12-03: "it's not clear what
+                   'this game' means"); the table's own first. *@
+                <h3 class="profile-game" title="The game played at this table">@this._gameName</h3>
                 @if (this._standing is { } standing)
                 {
-                    <table class="player-standing">
-                        <caption>At this game</caption>
+                    <table class="profile-table player-standing">
+                        <caption>Record</caption>
                         <thead>
-                            <tr><th>Elo</th><th>Experience</th><th>Won</th><th>Lost</th><th>Drawn</th></tr>
+                            <tr><th>Won</th><th>Lost</th><th>Drawn</th><th title="Points earned by playing">Experience</th></tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td>@standing.Elo</td>
-                                <td>@standing.Experience</td>
                                 <td>@standing.Won</td>
                                 <td>@standing.Lost</td>
                                 <td>@standing.Drawn</td>
+                                <td>@standing.Experience</td>
                             </tr>
                         </tbody>
                     </table>
-                    @* All three systems at once, where there is room (the user's word of 2026-11-20). *@
-                    <table class="player-ratings">
-                        <caption>Ratings at this game</caption>
+                    @* All three systems at once, where there is room (the user's word of 2026-11-20); Elo once only. *@
+                    <table class="profile-table player-ratings">
+                        <caption>Ratings</caption>
                         <thead>
                             <tr><th>System</th><th>Rating</th><th title="How unsure the rating still is">Unsure by</th></tr>
                         </thead>
@@ -79,10 +83,10 @@ else
                             </tr>
                         </tbody>
                     </table>
-                    <table class="player-streaks">
-                        <caption>Winning streaks at this game</caption>
+                    <table class="profile-table player-streaks">
+                        <caption>Winning streaks</caption>
                         <thead>
-                            <tr><th>Of</th><th>Won in a row</th><th>Mean Elo beaten</th></tr>
+                            <tr><th>Counting</th><th>Won in a row</th><th>Mean Elo beaten</th></tr>
                         </thead>
                         <tbody>
                             @foreach ((string of, StreakDto streak) in StreaksOf(standing))
@@ -98,15 +102,15 @@ else
                 }
                 else
                 {
-                    <p class="player-standing">Not yet on this game's leaderboard.</p>
+                    <p class="player-standing">Not yet on its leaderboard.</p>
                 }
                 @* Beyond the game, their others (Stated 2026-11-12): each they stand at, as its leaderboard has them. *@
                 @if (!this._elsewhere.IsEmpty)
                 {
-                    <table class="player-elsewhere">
-                        <caption>At other games</caption>
+                    <h3 class="profile-game">Other games</h3>
+                    <table class="profile-table player-elsewhere">
                         <thead>
-                            <tr><th>Game</th><th>Elo</th><th>Experience</th><th>Won</th><th>Lost</th><th>Drawn</th></tr>
+                            <tr><th>Game</th><th>Elo</th><th>Won</th><th>Lost</th><th>Drawn</th><th>Experience</th></tr>
                         </thead>
                         <tbody>
                             @foreach ((string game, StandingDto there) in this._elsewhere)
@@ -114,10 +118,10 @@ else
                                 <tr>
                                     <th scope="row">@game</th>
                                     <td>@there.Elo</td>
-                                    <td>@there.Experience</td>
                                     <td>@there.Won</td>
                                     <td>@there.Lost</td>
                                     <td>@there.Drawn</td>
+                                    <td>@there.Experience</td>
                                 </tr>
                             }
                         </tbody>
@@ -126,20 +130,36 @@ else
             }
             else if (this._bot is { } bot)
             {
+                BotSketch sketch = BotSketch.Of(bot.Description);
                 <h2 id="public-profile-title">@bot.Name</h2>
-                <p class="bot-description">@bot.Description</p>
+                <p class="bot-description">@sketch.Character</p>
                 <dl class="bot-facts">
+                    @if (sketch.Ally.Length > 0)
+                    {
+                        <dt>As an ally</dt>
+                        <dd class="bot-ally">@sketch.Ally</dd>
+                        <dt>As an enemy</dt>
+                        <dd class="bot-enemy">@sketch.Enemy</dd>
+                    }
                     <dt>Plays by</dt>
                     <dd class="bot-kind">@KindOf(bot)</dd>
-                    <dt>Elo at this game</dt>
+                    @if (sketch.Also.Length > 0)
+                    {
+                        <dt>Also</dt>
+                        <dd class="bot-also">@sketch.Also</dd>
+                    }
+                </dl>
+                <h3 class="profile-game" title="The game played at this table">@this._gameName</h3>
+                <dl class="bot-facts">
+                    <dt title="From games between the bots">Elo among bots</dt>
                     <dd class="bot-rating">@this.RatingOf(bot)</dd>
                 </dl>
                 @* All three systems, as on a person's profile (the user's report of 2026-11-20: no room for them). *@
                 @if (this._botStanding is { } standing)
                 {
-                    <table class="player-ratings bot-ratings">
+                    <table class="profile-table player-ratings bot-ratings">
                         <caption title="Each from its Elo, averaged over the game's sizes, as people's games against it take it">
-                            Ratings at this game
+                            Ratings against people
                         </caption>
                         <thead>
                             <tr><th>System</th><th>Rating</th><th title="How unsure the rating still is">Unsure by</th></tr>
@@ -164,7 +184,7 @@ else
                 }
                 else
                 {
-                    <p class="bot-standing">Not yet on this game's leaderboard.</p>
+                    <p class="bot-standing">Not yet on its leaderboard.</p>
                 }
             }
             else
@@ -219,6 +239,7 @@ else
     private BotDto? _bot;
     private BotStandingDto? _botStanding;
     private string _ratedAs = string.Empty;
+    private string _gameName = string.Empty;
     private string? _problem;
 
     private string Gone => this.BotId is null ? GonePlayer : GoneBot;
@@ -232,6 +253,7 @@ else
         this._problem = await Requests.Attempt(async () =>
         {
             this._profile = await this.Games.Profile(playerId, CancellationToken.None);
+            this._gameName = await this.GameName();
             this._standing = (await this.AtGame(this.Games.Leaderboard))
                 .FirstOrDefault(standing => standing.PlayerId == playerId);
             this._elsewhere = await this.Elsewhere(playerId);
@@ -268,6 +290,18 @@ else
         return game.Length > 0 ? await board(game, CancellationToken.None) : [];
     }
 
+    /// <summary>
+    /// The name of the game the table plays ("Chaturaji 2027"), as the catalog has it; "This table's game", if it no
+    /// longer offers it.
+    /// </summary>
+    private async Task<string> GameName()
+    {
+        string game = this.Game.Length > 0 ? this.Game : await this.GameOfRuleset();
+        string name = (await this.Games.Catalog(CancellationToken.None)).Rulesets
+            .FirstOrDefault(ruleset => ruleset.Game.Length > 0 && ruleset.Game == game)?.GameName ?? string.Empty;
+        return name.Length > 0 ? name : "This table's game";
+    }
+
     /// <summary>The game <see cref="RulesetId"/> plays, by its id; none, if the catalog no longer offers it.</summary>
     private async Task<string> GameOfRuleset() =>
         (await this.Games.Catalog(CancellationToken.None)).Rulesets
@@ -283,6 +317,7 @@ else
             CatalogDto catalog = await this.Games.Catalog(CancellationToken.None);
             this._ratedAs = GameStarter.RatedAs(catalog, this.RulesetId, this.Board);
             this._bot = catalog.Bots.FirstOrDefault(bot => bot.Id == botId);
+            this._gameName = await this.GameName();
             this._botStanding = (await this.AtGame(this.Games.BotLeaderboard))
                 .FirstOrDefault(standing => standing.BotId == botId);
         });
