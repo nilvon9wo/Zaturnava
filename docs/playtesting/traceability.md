@@ -90,7 +90,7 @@ Statuses (the specification's P1): **Done** (implemented and tested), **Done, pa
 | X3 | Meandering on near-empty boards | To do | |
 | X4 | Ransoms offered and accepted when hopeless or harmful | To do | |
 | X5 | Safe captures of leaders and strong pieces ignored | Check | Sage, Tactician and Athena took them in positions built to test it, enemy Pawns facing away included. Pythia passed over a Raja to guard a Pawn, its network crediting points taken less than its wariness docks points at risk; now both count alike (pinned in StrategicPositionsTest) |
-| X6 | Rooks sacrificed for Pawns | To do | |
+| X6 | Rooks sacrificed for Pawns | Check | Every strong bot leaves an enemy Pawn guarded by another rather than give its Elephant for it (pinned in StrategicPositionsTest), as Sage and Tactician leave a Horse two Pawns guard; see in games whether any still do |
 | X7 | Dice: doubles favouring enemy bots, in streaks | Investigated | Every seat's dice, people's and bots', come from one `RandomDice` over `Random.Shared`, each face equally likely; doubles are by face (3 + 4 is not doubles), so 1 roll in 6. A 60,000-roll test finds doubles 1 in 6, and 1 in 6 just after doubles too (no streaks). The roll-off for first turn rerolls ties, which can look like a run of doubles. No change. |
 
 ## Said while playing (2026-11-19)
