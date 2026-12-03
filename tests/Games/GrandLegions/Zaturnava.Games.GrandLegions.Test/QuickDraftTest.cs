@@ -423,7 +423,7 @@ public sealed class QuickDraftTest
         int heavies = QuickArmy.TargetOf(game, QuickArmy.AimOf(game))[Heavy];
         ImmutableList<ArmyPiece> drafted =
         [
-            new ArmyPiece(WesternKing, throne.Column, throne.Row),
+            new(WesternKing, throne.Column, throne.Row),
             .. game.Kingdom
                 .Where(square => square != throne)
                 .Take(heavies)
