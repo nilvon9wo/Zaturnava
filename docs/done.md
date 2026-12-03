@@ -6,6 +6,18 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-03
+
+- **Small games** (the designer's conjectures: "On small games, we should never automatically deal pieces whose
+  movement is overly restricted (e.g. can't leave palace, can't cross river)", and none that "can immediately jump
+  into an enemy kingdom from their starting position (e.g. Giraffe)"). *Done* (2026-12-03), on the small and
+  medium boards (kingdoms two ranks deep, Proposed): no piece with a palace or river restriction dealt or filled at
+  random; a leaper that would land in an enemy kingdom on its first move placed where it cannot, swapped, or
+  exchanged for one of its class that cannot, the points respent. Measured over 500 armies a board: none left
+  where it reaches, every budget spent. Found on the way: upgrades climbed one heavy to the Chancellor (305
+  Chancellors to 2 Rooks), now spread a step at a time through the classes. The third conjecture, bots thinking
+  further ahead for their leaders and heavies, is in the backlog.
+
 ## Asked 2026-11-29
 
 - **Dealing's spread measured** (P4, 2026-11-28; measured 2026-12-03: the dearest leader 13–14% on the medium and

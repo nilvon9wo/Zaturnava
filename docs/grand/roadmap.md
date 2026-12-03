@@ -171,23 +171,32 @@ What the program does so far (2026-11-04), and the gaps against the above:
   pay for. The budget and each class's share of it are reckoned at the price such a draw expects, 80% the core's
   average and 20% the outliers', so that a slot can pay for its core pieces (the designer, 2026-12-03: "you may not
   be reserving enough for spending within each class"), and the bit left over, a tenth, on top. Once the kingdom is
-  full, the dealer spends what is left on making pieces dearer, a core piece only for another core piece while any
-  such step fits, then on lifts, dearest first, keeping only the few points no step fits. Filling a drafted army
-  deals only what is left, balancing the classes around what was drafted, which is never replaced.
+  full, the dealer spends what is left on making pieces dearer, a step at a time, spread through the classes (no
+  piece rises twice till every other that can has risen once), a core piece never made an outlier, then on lifts,
+  dearest first, keeping only the few points no step fits. Filling a drafted army deals only what is left, balancing
+  the classes around what was drafted, which is never replaced.
 
-  How much of each class's pieces are core pieces (500 armies a board, with palace pieces; measured 2026-12-03):
+  On a small board, kingdoms two ranks deep (the small and medium games; Proposed), the designer's conjectures of
+  2026-12-03 (Stated): a piece whose movement is overly restricted ("can't leave palace, can't cross river") is
+  never dealt at random; nor is one that can leap into an enemy kingdom from where it starts ("e.g. Giraffe"): such
+  a piece is placed only where it cannot, swapped with another, or else exchanged for a piece of its class that
+  cannot, the points freed spent again. Only dealing and filling at random leave them out; a player may still draft
+  them.
+
+  How much of each class's pieces are core pieces (500 armies a board, with palace pieces, at the budget dealt;
+  measured 2026-12-03):
 
   | Class | Small | Medium | Large |
   |---|---|---|---|
-  | Leader | 91% | 90% | 84% |
-  | Infantry | 88% | 85% | 85% |
-  | Heavy | 94% | 95% | 87% |
-  | Cavalry | 91% | 93% | 87% |
-  | Artillery | — | 90% | 87% |
+  | Leader | 91% | 88% | 87% |
+  | Infantry | 92% | 91% | 89% |
+  | Heavy | 95% | 95% | 90% |
+  | Cavalry | 78% | 96% | 85% |
+  | Artillery | — | 99% | 97% |
 
   Read: above 80%, as an outlier the slot can pay for is not always there to draw and a core piece is never made an
-  outlier while another step fits; on a custom board of kingdoms 4 × 4 the cavalry is two-thirds core, its share of
-  the budget smaller.
+  outlier; the small board's cavalry below, as most of its core pieces would leap into an enemy kingdom from the
+  squares it has, and so are exchanged.
 - Pieces confined to a palace are left out, as quick games have no palaces; a piece with powers along
   palace lines, such as the Janggi Soldier, is not (Stated, 2026-11-05). River pieces are left out
   unless the game has rivers (each area restriction says which terrain it is about, `Terrain`, and

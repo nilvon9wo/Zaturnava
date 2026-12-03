@@ -377,7 +377,8 @@ public sealed class QuickDraftTest
             {
                 Assert.Contains(army.Added, piece => IsLeaderOn(piece, throne));
                 Assert.Equal(game.Cells, army.Added.Count);
-                Assert.InRange(budget - army.Added.Sum(piece => ById[piece.Kind].Value), 0, 2);
+                // a few: what no step to a dearer core piece fits, left for lifts (the designer, 2026-12-03: 80% core)
+                Assert.InRange(budget - army.Added.Sum(piece => ById[piece.Kind].Value), 0, QuickArmy.LeftOverPercent);
             }
         );
     }

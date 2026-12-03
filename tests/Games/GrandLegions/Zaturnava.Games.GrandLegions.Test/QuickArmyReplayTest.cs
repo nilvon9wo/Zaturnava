@@ -16,7 +16,9 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 /// in its class, the river's hindered pieces offered without rivers, and the budget spent on dearer pieces once no
 /// more fit (the user's words of 2026-11-28: "Every piece should be elligible"); and 2026-11-29, the palace pieces,
 /// the Janggi Soldier and the Amazon repriced; and 2026-12-03, an army filled from its throne spends what is left on
-/// dearer pieces, its infantry spares the throne, and a square free past every class's share takes any class (#435).
+/// dearer pieces, its infantry spares the throne, and a square free past every class's share takes any class (#435);
+/// and the same day, on the small and medium boards, no piece a palace or a river hems, none where it can leap into an
+/// enemy kingdom, and what is left spent a step at a time through the classes, a core piece only on a core piece.
 /// Games on the server keep what they
 /// were dealt, so replay as dealt whatever this gives.
 /// </summary>
@@ -31,8 +33,8 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Deals =>
         new()
         {
-            { "grand-legions-small", "DCE9DF5D5CF85AAA" },
-            { "grand-legions-medium", "FA827FD7FE852722" },
+            { "grand-legions-small", "6592ED8C20BD6F2C" },
+            { "grand-legions-medium", "65A4174A3E45A21F" },
             { "grand-legions-large", "0C4BD5BCD3618FA8" },
         };
 
@@ -81,9 +83,9 @@ public sealed class QuickArmyReplayTest
     public static TheoryData<string, string> Fills =>
         new()
         {
-            { "grand-legions-small", "DB09E8033C7717A4" },
-            { "grand-legions-medium", "EF6BE02654343012" },
-            { "grand-legions-large", "EBBC4A12E8222C94" },
+            { "grand-legions-small", "CFF793AA199CA9FB" },
+            { "grand-legions-medium", "03C8E9B8C968E8C1" },
+            { "grand-legions-large", "25F38254FC68AB3E" },
         };
 
     private static ImmutableList<ArmyFill> FillsOf(
