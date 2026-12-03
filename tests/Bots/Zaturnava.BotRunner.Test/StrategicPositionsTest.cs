@@ -125,6 +125,36 @@ public sealed class StrategicPositionsTest
         Assert.Equal(capture, action);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Pythia_WhenItsElephantBlocksAnEnemyPawnNearPromoting_KeepsItThereOrTakesThePawn(int seed)
+    {
+        // Arrange - the user's report of 2026-12-01, #448, as the board stood, Yellow having rolled 5 and 3: Pythia's
+        // Elephant on c6 stood in the way of Black's Pawn on c5, two steps from becoming a Rook; Pythia moved it to
+        // c8, "to Mars", and the Pawn went on
+        (int Column, int Row, PieceKindId Kind, SeatId Owner)[] board =
+        [
+            (5, 7, Chaturaji2027Pieces.Pawn, Yellow), (2, 5, Chaturaji2027Pieces.Elephant, Yellow),
+            (5, 5, Chaturaji2027Pieces.Raja, Red), (1, 4, Chaturaji2027Pieces.Elephant, Red),
+            (2, 4, Chaturaji2027Pieces.Pawn, Black), (5, 3, Chaturaji2027Pieces.Pawn, Red),
+            (6, 3, Chaturaji2027Pieces.Pawn, Yellow), (3, 2, Chaturaji2027Pieces.Pawn, Black),
+            (5, 2, Chaturaji2027Pieces.Pawn, Red), (6, 1, Chaturaji2027Pieces.Pawn, Red),
+            (7, 1, Chaturaji2027Pieces.Horse, Red), (2, 0, Chaturaji2027Pieces.Elephant, Black),
+            (3, 0, Chaturaji2027Pieces.Raja, Black), (6, 0, Chaturaji2027Pieces.Pawn, Red),
+            (7, 0, Chaturaji2027Pieces.Boat, Red),
+        ];
+        GameState state = this.Placed(Yellow, [5, 3], (11, 14, 3, 11), board);
+        DecisionRequest request = new(this._rules, state, Yellow, this._rules.LegalActions(state));
+        Assert.Contains(new MoveAction(Yellow, CellAt(2, 5), CellAt(2, 7)), request.LegalActions);
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert - the Elephant stays, or takes the Pawn
+        Assert.False(action is MoveAction { From.Value: 42 } move && move.To != CellAt(2, 4), action.ToString());
+    }
+
     [Fact]
     public async Task Croesus_WhenItsBoatCouldStepWhereAPawnTakesItForNothing_NeverDoes()
     {
