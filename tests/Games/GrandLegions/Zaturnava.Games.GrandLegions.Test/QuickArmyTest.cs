@@ -32,17 +32,21 @@ public sealed class QuickArmyTest
         };
         QuickGame game = played with { Budget = QuickArmy.BudgetOf(played) };
 
-        // Act
+        // Act - 2,000 armies, one leader each, by seeds spread apart (seeds in a row draw alike at first)
         ImmutableList<GrandPiece> dealt =
-            [.. Enumerable.Range(0, 500).SelectMany(seed => QuickArmy.Pick(game, new Random(seed)))];
+        [
+            .. Enumerable.Range(0, 2000)
+                .SelectMany(seed => QuickArmy.Pick(game, new Random((seed * 104_729) + 12_345))),
+        ];
 
-        // Assert: the designer's 80% (2026-12-03), within what 500 armies may stray; outliers seldom, not never
+        // Assert: the designer's 80% in each class (2026-12-03: "around 80%... 90% is already showing red flags"),
+        // within what 2,000 leaders may stray
         Assert.All(
             dealt.GroupBy(piece => piece.Class),
             ofClass =>
             {
                 double core = (double)ofClass.Count(piece => QuickArmy.Core.Contains(piece.Id)) / ofClass.Count();
-                Assert.InRange(core, 0.75, 0.995);
+                Assert.InRange(core, 0.77, 0.83);
             }
         );
     }

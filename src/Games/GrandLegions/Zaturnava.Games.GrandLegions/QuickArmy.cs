@@ -438,10 +438,10 @@ public static class QuickArmy
             return army;
         }
 
-        // a core piece never swapped for an outlier, or the outliers dearer than the core would take more than their
-        // share (the designer, 2026-12-03: 80% core); what no core step fits buys lifts instead
-        ImmutableList<(int At, GrandPiece Piece)> pool =
-            [.. every.Where(each => Core.Contains(each.Piece.Id) || !Core.Contains(army[each.At].Id))];
+        // a core piece rises to a core piece, an outlier to an outlier, so the share the draw gave stays (the designer,
+        // 2026-12-03: core pieces "around 80%", outliers "part of the game"); never across, which shifted the share
+        // (an army of six is above 80% with one outlier, so spending across made outliers of half the armies' core)
+        ImmutableList<(int At, GrandPiece Piece)> pool = [.. every.Where(each => IsWithin(army[each.At], each.Piece))];
         if (pool.IsEmpty)
         {
             return army;
@@ -466,6 +466,10 @@ public static class QuickArmy
         (_, GrandPiece swapped) = Drawn([.. steps.Where(each => each.Piece.Value == next)], each => each.Piece, random);
         return Raised(budget, eligible, army.SetItem(at, swapped), random, raised.Add(at));
     }
+
+    /// <summary>Whether <paramref name="other"/> is of the group <paramref name="held"/> is, core or outlier.</summary>
+    internal static bool IsWithin([Required] GrandPiece held, [Required] GrandPiece other) =>
+        Core.Contains(held.Id) == Core.Contains(other.Id);
 
     /// <summary>
     /// <paramref name="army"/>, and the pieces <see cref="Next"/> adds to it, one at a time, while it adds one.
@@ -543,8 +547,7 @@ public static class QuickArmy
                 army.Count(piece => piece.Class == pieceClass) < game.Minimums.GetValueOrDefault(pieceClass);
             return (fits.IsEmpty, isWanting) switch
             {
-                (false, _) => Drawn(fits, piece => piece, random),
-                (true, true) => Cheapest(fitting, pieceClass),
+                (false, _) or (true, true) => InGroup(fits, fitting, pieceClass, left - reserve, random),
                 _ => null,
             };
         }
@@ -571,6 +574,35 @@ public static class QuickArmy
                 Math.Max(0, target.Value - army.Count(piece => piece.Class == target.Key))
             )),
     ];
+
+    /// <summary>
+    /// A piece of the class drawn as <see cref="Drawn{T}"/> draws among <paramref name="fits"/>, the group, core or
+    /// outlier, drawn first: if the slot's share fits none of that group, its cheapest that what is left still pays
+    /// for, so that a class whose core all cost more than the share (the leaders, 67 to 74, beside outliers of 65 and
+    /// 66) still deals its core <see cref="CoreShare"/> of the time (the designer, 2026-12-03: 80% in each class);
+    /// failing that, one of the other group that fits; failing that, the class's cheapest, which an army short of its
+    /// minimum takes whatever it costs.
+    /// </summary>
+    private static GrandPiece InGroup(
+        ImmutableList<GrandPiece> fits,
+        ImmutableList<GrandPiece> fitting,
+        PieceClass pieceClass,
+        int most,
+        Random random
+    )
+    {
+        bool isCore = random.NextDouble() < CoreShare;
+        ImmutableList<GrandPiece> group = [.. fits.Where(piece => Core.Contains(piece.Id) == isCore)];
+        GrandPiece? stretched = fitting
+            .Where(piece => piece.Class == pieceClass && Core.Contains(piece.Id) == isCore && piece.Value <= most)
+            .OrderBy(piece => piece.Value)
+            .FirstOrDefault();
+        ImmutableList<GrandPiece> drawn = !group.IsEmpty ? group
+            : stretched is not null ? [stretched]
+            : !fits.IsEmpty ? fits
+            : [Cheapest(fitting, pieceClass)];
+        return drawn[random.Next(drawn.Count)];
+    }
 
     /// <summary>
     /// One of <paramref name="choices"/>, at random: a core one (<see cref="Core"/>, by <paramref name="pieceOf"/>)

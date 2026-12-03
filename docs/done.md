@@ -18,6 +18,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
   Chancellors to 2 Rooks), now spread a step at a time through the classes. The third conjecture, bots thinking
   further ahead for their leaders and heavies, is in the backlog.
 
+- **Core pieces dealt too often** (the designer, 2026-12-03, on 95% and above: "if core pieces are 95% and above,
+  that's too much!!! ... should be around 80%... 85% is acceptible"; and, on 76% leaders and 78% cavalry: each
+  class at 80%). *Done* (2026-12-03): upgrades rise within their group, core or outlier; the group is drawn before
+  the piece, its cheapest taken when the slot's share fits none of it; the small board exchanges a core leaper for
+  a core piece moved where it may stand. Measured over 2,000 armies a board: 79.1–81.9% core in every class, the
+  small board's cavalry 81% once placed.
+
 ## Asked 2026-11-29
 
 - **Dealing's spread measured** (P4, 2026-11-28; measured 2026-12-03: the dearest leader 13–14% on the medium and
