@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
 namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
@@ -54,6 +55,51 @@ public sealed class HuntingTest
 
         // Assert
         Assert.True(foreseen < unseen, $"{foreseen} should be below {unseen}");
+    }
+
+    [Fact]
+    public void ValueOf_WhenTrapsAreForeseen_JudgesAPositionWhereAnEnemyCouldTrapAHeavyWorse()
+    {
+        // Arrange - our rooted Elephant on 1, which the enemy's Horse on 5 could attack from 3
+        DecisionRequest request = CarefulTest.Trappable(1, isRooted: true, isGuarded: false, isHeavy: true, pace: 1);
+        SageWeights blind = SageWeights.Default;
+        SageWeights wary = SageWeights.Default with { Hunting = Hunting.OfLeaders with { Traps = true } };
+
+        // Act
+        double unseen = Appraisal.ValueOf(request, request.State, blind);
+        double foreseen = Appraisal.ValueOf(request, request.State, wary);
+
+        // Assert
+        Assert.True(foreseen < unseen, $"{foreseen} should be below {unseen}");
+    }
+
+    [Fact]
+    public void ValueOf_WhenSettingTraps_JudgesAPositionWhereTheTeamCouldTrapAnEnemyHeavyBetter()
+    {
+        // Arrange - the enemy's rooted Elephant on 1, which our Horse on 5 could attack from 3
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(LineRules.Seat)],
+            (1, LineRules.Elephant, LineRules.Enemy),
+            (5, LineRules.Horse, LineRules.Seat)
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 2),
+                Heavies = [LineRules.Elephant],
+                Rooted = [LineRules.Elephant],
+            },
+        };
+        SageWeights blind = SageWeights.Default;
+        SageWeights trapping = SageWeights.Default with { Hunting = Hunting.OfLeaders with { SetsTraps = true } };
+
+        // Act
+        double unseen = Appraisal.ValueOf(request, request.State, blind);
+        double seen = Appraisal.ValueOf(request, request.State, trapping);
+
+        // Assert
+        Assert.True(seen > unseen, $"{seen} should be above {unseen}");
     }
 
     [Fact]

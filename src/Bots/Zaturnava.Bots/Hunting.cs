@@ -33,6 +33,22 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool Forks { get; init; }
 
     /// <summary>
+    /// Whether an enemy move that newly attacks a leader or heavy of the team counts against it, before the attack
+    /// lands (<see cref="Careful.TrapThreat"/>): in full, if the piece would have nowhere safe to flee; else as likely
+    /// as a lucky roll lets the enemy take on the same turn (the user, 2026-12-03: bots "need to think more about
+    /// downstream movements to keep their leaders and heavies safe"). Unset, only attacks already standing count.
+    /// </summary>
+    public bool Traps { get; init; }
+
+    /// <summary>
+    /// Whether a trap the team could set on its next move counts for it (<see cref="Careful.TrapChance"/>), at half
+    /// (<see cref="Appraisal"/>), as the enemy may see it coming (the user, 2026-12-03: "bots that deliberately set
+    /// traps rather than just luck into them"). A trap already set counts anyway, as a threat the enemy cannot flee.
+    /// Unset, none counts.
+    /// </summary>
+    public bool SetsTraps { get; init; }
+
+    /// <summary>
     /// Whether a throne not an ally's, held by a leader, counts by what it controls: one, and as many again as the
     /// pieces its owner still has are worth, in <see cref="StakeUnit"/>s; not, it counts one, whatever it controls (the
     /// user, 2026-11-27: seizing a throne seldom matters, "but when it counts, it really can count").

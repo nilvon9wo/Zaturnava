@@ -159,8 +159,12 @@ internal static class Appraisal
                     + Careful.EscapeThreat(request, state)
                     + Careful.PromotionThreat(request, state, ours)
                     + (weights.Hunting.AlliedThrones ? Careful.AlliedThroneThreat(request, state, theirs) : 0)
-                    + (weights.Hunting.Forks ? Careful.ForkThreat(request, state, theirs, ours) : 0)))
-            + (weights.Chances * (Threats(request, state, ours, theirs) + Promotions(request, state, theirs)))
+                    + (weights.Hunting.Forks ? Careful.ForkThreat(request, state, theirs, ours) : 0)
+                    + (weights.Hunting.Traps ? Careful.TrapThreat(request, state, theirs, ours) : 0)))
+            + (weights.Chances
+                * (Threats(request, state, ours, theirs)
+                    + Promotions(request, state, theirs)
+                    + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)))
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
             + Measured(request, state, weights)
             + (Endgame.IsEndgame(request.Rules, state)
@@ -224,6 +228,12 @@ internal static class Appraisal
     /// rather than on its own plans (Proposed).
     /// </summary>
     private const double Tempo = 0.25;
+
+    /// <summary>
+    /// How much of what a trap the team could set next would win counts now (<see cref="Hunting.SetsTraps"/>): half,
+    /// as the enemy moves first and may see it coming (Proposed).
+    /// </summary>
+    private const double TrapShare = 0.5;
 
     /// <summary>
     /// What the team may still win, once its enemies have moved, by starting an exchange where an enemy piece stands

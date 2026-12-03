@@ -120,6 +120,67 @@ public sealed class WarySage(Random random) : Challenger(
 }
 
 /// <summary>
+/// Sage, foreseeing the traps an enemy could set on its leaders and heavies on its next move
+/// (<see cref="Hunting.Traps"/>; the user, 2026-12-03: bots "need to think more about downstream movements to keep
+/// their leaders and heavies safe").
+/// </summary>
+public sealed class TrapWarySage(Random random) : Challenger(
+    new SageBot(random, Fallback(Wary), Learned(Wary)),
+    "sage-trap-wary",
+    "foreseeing traps"
+)
+{
+    private static Hunting Wary => Hunting.OfLeaders with { Traps = true };
+}
+
+/// <summary>
+/// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
+/// that deliberately set traps rather than just luck into them").
+/// </summary>
+public sealed class TrappingSage(Random random) : Challenger(
+    new SageBot(random, Fallback(Trapping), Learned(Trapping)),
+    "sage-trapping",
+    "setting traps"
+)
+{
+    private static Hunting Trapping => Hunting.OfLeaders with { SetsTraps = true };
+}
+
+/// <summary>Sage, both foreseeing traps and setting them.</summary>
+public sealed class TrapWiseSage(Random random) : Challenger(
+    new SageBot(random, Fallback(Wise), Learned(Wise)),
+    "sage-trap-wise",
+    "foreseeing and setting traps"
+)
+{
+    private static Hunting Wise => Hunting.OfLeaders with { Traps = true, SetsTraps = true };
+}
+
+/// <summary>
+/// Sage, weighing each piece a seat commands of an army not its own at half a point, each side's alike (the ruleset's
+/// <c>commanded</c> measure, which Sage weighs at nothing). Taking an enemy leader hands its army to the leader's ally,
+/// who then moves it on two turns a round, so the capture is weighed against the tempo it gives; and the team's own
+/// leader, taken, gives the same to an ally of the bot's, so a bot may bait it (the user, 2026-12-03: capturing a
+/// leader "gives the enemy improved coordination and a faster tempo on shared pieces", and "bots might bate you into
+/// taking their king so their team gets the benefits").
+/// </summary>
+public sealed class CommandingSage(Random random) : Challenger(
+    new SageBot(
+        random,
+        Commanding(SageWeights.Default),
+        SageWeights.Learned.ToImmutableDictionary(learned => learned.Key, learned => Commanding(learned.Value))
+    ),
+    "sage-commanding",
+    "minding command"
+)
+{
+    private const string Commanded = "commanded";
+
+    private static SageWeights Commanding(SageWeights weights) =>
+        weights with { Measures = weights.Measures.SetItem(Commanded, Sided.Alike(0.5)) };
+}
+
+/// <summary>
 /// Sage, weighing a roll at its average, whatever it risks of its best sure move (the user, 2026-12-03: a bird in the
 /// hand is their own bias, "it may not be correct for all bots to share it or to weigh it equally").
 /// </summary>
