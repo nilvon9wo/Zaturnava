@@ -172,8 +172,9 @@ What the program does so far (2026-11-04), and the gaps against the above:
   average and 20% the outliers', so that a slot can pay for its core pieces (the designer, 2026-12-03: "you may not
   be reserving enough for spending within each class"), and the bit left over, a tenth, on top. Once the kingdom is
   full, the dealer spends what is left on making pieces dearer, a step at a time, spread through the classes (no
-  piece rises twice till every other that can has risen once), a core piece never made an outlier, then on lifts,
-  dearest first, keeping only the few points no step fits. Filling a drafted army deals only what is left, balancing
+  piece rises twice till every other that can has risen once), a core piece only to a core piece and an outlier
+  only to an outlier, so that the share the draw gave stays, then on lifts, dearest first, keeping only the few
+  points no step fits. Filling a drafted army deals only what is left, balancing
   the classes around what was drafted, which is never replaced.
 
   On a small board, kingdoms two ranks deep (the small and medium games; Proposed), the designer's conjectures of
@@ -188,15 +189,17 @@ What the program does so far (2026-11-04), and the gaps against the above:
 
   | Class | Small | Medium | Large |
   |---|---|---|---|
-  | Leader | 91% | 88% | 87% |
-  | Infantry | 92% | 91% | 89% |
-  | Heavy | 95% | 95% | 90% |
-  | Cavalry | 78% | 96% | 85% |
-  | Artillery | — | 99% | 97% |
+  | Leader | 78% | 76% | 79% |
+  | Infantry | 82% | 81% | 81% |
+  | Heavy | 79% | 81% | 79% |
+  | Cavalry | 81% (68% placed) | 85% | 82% |
+  | Artillery | — | 80% | 80% |
 
-  Read: above 80%, as an outlier the slot can pay for is not always there to draw and a core piece is never made an
-  outlier; the small board's cavalry below, as most of its core pieces would leap into an enemy kingdom from the
-  squares it has, and so are exchanged.
+  Read: near the designer's 80% ("85% is acceptible. 90% is already showing red flags", 2026-12-03), once
+  upgrades kept to their group; before, an outlier could rise to a core piece but not the reverse, and the core
+  reached 95–99%. The small board's cavalry, once placed, is lower, as most of its core pieces would leap into an
+  enemy kingdom from the squares it has, and so are exchanged. Points left unspent: 1.7 on the small board, 1.9 on
+  the medium, 0.3 on the large, on average (at most 8–11), for lifts.
 - Pieces confined to a palace are left out, as quick games have no palaces; a piece with powers along
   palace lines, such as the Janggi Soldier, is not (Stated, 2026-11-05). River pieces are left out
   unless the game has rivers (each area restriction says which terrain it is about, `Terrain`, and

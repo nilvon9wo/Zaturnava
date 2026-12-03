@@ -111,7 +111,7 @@ public static class SmallBoards
     )
     {
         int left = budget - army.Sum(piece => PieceOf(piece).Value);
-        // a core piece never made an outlier (as QuickArmy.Upgraded)
+        // a core piece to a core piece, an outlier to an outlier, never across (as QuickArmy.Upgraded)
         (int At, GrandPiece Piece)? step = army
             .Select((piece, at) => (At: at, Held: PieceOf(piece), Piece: piece))
             .Where(each => !IsFixed(each.Piece))
@@ -127,7 +127,7 @@ public static class SmallBoards
                     each.At,
                     Piece: other,
                     Step: other.Value - each.Held.Value,
-                    IsKept: QuickArmy.Core.Contains(other.Id) || !QuickArmy.Core.Contains(each.Held.Id)
+                    IsKept: QuickArmy.IsWithin(each.Held, other)
                 ))
             )
             .Where(each => each.IsKept)
@@ -207,7 +207,7 @@ public static class SmallBoards
                 && !PalaceConfinement.Confined.Contains(each.Id)
                 && !Reaches(game, each, SquareOf(piece))
             )
-            .OrderByDescending(each => QuickArmy.Core.Contains(each.Id))
+            .OrderByDescending(each => QuickArmy.IsWithin(held, each))
             .ThenBy(each => Math.Abs(each.Value - held.Value))
             .FirstOrDefault();
         return instead is null ? army : army.SetItem(at, piece with { Kind = instead.Id });

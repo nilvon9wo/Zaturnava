@@ -36,13 +36,14 @@ public sealed class QuickArmyTest
         ImmutableList<GrandPiece> dealt =
             [.. Enumerable.Range(0, 500).SelectMany(seed => QuickArmy.Pick(game, new Random(seed)))];
 
-        // Assert: the designer's 80% (2026-12-03), within what 500 armies may stray; outliers seldom, not never
+        // Assert: the designer's 80% (2026-12-03: "around 80%... 85% is acceptible. 90% is already showing red flags"),
+        // within what 500 armies may stray
         Assert.All(
             dealt.GroupBy(piece => piece.Class),
             ofClass =>
             {
                 double core = (double)ofClass.Count(piece => QuickArmy.Core.Contains(piece.Id)) / ofClass.Count();
-                Assert.InRange(core, 0.75, 0.995);
+                Assert.InRange(core, 0.72, 0.87);
             }
         );
     }

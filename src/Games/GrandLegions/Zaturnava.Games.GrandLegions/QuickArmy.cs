@@ -438,10 +438,10 @@ public static class QuickArmy
             return army;
         }
 
-        // a core piece never swapped for an outlier, or the outliers dearer than the core would take more than their
-        // share (the designer, 2026-12-03: 80% core); what no core step fits buys lifts instead
-        ImmutableList<(int At, GrandPiece Piece)> pool =
-            [.. every.Where(each => Core.Contains(each.Piece.Id) || !Core.Contains(army[each.At].Id))];
+        // a core piece rises to a core piece, an outlier to an outlier, so the share the draw gave stays (the designer,
+        // 2026-12-03: core pieces "around 80%", outliers "part of the game"); never across, which shifted the share
+        // (an army of six is above 80% with one outlier, so spending across made outliers of half the armies' core)
+        ImmutableList<(int At, GrandPiece Piece)> pool = [.. every.Where(each => IsWithin(army[each.At], each.Piece))];
         if (pool.IsEmpty)
         {
             return army;
@@ -466,6 +466,10 @@ public static class QuickArmy
         (_, GrandPiece swapped) = Drawn([.. steps.Where(each => each.Piece.Value == next)], each => each.Piece, random);
         return Raised(budget, eligible, army.SetItem(at, swapped), random, raised.Add(at));
     }
+
+    /// <summary>Whether <paramref name="other"/> is of the group <paramref name="held"/> is, core or outlier.</summary>
+    internal static bool IsWithin([Required] GrandPiece held, [Required] GrandPiece other) =>
+        Core.Contains(held.Id) == Core.Contains(other.Id);
 
     /// <summary>
     /// <paramref name="army"/>, and the pieces <see cref="Next"/> adds to it, one at a time, while it adds one.
