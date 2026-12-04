@@ -52,7 +52,7 @@ lifts... the difference between having a playable game or not." The plans:
 | Tactician, deeper | To do | Ten times its search budget, measured against itself | 2026-11-27 |
 | Grand Legions endgames | To do | Hand-set endgame starts for Grand Legions, as Chaturaji 2027 has | 2026-11-27 |
 | Bot ratings | Begun | Every bot rated at every ruleset; the large board's fit (*Proposed*: rate from pairs both sides sometimes win; bots by bot games alone) | **D2**, **M1–M5** |
-| New bots' ratings | To do | The leaderboard now puts every size on one scale (#485), but a new bot is still fitted from 2 games a pair against a single prior draw, so one lucky win can rank it above Sage (the user, 2026-12-03); play more games before a new bot ranks, or a stronger prior | 2026-12-03 |
+| New bots' ratings | Check | The leaderboard now puts every size on one scale (#485); live on 2026-12-04, Sage (2523) and Athena (2505) lead by Elo, unrated bots at 1500. A new bot is still fitted from 2 games a pair against a single prior draw: watch whether one newly rated jumps above Sage on a lucky win (the user, 2026-12-03); if so, more games before it ranks, or a stronger prior | 2026-12-03 |
 | Fairy-Stockfish's rating | To do | It plays; rate it | 2026-11-12 |
 | Hiring to deny | Check | Built for Sage and the bots that play as it does (clearly ahead after paying, no capture to be had, a mercenary reaching a King's 8 squares or more: [done.md](done.md)); see in games whether the thresholds hold; vary them by bot and by how big a threat the mercenary is (the user, 2026-11-29); teach Athena it | 2026-11-28 |
 | Army strategies | To do | Bots drafting their own way (many cheap, few dear, balanced; one origin, sliders); answering what others pick and place | **E4**, Stage 4 |
