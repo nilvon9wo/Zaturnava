@@ -266,6 +266,7 @@ public sealed class LeaderboardTest : IDisposable
 
         // Act
         board.Find("select.leaderboard-board").Change("bots");
+        board.Find("button.how-rated").Click();
 
         // Assert - by rating, most first; no column for the custom size, rated as the nearest; a bot no longer offered,
         // its rating unmarked, at no size
@@ -292,7 +293,7 @@ public sealed class LeaderboardTest : IDisposable
                     )
                 ),
                 board.FindAll(".rating-key dt").Count,
-                board.Find("p.about-standings").TextContent.Contains("nearest", StringComparison.Ordinal)
+                board.Find(".how-rated-dialog p.about-board").TextContent.Contains("nearest", StringComparison.Ordinal)
             )
         );
 
@@ -653,15 +654,55 @@ public sealed class LeaderboardTest : IDisposable
 
         // Act
         IRenderedComponent<Leaderboard> board = this.Render();
+        board.Find("button.how-rated").Click();
 
         // Assert
         Assert.Equal(
             ("The points scored at the board, in every game finished, won or lost", true),
             (
                 board.Find("th:has(button.sort.points)").GetAttribute("title"),
-                board.Find(".about-standings").TextContent.Contains("Points are", StringComparison.Ordinal)
+                board.Find(".how-rated-dialog .about-board")
+                    .TextContent.Contains("Points are", StringComparison.Ordinal)
             )
         );
+    }
+
+    [Fact]
+    public void HowRated_WhenTrueSkillIsChosen_SaysSoInALineAndComparesTheSystemsOnAsking()
+    {
+        // Arrange
+        this._page.Server.Leaderboards = this._page.Server.Leaderboards.Add(
+            "chaturaji-2027",
+            [new StandingDto(1, "Ada", 1516, 0, 1, 0, 0)]
+        );
+        IRenderedComponent<Leaderboard> board = this.Render(RatingSystem.TrueSkill);
+
+        // Act
+        board.Find("button.how-rated").Click();
+
+        // Assert
+        Assert.Equal(
+            (true, "Elo|Glicko-2|TrueSkill", "TrueSkill"),
+            (
+                board.Find("p.about-standings").TextContent.Contains("by TrueSkill", StringComparison.Ordinal),
+                string.Join("|", board.FindAll(".rating-systems tbody th").Select(system => system.TextContent)),
+                board.Find(".rating-systems tr.chosen th").TextContent
+            )
+        );
+    }
+
+    [Fact]
+    public void HowRated_WhenClosed_IsGone()
+    {
+        // Arrange
+        IRenderedComponent<Leaderboard> board = this.Render();
+        board.Find("button.how-rated").Click();
+
+        // Act
+        board.Find(".how-rated-dialog button").Click();
+
+        // Assert
+        Assert.Empty(board.FindAll(".how-rated-dialog"));
     }
 
     [Fact]
