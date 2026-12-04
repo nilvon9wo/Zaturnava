@@ -355,7 +355,14 @@ public static class QuickArmy
                 random,
                 family is null ? null : [.. ofFamily.Select(piece => piece.Class)]
             );
-            return Upgraded(game.Budget, ofFamily, composed, random);
+            return Upgraded(
+                game.Budget,
+                ofFamily,
+                composed,
+                random,
+                TargetOf(game, composed.Count, family is null ? null : [.. ofFamily.Select(piece => piece.Class)]),
+                IsAboveRecommended(game)
+            );
         }
 
         ImmutableList<GrandPiece> eligible = Eligible(game);
@@ -416,16 +423,43 @@ public static class QuickArmy
     /// budget still leaves, one so swapped, drawn by <see cref="Drawn{T}"/>, so that the core pieces come most often
     /// and the outliers seldom, but never not at all (the user, 2026-11-28: "seldom is not never!"); a
     /// piece a palace holds only for another that a palace holds, and one it does not for another it does not, so
-    /// that the army stands as it would. What is left after buys
-    /// lifts (<see cref="Chaturaji2027Variant.BudgetDealer"/>).
+    /// that the army stands as it would. Past a few points (<see cref="FewLeft"/>), what no piece can rise to within
+    /// its group, core or outlier, a piece rises across; and, given the composition the army <paramref name="aim"/>s
+    /// at (<see cref="TargetOf"/>), what none can within its class, the cheapest piece that can becomes a dearer one of
+    /// another class, the change that leaves the army nearest its aim (<see cref="Imbalance"/>), so that a leader is
+    /// added only when nothing else will take the budget, and never one taken below the aim's (<see cref="Across"/>);
+    /// failing that, two pieces at once
+    /// (<see cref="Paired"/>). The user's rules for dealing, 2026-12-04: "STRIVE TO EXHAUST THE ENTIRE BUDGET, FIRST
+    /// ON PIECES, THEN ON LIFTS"; at least one leader per 20 pieces, but not "crazy adding leaders unless the budget is
+    /// equally insane"; half infantry; the rest even among heavies, cavalry and artillery, the surplus too; and any
+    /// surplus still left shifted "towards more expensive pieces even if it may skew the number of pieces in any
+    /// class", kept as balanced as can be without leaving it unspent. What is left after buys lifts
+    /// (<see cref="Chaturaji2027Variant.BudgetDealer"/>).
     /// </summary>
     internal static ImmutableList<GrandPiece> Upgraded(
         int budget,
         [Required] ImmutableList<GrandPiece> eligible,
         [Required] ImmutableList<GrandPiece> army,
-        [Required] Random random
+        [Required] Random random,
+        [Required] ImmutableDictionary<PieceClass, int> aim,
+        bool isAboveRecommended = false
     ) =>
-        Raised(budget, eligible, army, random, []);
+        Raised(budget, eligible, army, random, [], aim, isAboveRecommended);
+
+    /// <summary>
+    /// Whether the game's budget is above the one recommended for it (<see cref="BudgetOf"/>): its armies then rise
+    /// to the dearer outliers of their classes as readily as to the core (the user, 2026-12-04: the core and outlier
+    /// split "seems to exist to describe the pieces which should predominate a game with a recommended budget. Games
+    /// outside of this budget can and should use more expensive outlier pieces within the same class when
+    /// possible").
+    /// </summary>
+    public static bool IsAboveRecommended([Required] QuickGame game) => game.Budget > BudgetOf(game);
+
+    /// <summary>
+    /// The most an army may be left to spend before its pieces rise across their group, or their class
+    /// (<see cref="Upgraded"/>): a few points, which lifts may still buy, or which start as its score (Proposed).
+    /// </summary>
+    public const int FewLeft = 10;
 
     /// <summary>
     /// As <see cref="Upgraded"/>, in rounds: no piece of <paramref name="raised"/> rises again till every other that
@@ -437,40 +471,37 @@ public static class QuickArmy
         ImmutableList<GrandPiece> eligible,
         ImmutableList<GrandPiece> army,
         Random random,
-        ImmutableHashSet<int> raised
+        ImmutableHashSet<int> raised,
+        ImmutableDictionary<PieceClass, int> aim,
+        bool isAboveRecommended
     )
     {
         int left = budget - army.Sum(each => each.Value);
         ImmutableList<(int At, GrandPiece Piece)> every =
-        [
-            .. army.SelectMany((held, index) => eligible
-                .Where(piece =>
-                    piece.Class == held.Class
-                    && piece.Value > held.Value
-                    && piece.Value - held.Value <= left
-                    && PalaceConfinement.Confined.Contains(piece.Id) == PalaceConfinement.Confined.Contains(held.Id)
-                )
-                .Select(piece => (index, piece))
-            ),
-        ];
-        if (every.IsEmpty)
-        {
-            return army;
-        }
+            Rises(eligible, army, left, (held, piece) => piece.Class == held.Class);
 
         // a core piece rises to a core piece, an outlier to an outlier, so the share the draw gave stays (the designer,
-        // 2026-12-03: core pieces "around 80%", outliers "part of the game"); never across, which shifted the share
-        // (an army of six is above 80% with one outlier, so spending across made outliers of half the armies' core)
-        ImmutableList<(int At, GrandPiece Piece)> pool = [.. every.Where(each => IsWithin(army[each.At], each.Piece))];
+        // 2026-12-03: core pieces "around 80%", outliers "part of the game"); across, which shifts the share (an army
+        // of six is above 80% with one outlier), only once that leaves more than a few points; and then across
+        // classes, the changes that leave the army nearest its aim
+        ImmutableList<(int At, GrandPiece Piece)> within = isAboveRecommended
+            ? every
+            : [.. every.Where(each => IsWithin(army[each.At], each.Piece))];
+        ImmutableList<(int At, GrandPiece Piece)> pool = !within.IsEmpty ? within
+            : left <= FewLeft ? []
+            : !every.IsEmpty ? every
+            : Across(eligible, army, left, aim);
         if (pool.IsEmpty)
         {
-            return army;
+            return left > FewLeft && Paired(eligible, army, left, aim, random) is { } paired
+                ? Raised(budget, eligible, paired, random, [], aim, isAboveRecommended)
+                : army;
         }
 
         ImmutableList<(int At, GrandPiece Piece)> dearer = [.. pool.Where(each => !raised.Contains(each.At))];
         if (dearer.IsEmpty)
         {
-            return Raised(budget, eligible, army, random, []);
+            return Raised(budget, eligible, army, random, [], aim, isAboveRecommended);
         }
 
         // spread through the classes, a step at a time (the designer, 2026-12-03: the extra tenth "to be spent ...
@@ -484,8 +515,174 @@ public static class QuickArmy
         ImmutableList<(int At, GrandPiece Piece)> steps = [.. dearer.Where(each => each.At == at)];
         int next = steps.Min(each => each.Piece.Value);
         (_, GrandPiece swapped) = Drawn([.. steps.Where(each => each.Piece.Value == next)], each => each.Piece, random);
-        return Raised(budget, eligible, army.SetItem(at, swapped), random, raised.Add(at));
+        return Raised(budget, eligible, army.SetItem(at, swapped), random, raised.Add(at), aim, isAboveRecommended);
     }
+
+    /// <summary>
+    /// Each piece of <paramref name="eligible"/> a piece of <paramref name="army"/> may rise to, by
+    /// <paramref name="isRise"/>: dearer, by no more than is <paramref name="left"/>, and a piece a palace holds only
+    /// for another that a palace holds; with where in the army it would stand.
+    /// </summary>
+    private static ImmutableList<(int At, GrandPiece Piece)> Rises(
+        ImmutableList<GrandPiece> eligible,
+        ImmutableList<GrandPiece> army,
+        int left,
+        Func<GrandPiece, GrandPiece, bool> isRise
+    ) =>
+    [
+        .. army.SelectMany((held, index) => eligible
+            .Where(piece =>
+                isRise(held, piece)
+                && piece.Value > held.Value
+                && piece.Value - held.Value <= left
+                && PalaceConfinement.Confined.Contains(piece.Id) == PalaceConfinement.Confined.Contains(held.Id)
+            )
+            .Select(piece => (index, piece))
+        ),
+    ];
+
+    /// <summary>
+    /// <paramref name="army"/>, two of its pieces swapped at once, one perhaps for a cheaper, for the most that
+    /// <paramref name="left"/> still pays for, when no one piece can rise by so little (an infantry piece of 8 cannot
+    /// become a heavy of 30 or more for 22 points, but a heavy of 35 a leader of 65 while an infantry piece of 8
+    /// becomes a cheaper one); of those that leave the army nearest its <paramref name="aim"/>
+    /// (<see cref="Nearest"/>), the dearest, drawn at random among the best; a piece a palace holds only swapped for
+    /// another that a palace holds.
+    /// None, if no two pieces can. Only such swaps as <paramref name="may"/> allows, if given: a piece where it may
+    /// stand, once the army is laid out (<see cref="SmallBoards"/>).
+    /// </summary>
+    internal static ImmutableList<GrandPiece>? Paired(
+        [Required] ImmutableList<GrandPiece> eligible,
+        [Required] ImmutableList<GrandPiece> army,
+        int left,
+        [Required] ImmutableDictionary<PieceClass, int> aim,
+        [Required] Random random,
+        Func<int, GrandPiece, bool>? may = null
+    )
+    {
+        ImmutableList<(int At, GrandPiece Piece, int Gain)> swaps =
+        [
+            .. army.SelectMany((held, index) => eligible
+                .Where(piece =>
+                    piece.Id != held.Id
+                    && PalaceConfinement.Confined.Contains(piece.Id) == PalaceConfinement.Confined.Contains(held.Id)
+                    && (may is null || may(index, piece))
+                )
+                .Select(piece => (index, piece, piece.Value - held.Value))
+            ),
+        ];
+        ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> pairs =
+        [
+            .. swaps.SelectMany(first => swaps
+                .Where(second =>
+                    second.At > first.At && first.Gain + second.Gain > 0 && first.Gain + second.Gain <= left
+                )
+                .Select(second => (first.At, first.Piece, second.At, second.Piece, first.Gain + second.Gain))
+            ),
+        ];
+        ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> nearest =
+            Nearest(
+                army,
+                aim,
+                pairs,
+                pair => army.SetItem(pair.First, pair.FirstPiece).SetItem(pair.Second, pair.SecondPiece)
+            );
+        if (nearest.IsEmpty)
+        {
+            return null;
+        }
+
+        int most = nearest.Max(pair => pair.Gain);
+        ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> best =
+            [.. nearest.Where(pair => pair.Gain == most)];
+        (int at, GrandPiece chosen, int other, GrandPiece otherChosen, _) = best[random.Next(best.Count)];
+        return army.SetItem(at, chosen).SetItem(other, otherChosen);
+    }
+
+    /// <summary>
+    /// The rises of <paramref name="army"/>'s pieces into other classes (<see cref="CheapestFirst"/>): into any but the
+    /// leaders, if one can; else into the leaders.
+    /// </summary>
+    private static ImmutableList<(int At, GrandPiece Piece)> Across(
+        ImmutableList<GrandPiece> eligible,
+        ImmutableList<GrandPiece> army,
+        int left,
+        ImmutableDictionary<PieceClass, int> aim
+    )
+    {
+        ImmutableList<(int At, GrandPiece Piece)> moved = CheapestFirst(
+            army,
+            aim,
+            Rises(eligible, army, left, (held, piece) => piece.Class != held.Class && piece.Class != Leader)
+        );
+        return moved.IsEmpty
+            ? CheapestFirst(army, aim, Rises(eligible, army, left, (held, piece) => piece.Class != held.Class))
+            : moved;
+    }
+
+    /// <summary>
+    /// Of <paramref name="rises"/> into other classes, those of the army's cheapest piece that has any, that leave it
+    /// nearest its <paramref name="aim"/> (<see cref="Nearest"/>): the user, 2026-12-04, once every square is filled
+    /// and every piece is its class's dearest, "starting with the least expensive pieces, move them into other classes
+    /// so you can replace them with more expensive pieces".
+    /// </summary>
+    private static ImmutableList<(int At, GrandPiece Piece)> CheapestFirst(
+        ImmutableList<GrandPiece> army,
+        ImmutableDictionary<PieceClass, int> aim,
+        ImmutableList<(int At, GrandPiece Piece)> rises
+    ) =>
+        rises
+            .GroupBy(each => army[each.At].Value)
+            .OrderBy(group => group.Key)
+            .Select(group => Nearest(army, aim, [.. group], each => army.SetItem(each.At, each.Piece)))
+            .FirstOrDefault(nearest => !nearest.IsEmpty) ?? [];
+
+    /// <summary>
+    /// Of <paramref name="changes"/>, those that leave the army, as <paramref name="changed"/> makes it, nearest its
+    /// <paramref name="aim"/> (<see cref="Imbalance"/>); none that leaves it fewer leaders than the aim's.
+    /// </summary>
+    private static ImmutableList<T> Nearest<T>(
+        ImmutableList<GrandPiece> army,
+        ImmutableDictionary<PieceClass, int> aim,
+        ImmutableList<T> changes,
+        Func<T, ImmutableList<GrandPiece>> changed
+    )
+    {
+        int fewest = Math.Min(aim.GetValueOrDefault(Leader), army.Count(piece => piece.Class == Leader));
+        ImmutableList<(T Change, int Imbalance)> kept =
+        [
+            .. changes
+                .Select(change => (Change: change, Army: changed(change)))
+                .Where(each => each.Army.Count(piece => piece.Class == Leader) >= fewest)
+                .Select(each => (each.Change, Imbalance(each.Army, aim))),
+        ];
+        if (kept.IsEmpty)
+        {
+            return [];
+        }
+
+        int least = kept.Min(each => each.Imbalance);
+        return [.. kept.Where(each => each.Imbalance == least).Select(each => each.Change)];
+    }
+
+    /// <summary>
+    /// How far <paramref name="army"/> stands from the composition it aims at: each piece a class has more or fewer
+    /// than its <paramref name="aim"/>, a leader past the aim's counting <see cref="ExtraLeaderWeight"/> times over, so
+    /// that a leader is added only when no other class will take the budget (the user, 2026-12-04: not "crazy adding
+    /// leaders unless the budget is equally insane").
+    /// </summary>
+    private static int Imbalance(ImmutableList<GrandPiece> army, ImmutableDictionary<PieceClass, int> aim) =>
+        Classes.Sum(pieceClass =>
+        {
+            int off = army.Count(piece => piece.Class == pieceClass) - aim.GetValueOrDefault(pieceClass);
+            return pieceClass == Leader && off > 0 ? off * ExtraLeaderWeight : Math.Abs(off);
+        });
+
+    /// <summary>
+    /// How many times over a leader past an army's aim counts against its balance (<see cref="Imbalance"/>): more than
+    /// any change between the other classes can (Proposed).
+    /// </summary>
+    private const int ExtraLeaderWeight = 100;
 
     /// <summary>Whether <paramref name="other"/> is of the group <paramref name="held"/> is, core or outlier.</summary>
     internal static bool IsWithin([Required] GrandPiece held, [Required] GrandPiece other) =>

@@ -8,12 +8,13 @@ using Net.NowhereAtAll.Zaturnava.Topology.SquareGrid;
 namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 
 /// <summary>
-/// Conversion, as in Othello (Stated, 2026-11-19, the designer's sheet, the Evangelist): a piece of
-/// <paramref name="converters"/> that has just moved converts every unbroken line of enemy pieces, in any of the eight
-/// directions from where it stands, that runs from next to it up to a piece of its own player's: each of the line's
-/// pieces becomes its player's, where it stands. The pieces of a line must all be one enemy's, and none of them a
-/// leader (<paramref name="leaders"/>). Only the converter's own move converts (Proposed, as in Othello): a piece that
-/// another of its player's pieces comes to bracket is not converted.
+/// Conversion, as in Othello (Stated, 2026-11-19, the designer's sheet, the Evangelist): a piece that has just moved
+/// converts every unbroken line of enemy pieces, in any of the eight directions from where it stands, that runs from
+/// next to it up to a piece of its team, if either of the two is one of <paramref name="converters"/>: each of the
+/// line's pieces becomes the converter's player's, where it stands. The pieces of a line must all be one enemy's, and
+/// none of them a leader (<paramref name="leaders"/>). Any piece of the team may close the line on a converter standing
+/// (the user, 2026-12-04: the same "as if the piece which was arriving ... was the piece that was standing"; "There
+/// only needs to be one of any of those pieces").
 /// </summary>
 internal sealed class Conversion(
     SquareGridTopology grid,
@@ -39,34 +40,51 @@ internal sealed class Conversion(
 
     /// <summary>
     /// The cells of the pieces <paramref name="mover"/>, just moved to <paramref name="cell"/> of
-    /// <paramref name="position"/>, converts: each of a line of one seat's pieces that <paramref name="isEnemy"/>
-    /// allows, none a leader, bracketed between it and another of its player's pieces.
+    /// <paramref name="position"/>, converts, and the seat each becomes: each of a line of one seat's pieces that
+    /// <paramref name="isEnemy"/> allows, none a leader, bracketed between it and a piece of its team (one
+    /// <paramref name="isEnemy"/> does not allow), one of the two a converter, the mover first, whose seat they become.
     /// </summary>
-    public ImmutableList<CellId> ConvertedBy(Position position, CellId cell, Piece mover, Func<SeatId, bool> isEnemy) =>
-        this._converters.Contains(mover.Kind)
-            ? [.. Ways.SelectMany(way => this.Bracketed(position, cell, way, mover.Owner, isEnemy, []))]
-            : [];
+    public ImmutableList<(CellId Cell, SeatId To)> ConvertedBy(
+        Position position,
+        CellId cell,
+        Piece mover,
+        Func<SeatId, bool> isEnemy
+    ) =>
+    [
+        .. Ways.SelectMany(way => this.Bracketed(position, cell, way, isEnemy, []) is (
+                    { IsEmpty: false } line,
+                    { } end
+                )
+            && !isEnemy(end.Owner)
+            && this.ConverterOf(mover, end) is { } converter
+                ? line.Select(each => (each, converter.Owner))
+                : []
+        ),
+    ];
+
+    /// <summary>The converter of the two, the mover first; none, if neither is one.</summary>
+    private Piece? ConverterOf(Piece mover, Piece end) =>
+        this._converters.Contains(mover.Kind) ? mover
+        : this._converters.Contains(end.Kind) ? end
+        : null;
 
     /// <summary>
-    /// The cells of <paramref name="line"/>, the enemy pieces met so far going <paramref name="way"/> from
-    /// <paramref name="at"/>, and of those beyond, if one of <paramref name="owner"/>'s pieces ends it; none, if an
-    /// empty cell, the board's edge, a leader, or a piece of another seat does.
+    /// <paramref name="line"/>, the enemy pieces met so far going <paramref name="way"/> from <paramref name="at"/>,
+    /// all one seat's, none a leader, and those beyond; and the piece that ends it, if one does: none, if an empty cell
+    /// or the board's edge does.
     /// </summary>
-    private ImmutableList<CellId> Bracketed(
+    private (ImmutableList<CellId> Line, Piece? End) Bracketed(
         Position position,
         CellId at,
         Direction way,
-        SeatId owner,
         Func<SeatId, bool> isEnemy,
         ImmutableList<CellId> line
     ) =>
         this._grid.Step(at, way) is { } next && position.PieceAt(next) is { } piece
-            ? piece.Owner == owner
-                ? line
-                : isEnemy(piece.Owner)
-                    && !this._leaders.Contains(piece.Kind)
-                    && (line.IsEmpty || position.PieceAt(line[0])!.Owner == piece.Owner)
-                        ? this.Bracketed(position, next, way, owner, isEnemy, line.Add(next))
-                        : []
-            : [];
+            ? isEnemy(piece.Owner)
+                && !this._leaders.Contains(piece.Kind)
+                && (line.IsEmpty || position.PieceAt(line[0])!.Owner == piece.Owner)
+                    ? this.Bracketed(position, next, way, isEnemy, line.Add(next))
+                    : (line, piece)
+            : (line, null);
 }

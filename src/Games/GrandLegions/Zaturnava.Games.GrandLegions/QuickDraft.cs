@@ -76,26 +76,36 @@ public static class QuickDraft
         }
 
         ImmutableList<GrandPiece> eligible = QuickArmy.Dealable(played);
-        ImmutableList<ArmyPiece> spent = Spent(eligible, Added(played, eligible, fill, throne, []), fill);
+        ImmutableList<ArmyPiece> spent = Spent(played, eligible, Added(played, eligible, fill, throne, []), fill);
         return new ArmyFilled(SmallBoards.Placed(played, spent, eligible, fill.Left), throne);
     }
 
     /// <summary>
-    /// The pieces <paramref name="added"/>, what is left once they are paid for spent on dearer pieces of their class
+    /// The pieces <paramref name="added"/>, what is left once they are paid for spent on dearer pieces
     /// (<see cref="QuickArmy.Upgraded"/>), each on its square, as an army dealt from nothing is: the user's report of
-    /// 2026-11-29 (#435), armies filled at random leaving a quarter of their budget and more unspent.
+    /// 2026-11-29 (#435), armies filled at random leaving a quarter of their budget and more unspent; and the user's
+    /// rule of 2026-12-04, that the dealer finishing a draft strives to exhaust the whole budget as one dealing all the
+    /// pieces does, the whole army's composition aimed at, what was drafted by hand counted in it.
     /// </summary>
     private static ImmutableList<ArmyPiece> Spent(
+        QuickGame game,
         ImmutableList<GrandPiece> eligible,
         ImmutableList<ArmyPiece> added,
         ArmyFill fill
     )
     {
+        ImmutableList<PieceClass> drafted = [.. fill.Army.Select(piece => GrandLegionsPieces.ById[piece.Kind].Class)];
+        ImmutableDictionary<PieceClass, int> aim = QuickArmy.TargetOf(game, drafted.Count + added.Count)
+            .ToImmutableDictionary(
+                each => each.Key,
+                each => Math.Max(0, each.Value - drafted.Count(pieceClass => pieceClass == each.Key))
+            );
         ImmutableList<GrandPiece> upgraded = QuickArmy.Upgraded(
             fill.Left,
             eligible,
             [.. added.Select(piece => eligible.First(each => each.Id == piece.Kind))],
-            fill.Random
+            fill.Random,
+            aim
         );
         return [.. added.Select((piece, index) => piece with { Kind = upgraded[index].Id })];
     }

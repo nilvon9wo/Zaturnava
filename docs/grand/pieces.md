@@ -296,8 +296,11 @@ one, it captures it; every piece so held about it at once. The cooperating piece
 **Berserk**, from edition 8 (*Stated*, B7): while an enemy holds the custodian's throne, it captures any piece,
 friend or foe, held so between it and any other piece.
 
-*Proposed*: only the custodian's own move captures. A piece that moves between two others is not taken, nor is
-one that another of the mover's pieces comes to stand beyond. When not berserk, it never takes an ally's piece.
+**Closing on a custodian** (*Stated*, 2026-12-04): the custodian need not move itself. If one already flanks an
+enemy and any piece of the team arrives on the opposite flank, the enemy is taken, as if the two had traded roles;
+only one of the two need be a custodian. A piece that moves in between two pieces already standing is not taken.
+Berserk applies only when the custodian itself moves (*Proposed*: as before). When not berserk, it never takes an
+ally's piece.
 
 Their values, by the sheet's columns:
 
@@ -403,11 +406,16 @@ stay where they stand (*Stated*: the sheet). A line converts only if:
 *Proposed*:
 
 - **Who it converts for:** the pieces become the Evangelist's own player's, whoever moved it (an army's
-  commander, say). The piece that ends the line must also be that player's own: an ally's does not end a line,
-  and neither does a piece of an army they command.
+  commander, say).
 - **What counts as an enemy:** any seat not on its team. An ally's pieces are never converted.
-- **Only its own move converts**, as in Othello. A line that another of its player's pieces comes to close is not
-  converted.
+
+*Stated* (2026-12-04):
+
+- **Closing on an Evangelist:** the Evangelist need not move itself. Any piece of its team that arrives to close
+  a line on an Evangelist standing converts the line, to the Evangelist's player, as if the two had traded roles.
+  So the piece ending a line may be any piece of the team, an ally's too.
+- **Conversion before custody:** where a piece would be both converted and taken by custody (an Evangelist with a
+  King Tafl or a Swede), it is converted.
 - **No points:** a converted piece is no prisoner, and scores no one. It keeps its kind and its promotions. It now
   faces as its new army does: a converted Pawn moves towards its new player's far edge.
 - **The quiet-game count:** a conversion resets the count of turns without a capture, as taking a piece does.

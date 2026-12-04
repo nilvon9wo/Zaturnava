@@ -16,6 +16,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027.Test;
 public sealed class ConversionTest
 {
     private const int RajaDie = 5;
+    private const int ElephantDie = 3;
 
     private static readonly SeatId Black = new(0);
     private static readonly SeatId Yellow = new(1);
@@ -102,6 +103,63 @@ public sealed class ConversionTest
     }
 
     [Fact]
+    public void Apply_WhenAnyPieceOfItsTeamClosesTheLineOnAConverterStanding_ConvertsItToTheConvertersPlayer()
+    {
+        // Arrange - Black's Raja, the converter, stands on d1; Yellow's Horses on d2 and d3; Black's Elephant slides
+        // from h4 to d4, closing the line (the user, 2026-12-04: "any piece arrives at the opposite flank")
+        GameState state = BlackToMove(
+            ElephantDie,
+            (Cell(3, 1), Horse(10, Yellow)),
+            (Cell(3, 2), Horse(11, Yellow)),
+            (Cell(7, 3), Elephant(12, Black))
+        );
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, Cell(7, 3), Cell(3, 3)));
+
+        // Assert
+        Assert.Equal(
+            (Black, Black, "10,11"),
+            (
+                transition.State.Position.PieceAt(Cell(3, 1))!.Owner,
+                transition.State.Position.PieceAt(Cell(3, 2))!.Owner,
+                string.Join(',', transition.Events.OfType<PieceConverted>().Select(each => each.Piece.Id.Value).Order())
+            )
+        );
+    }
+
+    [Fact]
+    public void Apply_WhenAPieceWouldBeBothTakenInCustodyAndConverted_ConvertsIt()
+    {
+        // Arrange - Black's Raja, the converter, on d1; Yellow's Horse on d2; Black's Elephant, a custodian here,
+        // slides from h3 to d3 (the user, 2026-12-04: "conversion takes priority over custody")
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Converters = [Chaturaji2027Pieces.Raja],
+                Custodians = [Chaturaji2027Pieces.Elephant],
+            }
+        );
+        GameState state = BlackToMove(ElephantDie, (Cell(3, 1), Horse(10, Yellow)), (Cell(7, 2), Elephant(12, Black)));
+
+        // Act
+        Transition transition = rules.Apply(state, new MoveAction(Black, Cell(7, 2), Cell(3, 2)));
+
+        // Assert
+        Assert.Equal(
+            (Black, 1, 0),
+            (
+                transition.State.Position.PieceAt(Cell(3, 1))!.Owner,
+                transition.Events.OfType<PieceConverted>().Count(),
+                transition.Events.OfType<PieceCaptured>().Count()
+            )
+        );
+    }
+
+    [Fact]
     public void GuideOf_WhenTheKindConverts_TellsSo()
     {
         // Arrange - nothing beyond the rules
@@ -119,18 +177,26 @@ public sealed class ConversionTest
 
     private static Piece Pawn(int id, SeatId owner) => new(new PieceId(id), Chaturaji2027Pieces.Pawn, owner);
 
+    private static Piece Elephant(int id, SeatId owner) => new(new PieceId(id), Chaturaji2027Pieces.Elephant, owner);
+
     /// <summary>
     /// Black to move a Raja, its Raja on d1 and the other Rajas far off (Yellow's on h8, Green's on h1, Red's on a8),
     /// with the pieces placed.
     /// </summary>
     private static GameState BlackToMove(params (CellId Cell, Piece Piece)[] placements) =>
+        BlackToMove(RajaDie, placements);
+
+    /// <summary>
+    /// As <see cref="BlackToMove(ValueTuple{CellId, Piece}[])"/>, Black having rolled <paramref name="die"/>.
+    /// </summary>
+    private static GameState BlackToMove(int die, params (CellId Cell, Piece Piece)[] placements) =>
         new Chaturaji2027Rules().CreateInitialState() with
         {
             TurnNumber = 2,
             RollOff = [],
             AwaitedDice = null,
             DecidingSeat = Black,
-            Dice = [RajaDie],
+            Dice = [die],
             Position = placements.Aggregate(
                 Position.Empty
                     .Place(From, new Piece(new PieceId(1), Chaturaji2027Pieces.Raja, Black))
