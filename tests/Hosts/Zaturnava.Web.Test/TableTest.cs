@@ -5694,6 +5694,27 @@ public sealed class TableTest : IDisposable
         Assert.Equal(status, table.Find("p.status").TextContent);
     }
 
+    [Theory]
+    [InlineData(0, "Midas (Green)'s Horse, long in your kingdom, would defect to you.")]
+    [InlineData(1, "Midas (Green)'s Horse would defect to Black: waiting for their answer.")]
+    public void Render_WhenAPieceWouldDefect_TellsTheEnemyAskedAndTheOthersWhoWaits(int seat, string status)
+    {
+        // Arrange - Green's Horse, long in Black's kingdom, would defect to Black
+        GameViewDto view = FakeGameServer.SeatZeroToMove;
+        this._page.Server.View = view with
+        {
+            Seats = [.. view.Seats, new SeatDto(2, "Green", 0, 0, "bot", "Midas", [])],
+            Defection = new DefectionDto(2, 3, "Horse"),
+            LegalActions = [],
+        };
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(seat == 0 ? SeatZero : SeatOne);
+
+        // Assert
+        Assert.Equal(status, table.Find("p.status").TextContent);
+    }
+
     [Fact]
     public void Render_WhenAnotherSeatIsAskedWhetherToEndTheGame_SaysWhoWithoutAsking()
     {

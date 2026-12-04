@@ -141,6 +141,12 @@ public sealed record Chaturaji2027Variant(
     /// </summary>
     public Naturalization? Naturalization { get; init; }
 
+    /// <summary>
+    /// A piece, not a leader, long enough in an enemy's kingdom, taking nothing, may defect to that enemy: none, unless
+    /// set; and only where the game has kingdoms (<see cref="Drafting"/>).
+    /// </summary>
+    public Defecting? Defecting { get; init; }
+
     /// <summary>The kinds, leaders apart, most dangerous to let loose, as a Rook is: none, unless set.</summary>
     public ImmutableHashSet<PieceKindId> Heavies { get; init; } = [];
 

@@ -372,6 +372,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
   again on a later turn. The bots answer and petition by the user's ideas (2026-12-03): grant if the bot is not the
   weaker player by points, or if the piece, the bot's, would attack an enemy where it stands, or would move on more
   turns (its owner commanding the bot's army too); petition by the inverse, but only when the ally leads outright.
+- **Defection** (asked 2026-12-03, Grand Legions only): a piece long in an enemy's kingdom, capturing nothing, may
+  defect to it; the enemy, not the piece's owner, decides, and turning it away starts its count again.
+
+  *Done*: 20 rounds (*Proposed*, the user wondering whether 10 was too few), counted as naturalization's are, and
+  reset by any capture. As its army's turn ends, the first piece due is offered; the play waits while the enemy takes
+  it in or turns it away, a minute on the clock, turning it away if it runs out. The bots take a defector in unless
+  it is a liability (*Proposed*): attacked where it stands by an enemy of theirs while it attacks none itself.
 
 ## Going public (playtest of 2026-11-04)
 

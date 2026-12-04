@@ -52,6 +52,7 @@ lifts... the difference between having a playable game or not." The plans:
 | Tactician, deeper | To do | Ten times its search budget, measured against itself | 2026-11-27 |
 | Grand Legions endgames | To do | Hand-set endgame starts for Grand Legions, as Chaturaji 2027 has | 2026-11-27 |
 | Bot ratings | Begun | Every bot rated at every ruleset; the large board's fit (*Proposed*: rate from pairs both sides sometimes win; bots by bot games alone) | **D2**, **M1–M5** |
+| New bots' ratings | To do | The leaderboard now puts every size on one scale (#485), but a new bot is still fitted from 2 games a pair against a single prior draw, so one lucky win can rank it above Sage (the user, 2026-12-03); play more games before a new bot ranks, or a stronger prior | 2026-12-03 |
 | Fairy-Stockfish's rating | To do | It plays; rate it | 2026-11-12 |
 | Hiring to deny | Check | Built for Sage and the bots that play as it does (clearly ahead after paying, no capture to be had, a mercenary reaching a King's 8 squares or more: [done.md](done.md)); see in games whether the thresholds hold; vary them by bot and by how big a threat the mercenary is (the user, 2026-11-29); teach Athena it | 2026-11-28 |
 | Army strategies | To do | Bots drafting their own way (many cheap, few dear, balanced; one origin, sliders); answering what others pick and place | **E4**, Stage 4 |
@@ -80,6 +81,7 @@ Detail in the [roadmap](grand/roadmap.md).
 
 | Item | Status | What is left | Source |
 |---|---|---|---|
+| Guard's card | Waiting | The card shows the palace but not the Guard's steps along its lines; the server's diagram has them at the palace's centre and corners, so which drawing leaves them out depends on where the card was seen ([open-questions.md](open-questions.md)) | 2026-12-03 |
 | Janggi Soldier's card | Check | Palace diagonals should now show; check in the next live game dealt one | 2026-11-25 |
 | Lift badges | To do | A badge above a piece's symbol for each restriction lifted, in play | **N25** |
 | Rating systems, further | Begun | The design's extensions (dice and army luck, dice offset, deviation over time away); comparing how well each predicts; grouping strengths by the chosen system | [design](ratings-design.md) |

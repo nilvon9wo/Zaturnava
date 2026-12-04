@@ -1,0 +1,200 @@
+using System.Collections.Immutable;
+using Net.NowhereAtAll.Zaturnava.Engine.Actions;
+using Net.NowhereAtAll.Zaturnava.Engine.Boards;
+using Net.NowhereAtAll.Zaturnava.Engine.Events;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
+using Net.NowhereAtAll.Zaturnava.Engine.Rules;
+using Net.NowhereAtAll.Zaturnava.Engine.Seats;
+
+namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027.Test;
+
+/// <summary>
+/// Defection (the user, 2026-12-03), in a variant whose kingdoms are two squares each, a1 and b1 as Black sees its
+/// own, and where a piece three turns in a row in an enemy's kingdom, taking nothing, may defect to that enemy.
+/// </summary>
+public sealed class DefectionTest
+{
+    private const int Turns = 3;
+
+    private static readonly SeatId Black = new(0);
+    private static readonly SeatId Yellow = new(1);
+    private static readonly SeatId Green = new(2);
+    private static readonly PieceId Defector = new(1);
+
+    /// <summary>A square of Yellow's kingdom, Black's a1 turned a quarter of the way round the board: a8.</summary>
+    private static readonly CellId InYellows = new(56);
+
+    private static readonly Drafting Kingdoms = new(
+        6,
+        [new ArmySquare(0, 0), new ArmySquare(1, 0)],
+        (_, _) => [Chaturaji2027Pieces.Pawn, Chaturaji2027Pieces.Boat],
+        fill => new ArmyFilled([], fill.Throne ?? new ArmySquare(0, 0))
+    );
+
+    private readonly Chaturaji2027Rules _rules = new(
+        DiceProfile.WeightedSixSided,
+        Chaturaji2027Rules.DefaultIdleRounds,
+        PawnPromotion.OtherArmies,
+        variant: Chaturaji2027Variant.Standard with
+        {
+            Drafting = Kingdoms,
+            Defecting = new Defecting(Turns),
+        }
+    );
+
+    [Theory]
+    [InlineData("boat", 56, 1, Turns - 1)]
+    [InlineData("boat", 7, 1, 1)]
+    [InlineData("boat", 63, 1, 0)]
+    [InlineData("boat", 28, 1, 0)]
+    [InlineData("raja", 56, 1, 0)]
+    public void Apply_WhenATurnPasses_CountsATurnMoreOnlyForAPieceNotALeaderInTheSameEnemysKingdom(
+        string kind,
+        int cell,
+        int countedIn,
+        int counted
+    )
+    {
+        // Arrange - Black's piece in Yellow's kingdom, Red's, an ally's, or no one's, counted a turn short of defecting
+        // in Yellow's kingdom
+        GameState state = this.BlackDeciding(new CellId(cell), new PieceKindId(kind), new SeatId(countedIn), Turns - 2);
+
+        // Act
+        GameState passed = this._rules.Apply(state, new PassAction(Black)).State;
+
+        // Assert - anywhere else, the count starts again; in another enemy's kingdom, from nothing
+        Assert.Equal(
+            (counted, (Defection?)null),
+            (passed.EnemyKingdomStay.GetValueOrDefault(Defector)?.Turns ?? 0, passed.Defection)
+        );
+    }
+
+    [Fact]
+    public void Apply_WhenAPieceHasStoodLongEnoughInAnEnemysKingdom_WaitsOnTheEnemysAnswerAloneTimed()
+    {
+        // Arrange - Black's Boat a turn short of defecting to Yellow
+        GameState state = this.BlackDeciding(InYellows, Chaturaji2027Pieces.Boat, Yellow, Turns - 1);
+
+        // Act
+        Transition passed = this._rules.Apply(state, new PassAction(Black));
+
+        // Assert - Yellow answers, or turns it away once its time is up; no one may propose ending the game, nor
+        // take a chance out of turn, meanwhile
+        GameState waiting = passed.State;
+        Assert.Equal(
+            [new AnswerDefectionAction(Yellow, true), new AnswerDefectionAction(Yellow, false)],
+            this._rules.LegalActions(waiting)
+        );
+        Assert.Empty(this._rules.ChancesOf(waiting, Green));
+        Assert.Equal(
+            (
+                (SeatId?)Yellow,
+                (DecisionTimer?)new DecisionTimer("defection-answer", new AnswerDefectionAction(Yellow, false)),
+                false,
+                true
+            ),
+            (
+                waiting.DecidingSeat,
+                this._rules.TimerOf(waiting),
+                this._rules.MayProposeEnd(waiting, Green),
+                passed.Events.OfType<DefectionOffered>().Any()
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("retired")]
+    [InlineData("resigned")]
+    public void Apply_WhenTheEnemyCannotAnswer_AsksNothing(string why)
+    {
+        // Arrange - Black's Boat a turn short of defecting to Yellow, which no longer plays
+        GameState state = this.BlackDeciding(InYellows, Chaturaji2027Pieces.Boat, Yellow, Turns - 1);
+        GameState barred = why == "retired" ? state with { Retired = [Yellow] } : state with { Resigned = [Yellow] };
+
+        // Act
+        GameState passed = this._rules.Apply(barred, new PassAction(Black)).State;
+
+        // Assert
+        Assert.Null(passed.Defection);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Apply_WhenTheDefectionIsAnswered_MakesThePieceTheEnemysOnlyIfItAgreesAndGoesOnWithTheTurn(bool agrees)
+    {
+        // Arrange
+        GameState state = this.BlackDeciding(InYellows, Chaturaji2027Pieces.Boat, Yellow, Turns - 1);
+        GameState waiting = this._rules.Apply(state, new PassAction(Black)).State;
+
+        // Act
+        Transition answered = this._rules.Apply(waiting, new AnswerDefectionAction(Yellow, agrees));
+
+        // Assert - turned away, its count starts again from nothing
+        GameState after = answered.State;
+        Assert.Equal(
+            (
+                (SeatId?)Yellow,
+                (Piece?)new Piece(Defector, Chaturaji2027Pieces.Boat, agrees ? Yellow : Black),
+                agrees ? null : new KingdomStay(Yellow, 0),
+                (Defection?)null,
+                agrees ? typeof(PieceDefected) : typeof(DefectionRefused)
+            ),
+            (
+                after.DecidingSeat,
+                after.Position.PieceAt(InYellows),
+                after.EnemyKingdomStay.GetValueOrDefault(Defector),
+                after.Defection,
+                Assert.Single(answered.Events).GetType()
+            )
+        );
+    }
+
+    [Fact]
+    public void Apply_WhenThePieceTakesAnother_StartsItsCountAgain()
+    {
+        // Arrange - Black's Boat in Yellow's kingdom, Yellow's Pawns wherever it might land, every die to use
+        GameState start = this.BlackDeciding(InYellows, Chaturaji2027Pieces.Boat, Yellow, Turns - 1);
+        Position crowded = Enumerable.Range(0, 64)
+            .Select(cell => new CellId(cell))
+            .Where(cell => start.Position.PieceAt(cell) is null)
+            .Aggregate(
+                start.Position,
+                (position, cell) => position.Place(
+                    cell,
+                    new Piece(new PieceId(100 + cell.Value), Chaturaji2027Pieces.Pawn, Yellow)
+                )
+            );
+        GameState state = start with { Position = crowded, Dice = [1, 2, 3, 4, 5, 6] };
+        MoveAction capture = this._rules.LegalActions(state)
+            .OfType<MoveAction>()
+            .First(move => move.From == InYellows);
+
+        // Act
+        GameState after = this._rules.Apply(state, capture).State;
+
+        // Assert
+        Assert.Null(after.EnemyKingdomStay.GetValueOrDefault(Defector));
+    }
+
+    /// <summary>
+    /// Black to decide, at the start of its turn, with a piece of <paramref name="kind"/> on <paramref name="cell"/>,
+    /// counted <paramref name="turns"/> turns in <paramref name="host"/>'s kingdom, and each seat's Raja on the board.
+    /// </summary>
+    private GameState BlackDeciding(CellId cell, PieceKindId kind, SeatId host, int turns) =>
+        this._rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = Black,
+            Position = Position.Empty
+                .Place(new CellId(36), new Piece(new PieceId(2), Chaturaji2027Pieces.Raja, Yellow))
+                .Place(new CellId(44), new Piece(new PieceId(3), Chaturaji2027Pieces.Raja, Green))
+                .Place(new CellId(52), new Piece(new PieceId(4), Chaturaji2027Pieces.Raja, new SeatId(3)))
+                .Place(new CellId(20), new Piece(new PieceId(5), Chaturaji2027Pieces.Raja, Black))
+                .Place(cell, new Piece(Defector, kind, Black)),
+            EnemyKingdomStay = ImmutableDictionary<PieceId, KingdomStay>.Empty
+                .Add(Defector, new KingdomStay(host, turns)),
+        };
+}

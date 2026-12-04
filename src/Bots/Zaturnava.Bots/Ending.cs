@@ -26,16 +26,18 @@ internal static class Ending
     public const double Optimism = 1.25;
 
     /// <summary>
-    /// The answer to the petition or proposal waiting, if one is; else giving up its turns beside a resting ally, if
-    /// it would; else proposing ending a game decided; else petitioning for a piece of its own to become an ally's;
-    /// else null; each by the bot's own <paramref name="temper"/>, else <see cref="Temper.Even"/>. Petitions, its
-    /// ally's and its own, it weighs as <see cref="Naturalizing"/> does.
+    /// The answer to the defection, petition or proposal waiting, if one is; else giving up its turns beside a resting
+    /// ally, if it would; else proposing ending a game decided; else petitioning for a piece of its own to become an
+    /// ally's; else null; each by the bot's own <paramref name="temper"/>, else <see cref="Temper.Even"/>. Petitions,
+    /// its ally's and its own, it weighs as <see cref="Naturalizing"/> does; defectors, as <see cref="Defecting"/>.
     /// </summary>
     public static GameAction? AnswerTo(DecisionRequest request, Temper? temper = null)
     {
         Temper own = temper ?? Temper.Even;
         return (request.State.Petition, request.State.Proposal) switch
         {
+            _ when request.State.Defection is not null =>
+                new AnswerDefectionAction(request.Seat, Defecting.TakesIn(request)),
             ({ }, _) => new AnswerPetitionAction(request.Seat, Naturalizing.Grants(request)),
             (_, null) => RestingWith(request, own)
                 ?? (GameAction?)Decided(request, own)

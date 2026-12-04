@@ -78,6 +78,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>The timer on answering an ally's petition for naturalization; refusing is its default.</summary>
     public const string PetitionAnswerTimer = "petition-answer";
 
+    /// <summary>The timer on answering an enemy's piece that would defect; turning it away is its default.</summary>
+    public const string DefectionAnswerTimer = "defection-answer";
+
     private const int OpeningTurn = 1;
 
     private readonly Chaturaji2027Variant _variant;
@@ -607,6 +610,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         && state.Offer is null
         && state.Proposal is null
         && state.Petition is null
+        && state.Defection is null
         && state.RollOff.IsEmpty
         && !state.Retired.Contains(seat)
             ? this.ChancesFor(state, seat, this._control.ArmiesOf(state with { ActingFor = null }, seat))
@@ -631,12 +635,14 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     ];
 
     /// <summary>
-    /// A seat choosing where a piece goes home, answering an offer or a petition, or offering once its turn is over,
-    /// has only so long.
+    /// A seat choosing where a piece goes home, answering an offer, a petition or a defection, or offering once its
+    /// turn is over, has only so long.
     /// </summary>
     public DecisionTimer? TimerOf([Required] GameState state) =>
         (state.Petition, state.Proposal, state.Returning, state.DecidingSeat) switch
         {
+            _ when state.Defection is { } defection =>
+                new DecisionTimer(DefectionAnswerTimer, new AnswerDefectionAction(defection.To, false)),
             ({ } petition, _, _, _) =>
                 new DecisionTimer(PetitionAnswerTimer, new AnswerPetitionAction(petition.To, false)),
             (_, { }, _, { } seat) => new DecisionTimer(EndAnswerTimer, new AnswerEndAction(seat, false)),
@@ -917,6 +923,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private ImmutableList<GameAction> ChoicesOf(GameState state, SeatId seat) =>
         (state.Petition, state.Proposal) switch
         {
+            _ when state.Defection is not null =>
+                [new AnswerDefectionAction(seat, true), new AnswerDefectionAction(seat, false)],
             ({ }, _) => [new AnswerPetitionAction(seat, true), new AnswerPetitionAction(seat, false)],
             (_, null) => this.PlayChoicesOf(state, seat),
             _ => [new AnswerEndAction(seat, true), new AnswerEndAction(seat, false)],
@@ -1387,6 +1395,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             RetireAction retire => this.Retired(state, retire),
             AnswerEndAction answer => Agreement.Answered(state, answer),
             PetitionAction petition => this.Petitioned(state, petition),
+            AnswerDefectionAction answer => AnsweredDefection(state, answer),
             AnswerPetitionAction answer => AnsweredPetition(state, answer),
             AcceptAction accept => this.Accepted(state, accept),
             PlaceAction place => this._ransom.Placed(state, place),
@@ -1927,17 +1936,128 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             Passages = Closed(state, current),
             ThroneTenure = this.TenureAfterTurn(state, current),
             KingdomTenure = this.KingdomTenureAfterTurn(state, current),
+            EnemyKingdomStay = this.EnemyKingdomStayAfterTurn(state, current),
         };
         SeatId? regent = passed.Resigned.Contains(next)
             ? this._control.RegentsFor(passed, next).Cast<SeatId?>().FirstOrDefault()
             : null;
         Transition handed = new(passed, transition.Events.Add(new TurnPassed(current, next)));
-        return regent is { } ally
-            ? HandedToRegent(passed, new HandOverAction(next, ally)) with
-            {
-                Events = handed.Events.Add(new TurnHandedOver(next, ally)),
-            }
-            : handed;
+        return this.DefectionAsked(
+            regent is { } ally
+                ? HandedToRegent(passed, new HandOverAction(next, ally)) with
+                {
+                    Events = handed.Events.Add(new TurnHandedOver(next, ally)),
+                }
+                : handed,
+            current
+        );
+    }
+
+    /// <summary>
+    /// Each piece, not a leader, in an enemy's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
+    /// than it had been, if it is that seat's own, as only its own army's turns count; as long as it had been, if not;
+    /// from nothing, if it had been in another's. A piece anywhere else is dropped, to start again from nothing; and so
+    /// is one that takes a piece (<see cref="Displaced"/>). None, unless the rules let pieces defect
+    /// (<see cref="Chaturaji2027Variant.Defecting"/>).
+    /// </summary>
+    private ImmutableDictionary<PieceId, KingdomStay> EnemyKingdomStayAfterTurn(GameState state, SeatId ended) =>
+        this._variant.Defecting is null
+            ? state.EnemyKingdomStay
+            :
+            [
+                .. state.Position.Occupants
+                    .Select(occupant => (occupant.Value, Host: this.EnemyHostOf(state, occupant.Key, occupant.Value)))
+                    .Where(stay => stay.Host is not null)
+                    .Select(stay => KeyValuePair.Create(
+                        stay.Value.Id,
+                        new KingdomStay(
+                            stay.Host!.Value,
+                            (state.EnemyKingdomStay.GetValueOrDefault(stay.Value.Id) is { } before
+                                && before.Host == stay.Host
+                                    ? before.Turns
+                                    : 0)
+                            + (stay.Value.Owner == ended ? 1 : 0)
+                        )
+                    )),
+            ];
+
+    /// <summary>The enemy whose kingdom the piece, not a leader, stands in; null if none's.</summary>
+    private SeatId? EnemyHostOf(GameState state, CellId cell, Piece piece) =>
+        this.IsLeader(piece.Kind)
+            ? null
+            : this._kingdoms
+                .Where(kingdom => !state.Teams.AreAllied(kingdom.Key, piece.Owner) && kingdom.Value.Contains(cell))
+                .Select(kingdom => (SeatId?)kingdom.Key)
+                .FirstOrDefault();
+
+    /// <summary>
+    /// The turn just handed on, unless a piece of <paramref name="ended"/>'s has now stood long enough in an enemy's
+    /// kingdom, taking nothing, to defect (<see cref="Chaturaji2027Variant.Defecting"/>), and that enemy still plays,
+    /// has not given up its turns, nor retired: then the first such waits on the enemy's answer, the turn resuming as
+    /// handed once it is given; any other waits for a later turn's end (Proposed).
+    /// </summary>
+    private Transition DefectionAsked(Transition handed, SeatId ended)
+    {
+        GameState state = handed.State;
+        bool IsDue(Piece candidate, int turns) =>
+            candidate.Owner == ended
+            && state.EnemyKingdomStay.GetValueOrDefault(candidate.Id) is { } stay
+            && stay.Turns >= turns
+            && GameEnd.IsPlaying(state, stay.Host)
+            && !state.Retired.Contains(stay.Host)
+            && !state.Resigned.Contains(stay.Host);
+        KeyValuePair<CellId, Piece>? due = this._variant.Defecting is { } defecting
+            ? state.Position.Occupants
+                .Where(occupant => IsDue(occupant.Value, defecting.Turns))
+                .Cast<KeyValuePair<CellId, Piece>?>()
+                .FirstOrDefault()
+            : null;
+        if (due is not { Key: var cell, Value: var piece })
+        {
+            return handed;
+        }
+
+        SeatId host = state.EnemyKingdomStay[piece.Id].Host;
+        Defection defection = new(piece, cell, host, state.DecidingSeat!.Value, state.ActingFor);
+        return new Transition(
+            state with { Defection = defection, DecidingSeat = host, ActingFor = null },
+            handed.Events.Add(new DefectionOffered(piece, cell, host))
+        );
+    }
+
+    /// <summary>
+    /// Taken in, the piece becomes the enemy's where it stands, and its count ends; turned away, it stays its army's,
+    /// and its count starts again from nothing (the user, 2026-12-03). Either way, the turn resumes as it was handed.
+    /// </summary>
+    private static Transition AnsweredDefection(GameState state, AnswerDefectionAction answer)
+    {
+        Defection defection = state.Defection!; // only the enemy answers, while a defection waits
+        Piece was = defection.Piece;
+        Piece now = was with { Owner = defection.To };
+        GameState resumed = state with
+        {
+            Defection = null,
+            DecidingSeat = defection.Resume,
+            ActingFor = defection.ResumeActingFor,
+        };
+        return answer.Agrees
+            ? new Transition(
+                resumed with
+                {
+                    Position = resumed.Position.Place(defection.Cell, now),
+                    EnemyKingdomStay = resumed.EnemyKingdomStay.Remove(was.Id),
+                    KingdomTenure = resumed.KingdomTenure.Remove(was.Id),
+                    ThroneTenure = resumed.ThroneTenure.Remove(was.Id),
+                },
+                [new PieceDefected(was, now, defection.Cell)]
+            )
+            : new Transition(
+                resumed with
+                {
+                    EnemyKingdomStay = resumed.EnemyKingdomStay.SetItem(was.Id, new KingdomStay(defection.To, 0)),
+                },
+                [new DefectionRefused(was, defection.Cell, answer.Actor)]
+            );
     }
 
     /// <summary>
@@ -2241,7 +2361,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             onArrival,
             (sofar, cell) => this.Captured(sofar, position.PieceAt(cell)!, move.Actor, cell)
         );
-        return this.EnteredThrone(all, mover, move.To);
+        // a piece that takes anything starts its count towards defecting again (the user, 2026-12-03: "without
+        // capturing any pieces")
+        Transition counted = captured is null && taken.IsEmpty
+            ? all
+            : all with { State = all.State with { EnemyKingdomStay = all.State.EnemyKingdomStay.Remove(mover.Id) } };
+        return this.EnteredThrone(counted, mover, move.To);
     }
 
     /// <summary>
