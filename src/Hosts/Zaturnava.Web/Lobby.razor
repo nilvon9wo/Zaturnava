@@ -1103,6 +1103,33 @@
         {
             this.Restore(setup!);
         }
+        else if (remembered is not null && this.IsWhole(setup!))
+        {
+            this.RestoreNearest(setup!);
+        }
+    }
+
+    /// <summary>
+    /// The seats as near as may be to <paramref name="setup"/>, whole but with more seats at a strength than it has bots
+    /// left: its colour; each seat at its strength, while that has a bot left, else at the nearest that has (the user's
+    /// report of 2026-12-04, e5e84868: every seat fell back to medium, unsaid, and a game set up for hard bots seated
+    /// Midas).
+    /// </summary>
+    private void RestoreNearest(GameSetup setup)
+    {
+        this._colour = setup.Colour;
+        ImmutableList<int> others = [.. Enumerable.Range(0, this._levels.Count).Where(seat => seat != this._colour)];
+        foreach (int seat in others)
+        {
+            this._levels[seat] = PersonLevel;
+        }
+
+        foreach (int seat in others)
+        {
+            this._levels[seat] = setup.Levels[seat] < 0
+                ? setup.Levels[seat]
+                : GameStarter.LevelWithRoom(this._strengths, this.TakenBesides(seat), setup.Levels[seat]);
+        }
     }
 
     /// <summary>
@@ -1112,12 +1139,7 @@
     private bool Fits(GameSetup setup)
     {
         int seats = this._levels.Count;
-        bool isWhole = setup.Colour >= 0
-            && setup.Colour < seats
-            && setup.Levels.Count == seats
-            && setup.Picks.Count == seats
-            && setup.Levels.All(level => level >= OwnAiLevel && level < this._strengths.Count);
-        return isWhole
+        return this.IsWhole(setup)
             && Enumerable.Range(0, seats).All(seat =>
                 seat == setup.Colour
                 || setup.Levels[seat] < 0
@@ -1127,6 +1149,20 @@
                     setup.Levels[seat]
                 )
             );
+    }
+
+    /// <summary>
+    /// Whether <paramref name="setup"/> still reads as the game's: a colour it has, and a strength it offers (or a
+    /// person, or the player's own AI) for each of its seats, whether or not each strength has bots enough for them.
+    /// </summary>
+    private bool IsWhole(GameSetup setup)
+    {
+        int seats = this._levels.Count;
+        return setup.Colour >= 0
+            && setup.Colour < seats
+            && setup.Levels.Count == seats
+            && setup.Picks.Count == seats
+            && setup.Levels.All(level => level >= OwnAiLevel && level < this._strengths.Count);
     }
 
     /// <summary>The choices but the seats as <paramref name="setup"/> has them, those the game still offers.</summary>

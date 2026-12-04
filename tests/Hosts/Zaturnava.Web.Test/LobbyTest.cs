@@ -310,12 +310,11 @@ public sealed class LobbyTest : IDisposable
     [InlineData("chaturaji-2027;0;-1,0,1,2;,,")]
     [InlineData("chaturaji-2027;0;-1,3,0,2;,,,")]
     [InlineData("chaturaji-2027;0;-1,-3,0,2;,,,")]
-    [InlineData("chaturaji-2027;0;-1,1,1,2;,,,")]
     [InlineData("gone;0;-1,0,1,2;,,,")]
     [InlineData("chaturaji-2027;0")]
     public void Render_WhenTheSetupRememberedNoLongerFits_SetsTheGameUpAfresh(string remembered)
     {
-        // Arrange - a colour, a strength or a bot count the game no longer has; medium (Midas alone) twice
+        // Arrange - a colour, a strength or a seat count the game no longer has
         _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup").SetResult("strength");
         _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
             .SetResult(remembered);
@@ -346,6 +345,46 @@ public sealed class LobbyTest : IDisposable
 
         // Assert
         Assert.Equal(string.Empty, lobby.Find("select.pick").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Render_WhenTheSeatsRememberedNoLongerAllFit_KeepsEachStrengthThatStillHasABotLeft()
+    {
+        // Arrange - every other seat hard, with only two hard bots now (Solomon and Oracle): before, each fell back to
+        // medium, unsaid, and a game set up for hard bots seated Midas (the user's report of 2026-12-04, e5e84868)
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,2,2,2;,,,");
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Assert - Green, then Yellow and Red: Yellow and Green hard, Red at the nearest strength with a bot left
+        Assert.Equal(
+            "2|2|1",
+            string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value")))
+        );
+    }
+
+    [Theory]
+    [InlineData("-1,1,1,2", "0|1|2")]
+    [InlineData("-1,-1,1,1", "1|-1|0")]
+    public void Render_WhenTwoSeatsRememberedShareAStrengthWithOneBot_KeepsTheOthersAsTheyWere(
+        string levels,
+        string expected
+    )
+    {
+        // Arrange - two seats medium, Midas alone; the third hard, or for a person
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult($"chaturaji-2027;0;{levels};,,,");
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Assert - Green, then Yellow and Red: the first of the two medium, the other the easier of the two as near
+        Assert.Equal(
+            expected,
+            string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value")))
+        );
     }
 
     [Theory]

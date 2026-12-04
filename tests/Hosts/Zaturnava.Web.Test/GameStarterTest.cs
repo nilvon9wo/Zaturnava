@@ -33,19 +33,20 @@ public sealed class GameStarterTest
 
     [Theory]
     [InlineData(BotGrades.Hard, 1250, "Hard")]
-    [InlineData(BotGrades.Hard, 1200, "Medium")]
-    [InlineData(BotGrades.Hard, 900, "Easy")]
-    [InlineData(BotGrades.Easy, 1100, "Medium")]
-    [InlineData(BotGrades.Easy, 1099, "Easy")]
+    [InlineData(BotGrades.Hard, 1200, "Hard")]
+    [InlineData(BotGrades.Hard, 900, "Hard")]
+    [InlineData(BotGrades.Easy, 1100, "Easy")]
+    [InlineData(BotGrades.Easy, 1300, "Easy")]
     [InlineData(BotGrades.Medium, 1300, "Medium")]
-    public void Strengths_WhenABotIsRated_GradesItAsBuiltOnlyIfItsRatingBearsItOut(
+    [InlineData(BotGrades.Medium, 900, "Medium")]
+    public void Strengths_WhenABotIsRated_GradesItAsBuiltWhateverTheMediumBotsAreRated(
         string built,
         int rating,
         string expected
     )
     {
-        // Arrange - Midas (1100) and Solomon (1250) built for the middle, the yardstick: hard, as high as both; easy,
-        // below both; medium, the rest (the user's word of 2026-12-02: not by a rule of thirds)
+        // Arrange - Midas (1100) and Solomon (1250) built for the middle, who set no bar for any other (the user's
+        // report of 2026-12-04, e5e84868: "medium bots should be by implication and not implying anything - EVER!")
         BotDto bot = Bot("bot", rating, built);
         CatalogDto catalog = Catalog(Random, Midas, Solomon, Oracle, bot);
 

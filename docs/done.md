@@ -8,6 +8,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **Three hard bots asked for, Midas seated** (the user's report of 2026-12-04, e5e84868: "Why the fuck do I have
+  Midas as an ally when I asked for a hard bot!?!?"; then "why can't I even create a game with 3 hard bots
+  anymore"; and "labeling a bot medium should not have any implication on hard bots!!!!! ... medium bots should be by
+  implication and not implying anything - EVER!"). *Found*: the lobby graded bots against those built for the middle,
+  hard only if rated as high as every one of them. Metis, built on Sage but labelled medium, rated 2640 at Chaturaji
+  2027, so Pythia, Athena and most hard bots counted as medium, and too few were left for three hard seats. A setup
+  remembered that no longer fitted fell back to medium at every seat, without a word. *Done* (2026-12-04): each bot
+  is offered at the grade it is built for, hard or easy, medium the rest, and no grade sets a bar for another. Metis
+  is built hard. A setup remembered keeps each seat's strength while it has a bot left, else the nearest that has.
+
 - **Custody and conversion by any piece** (the user, 2026-12-04: custody and conversion are too hard to use "when
   they require the King Tafl, Swedes, and Evangelists to be the moving pieces"; and: if one "is already flanking a
   piece ... and any piece arrives at the opposite flank, the capture should be effectively the same as if the piece
