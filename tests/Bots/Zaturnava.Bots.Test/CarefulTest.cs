@@ -527,7 +527,9 @@ public sealed class CarefulTest
         GameAction step = LineRules.Move(2, 4);
         DecisionRequest request = LineRules.Request(
             [step, new PassAction(Mine)],
-            [(2, LineRules.Elephant, Mine), EnemyPawn, (3, LineRules.Pawn, Mine)]
+            (2, LineRules.Elephant, Mine),
+            EnemyPawn,
+            (3, LineRules.Pawn, Mine)
         );
 
         // Act
