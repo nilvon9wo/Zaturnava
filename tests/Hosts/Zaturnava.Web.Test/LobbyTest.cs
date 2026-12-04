@@ -539,6 +539,39 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenABotChosenAsHardIsRatedMediumSince_WarnsOfItButStillSeatsIt()
+    {
+        // Arrange - Oberon chosen for a hard seat, since rated medium (the user, 2026-12-04: "the UI should show a
+        // warning about this inconsistency -- comparable to playing with a budget that is not recommended, including
+        // a visible indicator on the tab -- but the player should be allowed to submit and play with this")
+        this._page.Server.MoreBots =
+        [
+            new BotDto("oberon", "Oberon", "Fairy.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027", 1150),
+                Unconfirmed = ["chaturaji-2027"],
+                Grades = ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027", BotGrades.Medium),
+            },
+        ];
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,2,2,-2;,oberon,,;by-rating=1,strengths=/Hard/Hard/");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        (string warning, bool isOnTab) = (
+            lobby.Find(".strength-warning .moved-strength").TextContent.Trim(),
+            lobby.FindAll(".setup-tab .tab-warning").Count == 1
+        );
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        Assert.Equal(
+            ("Now medium", true, "oberon"),
+            (warning, isOnTab, this._page.Server.Created!.Bots[1])
+        );
+    }
+
+    [Fact]
     public void ByStrength_WhenABotsRatingIsUnconfirmed_OffersItByThatRatingOnlyIfAsked()
     {
         // Arrange - Oberon, rated hard on a few games alone (the user, 2026-12-04: "When including according to
