@@ -6,6 +6,25 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-04
+
+- **Dealing leaves too much unspent** (the user's report of 2026-12-04: a small game at a budget of 211 "left a
+  shitload of points as starting scores. The dealing algorithm should use the entire fucking budget"; and the six
+  rules for dealing the same day, in the [roadmap](grand/roadmap.md)). *Done* (2026-12-04). Measured over 20 deals,
+  every seat, at the recommended budget, at the cap (the dearest piece's price for each kingdom square: 468 small,
+  624 medium, 1,404 large, 936 the default custom board), at the quarters between, and at 211. Before: the small
+  game at 211 kept dozens of points a seat, even after lifts, and every board at its cap kept most of its budget.
+  After: no seat more than 10 at any of them, a few on average. Three causes. Rises stopped once no piece could rise within its
+  class and group. The class minimums, which fill a small kingdom, kept any piece from changing class. And on the
+  small and medium boards, the points freed by swapping pieces out of enemy kingdoms (an Amazon for a Queen) were
+  never spent again. Now, above the recommended budget, rises to outliers as readily as to the core (the user: the
+  split describes "the pieces which should predominate a game with a recommended budget"); past a few points (10),
+  rises across the core and outliers at any budget; then the cheapest
+  piece becomes a dearer one of another class, whichever leaves the army nearest its aimed composition, a new
+  leader last; then two pieces swapped at once. Finishing a draft does the same, the hand-drafted pieces counted in
+  the aim. One rule I had made up, one leader only, is gone (the user: "THERE IS NO FUCKING RULE THAT THERE IS ONLY
+  ONE LEADER").
+
 ## Asked 2026-12-03
 
 - **Small games** (the designer's conjectures: "On small games, we should never automatically deal pieces whose
