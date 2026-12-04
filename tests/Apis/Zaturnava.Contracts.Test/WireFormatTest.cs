@@ -210,6 +210,29 @@ public sealed class WireFormatTest
         Assert.Equal((BotGrades.Medium, BotGrades.Medium), (rated, unrated));
     }
 
+    [Theory]
+    [InlineData("chaturaji-2027", true)]
+    [InlineData("grand-legions-small", false)]
+    [InlineData("grand-legions-large", false)]
+    public void IsConfirmedAt_WhenRatedThereAndSureOrNot_IsWhetherItIsBoth(string rulesetId, bool expected)
+    {
+        // Arrange - rated surely at one ruleset, on a few games alone at another, not at all at a third (the user,
+        // 2026-12-04: ratings "speculative, subject to confirmation")
+        BotDto bot = new("oberon", "Oberon", "Fairy.", UsesAi: false)
+        {
+            Ratings = ImmutableDictionary<string, int>.Empty
+                .Add("chaturaji-2027", 1500)
+                .Add("grand-legions-small", 2058),
+            Unconfirmed = ["grand-legions-small"],
+        };
+
+        // Act
+        bool isConfirmed = bot.IsConfirmedAt(rulesetId);
+
+        // Assert
+        Assert.Equal(expected, isConfirmed);
+    }
+
     [Fact]
     public void Standing_WhenSentAsJson_ArrivesUnchanged()
     {

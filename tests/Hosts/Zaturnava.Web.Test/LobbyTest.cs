@@ -475,30 +475,79 @@ public sealed class LobbyTest : IDisposable
         Assert.Equal(("Hard", "-3", false), (error, level, saved.Split(';')[2].Split(',').Contains("1")));
     }
 
-    [Fact]
-    public void ByStrength_WhenUnratedBotsAreLeftOut_OffersOnlyTheRatedAndRemembersIt()
+    [Theory]
+    [InlineData("LeftOut", false, "rated-only=1")]
+    [InlineData("ByRating", true, "by-rating=1")]
+    public void ByStrength_WhenBotsWithUnknownRatingsAreOfferedAnotherWay_OffersThemSoAndRemembersIt(
+        string unconfirmed,
+        bool isOffered,
+        string kept
+    )
     {
-        // Arrange - Pythia, not rated, medium until it is (the user, 2026-12-04: "Include unrated bots as medium",
-        // shown only where medium may be chosen)
+        // Arrange - Pythia, not rated, medium until it is (the user, 2026-12-04: "it should be optional whether they
+        // are included as medium (default), included according to speculative ratings, or not included at all")
         this._page.Server.MoreBots = [new BotDto("pythia", "Pythia", "Thinks.", UsesAi: false)];
         IRenderedComponent<Lobby> lobby = this.ByStrength();
-        bool isOfferedAtFirst = lobby.Markup.Contains("Pythia (unrated)", StringComparison.Ordinal);
+        bool isOfferedAtFirst = lobby.Markup.Contains("Pythia (Elo unknown)", StringComparison.Ordinal);
 
         // Act
-        lobby.Find("input.unrated-medium").Change(false);
+        lobby.Find("select.unconfirmed").Change(unconfirmed);
         lobby.Find("button.create").Click();
 
         // Assert
         string saved = $"{this._page.JSInterop.Invocations["zaturnava.save"]
             .Last(save => $"{save.Arguments[0]}" == "zaturnava.setup-of.chaturaji-2027").Arguments[1]}";
         Assert.Equal(
-            (true, false, true),
+            (true, isOffered, true),
             (
                 isOfferedAtFirst,
                 lobby.Markup.Contains("Pythia", StringComparison.Ordinal),
-                saved.Contains("rated-only=1", StringComparison.Ordinal)
+                saved.Contains(kept, StringComparison.Ordinal)
             )
         );
+    }
+
+    [Fact]
+    public void ByStrength_WhenABotsRatingIsUnconfirmed_OffersItByThatRatingOnlyIfAsked()
+    {
+        // Arrange - Oberon, rated hard on a few games alone (the user, 2026-12-04: "When including according to
+        // speculative ratings, Oberon and Naresuan (for examples) should show as hard bots")
+        this._page.Server.MoreBots =
+        [
+            new BotDto("oberon", "Oberon", "Fairy.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027", 1500),
+                Unconfirmed = ["chaturaji-2027"],
+                Grades = ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027", BotGrades.Hard),
+            },
+        ];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        string before = HardBots(lobby);
+
+        // Act
+        lobby.Find("select.unconfirmed").Change("ByRating");
+
+        // Assert
+        Assert.Equal(
+            ("solomon,oracle", "solomon,oracle,oberon", true),
+            (before, HardBots(lobby), lobby.Markup.Contains("Oberon (Elo 1500, unconfirmed)", StringComparison.Ordinal))
+        );
+
+        // the bots the hard strength offers, by id, as a seat at it offers them to pick
+        static string HardBots(IRenderedComponent<Lobby> rendered)
+        {
+            rendered.FindAll("select.strength")[0].Change(
+                rendered.FindAll("select.strength")[0].QuerySelectorAll("option")
+                    .Last(option => option.TextContent.Contains("Hard", StringComparison.Ordinal))
+                    .GetAttribute("value")
+            );
+            return string.Join(
+                ",",
+                rendered.FindAll("select.pick")[0].QuerySelectorAll("option")
+                    .Select(option => option.GetAttribute("value"))
+                    .Where(value => value is { Length: > 0 })
+            );
+        }
     }
 
     [Fact]

@@ -271,9 +271,13 @@
                     <button class="quick hard primary"
                             disabled="@this.IsBoardWrong(catalog)"
                             @onclick="() => this.Quick(catalog, Difficulty.Hard)">Hard</button>
-                    <label class="unrated-medium" title="Bots not yet rated at this game play as medium">
-                        <input type="checkbox" class="unrated-medium" @bind="this.AreUnratedMedium" />
-                        Include unrated bots as medium
+                    <label class="unconfirmed" title="@UnconfirmedTip">
+                        Unconfirmed bots
+                        <select class="unconfirmed" @bind="this.Unconfirmed">
+                            <option value="@UnconfirmedBots.AsMedium">As medium</option>
+                            <option value="@UnconfirmedBots.ByRating">By their rating</option>
+                            <option value="@UnconfirmedBots.LeftOut">Left out</option>
+                        </select>
                     </label>
                 </div>
                 <p class="quick-hint">
@@ -365,9 +369,13 @@
                         </li>
                     }
                 </ol>
-                <label class="unrated-medium" title="Bots not yet rated at this game play as medium">
-                    <input type="checkbox" class="unrated-medium" @bind="this.AreUnratedMedium" />
-                    Include unrated bots as medium
+                <label class="unconfirmed" title="@UnconfirmedTip">
+                    Unconfirmed bots
+                    <select class="unconfirmed" @bind="this.Unconfirmed">
+                        <option value="@UnconfirmedBots.AsMedium">As medium</option>
+                        <option value="@UnconfirmedBots.ByRating">By their rating</option>
+                        <option value="@UnconfirmedBots.LeftOut">Left out</option>
+                    </select>
                 </label>
                 @if (this._levels.Contains(OwnAiLevel))
                 {
@@ -877,8 +885,8 @@
     /// </summary>
     private ImmutableDictionary<int, string> _unmet = ImmutableDictionary<int, string>.Empty;
 
-    /// <summary>Whether bots not rated at the game are offered as medium (<see cref="AreUnratedMedium"/>).</summary>
-    private bool _areUnratedMedium = true;
+    /// <summary>How bots whose ratings are unknown or unconfirmed are offered (<see cref="Unconfirmed"/>).</summary>
+    private UnconfirmedBots _unconfirmed;
     private string _scenario = string.Empty;
 
     private const string DraftOwn = "draft-own";
@@ -1081,7 +1089,7 @@
             IdleRounds = this._idleRounds,
             Opener = this._opener,
             IsLostWithoutLeaders = this._isLostWithoutLeaders,
-            AreUnratedLeftOut = !this._areUnratedMedium,
+            Unconfirmed = this._unconfirmed,
             IdleSeconds = this.IdleSecondsAsked(),
             StartRows = this.StartRowsAsked(catalog),
             FaceOffPause = this.FaceOffPauseAsked(catalog),
@@ -1347,7 +1355,7 @@
         this._idleRounds = ruleset.IdleRounds is null ? null : setup.IdleRounds;
         this._opener = setup.Opener < ruleset.SeatCount ? setup.Opener : null;
         this._isLostWithoutLeaders = setup.IsLostWithoutLeaders;
-        this._areUnratedMedium = !setup.AreUnratedLeftOut;
+        this._unconfirmed = setup.Unconfirmed;
         this._idleSeconds = setup.IdleSeconds;
         this._startRows = ruleset.StartRows is null ? null : setup.StartRows;
         this._faceOffPause = ruleset.HasFaceOff ? setup.FaceOffPause : null;
@@ -2095,20 +2103,26 @@
             GameStarter.RatedAs(catalog, this.Ruleset(catalog).Id, this.BoardAsked(catalog)),
             this.AreArmiesAlike(catalog),
             this._rating,
-            this._areUnratedMedium
+            this._unconfirmed
         );
 
+    /// <summary>What the choice of how to offer bots with unknown or unconfirmed ratings means.</summary>
+    private const string UnconfirmedTip =
+        "Bots whose rating at this game is unknown, or rests on too few games to be sure: offered as medium, "
+        + "at the strength their unconfirmed rating says, or not at all";
+
     /// <summary>
-    /// Whether bots not rated at the game are offered as medium, as by default, or left out (the user, 2026-12-04:
-    /// "There could be a seperate configuration option for 'Include unrated bots as medium' which should default to
-    /// true"); the strengths offered anew, each seat keeping its own by name, or in error (<see cref="Ask"/>).
+    /// How bots whose ratings at the game are unknown or unconfirmed are offered: as medium, as by default; by their
+    /// unconfirmed ratings; or not at all (the user, 2026-12-04: "it should be optional whether they are included as
+    /// medium (default), included according to speculative ratings, or not included at all"); the strengths offered
+    /// anew, each seat keeping its own by name, or in error (<see cref="Ask"/>).
     /// </summary>
-    private bool AreUnratedMedium
+    private UnconfirmedBots Unconfirmed
     {
-        get => this._areUnratedMedium;
+        get => this._unconfirmed;
         set
         {
-            this._areUnratedMedium = value;
+            this._unconfirmed = value;
             this.Reoffer(this._catalog!);
         }
     }
@@ -2259,7 +2273,7 @@
                 armies: this.ArmiesAsked(catalog),
                 isForPlayers: this._isForPlayers && this._me is not null
             ),
-            BotPicks.OfSeats(choices) with { AreUnratedMedium = this._areUnratedMedium }
+            BotPicks.OfSeats(choices) with { Unconfirmed = this._unconfirmed }
         ));
     }
 
@@ -2403,9 +2417,9 @@
                     difficulty,
                     await this.Browser.Claimant(),
                     this.BoardAsked(catalog),
-                    this._areUnratedMedium
+                    this._unconfirmed
                 ),
-                BotPicks.OfQuick(difficulty) with { AreUnratedMedium = this._areUnratedMedium }
+                BotPicks.OfQuick(difficulty) with { Unconfirmed = this._unconfirmed }
             )
         );
     }

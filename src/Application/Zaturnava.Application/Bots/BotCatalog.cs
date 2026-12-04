@@ -35,12 +35,12 @@ public sealed class BotCatalog(
             ImmutableDictionary<string, ImmutableDictionary<string, int>> ratings = Volatile.Read(ref this._ratings);
             ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded = ratings.ToImmutableDictionary(
                 ruleset => ruleset.Key,
-                ruleset => BotGrading.Graded(ruleset.Value)
+                ruleset => BotGrading.Graded(ruleset.Value, this.UnconfirmedAt(ruleset.Key, ruleset.Value))
             );
             return
             [
                 .. this._bots.Values
-                    .Select(bot => Rated(bot.Profile, ratings, graded))
+                    .Select(bot => this.Rated(bot.Profile, ratings, graded))
                     .OrderBy(profile => profile.Id, StringComparer.Ordinal),
             ];
         }
@@ -66,7 +66,14 @@ public sealed class BotCatalog(
             )
         );
 
-    private static BotProfile Rated(
+    /// <summary>
+    /// The bots, by id, rated at <paramref name="ruleset"/> (<paramref name="rated"/>) on the server alone, not
+    /// shipped so: unconfirmed.
+    /// </summary>
+    private ImmutableHashSet<string> UnconfirmedAt(string ruleset, ImmutableDictionary<string, int> rated) =>
+        [.. rated.Keys.Except(this.Shipped.GetValueOrDefault(ruleset, []).Keys)];
+
+    private BotProfile Rated(
         BotProfile profile,
         ImmutableDictionary<string, ImmutableDictionary<string, int>> ratings,
         ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded
@@ -76,6 +83,13 @@ public sealed class BotCatalog(
             Ratings = ratings
                 .Where(ruleset => ruleset.Value.ContainsKey(profile.Id))
                 .ToImmutableDictionary(ruleset => ruleset.Key, ruleset => ruleset.Value[profile.Id]),
+            Unconfirmed =
+            [
+                .. ratings
+                    .Where(ruleset => ruleset.Value.ContainsKey(profile.Id))
+                    .Select(ruleset => ruleset.Key)
+                    .Where(ruleset => !this.Shipped.GetValueOrDefault(ruleset, []).ContainsKey(profile.Id)),
+            ],
             Graded = graded
                 .Where(ruleset => ruleset.Value.ContainsKey(profile.Id))
                 .ToImmutableDictionary(ruleset => ruleset.Key, ruleset => ruleset.Value[profile.Id]),

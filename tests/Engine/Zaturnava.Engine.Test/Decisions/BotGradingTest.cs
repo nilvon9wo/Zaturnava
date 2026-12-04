@@ -45,6 +45,31 @@ public sealed class BotGradingTest
         Assert.Equal((BotGrade.Easy, BotGrade.Easy), (graded["random"], graded["weak"]));
     }
 
+    [Theory]
+    [InlineData("oberon", "sage Hard|oberon Hard|tactician Hard")]
+    [InlineData("oberon,sage,tactician", "sage Medium|oberon Hard|tactician Medium")]
+    public void Graded_WhenARatingIsUnconfirmed_SetsTheHardMarkByTheConfirmedAloneIfAnyAre(
+        string unconfirmed,
+        string expected
+    )
+    {
+        // Arrange - Oberon, above Sage on a few games alone, moves no other bot's grade (the user, 2026-12-04, of
+        // ratings "speculative, subject to confirmation"); where none is confirmed, the strongest of all sets it
+        ImmutableDictionary<string, int> ratings = ImmutableDictionary<string, int>.Empty
+            .Add("sage", 2614)
+            .Add("oberon", 2900)
+            .Add("tactician", 2450);
+
+        // Act
+        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded(ratings, [.. unconfirmed.Split(',')]);
+
+        // Assert
+        Assert.Equal(
+            expected,
+            $"sage {graded["sage"]}|oberon {graded["oberon"]}|tactician {graded["tactician"]}"
+        );
+    }
+
     [Fact]
     public void Graded_WhenNoneIsRated_GradesNone()
     {

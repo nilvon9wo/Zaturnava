@@ -27,6 +27,7 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
     private const string StartRowsKey = "start-rows";
     private const string FaceOffPauseKey = "face-off-pause";
     private const string RatedOnlyKey = "rated-only";
+    private const string ByRatingKey = "by-rating";
     private const string StrengthsKey = "strengths";
 
     /// <summary>
@@ -38,10 +39,10 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
     public ImmutableList<string> Strengths { get; init; } = [];
 
     /// <summary>
-    /// Whether bots not rated at the game are left out, rather than offered as medium, as by default (the user,
-    /// 2026-12-04: "Include unrated bots as medium ... should default to true").
+    /// How bots whose ratings at the game are unknown or unconfirmed are offered: as medium, by default; by their
+    /// unconfirmed ratings; or not at all (the user, 2026-12-04).
     /// </summary>
-    public bool AreUnratedLeftOut { get; init; }
+    public UnconfirmedBots Unconfirmed { get; init; }
 
     /// <summary>How the armies come to be, as the lobby names its choices; the game's default, if none.</summary>
     public string? Armies { get; init; }
@@ -121,7 +122,12 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
             this.IdleRounds is { } idle ? $"{IdleKey}={idle.ToString(CultureInfo.InvariantCulture)}" : null,
             this.Opener is { } opener ? $"{OpenerKey}={opener.ToString(CultureInfo.InvariantCulture)}" : null,
             this.IsLostWithoutLeaders ? $"{LeadersKey}=1" : null,
-            this.AreUnratedLeftOut ? $"{RatedOnlyKey}=1" : null,
+            this.Unconfirmed switch
+            {
+                UnconfirmedBots.LeftOut => $"{RatedOnlyKey}=1",
+                UnconfirmedBots.ByRating => $"{ByRatingKey}=1",
+                _ => null,
+            },
             this.Strengths.IsEmpty ? null : $"{StrengthsKey}={string.Join('/', this.Strengths)}",
             this.IdleSeconds is { } seconds
                 ? $"{TurnTimeKey}={seconds.ToString(CultureInfo.InvariantCulture)}"
@@ -174,7 +180,9 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
                     ? seat
                     : null,
                 IsLostWithoutLeaders = choices.ContainsKey(LeadersKey),
-                AreUnratedLeftOut = choices.ContainsKey(RatedOnlyKey),
+                Unconfirmed = choices.ContainsKey(RatedOnlyKey) ? UnconfirmedBots.LeftOut
+                    : choices.ContainsKey(ByRatingKey) ? UnconfirmedBots.ByRating
+                    : UnconfirmedBots.AsMedium,
                 Strengths = choices.TryGetValue(StrengthsKey, out string? strengths) ? [.. strengths.Split('/')] : [],
                 IdleSeconds = choices.TryGetValue(TurnTimeKey, out string? time) && Number(time) is > 0 and var seconds
                     ? seconds

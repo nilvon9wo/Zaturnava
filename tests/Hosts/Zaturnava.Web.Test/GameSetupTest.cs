@@ -42,7 +42,7 @@ public sealed class GameSetupTest
             IdleRounds = 5,
             Opener = 2,
             IsLostWithoutLeaders = true,
-            AreUnratedLeftOut = true,
+            Unconfirmed = UnconfirmedBots.LeftOut,
             Strengths = ["", "Hard", "Hard", "Medium"],
             IdleSeconds = 90,
             StartRows = 3,
@@ -67,6 +67,19 @@ public sealed class GameSetupTest
             ),
             (setup.Text, parsed, string.Join('|', parsed.Strengths))
         );
+    }
+
+    [Theory]
+    [InlineData("a;0;1;;rated-only=1", "LeftOut")]
+    [InlineData("a;0;1;;by-rating=1", "ByRating")]
+    [InlineData("a;0;1;", "AsMedium")]
+    public void Text_WhenBotsWithUnconfirmedRatingsAreOfferedSomeWay_KeepsItToParseBack(string text, string expected)
+    {
+        // Act
+        GameSetup? parsed = GameSetup.Parse(text);
+
+        // Assert
+        Assert.Equal((expected, text), (parsed?.Unconfirmed.ToString(), parsed?.Text));
     }
 
     [Theory]

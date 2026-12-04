@@ -140,7 +140,7 @@ public sealed class GameStarterTest
             (
                 "Easy bot (Elo 1000)|Medium bot (Elo 1100–1250)",
                 "midas,solomon,pythia,tactician",
-                "midas (Elo 1100)|pythia (unrated)"
+                "midas (Elo 1100)|pythia (Elo unknown)"
             ),
             (
                 string.Join("|", strengths.Select(strength => strength.Label)),
@@ -157,10 +157,46 @@ public sealed class GameStarterTest
         CatalogDto catalog = Catalog(Pythia, Random, Solomon, Midas, Tactician);
 
         // Act
-        ImmutableList<Strength> strengths = GameStarter.Strengths(catalog, Ruleset, areUnratedMedium: false);
+        ImmutableList<Strength> strengths =
+            GameStarter.Strengths(catalog, Ruleset, unconfirmed: UnconfirmedBots.LeftOut);
 
         // Assert
         Assert.Equal("midas,solomon", string.Join(",", strengths[1].Bots.Select(bot => bot.Id)));
+    }
+
+    [Theory]
+    [InlineData("AsMedium", "Easy:random|Medium:midas,oberon|Hard:oracle", "Hard bot (Elo 1400)")]
+    [InlineData("ByRating", "Easy:random|Medium:midas|Hard:oracle,oberon", "Hard bot (Elo 1400)")]
+    [InlineData("LeftOut", "Easy:random|Medium:midas|Hard:oracle", "Hard bot (Elo 1400)")]
+    public void Strengths_WhenABotsRatingIsUnconfirmed_OffersItAsMediumByItsRatingOrNotAsChosen(
+        string unconfirmed,
+        string expected,
+        string hard
+    )
+    {
+        // Arrange - Oberon, rated above every other on a few games alone, its grade hard as unconfirmed (the user,
+        // 2026-12-04: "When including according to speculative ratings, Oberon and Naresuan (for examples) should
+        // show as hard bots"); its rating in no strength's range, as not confirmed
+        BotDto oberon = Bot("oberon", 1500, BotGrades.Hard) with { Unconfirmed = [Ruleset] };
+        CatalogDto catalog = Catalog(Random, Midas, Oracle, oberon);
+
+        // Act
+        ImmutableList<Strength> strengths =
+            GameStarter.Strengths(catalog, Ruleset, unconfirmed: Enum.Parse<UnconfirmedBots>(unconfirmed));
+
+        // Assert
+        Assert.Equal(
+            (expected, hard),
+            (
+                string.Join(
+                    "|",
+                    strengths.Select(strength =>
+                        $"{strength.Name}:{string.Join(",", strength.Bots.Select(bot => bot.Id))}"
+                    )
+                ),
+                strengths[^1].Label
+            )
+        );
     }
 
     [Fact]
@@ -177,16 +213,22 @@ public sealed class GameStarterTest
     }
 
     [Theory]
-    [InlineData(true, "midas,pythia,random,solomon")]
-    [InlineData(false, "midas,random,solomon")]
-    public void QuickBots_WhenTooFewAreRated_SeatsUnratedBotsOnlyIfTheyAreMedium(bool areUnratedMedium, string expected)
+    [InlineData("AsMedium", "midas,pythia,random,solomon")]
+    [InlineData("ByRating", "midas,pythia,random,solomon")]
+    [InlineData("LeftOut", "midas,random,solomon")]
+    public void QuickBots_WhenTooFewAreRated_SeatsUnratedBotsUnlessLeftOut(string unconfirmed, string expected)
     {
         // Arrange
         CatalogDto catalog = Catalog(Pythia, Random, Solomon, Midas);
 
         // Act
-        IEnumerable<string> bots =
-            GameStarter.QuickBots(catalog, Ruleset, Difficulty.Hard, 4, areUnratedMedium: areUnratedMedium);
+        IEnumerable<string> bots = GameStarter.QuickBots(
+            catalog,
+            Ruleset,
+            Difficulty.Hard,
+            4,
+            unconfirmed: Enum.Parse<UnconfirmedBots>(unconfirmed)
+        );
 
         // Assert
         Assert.Equal(expected, string.Join(",", bots.Order(StringComparer.Ordinal)));
@@ -325,13 +367,19 @@ public sealed class GameStarterTest
     }
 
     [Theory]
-    [InlineData(true, "solomon (Elo 1250)")]
-    [InlineData(false, "solomon (unrated)")]
-    public void LabelOf_WhenABotOfAStrengthIsOffered_NamesItWithItsRatingIfItHasOne(bool isRated, string expected)
+    [InlineData("confirmed", "solomon (Elo 1250)")]
+    [InlineData("unconfirmed", "solomon (Elo 1250, unconfirmed)")]
+    [InlineData("unknown", "solomon (Elo unknown)")]
+    public void LabelOf_WhenABotOfAStrengthIsOffered_NamesItWithItsRatingAndHowSureItIs(string rated, string expected)
     {
-        // Arrange
+        // Arrange - the user, 2026-12-04: not "unrated", "but perhaps as having unknown or unconfirmed ratings"
         Strength strength = GameStarter.Strengths(Catalog(Random, Midas, Solomon), Ruleset)[1];
-        BotDto bot = isRated ? Solomon : Solomon with { Ratings = [] };
+        BotDto bot = rated switch
+        {
+            "confirmed" => Solomon,
+            "unconfirmed" => Solomon with { Unconfirmed = [Ruleset] },
+            _ => Solomon with { Ratings = [] },
+        };
 
         // Act
         string label = strength.LabelOf(bot);
