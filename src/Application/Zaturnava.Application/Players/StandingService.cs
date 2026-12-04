@@ -111,14 +111,17 @@ public sealed class StandingService(
     /// <summary>
     /// The server's bots standing highest at <paramref name="game"/>, each by name, most games won first, then fewest
     /// lost: at most <see cref="MostLeaders"/> (Proposed). A bot no longer offered is left out. Each is rated as the
-    /// mean of its ratings at the game's sizes, or, rated at none, <see cref="Standing.FirstElo"/>, as a game rates it.
+    /// mean of its ratings at the game's sizes, or, rated at none, <see cref="Standing.FirstElo"/>, as a game rates it;
+    /// at one size (a ruleset's id, <see cref="RatedAt(GameSnapshot)"/>), by its rating there.
     /// </summary>
     public async Task<ImmutableList<BotLeader>> BotLeaders([Required] string game, CancellationToken cancellationToken)
     {
         ImmutableList<BotStanding> leaders = await this._players.BotLeaders(game, MostLeaders, cancellationToken);
         ImmutableHashSet<string> sizes =
         [
-            .. this._rulesets.All.Where(ruleset => ruleset.GameId == GameOf(game)).Select(ruleset => ruleset.Id),
+            .. this._rulesets.All
+                .Where(ruleset => ruleset.GameId == GameOf(game) || ruleset.Id == GameOf(game))
+                .Select(ruleset => ruleset.Id),
         ];
         ImmutableList<IReadOnlyDictionary<string, int>> everywhere =
         [
@@ -183,8 +186,7 @@ public sealed class StandingService(
             await this._games.Idle(this._time.GetUtcNow() - AbandonedAfter, cancellationToken);
         return idle
             .Where(record => !record.Controllers.Any(controller => controller.IsGuest))
-            .Select(this.Awaited)
-            .OfType<(string Game, PlayerId Player)>()
+            .SelectMany(this.Awaited)
             .GroupBy(awaited => awaited.Game, StringComparer.Ordinal)
             .ToImmutableDictionary(
                 games => games.Key,
@@ -196,15 +198,15 @@ public sealed class StandingService(
     }
 
     /// <summary>
-    /// The game a record is rated as, by its ruleset and its first action, and the player it waits for, at a seat they
-    /// play themselves, by the seat it keeps as deciding.
+    /// Each standing a record counts in (<see cref="RatedAt(GameSnapshot)"/>), by its ruleset and its first action,
+    /// with the player it waits for, at a seat they play themselves, by the seat it keeps as deciding; none, else.
     /// </summary>
-    private (string Game, PlayerId Player)? Awaited(GameRecord record) =>
+    private IEnumerable<(string Game, PlayerId Player)> Awaited(GameRecord record) =>
         (this._rulesets.All.FirstOrDefault(ruleset => ruleset.Id == record.RulesetId), record.Deciding) is
         ({ } rules, { } seat)
         && record.Controllers[seat.Value] is HumanSeat { IsAi: false, Claimant: { } player }
-            ? (RatedAs(rules.GameId, ScenarioStart.AreDiceOff(record.Actions)), player)
-            : null;
+            ? RatedAt(rules, ScenarioStart.AreDiceOff(record.Actions)).Select(game => (game, player))
+            : [];
 
     private GameSnapshot? Replayed(GameRecord game) =>
         this._rulesets.All.FirstOrDefault(ruleset => ruleset.Id == game.RulesetId) is { } rules
@@ -218,22 +220,45 @@ public sealed class StandingService(
     public const string WithoutDice = "-without-dice";
 
     /// <summary>
-    /// The game <paramref name="snapshot"/>'s players stand at: its game, or, played without dice, that game without
-    /// dice (<see cref="WithoutDice"/>).
+    /// What a game, or one size of it, is rated as: itself, or, played without dice, itself without dice
+    /// (<see cref="WithoutDice"/>).
     /// </summary>
-    public static string RatedAs([Required] GameSnapshot snapshot) =>
-        RatedAs(snapshot.Rules.GameId, snapshot.State.AreDiceOff);
-
     private static string RatedAs(string game, bool areDiceOff) => areDiceOff ? game + WithoutDice : game;
 
     /// <summary>The game whatever <paramref name="game"/> rates is of, with dice or without.</summary>
     private static string GameOf(string game) =>
         game.EndsWith(WithoutDice, StringComparison.Ordinal) ? game[..^WithoutDice.Length] : game;
 
+    /// <summary>
+    /// The standings a game counts in: its game's; and, of a fixed size of a game of several, its size's too, by the
+    /// size's ruleset id, played without dice or with them as the game's are (the user, 2026-12-04: the small, medium
+    /// and large ratings shown for people too, as for bots). A board its creator set counts for the game alone.
+    /// </summary>
+    public static ImmutableList<string> RatedAt([Required] GameSnapshot snapshot) =>
+        RatedAt(snapshot.Rules, snapshot.State.AreDiceOff);
+
+    private static ImmutableList<string> RatedAt(IRulesApplying rules, bool areDiceOff) =>
+        rules.Id != rules.GameId && rules.SizableBoard is null
+            ? [RatedAs(rules.GameId, areDiceOff), RatedAs(rules.Id, areDiceOff)]
+            : [RatedAs(rules.GameId, areDiceOff)];
+
     private async Task Rate(GameSnapshot snapshot, GameOutcome outcome, CancellationToken cancellationToken)
     {
+        foreach (string game in RatedAt(snapshot))
+        {
+            await this.RateAt(game, snapshot, outcome, cancellationToken);
+        }
+    }
+
+    /// <summary>Counts the game in its players' and bots' standings at <paramref name="game"/>.</summary>
+    private async Task RateAt(
+        string game,
+        GameSnapshot snapshot,
+        GameOutcome outcome,
+        CancellationToken cancellationToken
+    )
+    {
         GameState state = snapshot.State;
-        string game = RatedAs(snapshot);
         ImmutableDictionary<SeatId, PlayerId> rated = state.Seats
             .Select(seat => (seat.Id, Player: RatedPlayer(snapshot.Record.Controllers[seat.Id.Value])))
             .Where(entry => entry.Player is not null)
@@ -267,15 +292,20 @@ public sealed class StandingService(
             }),
         ];
         await this._players.Keep(after, cancellationToken);
-        await this.RateBots(snapshot, outcome, cancellationToken);
+        await this.RateBots(game, snapshot, outcome, cancellationToken);
     }
 
     /// <summary>
-    /// Counts the game in the standing of each of the server's bots at it, once for each seat it played (Proposed).
+    /// Counts the game in the standing at <paramref name="game"/> of each of the server's bots at it, once for each
+    /// seat it played (Proposed).
     /// </summary>
-    private async Task RateBots(GameSnapshot snapshot, GameOutcome outcome, CancellationToken cancellationToken)
+    private async Task RateBots(
+        string game,
+        GameSnapshot snapshot,
+        GameOutcome outcome,
+        CancellationToken cancellationToken
+    )
     {
-        string game = RatedAs(snapshot);
         ImmutableList<(SeatId Seat, string Bot)> seated =
         [
             .. snapshot.State.Seats

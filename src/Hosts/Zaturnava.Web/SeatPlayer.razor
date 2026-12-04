@@ -83,6 +83,36 @@ else
                             </tr>
                         </tbody>
                     </table>
+                    @* Each size of the game apart, as a bot's are (the user, 2026-12-04: "I can see the separate small,
+                       medium, and large ratings on bot profiles, but not human profiles"). *@
+                    @if (this._sizes.Count > 1)
+                    {
+                        <table class="profile-table player-sizes">
+                            <caption>By size</caption>
+                            <thead>
+                                <tr><th>Size</th><th>Elo</th><th>Won</th><th>Lost</th><th>Drawn</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach ((RulesetDto size, StandingDto? there) in this._bySize)
+                                {
+                                    <tr>
+                                        <th scope="row">@SizeOf(size)</th>
+                                        @if (there is null)
+                                        {
+                                            <td colspan="4" class="not-played">Not played yet</td>
+                                        }
+                                        else
+                                        {
+                                            <td class="elo">@there.Elo</td>
+                                            <td>@there.Won</td>
+                                            <td>@there.Lost</td>
+                                            <td>@there.Drawn</td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
                     <table class="profile-table player-streaks">
                         <caption>Winning streaks</caption>
                         <thead>
@@ -241,6 +271,9 @@ else
 
     /// <summary>The game's sizes, each a ruleset of its own, a bot's Elo and grade shown at each.</summary>
     private ImmutableList<RulesetDto> _sizes = [];
+
+    /// <summary>How a player stands at each size of a game of several, if at all.</summary>
+    private ImmutableList<(RulesetDto Size, StandingDto? Standing)> _bySize = [];
     private string _gameName = string.Empty;
     private string? _problem;
 
@@ -258,8 +291,30 @@ else
             this._gameName = await this.GameName();
             this._standing = (await this.AtGame(this.Games.Leaderboard))
                 .FirstOrDefault(standing => standing.PlayerId == playerId);
+            this._sizes = await this.Sizes();
+            this._bySize = this._sizes.Count < 2 ? [] : await this.BySize(playerId);
             this._elsewhere = await this.Elsewhere(playerId);
         });
+    }
+
+    /// <summary>How the player stands at each size of the game, from its own leaderboard; none, where not played.</summary>
+    private async Task<ImmutableList<(RulesetDto Size, StandingDto? Standing)>> BySize(string playerId) =>
+    [
+        .. await Task.WhenAll(
+            this._sizes.Select(async size => (
+                size,
+                (await this.Games.Leaderboard(size.Id, CancellationToken.None))
+                    .FirstOrDefault(standing => standing.PlayerId == playerId)
+            ))
+        ),
+    ];
+
+    /// <summary>The game's fixed sizes, each a ruleset of its own; one, for a game of one size.</summary>
+    private async Task<ImmutableList<RulesetDto>> Sizes()
+    {
+        CatalogDto catalog = await this.Games.Catalog(CancellationToken.None);
+        string game = this.Game.Length > 0 ? this.Game : await this.GameOfRuleset();
+        return [.. catalog.Rulesets.Where(ruleset => ruleset.Game == game && ruleset.SizableBoard is null)];
     }
 
     /// <summary>
@@ -317,9 +372,7 @@ else
         this._problem = await Requests.Attempt(async () =>
         {
             CatalogDto catalog = await this.Games.Catalog(CancellationToken.None);
-            string game = this.Game.Length > 0 ? this.Game : await this.GameOfRuleset();
-            this._sizes =
-                [.. catalog.Rulesets.Where(ruleset => ruleset.Game == game && ruleset.SizableBoard is null)];
+            this._sizes = await this.Sizes();
             this._bot = catalog.Bots.FirstOrDefault(bot => bot.Id == botId);
             this._gameName = await this.GameName();
             this._botStanding = (await this.AtGame(this.Games.BotLeaderboard))

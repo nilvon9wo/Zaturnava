@@ -19,16 +19,31 @@
         <p class="problem" role="alert">@problem</p>
     }
 
+    @* One board, filtered by who and by size (the user, 2026-12-04: "I don't think we need separate leaderboards for
+       bots and people, just selectable filters on the everyone leaderboard"). *@
     <div class="leaderboard-choices">
         <label class="choice">
-            <span class="choice-name">Board</span>
+            <span class="choice-name">Who</span>
             <select class="leaderboard-board" value="@this._board" @onchange="this.ChooseBoard">
+                <option value="@EveryoneBoard">Everyone</option>
                 @* People, not players: a bot plays too (the user's word of 2026-11-20). *@
                 <option value="@PlayersBoard">People</option>
                 <option value="@BotsBoard">Bots</option>
-                <option value="@EveryoneBoard">Everyone</option>
             </select>
         </label>
+        @if (this.HasSeveralSizes)
+        {
+            <label class="choice">
+                <span class="choice-name">Size</span>
+                <select class="leaderboard-size" value="@this._sizeId" @onchange="this.ChooseSize">
+                    <option value="">All sizes</option>
+                    @foreach (RulesetDto size in this._sizes)
+                    {
+                        <option value="@size.Id">@SizeOf(size)</option>
+                    }
+                </select>
+            </label>
+        }
     </div>
 
     @if (this.Rows is null && this._problem is null)
@@ -155,8 +170,15 @@
     private const string BotsBoard = "bots";
     private const string EveryoneBoard = "everyone";
 
-    /// <summary>The name the board chosen is remembered by.</summary>
+    /// <summary>The name the board chosen, whose standings it shows, is remembered by.</summary>
     private const string BoardChoice = "board";
+
+    /// <summary>The name the size chosen is remembered by.</summary>
+    private const string SizeChoice = "size";
+
+    private const string AllSizesAbout =
+        " Each size of the game is rated apart too, its Elo in a column of its own; choose a size to see the games at "
+        + "it alone. A board its creator set counts for the game, at no size.";
 
     /// <summary>The name the rating system chosen is remembered by.</summary>
     private const string RatingChoice = RatingSystems.Choice;
@@ -200,19 +222,7 @@
             + "finished, won or lost. A game not over, with no guest at it, counts as abandoned by a player once it has "
             + "waited a day for their move, and no longer once they make it. A streak counts the games won in a row "
             + "since the last loss, a draw neither adding to it nor ending it, beside the mean Elo of the teams it beat: "
-            + "of every game; of the rated ones, counting toward Elo; and of those against people alone.",
-        [
-            new(RatingKey, "Rating", null),
-            new("experience", "Experience", "In each game won, your own points, and as much again times your share of your team's"),
-            new("points", "Points", PointsTitle),
-            new("won", "Won", null),
-            new("lost", "Lost", null),
-            new("drawn", "Drawn", null),
-            new("abandoned", "Abandoned", "Games not over that have waited a day or more for their move"),
-            new("streak", "Streak", "Games won in a row since the last loss, of every game"),
-            new("rated-streak", "Rated streak", "Games won in a row since the last loss, of those counting toward Elo"),
-            new("people-streak", "People streak", "Games won in a row since the last loss, against people alone"),
-        ]
+            + "of every game; of the rated ones, counting toward Elo; and of those against people alone."
     );
 
     private static readonly Board Bots = new(
@@ -220,22 +230,11 @@
         "Bot",
         "No bot has finished a game of it yet.",
         "Every game finished counts for the bots at it, a bot at several seats once for each. A bot is rated at each "
-            + "size of the game apart, from its games against the other bots there, each size in a column of its own "
-            + "where the game has several. A board set to another size has its bots rated as at the size nearest it. "
-            + "Its Rating is the mean of its ratings at the sizes, on one scale; no rating spans games, each game's "
-            + "being its own. Points are the points it scored itself, in every game finished, won or lost. Against "
-            + "people counts the games in which every seat not on the bot's team was played by a person, signed in or "
-            + "a guest, rather than a bot or an AI.",
-        [
-            new(RatingKey, "Rating", null),
-            new("points", "Points", PointsTitle),
-            new("won", "Won", null),
-            new("lost", "Lost", null),
-            new("drawn", "Drawn", null),
-            new("won-against", "Won against people", null),
-            new("lost-against", "Lost against people", null),
-            new("drawn-against", "Drawn against people", null),
-        ]
+            + "size of the game apart, from its games against the other bots there. A board set to another size has "
+            + "its bots rated as at the size nearest it. Its Rating, at all sizes, is the mean of its ratings at them, "
+            + "on one scale; no rating spans games, each game's being its own. Points are the points it scored itself, "
+            + "in every game finished, won or lost. Against people counts the games in which every seat not on the "
+            + "bot's team was played by a person, signed in or a guest, rather than a bot or an AI."
     );
 
     private static readonly Board Everyone = new(
@@ -244,18 +243,61 @@
         "No one has finished a game of it yet.",
         "People signed in and the server's bots together. A person's Elo comes from the games "
             + "they finished; a bot's, from its games against the other bots. Points are the points each scored "
-            + "itself, in every game finished, won or lost.",
-        [
-            new(RatingKey, "Rating", null),
-            new("points", "Points", PointsTitle),
-            new("won", "Won", null),
-            new("lost", "Lost", null),
-            new("drawn", "Drawn", null),
-        ]
+            + "itself, in every game finished, won or lost."
     );
 
+    /// <summary>A person's own figures, shown when people alone are.</summary>
+    private static readonly ImmutableList<Field> PersonFields =
+    [
+        new(
+            new("experience", "Experience", "In each game won, your own points, and as much again times your share of your team's"),
+            row => new(row.Person!.Experience)
+        ),
+    ];
+
+    /// <summary>Every row's figures: who won, lost and drew, and the points scored.</summary>
+    private static readonly ImmutableList<Field> RecordFields =
+    [
+        new(new("points", "Points", PointsTitle), row => new(row.Person?.Points ?? row.Bot!.Points)),
+        new(new("won", "Won", null), row => new(row.Person?.Won ?? row.Bot!.Won)),
+        new(new("lost", "Lost", null), row => new(row.Person?.Lost ?? row.Bot!.Lost)),
+        new(new("drawn", "Drawn", null), row => new(row.Person?.Drawn ?? row.Bot!.Drawn)),
+    ];
+
+    /// <summary>A person's games abandoned and winning streaks, shown when people alone are.</summary>
+    private static readonly ImmutableList<Field> PersonTailFields =
+    [
+        new(
+            new("abandoned", "Abandoned", "Games not over that have waited a day or more for their move"),
+            row => new(row.Person!.Abandoned ?? Unknown)
+        ),
+        new(
+            new("streak", "Streak", "Games won in a row since the last loss, of every game"),
+            row => new(row.Person!.Streak.Wins, row.Person.Streak.OpponentElo)
+        ),
+        new(
+            new("rated-streak", "Rated streak", "Games won in a row since the last loss, of those counting toward Elo"),
+            row => new(row.Person!.RatedStreak.Wins, row.Person.RatedStreak.OpponentElo)
+        ),
+        new(
+            new("people-streak", "People streak", "Games won in a row since the last loss, against people alone"),
+            row => new(row.Person!.PeopleStreak.Wins, row.Person.PeopleStreak.OpponentElo)
+        ),
+    ];
+
+    /// <summary>How a bot did against people, shown when bots alone are.</summary>
+    private static readonly ImmutableList<Field> BotTailFields =
+    [
+        new(new("won-against", "Won against people", null), row => new(row.Bot!.WonAgainstPeople)),
+        new(new("lost-against", "Lost against people", null), row => new(row.Bot!.LostAgainstPeople)),
+        new(new("drawn-against", "Drawn against people", null), row => new(row.Bot!.DrawnAgainstPeople)),
+    ];
+
+    /// <summary>A person who has finished no game at a size, shown there as unknown.</summary>
+    private static readonly Mark NotPlayed = new(string.Empty, "Has finished no game at that size yet");
+
     private string? _game;
-    private string _board = PlayersBoard;
+    private string _board = EveryoneBoard;
     private string _rating = EloRating;
     private Standings? _standings;
 
@@ -285,42 +327,96 @@
     /// <summary>The rating system last given, so that another is seen; none, before the first.</summary>
     private RatingSystem? _given;
 
+    /// <summary>The size of the game chosen to see the games at alone, by its ruleset's id; empty, for all sizes.</summary>
+    private string _sizeId = string.Empty;
+
+    /// <summary>Each size's standings, by its ruleset's id, for a game of several sizes.</summary>
+    private ImmutableDictionary<string, Standings> _bySize = ImmutableDictionary<string, Standings>.Empty;
+
+    private bool HasSeveralSizes => this._sizes.Count > 1;
+
+    /// <summary>The size chosen, if the game has several and one is chosen; none, for all of them.</summary>
+    private RulesetDto? SizeChosen => this.HasSeveralSizes ? this._sizes.Find(size => size.Id == this._sizeId) : null;
+
     /// <summary>
-    /// The board chosen, its first column the rating by the system chosen, on every board (the user's report of
-    /// 2026-11-20: no way to switch, the choice having been on the people's board alone).
+    /// The figures the board shows, each a column, those of no use to its rows hidden (the user, 2026-12-04: "When a
+    /// filter is selected, redundant and irrelevant columns should be hidden"): the rating by the system chosen (the
+    /// user's report of 2026-11-20); at all sizes of a game of several, each size's Elo (2026-12-04: "the
+    /// leaderboard needs to reflect this"); a person's own figures, people alone shown; and how bots did against
+    /// people, bots alone shown.
     /// </summary>
-    private Board Columns =>
-        this._board switch
+    private ImmutableList<Field> Fields =>
+    [
+        new(this.RatingColumn, this.RatingCell),
+        .. this.HasSeveralSizes && this.SizeChosen is null ? this._sizes.Select(this.SizeField) : [],
+        .. this._board == PlayersBoard ? PersonFields : [],
+        .. RecordFields,
+        .. this._board switch
         {
-            BotsBoard => this.Sized(this.Rated(Bots)),
-            EveryoneBoard => this.Rated(Everyone),
-            _ => this.Rated(Players),
-        };
+            PlayersBoard => PersonTailFields,
+            BotsBoard => BotTailFields,
+            _ => [],
+        },
+    ];
 
-    /// <summary>The board with its first column, its rating, by the system chosen.</summary>
-    private Board Rated(Board board) => board with { All = board.All.SetItem(0, this.RatingColumn) };
+    /// <summary>The board chosen: what its rows are, what to say of it, and its columns.</summary>
+    private Board Columns
+    {
+        get
+        {
+            Board board = this._board switch
+            {
+                BotsBoard => Bots,
+                PlayersBoard => Players,
+                _ => Everyone,
+            };
+            return board with
+            {
+                About = board.About + (this.HasSeveralSizes ? AllSizesAbout : string.Empty),
+                All = [.. this.Fields.Select(shown => shown.Column)],
+            };
+        }
+    }
 
     /// <summary>
-    /// The bots' board with a column after the rating for each size of a game of several, its bots' Elo there (the
-    /// user, 2026-12-04: "if/as we are keeping different ratings for small, medium, and large games, the leaderboard
-    /// needs to reflect this").
+    /// A row's rating by the system chosen, at the size chosen or at the game; a bot's marked by how sure it is.
     /// </summary>
-    private Board Sized(Board board) =>
-        this._sizes.Count < 2
-            ? board
-            : board with
-            {
-                All = board.All.InsertRange(
-                    1,
-                    this._sizes.Select(size =>
-                        new Column(
-                            "size-" + size.Id,
-                            SizeOf(size),
-                            $"Elo at the {SizeOf(size).ToLowerInvariant()} size, from games between the bots"
-                        )
-                    )
-                ),
-            };
+    private Cell RatingCell(Entry row) =>
+        row.Person is { } person
+            ? new(this.RatingOf(person))
+            : new(
+                this.RatingOf(row.Bot!),
+                Mark: this.SizeChosen is { } size ? this.AtSize(row.BotId, size).Mark : this.GameWideMark(row.BotId)
+            );
+
+    /// <summary>
+    /// A size's Elo, in a column of its own: a person's from their games at it, a bot's from games between the bots.
+    /// </summary>
+    private Field SizeField(RulesetDto size) =>
+        new(
+            new(
+                "size-" + size.Id,
+                SizeOf(size),
+                $"Elo at the {SizeOf(size).ToLowerInvariant()} size: a person's from their games at it; a bot's from "
+                    + "games between the bots"
+            ),
+            row => row.Person is { } person ? this.PersonAtSize(person, size) : this.BotAtSize(row.BotId, size)
+        );
+
+    /// <summary>
+    /// A person's Elo at a size, from their games there; unknown, if they have finished none. Each size's standings
+    /// come with the sizes, so are there.
+    /// </summary>
+    private Cell PersonAtSize(StandingDto person, RulesetDto size) =>
+        this._bySize[size.Id].People.Find(standing => standing.PlayerId == person.PlayerId) is { } there
+            ? new(there.Elo)
+            : new(Unknown, Mark: NotPlayed);
+
+    private Cell BotAtSize(string? botId, RulesetDto size)
+    {
+        (double elo, Mark? mark) = this.AtSize(botId, size);
+        return new(elo, Mark: mark);
+    }
 
     /// <summary>A size's name, "Small"; the ruleset's, if it names none.</summary>
     private static string SizeOf(RulesetDto size) =>
@@ -378,7 +474,10 @@
             _ => bot.Elo,
         };
 
-    /// <summary>The board, and how it is sorted, as the player last left it; the players', by Elo, until they choose.</summary>
+    /// <summary>
+    /// The board, the size, and how it is sorted, as the player last left them; everyone's, at all sizes, by Elo,
+    /// until they choose. A column the board shows only once the game's sizes are known is sorted by when they are.
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
         if (await this.Browser.Leaderboard() is not { } view)
@@ -386,11 +485,16 @@
             return;
         }
 
-        this._board = view[BoardChoice] is BotsBoard or EveryoneBoard ? view[BoardChoice]! : PlayersBoard;
+        this._board = view[BoardChoice] is BotsBoard or PlayersBoard ? view[BoardChoice]! : EveryoneBoard;
+        this._sizeId = view[SizeChoice] ?? string.Empty;
+        this._sortKey = view.Sort;
         int sort = this.Columns.All.FindIndex(column => column.Key == view.Sort);
         this._sort = Math.Max(0, sort);
-        this._isAscending = sort >= 0 && !view.IsDescending;
+        this._isAscending = (sort >= 0 || view.Sort.Length > 0) && !view.IsDescending;
     }
+
+    /// <summary>The column remembered to sort by, until the game's sizes are known to have it.</summary>
+    private string _sortKey = string.Empty;
 
     /// <summary>
     /// The board by the rating system given, resorted when it is another than last given; the leaderboard of the game,
@@ -408,6 +512,13 @@
     private async Task ChooseBoard(ChangeEventArgs change)
     {
         this._board = $"{change.Value}";
+        await this.Resorted();
+    }
+
+    /// <summary>The games at the size chosen alone, or at all sizes, by the first column, from the first page.</summary>
+    private async Task ChooseSize(ChangeEventArgs change)
+    {
+        this._sizeId = $"{change.Value}";
         await this.Resorted();
     }
 
@@ -430,15 +541,20 @@
         await this.Remember();
     }
 
-    /// <summary>Remembers the board shown, and how it is sorted, to show it so again.</summary>
-    private ValueTask Remember() =>
-        this.Browser.SetLeaderboard(
+    /// <summary>Remembers the board shown, its size, if one, and how it is sorted, to show it so again.</summary>
+    private ValueTask Remember()
+    {
+        ImmutableDictionary<string, string> choices =
+            ImmutableDictionary<string, string>.Empty.Add(BoardChoice, this._board).Add(RatingChoice, this._rating);
+        this._sortKey = this.Columns.All[this._sort].Key;
+        return this.Browser.SetLeaderboard(
             new ListView(
-                ImmutableDictionary<string, string>.Empty.Add(BoardChoice, this._board).Add(RatingChoice, this._rating),
-                this.Columns.All[this._sort].Key,
+                this._sizeId.Length > 0 ? choices.Add(SizeChoice, this._sizeId) : choices,
+                this._sortKey,
                 !this._isAscending
             )
         );
+    }
 
     /// <summary>The rows by the column chosen; rows alike, in the order the server ranked them.</summary>
     private ImmutableList<Row> Sorted(ImmutableList<Row> rows) =>
@@ -483,105 +599,80 @@
         this._page = 0;
         this._standings = this.Memory.Standings.GetValueOrDefault(game);
         Task<CatalogDto> catalog = this.Games.Catalog(CancellationToken.None);
-        Task<ImmutableList<StandingDto>> people = this.Games.Leaderboard(game, CancellationToken.None);
-        Task<ImmutableList<BotStandingDto>> bots = this.Games.BotLeaderboard(game, CancellationToken.None);
+        Task<Standings> counting = this.StandingsAt(game);
         CatalogDto offered = await catalog;
-        Standings counted = new(await people, await bots);
-        this.Memory.Standings = this.Memory.Standings.SetItem(game, counted);
+        ImmutableList<RulesetDto> sizes =
+            [.. offered.Rulesets.Where(ruleset => ruleset.Game == game && ruleset.SizableBoard is null)];
+        (string Size, Standings Standings)[] bySize = sizes.Count < 2
+            ? []
+            : await Task.WhenAll(sizes.Select(async size => (size.Id, await this.StandingsAt(size.Id))));
+        Standings counted = await counting;
         if (this._game == game)
         {
             this._standings = counted;
-            this._sizes = [.. offered.Rulesets.Where(ruleset => ruleset.Game == game && ruleset.SizableBoard is null)];
+            this._sizes = sizes;
+            this._bySize = bySize.ToImmutableDictionary(size => size.Size, size => size.Standings);
             this._offered = offered.Bots.ToImmutableDictionary(bot => bot.Id);
+            this._sizeId = this.SizeChosen?.Id ?? string.Empty;
+            int sort = this.Columns.All.FindIndex(column => column.Key == this._sortKey);
+            this._sort = Math.Max(0, sort);
         }
     }
 
-    /// <summary>The board chosen's rows, by the rating chosen; none until the game's standings are in.</summary>
-    private ImmutableList<Row>? Rows =>
-        this._standings is not var (people, bots)
-            ? null
-            : this._board switch
+    /// <summary>
+    /// The people and bots standing at a game, or at one size of it, as the server counts them, kept to show at once
+    /// next time.
+    /// </summary>
+    private async Task<Standings> StandingsAt(string rated)
+    {
+        Task<ImmutableList<StandingDto>> people = this.Games.Leaderboard(rated, CancellationToken.None);
+        Task<ImmutableList<BotStandingDto>> bots = this.Games.BotLeaderboard(rated, CancellationToken.None);
+        Standings counted = new(await people, await bots);
+        this.Memory.Standings = this.Memory.Standings.SetItem(rated, counted);
+        return counted;
+    }
+
+    /// <summary>
+    /// The board chosen's rows, at the size chosen or at the game, each with a figure for each column; none until
+    /// those standings are in.
+    /// </summary>
+    private ImmutableList<Row>? Rows
+    {
+        get
         {
-            BotsBoard =>
+            Standings? shown = this.SizeChosen is { } size ? this._bySize.GetValueOrDefault(size.Id) : this._standings;
+            if (shown is not var (people, bots))
+            {
+                return null;
+            }
+
+            ImmutableList<Field> fields = this.Fields;
+            IEnumerable<Entry> entries =
             [
-                .. bots.Select(bot =>
+                .. this._board == BotsBoard
+                    ? []
+                    : people.Select(person => new Entry(person.Name) { PlayerId = person.PlayerId, Person = person }),
+                .. this._board == PlayersBoard
+                    ? []
+                    : bots.Select(bot => new Entry(bot.Name) { BotId = bot.BotId, UsesAi = bot.UsesAi, Bot = bot }),
+            ];
+            return
+            [
+                .. entries.Select(entry =>
                 {
-                    ImmutableList<(double Elo, Mark? Mark)> sizes =
-                        this._sizes.Count < 2 ? [] : [.. this._sizes.Select(size => this.AtSize(bot.BotId, size))];
-                    return new Row(
-                        bot.Name,
-                        [
-                            this.RatingOf(bot),
-                            .. sizes.Select(size => size.Elo),
-                            bot.Points,
-                            bot.Won,
-                            bot.Lost,
-                            bot.Drawn,
-                            bot.WonAgainstPeople,
-                            bot.LostAgainstPeople,
-                            bot.DrawnAgainstPeople,
-                        ]
-                    )
+                    ImmutableList<Cell> cells = [.. fields.Select(figure => figure.Of(entry))];
+                    return new Row(entry.Name, [.. cells.Select(cell => cell.Value)])
                     {
-                        BotId = bot.BotId,
-                        Marks = [this.GameWideMark(bot.BotId), .. sizes.Select(size => size.Mark)],
+                        PlayerId = entry.PlayerId,
+                        BotId = entry.BotId,
+                        UsesAi = entry.UsesAi,
+                        Against = [.. cells.Select(cell => cell.Against)],
+                        Marks = [.. cells.Select(cell => cell.Mark)],
                     };
                 }),
-            ],
-            EveryoneBoard =>
-            [
-                .. people.Select(player =>
-                    new Row(player.Name, [this.RatingOf(player), player.Points, player.Won, player.Lost, player.Drawn])
-                    {
-                        PlayerId = player.PlayerId,
-                    }
-                ),
-                .. bots.Select(bot =>
-                    new Row(bot.Name, [this.RatingOf(bot), bot.Points, bot.Won, bot.Lost, bot.Drawn])
-                    {
-                        BotId = bot.BotId,
-                        UsesAi = bot.UsesAi,
-                        Marks = [this.GameWideMark(bot.BotId)],
-                    }
-                ),
-            ],
-            _ =>
-            [
-                .. people.Select(player =>
-                    new Row(
-                        player.Name,
-                        [
-                            this.RatingOf(player),
-                            player.Experience,
-                            player.Points,
-                            player.Won,
-                            player.Lost,
-                            player.Drawn,
-                            player.Abandoned ?? Unknown,
-                            player.Streak.Wins,
-                            player.RatedStreak.Wins,
-                            player.PeopleStreak.Wins,
-                        ]
-                    )
-                    {
-                        PlayerId = player.PlayerId,
-                        Against =
-                        [
-                            null,
-                            null,
-                            null,
-                            null,
-                            null,
-                            null,
-                            null,
-                            player.Streak.OpponentElo,
-                            player.RatedStreak.OpponentElo,
-                            player.PeopleStreak.OpponentElo,
-                        ],
-                    }
-                ),
-            ],
-        };
+            ];
+        }
+    }
 
     /// <summary>A column a board may be sorted by: its class, header and what it means, if the header says too little.</summary>
     private sealed record Column(string Key, string Header, string? Title);
@@ -590,12 +681,34 @@
     /// A board: its table's class; what its rows are (Player, Bot); what to say when it has none; what it counts; and its
     /// columns, each a number.
     /// </summary>
-    private sealed record Board(string Class, string Who, string Empty, string About, ImmutableList<Column> All);
+    private sealed record Board(string Class, string Who, string Empty, string About)
+    {
+        public ImmutableList<Column> All { get; init; } = [];
+    }
+
+    /// <summary>A figure the board may show, in a column of its own, and how each row comes to it.</summary>
+    private sealed record Field(Column Column, Func<Entry, Cell> Of);
 
     /// <summary>
-    /// A row of a board: whose, with the player's or bot's id, to see their profile by (a bot's, if it has one, else a
-    /// player's); and its numbers, one for each column.
+    /// A figure in a row: the number; the mean Elo it was won against, if a streak with one; and how sure it is, if a
+    /// rating.
     /// </summary>
+    private sealed record Cell(double Value, int? Against = null, Mark? Mark = null);
+
+    /// <summary>Whom a row is of: a person, with their standing, or a bot, with its.</summary>
+    private sealed record Entry(string Name)
+    {
+        public string? PlayerId { get; init; }
+
+        public string? BotId { get; init; }
+
+        public bool UsesAi { get; init; }
+
+        public StandingDto? Person { get; init; }
+
+        public BotStandingDto? Bot { get; init; }
+    }
+
     /// <summary>
     /// A figure the server does not know yet, shown as "?" rather than a 0 it is not (the user, 2026-11-26): the games
     /// abandoned, just after the server starts, until it first counts them. Sorted below every known figure.
