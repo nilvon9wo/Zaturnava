@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **Training survives a broken build** (the user, 2026-12-04, after the night's training stopped on a build that
+  failed, a restart I wrote while an edit was half made: "add better error handling to the script so it can handle
+  failures and eventually restart if/as/when the solution is restored to a valid state"). *Done* (2026-12-04):
+  `scripts/wsl-overnight.sh` no longer stops when the bot runner fails to build. It waits for anything under `src/`
+  to change, or for `restart` in the control file, and builds again, as often as it takes. A cycle whose every step
+  failed is played again once the code is mended and rebuilt, instead of being counted done.
+
 - **Custody and conversion by any piece** (the user, 2026-12-04: custody and conversion are too hard to use "when
   they require the King Tafl, Swedes, and Evangelists to be the moving pieces"; and: if one "is already flanking a
   piece ... and any piece arrives at the opposite flank, the capture should be effectively the same as if the piece

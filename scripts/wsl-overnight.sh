@@ -34,6 +34,12 @@
 #     pause      stop the step going (as Ctrl+C would) and wait; it goes on where it stopped once the file says run
 #     restart    stop the step going, rebuild the bot runner from the code checked out now, and go on as started
 #     run        (or no file) go on
+#
+# It does not give up on a broken checkout (the user, 2026-12-04: "handle failures and eventually restart if/as/when
+# the solution is restored to a valid state"). If the bot runner will not build, it waits, and builds again once
+# anything under src/ changes (or the control file says restart); the runner built before stays as it was. If every
+# step of a whole cycle fails, it waits the same way, rebuilds, and plays that cycle again, rather than spinning
+# through cycles that do nothing.
 set -u -o pipefail
 cd "$(dirname "$0")/.." || exit 1
 args=("$@")
@@ -131,10 +137,38 @@ if [ -z "$out" ] && [ "$fresh" -eq 0 ]; then
     [ -n "$out" ] && say "going on with $out (--fresh starts a new run)"
 fi
 
-say "building the bot runner (Release)"
-dotnet build src/Bots/Zaturnava.BotRunner -c Release -p:UseArtifactsOutput=true \
-    "-p:ArtifactsPath=$PWD/artifacts/wsl-release" -nologo 2>&1 | grep -E "error|Build succeeded" | sort -u \
-    || { say "the build failed; stopping"; exit 1; }
+# Marks when the code was last built from, to see when it changes after.
+stamp="artifacts/overnight/.built"
+
+# Waits until anything under src/ changes after the last build (and a little more, for the edits to settle), or the
+# control file says restart; while paused, waits for that too.
+await_change() {
+    say "waiting for the code under src/ to change (or for restart in $control)"
+    while [ -z "$(find src -newer "$stamp" -print -quit 2>/dev/null)" ]; do
+        if [ "$(wanted)" = restart ]; then
+            echo run > "$control"
+            return 0
+        fi
+        sleep 10
+    done
+    sleep 30
+}
+
+# Builds the bot runner, again and again as the code changes, until it builds.
+build() {
+    while true; do
+        mkdir -p artifacts/overnight
+        touch "$stamp"
+        say "building the bot runner (Release)"
+        dotnet build src/Bots/Zaturnava.BotRunner -c Release -p:UseArtifactsOutput=true \
+            "-p:ArtifactsPath=$PWD/artifacts/wsl-release" -nologo 2>&1 | grep -E "error|Build succeeded" | sort -u \
+            && return 0
+        say "ERROR: the build failed"
+        await_change
+    done
+}
+
+build
 runner=artifacts/wsl-release/bin/Zaturnava.BotRunner/release/Net.NowhereAtAll.Zaturnava.BotRunner
 cycle=1
 if [ -z "$out" ]; then
@@ -153,12 +187,16 @@ mkdir -p "$out"
 [ ${#ship[@]} -gt 0 ] && say "ratings measured are shipped into src/Bots/Zaturnava.Bots/Ratings, for the next commit"
 
 while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
+    # whether any step of the cycle was played, and whether any of them went well
+    played=0
+    succeeded=0
     for ruleset in ${rulesets//,/ }; do
         rated="$out/$ruleset-$cycle.json"
         if [ -e "$rated" ]; then
             say "cycle $cycle, $ruleset: rated already, in $rated"
             continue
         fi
+        played=1
         # again from here, each time the control file stops a step: the tournament goes on where it stopped
         while true; do
             obey
@@ -166,20 +204,32 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
                 say "cycle $cycle, $ruleset: going on with its tournament"
             else
                 say "cycle $cycle, $ruleset: Athena learns ($rounds rounds of $games games)"
-                watched python3 -u scripts/athena-rounds.py "$runner" --ruleset "$ruleset" --rounds "$rounds" \
-                    --games "$games" --folder "artifacts/overnight/athena/$ruleset" \
-                    || say "ERROR: Athena's rounds failed; going on"
+                if watched python3 -u scripts/athena-rounds.py "$runner" --ruleset "$ruleset" --rounds "$rounds" \
+                    --games "$games" --folder "artifacts/overnight/athena/$ruleset"; then
+                    [ "$interrupted" -eq 0 ] && succeeded=1
+                else
+                    say "ERROR: Athena's rounds failed; going on"
+                fi
                 [ "$interrupted" -eq 1 ] && continue
             fi
             say "cycle $cycle, $ruleset: Elo tournament ($games games)"
-            watched python3 -u scripts/rate-bots.py "$runner" --ruleset "$ruleset" --games "$games" \
-                --out "$rated" "${ship[@]}" \
-                || say "ERROR: the tournament failed; going on"
+            if watched python3 -u scripts/rate-bots.py "$runner" --ruleset "$ruleset" --games "$games" \
+                --out "$rated" "${ship[@]}"; then
+                [ "$interrupted" -eq 0 ] && succeeded=1
+            else
+                say "ERROR: the tournament failed; going on"
+            fi
             [ "$interrupted" -eq 1 ] && continue
             break
         done
         say "cycle $cycle, $ruleset: done"
     done
+    if [ "$played" -eq 1 ] && [ "$succeeded" -eq 0 ]; then
+        say "ERROR: every step of cycle $cycle failed; it is played again once the code is mended"
+        await_change
+        build
+        continue
+    fi
     cycle=$((cycle + 1))
 done
 say "done; ratings in $out"
