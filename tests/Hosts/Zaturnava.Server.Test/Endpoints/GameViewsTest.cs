@@ -1007,6 +1007,38 @@ public sealed class GameViewsTest
     }
 
     [Fact]
+    public void ViewOf_WhenAPieceWouldDefect_ShowsItAndLabelsTheAnswers()
+    {
+        // Arrange - a Grand Legions game, Black's Rook long in Yellow's kingdom, on its throne, would defect to Yellow
+        Chaturaji2027Rules grand = GrandLegionsRules.RulesOf(QuickGame.Small);
+        GameState start = grand.CreateInitialState();
+        CellId throne = grand.Thrones[new SeatId(1)];
+        CellId free = grand.Topology.Cells.First(cell => start.Position.PieceAt(cell) is null);
+        Piece rook = new(new PieceId(500), GrandLegionsPieces.Rook, new SeatId(0));
+        GameState waiting = start with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = new SeatId(1),
+            Position = start.Position.Relocate(throne, free).Place(throne, rook),
+            Defection = new Defection(rook, throne, new SeatId(1), new SeatId(0), null),
+        };
+
+        // Act
+        GameViewDto view = GameViews.ViewOf(Snapshot(grand, waiting), Bots);
+
+        // Assert
+        string at = grand.Topology.NameOf(throne);
+        Assert.Equal(
+            (
+                new DefectionDto(0, throne.Value, "Rook (Western)"),
+                $"Take Black's Rook (Western) on {at} into your army|Turn it away: Black's Rook (Western) stays Black's"
+            ),
+            (view.Defection, string.Join('|', view.LegalActions.Select(action => action.Label)))
+        );
+    }
+
+    [Fact]
     public void ViewOf_WhenAPieceIsHeld_TellsOfItsKindAmongTheOnesOnTheBoard()
     {
         // Arrange - a Grand Legions game, Black holding a Rook of Yellow's

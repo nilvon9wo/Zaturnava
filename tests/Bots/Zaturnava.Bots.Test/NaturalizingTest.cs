@@ -97,5 +97,46 @@ public sealed class NaturalizingTest
         Assert.Equal(asks ? petition : null, action);
     }
 
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void AnswerTo_WhenAnEnemysPieceWouldDefect_TakesItInUnlessItIsATargetItCannotWeaponize(
+        bool isTarget,
+        bool hasPrey,
+        bool takesIn
+    )
+    {
+        // Arrange - the enemy's Elephant on 3 would defect to the bot; Red's Horse on 5, reaching two, attacks 3, if a
+        // target; Red's Pawn on 2, which the Elephant would attack, if it has prey
+        SeatId red = new(3);
+        DecisionRequest request = LineRules.Request(
+            [new AnswerDefectionAction(LineRules.Seat, true), new AnswerDefectionAction(LineRules.Seat, false)],
+            [
+                (3, LineRules.Elephant, LineRules.Enemy),
+                .. isTarget ? [(5, LineRules.Horse, red)] : NoPieces,
+                .. hasPrey ? [(2, LineRules.Pawn, red)] : NoPieces,
+            ]
+        );
+        Piece elephant = request.State.Position.PieceAt(new CellId(3))!;
+        DecisionRequest asked = request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 2),
+            },
+            State = request.State with
+            {
+                Defection = new Defection(elephant, new CellId(3), LineRules.Seat, LineRules.Enemy, null),
+            },
+        };
+
+        // Act
+        GameAction? answer = Ending.AnswerTo(asked);
+
+        // Assert
+        Assert.Equal(new AnswerDefectionAction(LineRules.Seat, takesIn), answer);
+    }
+
     private static (int Cell, PieceKindId Kind, SeatId Owner)[] NoPieces => [];
 }

@@ -78,6 +78,7 @@ public sealed class ActionParserTest
         new AnswerEndAction(new SeatId(0), Agrees: false),
         new PetitionAction(new SeatId(0), new CellId(12)),
         new AnswerPetitionAction(new SeatId(2), Agrees: true),
+        new AnswerDefectionAction(new SeatId(1), Agrees: false),
         new RejoinAction(new SeatId(3)),
         new VoteAwayAction(new SeatId(1), new SeatId(2), Stops: true),
         new PassAwayAction(new SeatId(2)),

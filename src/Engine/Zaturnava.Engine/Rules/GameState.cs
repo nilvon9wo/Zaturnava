@@ -256,6 +256,14 @@ public sealed record GameState(
     public ImmutableDictionary<PieceId, int> PetitionRefusedOn { get; init; } = [];
 
     /// <summary>
+    /// How long each piece has stood in an enemy's kingdom, its own army's turns ending there in a row, taking nothing.
+    /// </summary>
+    public ImmutableDictionary<PieceId, KingdomStay> EnemyKingdomStay { get; init; } = [];
+
+    /// <summary>A piece that would defect, waiting on the deciding seat's answer; null if none is.</summary>
+    public Defection? Defection { get; init; }
+
+    /// <summary>
     /// The pieces that its owner's allies may move too, as their own, until each is taken: the Boats that made a Boat
     /// triumph.
     /// </summary>
