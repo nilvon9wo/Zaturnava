@@ -108,6 +108,35 @@ public sealed class BotRatingServiceTest
     }
 
     [Fact]
+    public async Task PlayNextAndApply_WhenARulesetsBoardIsSetByItsCreator_NeitherPlaysNorRatesAtIt()
+    {
+        // Arrange - "custom", its board set by its creator, rated as the fixed size nearest it (Random was rated at
+        // Grand Legions' custom size, 2026-12-04)
+        BotCatalog bots = new([new FirstChoiceBot("a"), new FirstChoiceBot("b")], []);
+        BotRatingService service = this.Service(
+            [
+                new EndedRules(EndedRules.State([])),
+                new EndedRules(EndedRules.State([]), "custom") { SizableBoard = new BoardSize(8, 8, 2, 2) },
+            ],
+            bots
+        );
+
+        // Act
+        ImmutableList<BotMatchup> played =
+        [
+            await service.PlayNext(this._cancellation),
+            await service.PlayNext(this._cancellation),
+        ];
+        ImmutableList<string> rated = await service.Apply(this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            ("ended,ended", "ended"),
+            (string.Join(",", played.Select(game => game.Ruleset)), string.Join(",", rated))
+        );
+    }
+
+    [Fact]
     public async Task PlayNext_WhenOneRulesetsPairingHasPlayedMore_PlaysTheOtherRulesetsNext()
     {
         // Arrange

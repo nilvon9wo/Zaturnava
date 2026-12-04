@@ -1808,6 +1808,29 @@ public sealed class LobbyTest : IDisposable
         );
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ByStrength_WhenTheBoardIsACustomSize_SaysTheStrengthsAreGuessedWithNoWarningOnTheTab(bool isSizable)
+    {
+        // Arrange - information only (the user, 2026-12-04: "should not appear as an error or a warning ... This does
+        // _not_ need an indicator on the tab")
+        this._page.Server.SizableBoard = isSizable ? new BoardSizeDto(10, 10, 4, 3) : null;
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Assert
+        Assert.Equal(
+            (isSizable ? 1 : 0, 0, 0),
+            (
+                lobby.FindAll(".custom-size-hint").Count,
+                lobby.FindAll(".setup-tab .tab-warning").Count,
+                lobby.FindAll(".setup-tab .tab-error").Count
+            )
+        );
+    }
+
     [Fact]
     public void Render_WhenTheArmiesAreDrafted_ShowsTheGamesOwnBudgetToSpendAndTheMostAllowed()
     {
