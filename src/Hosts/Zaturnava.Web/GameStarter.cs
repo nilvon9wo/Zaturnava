@@ -171,14 +171,15 @@ internal static class GameStarter
 
     /// <summary>
     /// The bots at the ruleset, never one paid for each use, in three strengths, easiest first, each strength's bots
-    /// easiest first: each bot at the grade it is built for, where its ratings bear it out, the bots built for the
-    /// middle the yardstick (the user's word of 2026-12-02: a hard bot is hard because it was made so and every test
-    /// bears it out, not by a rule of thirds). Easy, those rated below every bot built for the middle; hard, those
-    /// built to be hard rated as high as every one of them, at least; medium, the rest, in between for whatever reason.
-    /// Then those not yet rated, apart, as <see cref="UnratedName"/> (Proposed), their strength unknown. If none is
-    /// rated, or none built for the middle, each bot at the grade it is built for. None that plays its own family's
-    /// pieces where <paramref name="areArmiesAlike"/> (the user's word of 2026-11-20: their armies would not be alike).
-    /// Their ratings shown by the <paramref name="system"/> chosen on the leaderboard.
+    /// easiest first: each bot at the grade it is built for (the user's word of 2026-12-02: a hard bot is hard because
+    /// it was made so, not by a rule of thirds). Hard, those built hard; easy, those built easy; medium, the rest, by
+    /// implication, and a bot built for the middle sets no bar for any other (the user's report of 2026-12-04,
+    /// e5e84868: "labeling a bot medium should not have any implication on hard bots!!!!! ... medium bots should be by
+    /// implication and not implying anything - EVER!"; graded against the medium bots, Metis's rating put Pythia and
+    /// Athena among them, and three seats could no longer all be hard). Then those not yet rated, apart, as
+    /// <see cref="UnratedName"/> (Proposed), their strength unknown; if none is rated, all at their grades. None that
+    /// plays its own family's pieces where <paramref name="areArmiesAlike"/> (the user's word of 2026-11-20: their
+    /// armies would not be alike). Their ratings shown by the <paramref name="system"/> chosen on the leaderboard.
     /// </summary>
     public static ImmutableList<Strength> Strengths(
         CatalogDto catalog,
@@ -190,10 +191,6 @@ internal static class GameStarter
         (ImmutableList<BotDto> rated, ImmutableList<BotDto> unrated) =
             Ranked(areArmiesAlike ? Familyless(catalog) : catalog, rulesetId);
         ImmutableList<BotDto> graded = rated.IsEmpty ? unrated : rated;
-        ImmutableList<int> middle =
-        [
-            .. rated.Where(bot => bot.Grade == BotGrades.Medium).Select(bot => bot.Ratings[rulesetId]),
-        ];
         return
         [
             .. new[] { BotGrades.Easy, BotGrades.Medium, BotGrades.Hard }
@@ -205,14 +202,9 @@ internal static class GameStarter
                 .Select(strength => strength with { System = system }),
         ];
 
-        string GradeOf(BotDto bot) =>
-            (middle.IsEmpty, bot.Ratings.GetValueOrDefault(rulesetId)) switch
-            {
-                (true, _) => bot.Grade,
-                var (_, rating) when rating < middle.Min() => BotGrades.Easy,
-                var (_, rating) when bot.Grade == BotGrades.Hard && rating >= middle.Max() => BotGrades.Hard,
-                _ => BotGrades.Medium,
-            };
+        // built hard or built easy; any other grade, medium
+        static string GradeOf(BotDto bot) =>
+            bot.Grade is BotGrades.Hard or BotGrades.Easy ? bot.Grade : BotGrades.Medium;
     }
 
     /// <summary>The catalog, but for the bots that play their own family's pieces.</summary>

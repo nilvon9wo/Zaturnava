@@ -10,7 +10,9 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// position so that we have a basis for comparison and can try to then optimize the inbetween"): as Sage does, but
 /// weighing no side's points scored (<see cref="Positional"/>), only what stands on the board, what it attacks and
 /// what is at stake, and a game won or lost once it ends. Rated beside Sage, it shows what points are worth weighing.
-/// Named for the Titaness of craft and counsel, Athena's mother.
+/// Named for the Titaness of craft and counsel, Athena's mother. Built hard, as Sage is: graded medium, rated 2640 at
+/// Chaturaji 2027, it set the bar for hard above Pythia and Athena, who were offered as medium, and a custom game asked
+/// for hard bots seated Midas (the user's report of 2026-12-04, e5e84868).
 /// </summary>
 public sealed class MetisBot(Random random) : IBotPlaying
 {
@@ -33,7 +35,7 @@ public sealed class MetisBot(Random random) : IBotPlaying
         UsesAi: false
     )
     {
-        Grade = BotGrade.Medium,
+        Grade = BotGrade.Hard,
     };
 
     /// <summary>The weights, but weighing no side's points.</summary>

@@ -17,7 +17,7 @@ public sealed class MetisBotTest
 
         // Assert
         Assert.Equal(
-            (MetisBot.BotId, "Metis", false, BotGrade.Medium),
+            (MetisBot.BotId, "Metis", false, BotGrade.Hard),
             (profile.Id, profile.Name, profile.UsesAi, profile.Grade)
         );
     }
