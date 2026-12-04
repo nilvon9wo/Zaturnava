@@ -40,6 +40,7 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
     private const string SetupKey = "zaturnava.setup";
     private const string LastGameKey = "zaturnava.last-game";
     private const string SetupOfKey = "zaturnava.setup-of.";
+    private const string UnconfirmedKey = "zaturnava.unconfirmed";
     private const string GamesListKey = "zaturnava.games-list";
     private const string LeaderboardKey = "zaturnava.leaderboard";
     private const string NewGamePlaceKey = "zaturnava.new-game-place";
@@ -231,6 +232,18 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
     public async ValueTask<bool> ArePreviewsShown() => await this.Load(PreviewKey) == Shown;
 
     public ValueTask SetPreviewsShown(bool isShown) => this.Save(PreviewKey, isShown ? Shown : Hidden);
+
+    /// <summary>
+    /// How the player last chose to offer bots whose ratings are unknown or unconfirmed, whatever the game, if they
+    /// have (the user, 2026-12-04: "I set 'Unconfirmed bots' to 'By their rating' and between creating games, that was
+    /// somehow reset").
+    /// </summary>
+    public async ValueTask<UnconfirmedBots?> Unconfirmed() =>
+        Enum.TryParse(await this.Load(UnconfirmedKey), out UnconfirmedBots chosen) && Enum.IsDefined(chosen)
+            ? chosen
+            : null;
+
+    public ValueTask SetUnconfirmed(UnconfirmedBots chosen) => this.Save(UnconfirmedKey, $"{chosen}");
 
     /// <summary>The game the player last chose, started or played, if they have.</summary>
     public ValueTask<string?> LastGame() => this.Load(LastGameKey);

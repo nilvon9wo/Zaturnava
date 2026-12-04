@@ -112,7 +112,9 @@ public sealed class StandingService(
     /// The server's bots standing highest at <paramref name="game"/>, each by name, most games won first, then fewest
     /// lost: at most <see cref="MostLeaders"/> (Proposed). A bot no longer offered is left out. Each is rated as the
     /// mean of its ratings at the game's sizes, or, rated at none, <see cref="Standing.FirstElo"/>, as a game rates it;
-    /// at one size (a ruleset's id, <see cref="RatedAt(GameSnapshot)"/>), by its rating there.
+    /// at one size (a ruleset's id, <see cref="RatedAt(GameSnapshot)"/>), by its rating there. Every bot that plays
+    /// the game follows, with no games, in order of id, so that a bot is listed by its rating before it has finished a
+    /// game counted here (the user, 2026-12-04: "Metis is a brutally hard bot but not even visible on the board").
     /// </summary>
     public async Task<ImmutableList<BotLeader>> BotLeaders([Required] string game, CancellationToken cancellationToken)
     {
@@ -132,9 +134,19 @@ public sealed class StandingService(
         ImmutableDictionary<string, double> scales = everywhere.IsEmpty
             ? []
             : sizes.ToImmutableDictionary(size => size, size => everywhere.Average(ratings => (double)ratings[size]));
+        ImmutableList<IRulesApplying> rules = [.. this._rulesets.All.Where(ruleset => sizes.Contains(ruleset.Id))];
+        ImmutableList<BotStanding> unplayed =
+        [
+            .. this._bots.Bots
+                .Where(profile =>
+                    leaders.All(standing => standing.BotId != profile.Id)
+                    && rules.Any(ruleset => this._bots.Knows(profile.Id, ruleset))
+                )
+                .Select(profile => new BotStanding(profile.Id, game)),
+        ];
         return
         [
-            .. leaders.Join(
+            .. leaders.AddRange(unplayed).Join(
                 this._bots.Bots,
                 standing => standing.BotId,
                 profile => profile.Id,

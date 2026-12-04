@@ -288,6 +288,42 @@ public sealed class StandingServiceTest
         );
     }
 
+    [Fact]
+    public async Task BotLeaders_WhenABotThatPlaysTheGameHasFinishedNoGameThere_ListsItByItsRatingAfterThoseThatHave()
+    {
+        // Arrange - the user, 2026-12-04: "Metis is a brutally hard bot but not even visible on the board"; Metis
+        // rated 2600 at the game, with no game finished there; another bot that plays other games alone
+        await this._players.KeepBots(
+            [new BotStanding(FirstChoiceBot.BotId, EndedRules.RulesetId) { Won = 1 }],
+            this._cancellation
+        );
+        StandingService service = new(
+            new RulesetCatalog([new EndedRules(EndedRules.State([]))]),
+            new BotCatalog(
+                [new FirstChoiceBot(), new FirstChoiceBot("metis"), new FirstChoiceBot("elsewhere", ["other"])],
+                ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty.Add(
+                    EndedRules.RulesetId,
+                    ImmutableDictionary<string, int>.Empty.Add("metis", 2600)
+                )
+            ),
+            this._games,
+            this._players,
+            TimeProvider.System
+        );
+
+        // Act
+        ImmutableList<BotLeader> leaders = await service.BotLeaders(EndedRules.RulesetId, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            $"{FirstChoiceBot.BotId} 1-0 1500, metis 0-0 2600",
+            string.Join(
+                ", ",
+                leaders.Select(l => $"{l.Standing.BotId} {l.Standing.Won}-{l.Standing.Lost} {l.Elo}")
+            )
+        );
+    }
+
     [Theory]
     [InlineData("a guest")]
     [InlineData("changed hands")]
