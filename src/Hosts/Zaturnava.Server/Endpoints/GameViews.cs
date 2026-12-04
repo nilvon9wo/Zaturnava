@@ -183,6 +183,13 @@ internal static class GameViews
                     snapshot.Rules.NameOf(petition.Piece.Kind)
                 )
                 : null,
+            Defection = snapshot.State.Defection is { } defection
+                ? new DefectionDto(
+                    defection.Piece.Owner.Value,
+                    defection.Cell.Value,
+                    snapshot.Rules.NameOf(defection.Piece.Kind)
+                )
+                : null,
             Lines =
             [
                 .. snapshot.Rules.LinesOf(shown)
@@ -702,6 +709,7 @@ internal static class GameViews
             (AnswerEndAction, _, _) => "Keep playing",
             (PetitionAction petition, _, _) => PetitionOf(snapshot, petition),
             (AnswerPetitionAction answer, _, _) => PetitionAnswerOf(snapshot, answer),
+            (AnswerDefectionAction answer, _, _) => DefectionAnswerOf(snapshot, answer),
             (FillArmyAction, _, _) => "Fill the rest of my army at random, and be done",
             (LiftAction lift, _, _) => LiftOf(snapshot, lift),
             (PassAction, _, _) when snapshot.State.Draft is { } draft =>
@@ -811,6 +819,19 @@ internal static class GameViews
         return answer.Agrees
             ? $"Welcome {piece} on {rules.Topology.NameOf(petition.Cell)} into your army"
             : $"Refuse: {piece} stays {rules.NameOf(petition.Piece.Owner)}'s";
+    }
+
+    /// <summary>
+    /// "Take Yellow's Rook (Western) on e5 into your army", or "Turn it away: Yellow's Rook (Western) stays Yellow's".
+    /// </summary>
+    private static string DefectionAnswerOf(GameSnapshot snapshot, AnswerDefectionAction answer)
+    {
+        IRulesApplying rules = snapshot.Rules;
+        Defection defection = snapshot.State.Defection!; // answered only while a defection waits
+        string piece = $"{rules.NameOf(defection.Piece.Owner)}'s {rules.NameOf(defection.Piece.Kind)}";
+        return answer.Agrees
+            ? $"Take {piece} on {rules.Topology.NameOf(defection.Cell)} into your army"
+            : $"Turn it away: {piece} stays {rules.NameOf(defection.Piece.Owner)}'s";
     }
 
     /// <summary>"Promote the Pawn (Western) on c8 to a Queen (Western)", by its own promotion.</summary>

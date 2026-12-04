@@ -1044,6 +1044,11 @@
                 $"{Who(view.Seats[proposal.Proposer])} proposes ending the game: waiting for {Who(view.Seats[seat])}.",
             (_, { }, _, _, _) when view.Proposal is { } proposal =>
                 $"{Who(view.Seats[proposal.Proposer])} proposes ending the game: do you agree?",
+            (_, { } seat, null, _, _) when view.Defection is { } defection =>
+                $"{Who(view.Seats[defection.From])}'s {defection.Piece} would defect to {Who(view.Seats[seat])}: "
+                    + "waiting for their answer.",
+            (_, { }, _, _, _) when view.Defection is { } defection =>
+                $"{Who(view.Seats[defection.From])}'s {defection.Piece}, long in your kingdom, would defect to you.",
             (_, { } seat, null, _, _) when view.Petition is { } petition =>
                 $"{Who(view.Seats[petition.From])}'s {petition.Piece} asks to join {Who(view.Seats[seat])}'s army: "
                     + "waiting for their answer.",

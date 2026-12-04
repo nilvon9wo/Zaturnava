@@ -136,10 +136,16 @@ public sealed record Chaturaji2027Variant(
     public FieldPromotion? FieldPromotion { get; init; }
 
     /// <summary>
-    /// A piece, not a leader, long enough in an ally's kingdom may ask to become that ally's: none, unless set; and
-    /// only where the game has kingdoms (<see cref="Drafting"/>).
+    /// A piece, a leader as any other, long enough in an ally's kingdom may ask to become that ally's: none, unless
+    /// set; and only where the game has kingdoms (<see cref="Drafting"/>).
     /// </summary>
     public Naturalization? Naturalization { get; init; }
+
+    /// <summary>
+    /// A piece, a leader as any other, long enough in an enemy's kingdom, taking nothing, may defect to that enemy:
+    /// none, unless set; and only where the game has kingdoms (<see cref="Drafting"/>).
+    /// </summary>
+    public Defecting? Defecting { get; init; }
 
     /// <summary>The kinds, leaders apart, most dangerous to let loose, as a Rook is: none, unless set.</summary>
     public ImmutableHashSet<PieceKindId> Heavies { get; init; } = [];

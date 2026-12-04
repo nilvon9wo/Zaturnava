@@ -52,6 +52,7 @@ lifts... the difference between having a playable game or not." The plans:
 | Tactician, deeper | To do | Ten times its search budget, measured against itself | 2026-11-27 |
 | Grand Legions endgames | To do | Hand-set endgame starts for Grand Legions, as Chaturaji 2027 has | 2026-11-27 |
 | Bot ratings | Begun | Every bot rated at every ruleset; the large board's fit (*Proposed*: rate from pairs both sides sometimes win; bots by bot games alone) | **D2**, **M1–M5** |
+| New bots' ratings | To do | The leaderboard now puts every size on one scale (#485), but a new bot is still fitted from 2 games a pair against a single prior draw, so one lucky win can rank it above Sage (the user, 2026-12-03); play more games before a new bot ranks, or a stronger prior | 2026-12-03 |
 | Fairy-Stockfish's rating | To do | It plays; rate it | 2026-11-12 |
 | Hiring to deny | Check | Built for Sage and the bots that play as it does (clearly ahead after paying, no capture to be had, a mercenary reaching a King's 8 squares or more: [done.md](done.md)); see in games whether the thresholds hold; vary them by bot and by how big a threat the mercenary is (the user, 2026-11-29); teach Athena it | 2026-11-28 |
 | Army strategies | To do | Bots drafting their own way (many cheap, few dear, balanced; one origin, sliders); answering what others pick and place | **E4**, Stage 4 |
@@ -80,6 +81,7 @@ Detail in the [roadmap](grand/roadmap.md).
 
 | Item | Status | What is left | Source |
 |---|---|---|---|
+| Cards to explore | To do | A piece's card shows only where it stands now, so a Guard off the palace's corners and centre (a red one, large Grand Legions board) showed no moves along the palace lines; the card should teach what the piece can do at any time. For every piece: drag the piece within the illustration to another square, and drag the throne (so the palace and its lines move), without touching the board or caring what is legal there, the moves and captures redrawn for it; a Reset to the default. If not too hard: a larger view with an editor to place Red, Green, Yellow and Black pieces, to see hypothetical custody and conversion (the user, 2026-12-04) | 2026-12-04 |
 | Janggi Soldier's card | Check | Palace diagonals should now show; check in the next live game dealt one | 2026-11-25 |
 | Lift badges | To do | A badge above a piece's symbol for each restriction lifted, in play | **N25** |
 | Rating systems, further | Begun | The design's extensions (dice and army luck, dice offset, deviation over time away); comparing how well each predicts; grouping strengths by the chosen system | [design](ratings-design.md) |

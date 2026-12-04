@@ -55,6 +55,9 @@ public sealed record GameViewDto(
     /// <summary>A petition for naturalization waiting on the deciding seat's answer; null if none is.</summary>
     public PetitionDto? Petition { get; init; }
 
+    /// <summary>A piece that would defect, waiting on the deciding seat's answer; null if none is.</summary>
+    public DefectionDto? Defection { get; init; }
+
     /// <summary>The lines drawn on the board, such as its rivers; none, for most games.</summary>
     public ImmutableList<LineDto> Lines { get; init; } = [];
 

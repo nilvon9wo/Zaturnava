@@ -299,6 +299,29 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                     + $"{this.Rules.NameOf(refusedPetition.Piece.Kind)}: it stays "
                     + $"{this.Name(refusedPetition.Piece.Owner)}'s."
             ),
+            DefectionOffered offered => this.Add(
+                number,
+                EventDto.Shared,
+                offered.Piece.Owner,
+                $"{this.Name(offered.Piece.Owner)}'s {this.Rules.NameOf(offered.Piece.Kind)} on "
+                    + $"{this.Rules.Topology.NameOf(offered.Cell)}, long in {this.Name(offered.To)}'s kingdom, "
+                    + $"would defect to {this.Name(offered.To)}."
+            ),
+            PieceDefected defected => this.Add(
+                number,
+                EventDto.Shared,
+                defected.Now.Owner,
+                $"{this.Name(defected.Was.Owner)}'s {this.Rules.NameOf(defected.Was.Kind)} on "
+                    + $"{this.Rules.Topology.NameOf(defected.Cell)} defected: it is {this.Name(defected.Now.Owner)}'s "
+                    + "now."
+            ),
+            DefectionRefused turnedAway => this.Add(
+                number,
+                EventDto.Declined,
+                turnedAway.By,
+                $"{this.Name(turnedAway.By)} turned away {this.Name(turnedAway.Piece.Owner)}'s "
+                    + $"{this.Rules.NameOf(turnedAway.Piece.Kind)}: it stays {this.Name(turnedAway.Piece.Owner)}'s."
+            ),
             Rejoined rejoined => this.Add(
                 number,
                 EventDto.Ending,

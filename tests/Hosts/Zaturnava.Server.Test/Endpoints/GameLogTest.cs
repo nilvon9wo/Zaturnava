@@ -339,6 +339,33 @@ public sealed class GameLogTest
         );
     }
 
+    [Fact]
+    public void LatestOf_WhenAPieceWouldDefect_TellsOfTheOfferAndItsAnswer()
+    {
+        // Arrange - Black's Horse, long in Yellow's kingdom, would defect twice: turned away, then taken in
+        CellId cell = Cell("a8");
+        GameSnapshot snapshot = Snapshot(
+            new DefectionOffered(Horse, cell, Yellow),
+            new DefectionRefused(Horse, cell, Yellow),
+            new DefectionOffered(Horse, cell, Yellow),
+            new PieceDefected(Horse, Horse with { Owner = Yellow }, cell)
+        );
+
+        // Act
+        ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
+
+        // Assert
+        Assert.Equal(
+            [
+                "shared 0: Black's Horse on a8, long in Yellow's kingdom, would defect to Yellow.",
+                "declined 1: Yellow turned away Black's Horse: it stays Black's.",
+                "shared 0: Black's Horse on a8, long in Yellow's kingdom, would defect to Yellow.",
+                "shared 1: Black's Horse on a8 defected: it is Yellow's now.",
+            ],
+            log.Select(Told)
+        );
+    }
+
     [Theory]
     [InlineData(2, "2 rounds")]
     [InlineData(1, "1 round")]

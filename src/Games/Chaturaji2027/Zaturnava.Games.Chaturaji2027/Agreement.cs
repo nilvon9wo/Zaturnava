@@ -21,6 +21,7 @@ internal static class Agreement
         state.Outcome is null
         && state.Proposal is null
         && state.Petition is null
+        && state.Defection is null
         && state.AwaitedDice is null
         && state.RollOff.IsEmpty
         && GameEnd.IsPlaying(state, seat)
