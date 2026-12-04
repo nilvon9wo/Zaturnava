@@ -176,8 +176,8 @@ internal static class GameStarter
     /// easiest first: each bot at the grade the server says its rating there bears out (<see cref="BotDto.GradeAt"/>):
     /// as built, only if rated so; a bot built for no grade, at whichever it is rated (the user, 2026-12-04: "It's not
     /// enough that a hard bot is built for hard, but also it must be tested as hard and rated as hard"). No grade is
-    /// set by the bots built for another (the user's report of 2026-12-04, e5e84868: "medium bots should be by implication
-    /// and not implying anything - EVER!"). Those not yet rated there, medium, after the rated, unless
+    /// set by the bots built for another (the user's report of 2026-12-04, e5e84868: "medium bots should be by
+    /// implication and not implying anything - EVER!"). Those not yet rated there, medium, after the rated, unless
     /// <paramref name="areUnratedMedium"/> is not so, when they are not offered (the user, 2026-12-04: no strength
     /// apart for them, "they should be considered medium until we have enough data ... to prove otherwise"). None that
     /// plays its own family's pieces where <paramref name="areArmiesAlike"/> (the user's word of 2026-11-20: their

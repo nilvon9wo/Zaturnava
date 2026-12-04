@@ -193,6 +193,24 @@ public sealed class WireFormatTest
     }
 
     [Fact]
+    public void GradeAt_WhenRatedThereOrNot_IsAsRatedElseMedium()
+    {
+        // Arrange - built hard, rated medium at one ruleset (the user, 2026-12-04: a bot not rated is medium "until we
+        // have enough data ... to prove otherwise")
+        BotDto bot = new("athena", "Athena", "Learned.", UsesAi: true)
+        {
+            Grade = BotGrades.Hard,
+            Grades = ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027", BotGrades.Medium),
+        };
+
+        // Act
+        (string rated, string unrated) = (bot.GradeAt("chaturaji-2027"), bot.GradeAt("grand-legions-small"));
+
+        // Assert
+        Assert.Equal((BotGrades.Medium, BotGrades.Medium), (rated, unrated));
+    }
+
+    [Fact]
     public void Standing_WhenSentAsJson_ArrivesUnchanged()
     {
         // Arrange
