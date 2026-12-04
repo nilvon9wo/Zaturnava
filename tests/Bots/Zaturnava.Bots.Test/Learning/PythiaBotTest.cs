@@ -232,10 +232,28 @@ public sealed class PythiaBotTest
     }
 
     [Fact]
+    public async Task Decide_WhenPassingLeadsFurtherThanAnyMove_Passes()
+    {
+        // Arrange - moving to 1 ends the game with nothing; passing, to 2, ends it 5 points up
+        TreeRules rules = new(
+            ImmutableDictionary<int, TreeNode>.Empty
+                .Add(0, new TreeNode(TreeRules.Seat, 0, [1]) { PassTo = 2 })
+                .Add(1, TreeNode.Over(0))
+                .Add(2, TreeNode.Over(5))
+        );
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(Seed)).Decide(rules.Request(), this._cancellation);
+
+        // Assert
+        Assert.Equal(new PassAction(TreeRules.Seat), action);
+    }
+
+    [Fact]
     public async Task Decide_WhenEveryMoveWouldLeaveAPieceToBeTaken_Passes()
     {
         // Arrange - stepping to 4 would leave Pythia's Horse beside an enemy Pawn, its own Pawn on 3 guarding it: not
-        // given away, but traded for a Pawn
+        // given away, but traded for a Pawn, which it no longer even weighs (Careful.Exposes)
         PassAction pass = new(LineRules.Seat);
         DecisionRequest request = LineRules.Request(
             [LineRules.Move(2, 4), pass],

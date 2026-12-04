@@ -747,17 +747,60 @@ internal static class Careful
         && !IsHung(request, request.State, move.From);
 
     /// <summary>
-    /// The request, without the moves that give a piece away (<see cref="Hangs"/>) or step out of the way of an enemy
-    /// Pawn near promoting (<see cref="Unblocks"/>), for a bot whose network may judge one well, all but won or lost
-    /// (the user's reports of 2026-11-28, #430, 2026-12-01, #434 and #448); as it is, if every move would.
+    /// The request, without the moves that leave a piece of the team to be lost (<see cref="Exposes"/>) or step out of
+    /// the way of an enemy Pawn near promoting (<see cref="Unblocks"/>), for a bot whose network may judge one well,
+    /// all but won or lost (the user's reports of 2026-11-28, #430, 2026-12-01, #434 and #448); as it is, if every
+    /// move would.
     /// </summary>
     internal static DecisionRequest Guarded(DecisionRequest request)
     {
+        ImmutableHashSet<PieceId> losing = LosingOf(request, request.State);
         ImmutableList<GameAction> kept =
-            [.. request.LegalActions.Where(action => !Hangs(request, action) && !Unblocks(request, action))];
+        [
+            .. request.LegalActions.Where(action =>
+                !Exposes(request, action, losing) && !Unblocks(request, action)
+            ),
+        ];
         return kept.IsEmpty
             ? request
             : request with { LegalActions = kept };
+    }
+
+    /// <summary>
+    /// Whether the action, a move taking nothing, leaves a piece of the team - the one moved, or another it uncovers;
+    /// the bot's own, or an ally's - where an enemy would win by starting an exchange on it (<see cref="Exchange"/>),
+    /// though it would not before (<paramref name="losing"/>, <see cref="LosingOf"/>): a piece given away, even
+    /// guarded, or one left to its owner to rescue (the user, 2026-12-03: bots forcing their human ally into something
+    /// terrible, "that's happened many times"). More than <see cref="Hangs"/>, which sees only the piece moved, and
+    /// only unguarded.
+    /// </summary>
+    internal static bool Exposes(DecisionRequest request, GameAction action, ImmutableHashSet<PieceId> losing) =>
+        action is MoveAction move
+        && request.State.Position.PieceAt(move.To) is null
+        && !LosingOf(request, request.Rules.ApplyLegal(request.State, action).State).IsSubsetOf(losing);
+
+    /// <summary>
+    /// The team's pieces, the bot's and its allies', that an enemy would win by starting an exchange on, each side
+    /// taking with its cheapest while it pays, the piece itself not guarding its own cell.
+    /// </summary>
+    internal static ImmutableHashSet<PieceId> LosingOf(DecisionRequest request, GameState state)
+    {
+        ILookup<CellId, Attack> enemies = AttacksBy(request, state, isAllied: false);
+        ILookup<CellId, Attack> guards = AttacksBy(request, state, isAllied: true);
+        return
+        [
+            .. state.Position.Occupants
+                .Where(occupant =>
+                    state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                    && enemies.Contains(occupant.Key)
+                    && Exchange(
+                        request.Rules.WorthOf(occupant.Value.Kind),
+                        WorthsOf(request, enemies[occupant.Key]),
+                        WorthsOf(request, guards[occupant.Key].Where(guard => guard.From != occupant.Key))
+                    ) > 0
+                )
+                .Select(occupant => occupant.Value.Id),
+        ];
     }
 
     /// <summary>

@@ -25,6 +25,9 @@ internal sealed record TreeNode(SeatId? Seat, int Points, ImmutableList<int> Nex
     /// <summary>Whether the node waits on a die, with as many faces as it leads to nodes.</summary>
     public bool IsDie { get; init; }
 
+    /// <summary>The node passing leads to, if the seat deciding may pass; null if it may not.</summary>
+    public int? PassTo { get; init; }
+
     /// <summary>A node at which the game is over, seat 0 having scored <paramref name="points"/>.</summary>
     public static TreeNode Over(int points) => new(null, points, []);
 }
@@ -70,15 +73,22 @@ internal sealed class TreeRules(ImmutableDictionary<int, TreeNode> nodes) : IRul
         TreeNode node = this._nodes[state.TurnNumber];
         return node.IsDie
             ? []
-            : [.. node.Next.Select(next => MoveOf(node.Seat!.Value, state.TurnNumber, next))];
+            :
+            [
+                .. node.Next.Select(next => (GameAction)MoveOf(node.Seat!.Value, state.TurnNumber, next)),
+                .. node.PassTo is null ? [] : new GameAction[] { new PassAction(node.Seat!.Value) },
+            ];
     }
 
     public Transition Apply([Required] GameState state, [Required] GameAction action) =>
         new(
             this.StateOf(
-                action is DiceAction dice
-                    ? this._nodes[state.TurnNumber].Next[dice.Values[0] - 1]
-                    : ((MoveAction)action).To.Value
+                action switch
+                {
+                    DiceAction dice => this._nodes[state.TurnNumber].Next[dice.Values[0] - 1],
+                    PassAction => this._nodes[state.TurnNumber].PassTo!.Value,
+                    _ => ((MoveAction)action).To.Value,
+                }
             ),
             []
         );
