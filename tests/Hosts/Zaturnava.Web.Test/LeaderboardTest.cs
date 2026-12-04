@@ -23,8 +23,10 @@ public sealed class LeaderboardTest : IDisposable
             ]
         );
 
-        // Act
         IRenderedComponent<Leaderboard> board = this.Render();
+
+        // Act
+        People(board);
 
         // Assert
         Assert.Equal(
@@ -41,9 +43,10 @@ public sealed class LeaderboardTest : IDisposable
             "chaturaji-2027",
             [new StandingDto(1, "Ada", 1516, 14, 1, 0, 0, null)]
         );
+        IRenderedComponent<Leaderboard> board = this.Render();
 
         // Act
-        IRenderedComponent<Leaderboard> board = this.Render();
+        People(board);
 
         // Assert
         Assert.Equal("?", board.Find("td.abandoned").TextContent.Trim());
@@ -64,9 +67,10 @@ public sealed class LeaderboardTest : IDisposable
                 },
             ]
         );
+        IRenderedComponent<Leaderboard> board = this.Render();
 
         // Act
-        IRenderedComponent<Leaderboard> board = this.Render();
+        People(board);
 
         // Assert
         Assert.Equal(
@@ -154,7 +158,7 @@ public sealed class LeaderboardTest : IDisposable
         // Assert
         Assert.Equal(
             (
-                "No one signed in has finished a game of it yet.",
+                "No one has finished a game of it yet.",
                 "Cy",
                 "leaderboard chaturaji-2027,leaderboard grand-legions"
             ),
@@ -300,6 +304,98 @@ public sealed class LeaderboardTest : IDisposable
         // the bot's name, its rating, and its Elo at each size
         static string NameAndRatings(IElement row) =>
             string.Join(" ", row.QuerySelectorAll("td").Skip(1).Take(5).Select(cell => cell.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void ChooseSize_WhenTheGameHasSeveral_ShowsEachSizesEloForEveryoneThenOneSizesGamesAloneAndRemembersIt()
+    {
+        // Arrange - the user, 2026-12-04: "selectable filters on the everyone leaderboard which can allow me only to
+        // display humans/bots, or only to display large/medium/small games ... When a filter is selected, redundant
+        // and irrelevant columns should be hidden"; Ada has played at the small size alone
+        this._page.Server.MoreRulesets =
+        [
+            new RulesetDto("grand-small", "grand-small", 4) { Game = "grand", Size = "small" },
+            new RulesetDto("grand-large", "grand-large", 4) { Game = "grand", Size = "large" },
+        ];
+        this._page.Server.MoreBots =
+        [
+            new BotDto("sage", "Sage", "Weighs.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("grand-small", 2027).Add("grand-large", 2929),
+            },
+        ];
+        this._page.Server.Leaderboards = this._page.Server.Leaderboards
+            .Add("grand", [new StandingDto(1, "Ada", 1530, 9, 3, 1, 0) { PlayerId = "ada", Points = 20 }])
+            .Add("grand-small", [new StandingDto(1, "Ada", 1545, 9, 3, 1, 0) { PlayerId = "ada", Points = 20 }]);
+        this._page.Server.BotLeaderboards = this._page.Server.BotLeaderboards
+            .Add("grand", [new BotStandingDto(1, "Sage", 40, 5, 0, 1) { BotId = "sage", Elo = 2478 }])
+            .Add("grand-small", [new BotStandingDto(1, "Sage", 12, 2, 0, 0) { BotId = "sage", Elo = 2027 }]);
+        IRenderedComponent<Leaderboard> board = this._page.Render<Leaderboard>(parameters => parameters
+            .Add(leaderboard => leaderboard.Game, "grand")
+        );
+        string sizes = string.Join("|", board.FindAll("select.leaderboard-size option").Select(o => o.TextContent));
+        string all = $"{Headers(board)} / {Rows(board)}";
+
+        // Act
+        board.Find("select.leaderboard-size").Change("grand-small");
+
+        // Assert - at all sizes, each size's Elo, Ada's unknown where she has not played; at the small size, its games
+        // alone, no column for a size
+        Assert.Equal(
+            (
+                "All sizes|Small|Large",
+                "Rating|Small|Large|Points|Won|Lost|Drawn / 1 🤖 Sage 2478 2027 2929 40 5 0 1"
+                    + "|2 🧑 Ada 1530 1545 ? 20 3 1 0",
+                "Rating|Points|Won|Lost|Drawn / 1 🤖 Sage 2027 12 2 0 0|2 🧑 Ada 1545 20 3 1 0",
+                "board=everyone&desc=1&rating=elo&size=grand-small&sort=rating"
+            ),
+            (
+                sizes,
+                all,
+                $"{Headers(board)} / {Rows(board)}",
+                $"{this._page.JSInterop.Invocations["zaturnava.save"]
+                    .Last(saved => $"{saved.Arguments[0]}" == "zaturnava.leaderboard")
+                    .Arguments[1]}"
+            )
+        );
+
+        static string Headers(IRenderedComponent<Leaderboard> shown) =>
+            string.Join(
+                "|",
+                shown.FindAll("th button.sort").Select(sort =>
+                    sort.TextContent.Replace("▼", string.Empty, StringComparison.Ordinal).Trim()
+                )
+            );
+    }
+
+    [Fact]
+    public void Render_WhenASizeWasChosenBefore_ShowsThatSizesGamesAgainSortedAsLeft()
+    {
+        // Arrange - the small size, by its Elo column at all sizes, remembered; and a size no longer offered
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.leaderboard")
+            .SetResult("board=bots&size=grand-small&sort=won&desc=1");
+        this._page.Server.MoreRulesets =
+        [
+            new RulesetDto("grand-small", "grand-small", 4) { Game = "grand", Size = "small" },
+            new RulesetDto("grand-large", "grand-large", 4) { Game = "grand", Size = "large" },
+        ];
+        this._page.Server.BotLeaderboards = this._page.Server.BotLeaderboards
+            .Add("grand-small", [new BotStandingDto(1, "Sage", 12, 2, 0, 0) { BotId = "sage", Elo = 2027 }]);
+
+        // Act
+        IRenderedComponent<Leaderboard> board = this._page.Render<Leaderboard>(parameters => parameters
+            .Add(leaderboard => leaderboard.Game, "grand")
+        );
+
+        // Assert
+        Assert.Equal(
+            ("grand-small", "Won ▼", "Sage"),
+            (
+                board.Find("select.leaderboard-size").GetAttribute("value"),
+                board.Find("th[aria-sort=descending]").TextContent.Trim(),
+                Names(board)
+            )
+        );
     }
 
     [Fact]
@@ -457,6 +553,7 @@ public sealed class LeaderboardTest : IDisposable
             ]
         );
         IRenderedComponent<Leaderboard> board = this.Render(rating == "elo" ? RatingSystem.Glicko : RatingSystem.Elo);
+        People(board);
 
         // Act
         board.Render(parameters => parameters.Add(leaderboard => leaderboard.Rating, SystemOf(rating)));
@@ -518,7 +615,7 @@ public sealed class LeaderboardTest : IDisposable
     [InlineData("board=players&rating=glicko&sort=rating", "players", "Rating ▲")]
     [InlineData("board=bots&sort=points", "bots", "Points ▲")]
     [InlineData("board=everyone&sort=won&desc=1", "everyone", "Won ▼")]
-    [InlineData("board=nonsense&sort=gone&desc=1", "players", "Rating ▼")]
+    [InlineData("board=nonsense&sort=gone&desc=1", "everyone", "Rating ▼")]
     public void Render_WhenABoardWasLeftSortedSo_ShowsItSoAgain(string remembered, string shown, string sorted)
     {
         // Arrange - a board and a column it has, or neither
@@ -595,6 +692,38 @@ public sealed class LeaderboardTest : IDisposable
     }
 
     [Fact]
+    public void Name_WhenAPlayersIsClickedAtAGameOfSeveralSizes_ShowsHowTheyStandAtEach()
+    {
+        // Arrange - Ada has played at the small size alone (the user, 2026-12-04: "I can see the separate small,
+        // medium, and large ratings on bot profiles, but not human profiles")
+        this._page.Server.MoreRulesets =
+        [
+            new RulesetDto("grand-small", "grand-small", 4) { Game = "grand", Size = "small" },
+            new RulesetDto("grand-large", "grand-large", 4) { Game = "grand", Size = "large" },
+        ];
+        this._page.Server.Profiles = this._page.Server.Profiles.Add("ada", new ProfileDto("ada", "Ada"));
+        StandingDto ada = new(1, "Ada", 1545, 9, 3, 1, 0) { PlayerId = "ada" };
+        this._page.Server.Leaderboards = this._page.Server.Leaderboards.Add("grand", [ada]).Add("grand-small", [ada]);
+        IRenderedComponent<Leaderboard> board = this._page.Render<Leaderboard>(parameters => parameters
+            .Add(leaderboard => leaderboard.Game, "grand")
+        );
+
+        // Act
+        board.Find(".leaders td.name button.profile").Click();
+
+        // Assert
+        Assert.Equal(
+            "Small 1545 3 1 0|Large Not played yet",
+            string.Join(
+                "|",
+                board.FindAll(".public-profile table.player-sizes tbody tr").Select(row =>
+                    string.Join(" ", row.Children.Select(cell => cell.TextContent.Trim()))
+                )
+            )
+        );
+    }
+
+    [Fact]
     public void Name_WhenABotsIsClicked_OpensItsProfile()
     {
         // Arrange
@@ -650,6 +779,7 @@ public sealed class LeaderboardTest : IDisposable
             [.. Enumerable.Range(1, 11).Select(at => new StandingDto(at, $"P{at}", 2000 - at, at, 0, 0, 0))]
         );
         IRenderedComponent<Leaderboard> board = this.Render();
+        People(board);
         board.Find(".pager button.next").Click();
 
         // Act
@@ -712,7 +842,10 @@ public sealed class LeaderboardTest : IDisposable
         );
     }
 
-    /// <summary>The leaderboard of Chaturaji 2027.</summary>
+    /// <summary>People alone shown, with the figures only people have.</summary>
+    private static void People(IRenderedComponent<Leaderboard> board) =>
+        board.Find("select.leaderboard-board").Change("players");
+
     /// <summary>A cell's last class: how sure the rating in it is, if it is a bot's.</summary>
     private static string LastClass(IElement cell) => cell.ClassList[^1];
 

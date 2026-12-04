@@ -681,6 +681,63 @@ public sealed class StandingServiceTest
         );
     }
 
+    [Fact]
+    public async Task RateFinished_WhenTheGameIsOfOneSizeOfSeveral_CountsItAtTheGameAndAtTheSize()
+    {
+        // Arrange - Ada and Bea beat the first-choice bot, rated 1700 at the small size alone, at the small size of a
+        // game of two (the user, 2026-12-04: the small, medium and large ratings shown for people, as for bots); and a
+        // game at a board its creator set, which counts for the game alone
+        GameRecord atSmall = Record(
+            "g",
+            new HumanSeat("ada", Ada),
+            new BotSeat(FirstChoiceBot.BotId),
+            new HumanSeat("bea", Bea),
+            new BotSeat("gone")
+        );
+        GameRecord atCustom = Record(
+            "custom",
+            new HumanSeat("ada", Ada),
+            new BotSeat("gone"),
+            new HumanSeat("bea", Bea),
+            new BotSeat("gone")
+        );
+        await this._games.Add(atSmall with { RulesetId = "g-small" }, this._cancellation);
+        await this._games.Add(atCustom with { RulesetId = "g-custom" }, this._cancellation);
+        GameState won = EndedRules.State([Black]);
+        StandingService service = new(
+            new RulesetCatalog(
+                [
+                    new EndedRules(won, "g-small") { GameId = "g" },
+                    new EndedRules(won, "g-large") { GameId = "g" },
+                    new EndedRules(won, "g-custom") { GameId = "g", SizableBoard = new BoardSize(8, 8, 2, 2) },
+                ]
+            ),
+            new BotCatalog(
+                [new FirstChoiceBot()],
+                ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty.Add(
+                    "g-small",
+                    ImmutableDictionary<string, int>.Empty.Add(FirstChoiceBot.BotId, 1700)
+                )
+            ),
+            this._games,
+            this._players,
+            TimeProvider.System
+        );
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert - Ada won twice at the game, once at the small size, never at the custom board; the bot lost at the
+        // small size, where it is rated 1700
+        ImmutableDictionary<PlayerId, Standing> game = await this._players.Standings("g", [Ada], this._cancellation);
+        ImmutableDictionary<PlayerId, Standing> small =
+            await this._players.Standings("g-small", [Ada], this._cancellation);
+        ImmutableDictionary<PlayerId, Standing> custom =
+            await this._players.Standings("g-custom", [Ada], this._cancellation);
+        BotLeader bot = (await service.BotLeaders("g-small", this._cancellation)).Single();
+        Assert.Equal((2, 1, 0, 1, 1700.0), (game[Ada].Won, small[Ada].Won, custom.Count, bot.Standing.Lost, bot.Elo));
+    }
+
     private static GameRecord Record(string id, params SeatController[] seats) =>
         new(new GameId(id), EndedRules.RulesetId, [.. seats], [], 1)
         {

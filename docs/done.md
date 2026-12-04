@@ -8,6 +8,21 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **One leaderboard, filtered; people rated at each size** (the user, 2026-12-04: "I can see the separate small,
+  medium, and large ratings on bot profiles, but not human profiles and not on the everybody leaderboard. I don't
+  think we need separate leaderboards for bots and people, just selectable filters on the everyone leaderboard ...
+  When a filter is selected, redundant and irrelevant columns should be hidden"). *Done* (2026-12-04):
+  - The server keeps each person's and bot's standing at each fixed size of a game of several, as well as at the
+    game. A board its creator set counts for the game alone.
+  - A migration clears the standings, and every finished game is counted again, in the order the games ended, so
+    everyone's figures at each size come from their real games.
+  - The leaderboard is one board, Everyone by default, with two filters: Who (Everyone, People, Bots) and Size (All
+    sizes, or one), the size filter only for a game of several.
+  - At all sizes, each size's Elo has a column, for people as for bots; at one size, its games alone, with no size
+    columns. A person's experience, abandoned games and streaks show only when people alone are shown; a bot's
+    results against people, only when bots alone are. The choices are remembered.
+  - A person's profile lists their Elo, wins, losses and draws at each size.
+
 - **Strengths at a custom size said to be guessed** (the user, 2026-12-04: a concise information text that bots are
   not rated at that size and the groupings are speculative, not an error or a warning, no mark on the tab). *Done*
   (2026-12-04): on a custom-size board the Seats tab says, muted under the seats, "No bot is rated at a custom size:

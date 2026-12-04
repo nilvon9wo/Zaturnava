@@ -2893,13 +2893,22 @@ public sealed class LobbyTest : IDisposable
         // Act
         lobby.Find("select.game").Change("grand-legions");
 
-        // Assert
+        // Assert - the game's leaderboard, and each size's, for the sizes' own columns and filter
         Assert.Equal(
-            (Waiting() with { Game = "grand-legions" }, "Any|small|large", "leaderboard grand-legions"),
+            (
+                Waiting() with { Game = "grand-legions" },
+                "Any|small|large",
+                "leaderboard grand-legions,leaderboard grand-legions-small,leaderboard grand-legions-large"
+            ),
             (
                 this._page.Server.Listed,
                 string.Join('|', lobby.FindAll("select.filter-size option").Select(option => option.TextContent)),
-                this._page.Server.Calls.Last(call => call.StartsWith("leaderboard", StringComparison.Ordinal))
+                string.Join(
+                    ",",
+                    this._page.Server.Calls.Where(called =>
+                        called.StartsWith("leaderboard grand", StringComparison.Ordinal)
+                    )
+                )
             )
         );
     }
