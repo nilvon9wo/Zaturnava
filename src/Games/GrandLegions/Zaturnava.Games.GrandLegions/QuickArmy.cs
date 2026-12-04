@@ -305,7 +305,8 @@ public static class QuickArmy
                     game,
                     Pick(game, random, areAlike ? null : families?.ElementAtOrDefault(seat)),
                     random,
-                    palaces.IsEmpty ? null : PalaceSquares.Window(palaces[seat])
+                    palaces.IsEmpty ? null : PalaceSquares.Window(palaces[seat]),
+                    areAlike ? null : families?.ElementAtOrDefault(seat)
                 )
             ),
         ];
@@ -347,7 +348,7 @@ public static class QuickArmy
         if (game.Edition >= CompositionEdition)
         {
             ImmutableList<GrandPiece> dealable = Dealable(game);
-            ImmutableList<GrandPiece> ofFamily = Led(OfFamily(dealable, family), dealable);
+            ImmutableList<GrandPiece> ofFamily = Led(DealableOf(game, family), dealable);
             ImmutableList<GrandPiece> composed = Composed(
                 game,
                 ofFamily,
@@ -397,10 +398,27 @@ public static class QuickArmy
     /// <summary>
     /// Of <paramref name="eligible"/>, for an army of <paramref name="family"/>'s pieces, only that family's game's
     /// (<see cref="GrandPiece.IsOf"/>), none of a class it has none of: a Western army has no artillery, a Checkers
-    /// army only Kings and Men (the user's word of 2026-11-20: "This game should reflect that"). All, for no family.
+    /// army only Kings and Men (the user's word of 2026-11-20: "This game should reflect that").
     /// </summary>
-    public static ImmutableList<GrandPiece> OfFamily([Required] ImmutableList<GrandPiece> eligible, string? family) =>
-        family is null ? eligible : [.. eligible.Where(piece => piece.IsOf(family))];
+    public static ImmutableList<GrandPiece> OfFamily(
+        [Required] ImmutableList<GrandPiece> eligible,
+        [Required] string family
+    ) =>
+        [.. eligible.Where(piece => piece.IsOf(family))];
+
+    /// <summary>
+    /// What may be dealt to an army of <paramref name="family"/>'s pieces (<see cref="Dealable"/>; every game's, for no
+    /// family): its family's eligible pieces, on a small board its palace-bound pieces too, which no other army is
+    /// dealt there, and a class kept by those the family has, not by every game's (the user's report of 2026-12-04:
+    /// Yi Sun-sin, "a Janggi purist", dealt an Evangelist as its leader, the small board having set aside Janggi's
+    /// General; "The dealer should never give the bots dedicated to particular games pieces from other games"; "An
+    /// exception should be made for the family-bots. Also, this general can (theoretically) still use its special
+    /// power to attack leaders in other palaces").
+    /// </summary>
+    public static ImmutableList<GrandPiece> DealableOf([Required] QuickGame game, string? family) =>
+        family is null
+            ? Dealable(game)
+            : SmallBoards.Dealable(game, OfFamily(Eligible(game), family), keepsHemmed: true);
 
     /// <summary>
     /// <paramref name="ofFamily"/>, with every leader of <paramref name="dealable"/> if it has none of its own: so that
@@ -891,13 +909,16 @@ public static class QuickArmy
     /// leader, stand in the palace about its throne (<see cref="PalaceSquares.CentreAbout"/>), as the draft would
     /// place it: on its squares furthest back, then nearest the throne's file, then leftmost (Proposed). If its palace
     /// is already <paramref name="placed"/> (a draft's palace, placed before the army is filled at random), the throne
-    /// is any square of that palace, at random, and the pieces a palace holds stand in that palace.
+    /// is any square of that palace, at random, and the pieces a palace holds stand in that palace. On a small board,
+    /// a piece is exchanged or raised only for another of <paramref name="family"/>'s, if it names one
+    /// (<see cref="DealableOf"/>).
     /// </summary>
     public static ImmutableList<ArmyPiece> Layout(
         [Required] QuickGame game,
         [Required] ImmutableList<GrandPiece> army,
         [Required] Random random,
-        ImmutableList<ArmySquare>? placed = null
+        ImmutableList<ArmySquare>? placed = null,
+        string? family = null
     )
     {
         ImmutableList<ArmySquare> backToFront = game.Kingdom;
@@ -946,7 +967,7 @@ public static class QuickArmy
         return SmallBoards.Placed(
             game,
             game.Edition >= CompositionEdition ? Crowned(balanced, seat) : balanced,
-            Dealable(game),
+            DealableOf(game, family),
             game.Budget
         );
     }

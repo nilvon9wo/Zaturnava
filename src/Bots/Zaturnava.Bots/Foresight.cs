@@ -189,15 +189,30 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
     }
 
     /// <summary>
-    /// The worst the enemy on the bot's throne could leave the bot, moving the bot's army with the dice the bot
+    /// What the enemy on the bot's throne would likely leave the bot, moving the bot's army with the dice the bot
     /// left it (rules.md §6.3): a bot never hands its turn to an ally, so only an enemy ever moves for it. Passing
-    /// so leaves that enemy both dice; moving first, one.
+    /// so leaves that enemy both dice; moving first, one. The worst it could do, as likely as
+    /// <see cref="OccupierMalice"/> says; else the army left as it stands: what the enemy might do is not certain, as
+    /// what the bot does itself is (the user's report of 2026-12-04: Yi Sun-sin moved its Elephant into Green's reach,
+    /// its only move, rather than pass and leave the user, on its throne, to do it, or not: "I could have used my turn
+    /// to do something else and left the elephant to live another turn. Intelligent bots should not suicide their
+    /// pieces when they can't think of anything better to do!!!!").
     /// </summary>
-    private double WorstReplyOf(DecisionRequest request, GameState state) =>
-        request.Rules.LegalActions(state)
+    private double WorstReplyOf(DecisionRequest request, GameState state)
+    {
+        double standing = this._valuing.ValueOf(request, state);
+        double worst = request.Rules.LegalActions(state)
             .Select(action => this._valuing.ValueOf(request, Apply(request, state, action)))
-            .Append(this._valuing.ValueOf(request, state))
+            .Append(standing)
             .Min();
+        return (OccupierMalice * worst) + ((1 - OccupierMalice) * standing);
+    }
+
+    /// <summary>
+    /// How likely the enemy on the bot's throne is to do the worst it could with the bot's army (Proposed): likely,
+    /// but not certain, so that a loss it might inflict weighs less than the same loss the bot would make itself.
+    /// </summary>
+    internal const double OccupierMalice = 0.75;
 
     private static GameState Apply(DecisionRequest request, GameState state, GameAction action) =>
         request.Rules.ApplyLegal(state, action).State;

@@ -108,7 +108,7 @@ internal static class ZaturnavaServices
             .AddSingleton<IBotLocating>(provider => provider.GetRequiredService<BotCatalog>())
             .AddSingleton(Scenarios(configuration))
             .AddSingleton<IGameNotifying, SilentNotifier>()
-            .AddSingleton<IDiceRolling>(new RandomDice(Random.Shared))
+            .AddSingleton<IDiceRolling, SecureDice>()
             .AddSingleton(new DecisionClock(TimeProvider.System))
             .AddSingleton<GameGate>()
             .AddSingleton(Settings(configuration))
