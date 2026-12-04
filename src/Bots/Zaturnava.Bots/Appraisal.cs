@@ -250,10 +250,20 @@ internal static class Appraisal
     private static double Threats(
         DecisionRequest request,
         GameState state,
-        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> attacks,
         ILookup<CellId, Attack> theirs
     )
     {
+        // an ally whose army moves before the threatened piece's takes it before it can flee (plan step 1, whose move
+        // is next, 2026-11-26)
+        ImmutableDictionary<SeatId, int> turns = Careful.ArmyTurnsOf(request, state);
+        // and a piece of the team that an enemy moving first takes, none of the team guarding it, carries out no
+        // threat (the user's game of 2026-12-04, 670d48b8: Naresuan's Knight twice stepped where it was taken at once,
+        // for a threat it never made)
+        ILookup<CellId, Attack> ours = attacks
+            .SelectMany(target => target)
+            .Where(attack => !IsTakenFirst(attack, attacks, theirs, turns))
+            .ToLookup(attack => attack.Target);
         ImmutableHashSet<PieceId> takers =
         [
             .. state.Position.Occupants
@@ -287,10 +297,7 @@ internal static class Appraisal
             .Distinct()
             .SelectMany(seat => request.Rules.MovesOf(state, seat))
             .ToLookup(move => move.Attacker.Id, move => move.Target);
-        ImmutableHashSet<CellId> blocked = [.. ours.Select(cell => cell.Key), .. state.Position.Occupants.Keys];
-        // an ally whose army moves before the threatened piece's takes it before it can flee (plan step 1, whose move
-        // is next, 2026-11-26)
-        ImmutableDictionary<SeatId, int> turns = Careful.ArmyTurnsOf(request, state);
+        ImmutableHashSet<CellId> blocked = [.. attacks.Select(cell => cell.Key), .. state.Position.Occupants.Keys];
         ImmutableList<(int Left, int Saved)> enemies =
         [
             .. threatened
@@ -309,6 +316,22 @@ internal static class Appraisal
         ];
         return enemies.Select(enemy => enemy.Left).Append(0).Max() + (Tempo * enemies.Sum(enemy => enemy.Saved));
     }
+
+    /// <summary>
+    /// Whether the attacker is taken before its army moves again: an enemy army moving first attacks it, and no other
+    /// piece of the team guards it.
+    /// </summary>
+    private static bool IsTakenFirst(
+        Attack attack,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs,
+        ImmutableDictionary<SeatId, int> turns
+    ) =>
+        theirs[attack.From].Any(taker =>
+            turns.GetValueOrDefault(taker.Attacker.Owner, int.MaxValue)
+            < turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue)
+        )
+        && ours[attack.From].All(guard => guard.From == attack.From);
 
     /// <summary>
     /// What one enemy's threatened pieces leave the team once it saves the dearest that can flee: the most it may win

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
@@ -118,11 +119,14 @@ internal static class Playable
         // attacked only by an enemy army moving before the piece's own does: a piece of an ally moving first gets away
         // (the designer's plan of 2026-11-26: promoting into a Green piece, which moves before Red attacking it)
         ImmutableDictionary<SeatId, int> turns = Careful.ArmyTurnsOf(request, after);
-        int moves = turns.GetValueOrDefault(after.Position.PieceAt(promotion.Cell)!.Owner, int.MaxValue);
-        // or as the bot counts what an enemy could win in reply (the designer's case of 2026-11-25: a Pawn promoted
-        // into an ally's Raja under attack, taken at once)
+        Piece promoted = after.Position.PieceAt(promotion.Cell)!;
+        int moves = turns.GetValueOrDefault(promoted.Owner, int.MaxValue);
+        // but a leader by any enemy at all, a leader lost costing its army (the designer's case of 2026-11-25: a Pawn
+        // promoted into an ally's Raja under attack, taken at once); or as the bot counts what an enemy could win
         bool isAttacked = Careful.AttacksBy(request, after, isAllied: false)[promotion.Cell]
-                .Any(attack => turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue) < moves)
+                .Any(attack => request.Rules.IsLeader(promoted.Kind)
+                    || turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue) < moves
+                )
             || Careful.Exposure(request, after) > Careful.Exposure(request, request.State);
         return new(!before.IsSubsetOf(then), then.Count - before.Count, enemies, reach.Count - reached, isAttacked)
         {

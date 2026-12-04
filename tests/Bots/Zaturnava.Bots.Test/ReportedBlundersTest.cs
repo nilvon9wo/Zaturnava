@@ -175,6 +175,37 @@ public sealed class ReportedBlundersTest
         Assert.DoesNotContain(playable, action => action is PromoteOwnAction);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Naresuan_WhenItsKnightWouldThreatenFromWhereItIsTakenFirst_DoesNotStepThere(int seed)
+    {
+        // Arrange - the user's large game of 2026-12-04: Naresuan, Green, twice stepped its Knight from cell 93 to 70,
+        // attacked there and guarded by none, and lost it each time, for a threat the enemy never let it make
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "670d48b8.json",
+            (rules, _, action) => action.Kind == "move"
+                && rules.Parse(action) == new MoveAction(green, new CellId(93), new CellId(70)),
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+        FamilyBot naresuan = FamilyBot.All(new Random(seed)).Single(family => family.Profile.Id == "naresuan");
+
+        // Act
+        GameAction action = await naresuan.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (true, false),
+            (
+                request.LegalActions.Contains(new MoveAction(green, new CellId(93), new CellId(70))),
+                action == new MoveAction(green, new CellId(93), new CellId(70))
+            )
+        );
+    }
+
     [Fact]
     public void Of_WhenAnEnemyHoldsAnAllysThrone_LetsNoneOfThatAllysPiecesButItsLeaderEscape()
     {
@@ -229,11 +260,12 @@ public sealed class ReportedBlundersTest
 
     /// <summary>
     /// The rules of the game in <paramref name="file"/>, and its state just before the last action
-    /// <paramref name="isMade"/> picks out, as it stood then.
+    /// <paramref name="isMade"/> picks out, as it stood then; the first, if <paramref name="isFirst"/>.
     /// </summary>
     private static (IRulesApplying Rules, GameState State) Replayed(
         string file,
-        Func<IRulesApplying, GameState, ActionDescriptor, bool> isMade
+        Func<IRulesApplying, GameState, ActionDescriptor, bool> isMade,
+        bool isFirst = false
     )
     {
         using JsonDocument history = JsonDocument.Parse(
@@ -270,6 +302,7 @@ public sealed class ReportedBlundersTest
                 )
             )
             .Played;
-        return (rules, played.FindLast(each => isMade(rules, each.Before, each.Action)).Before);
+        bool IsPicked((GameState Before, ActionDescriptor Action) each) => isMade(rules, each.Before, each.Action);
+        return (rules, (isFirst ? played.Find(IsPicked) : played.FindLast(IsPicked)).Before);
     }
 }
