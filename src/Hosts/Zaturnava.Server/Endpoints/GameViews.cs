@@ -473,6 +473,8 @@ internal static class GameViews
     private static BotDto BotOf(BotProfile bot) =>
         new(bot.Id, bot.Name, bot.Description, bot.UsesAi, bot.IsPaid)
         {
+            AsAlly = bot.AsAlly,
+            AsEnemy = bot.AsEnemy,
             Ratings = bot.Ratings,
             TrueSkills = bot.Ratings.ToImmutableDictionary(
                 rated => rated.Key,

@@ -73,12 +73,12 @@ public sealed class TacticianBot(
             + "own turn, through everyone else's and every way the dice could fall, expecting its enemies to play "
             + "their best against it; rarely random. With few pieces left, it looks further still and hunts the "
             + "enemy's last pieces. Trades prisoners when the board would be better for it; calls a game won a "
-            + "little early, but does not give up a close one. As an ally: sees the reply coming and steers clear "
-            + "of traps. As an enemy: hard to bait, and plans captures beyond its own turn. A plain algorithm: no "
-            + "AI.",
+            + "little early, but does not give up a close one.",
         UsesAi: false
     )
     {
+        AsAlly = "Sees the reply coming and steers clear of traps.",
+        AsEnemy = "Hard to bait, and plans captures beyond its own turn.",
         Grade = BotGrade.Hard,
     };
 

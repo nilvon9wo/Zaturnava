@@ -30,11 +30,12 @@ public sealed class MetisBot(Random random) : IBotPlaying
         "Positional. Plays as Sage does, weighing the whole board and planning the rest of its turn, dice included, "
             + "but never counts the points scored: only pieces, leaders, prisoners, thrones, and what each side "
             + "could take next. Wants to win, but takes a piece for what losing it costs the enemy, not for its "
-            + "points. An experiment, for comparison with Sage. As an ally: steady, keeps its pieces well placed. "
-            + "As an enemy: patient, hard to dislodge. A plain algorithm: no AI.",
+            + "points. An experiment, for comparison with Sage.",
         UsesAi: false
     )
     {
+        AsAlly = "Steady, keeps its pieces well placed.",
+        AsEnemy = "Patient, hard to dislodge.",
         Grade = BotGrade.Hard,
     };
 

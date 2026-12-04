@@ -8,6 +8,22 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **Profiles and setups, as the user saw them** (the user, 2026-12-04: "I'm still just seeing very dense
+  descriptions"; "Is it really a field or are you just using markup to make it look like one sometimes!?!";
+  "Opening from the leaderboard or the seat in the game should be showing the same profiles"; "I always keep the bots
+  set at hard and they change to medium without warning!"; the list of strengths "seems inverted"). *Done*
+  (2026-12-04):
+  - **Real fields:** every bot says how it plays as an ally and as an enemy in fields of its own (`AsAlly`,
+    `AsEnemy`), sent by the server apart from its description. The profile had cut them out of the description by
+    its wording, and showed the family bots and Fairy-Stockfish, worded otherwise, as one paragraph. A test on the
+    real catalog fails if any bot lacks either field or still says so in its description.
+  - **One profile:** a bot's profile is the same from the leaderboard and from a seat: its Elo and grade at each size
+    of the game, in a table. From the leaderboard it had said "Not yet rated", and "this table".
+  - **Strengths remembered by name:** each seat's strength is remembered as "Hard", not as its place in the list of
+    strengths, which changes as bots are rated. A place past the end of the list had dropped the remembered seats
+    unsaid, to medium.
+  - **The list of strengths:** opened, the strengths to choose read as usual, and only "Hard: none left" in red.
+
 - **No hope in a piece shut in** (the specification's F6: a side "reduced to slow-moving infantry ... Most cannot
   leave their palace" might reasonably throw in the towel; the user, 2026-11-28: "Pieces trapped in palaces or behind
   rivers aren't going to turn the game around"). *Done* (2026-12-04): a team's leader or heavy piece keeps its hope

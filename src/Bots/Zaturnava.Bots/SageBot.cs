@@ -57,12 +57,12 @@ public sealed class SageBot(
             + "could take next) and plans the rest of its turn, dice included, choosing the best it finds; rarely "
             + "random. With few pieces left, it thinks several turns ahead and hunts the enemy's last pieces. Trades "
             + "prisoners when the trade leaves the board better for it. Calls a game won a little early, but does "
-            + "not give up a close one. As an ally: steady, seldom leaves a piece to be taken. As an enemy: punishes "
-            + "loose pieces, but sees only what could be taken next, not the reply after that. A plain algorithm: "
-            + "no AI.",
+            + "not give up a close one.",
         UsesAi: false
     )
     {
+        AsAlly = "Steady, seldom leaves a piece to be taken.",
+        AsEnemy = "Punishes loose pieces, but sees only what could be taken next, not the reply after that.",
         Grade = BotGrade.Hard,
     };
 

@@ -50,11 +50,12 @@ public sealed class StumblerBot : IBotPlaying
                 "Epimetheus",
                 "For beginners. Weighs the board each move leaves (points, pieces, leaders, thrones, what could be "
                     + "taken next), then picks at random among its best third of moves: sensible, but rarely the "
-                    + "best. As an ally: seldom throws a piece away. As an enemy: a fair test that forgives mistakes. "
-                    + "A plain algorithm: no AI.",
+                    + "best.",
                 UsesAi: false
             )
             {
+                AsAlly = "Seldom throws a piece away.",
+                AsEnemy = "A fair test that forgives mistakes.",
                 Grade = BotGrade.Easy,
             },
             EpimetheusShare,
@@ -68,12 +69,12 @@ public sealed class StumblerBot : IBotPlaying
                 NarcissusId,
                 "Narcissus",
                 "For beginners. Weighs the board each move leaves (points, pieces, leaders, thrones, what could be "
-                    + "taken next), then picks at random among its better half of moves: often careless. As an ally: "
-                    + "may leave a piece to be taken. As an enemy: gentle, but takes what you leave loose. A plain "
-                    + "algorithm: no AI.",
+                    + "taken next), then picks at random among its better half of moves: often careless.",
                 UsesAi: false
             )
             {
+                AsAlly = "May leave a piece to be taken.",
+                AsEnemy = "Gentle, but takes what you leave loose.",
                 Grade = BotGrade.Easy,
             },
             NarcissusShare,

@@ -27,11 +27,13 @@ public sealed class SolomonBot(Random random) : IBotPlaying
         "Fair-minded. On the board it is greedy: it takes whatever scores the most right now, without asking "
             + "what it might lose for it, and moves at random when nothing scores, though out of its allies' way. "
             + "Off the board it is generous: gives its allies' pieces back for nothing, offers even trades, a "
-            + "prisoner for one of the same worth, and accepts any offer within a point of even. As an ally: hands "
-            + "back your captured pieces. As an enemy: easy to bait, and an easy partner for a fair trade. A plain "
-            + "algorithm: no AI.",
+            + "prisoner for one of the same worth, and accepts any offer within a point of even.",
         UsesAi: false
-    );
+    )
+    {
+        AsAlly = "Hands back your captured pieces.",
+        AsEnemy = "Easy to bait, and an easy partner for a fair trade.",
+    };
 
     /// <summary>A chance that gains its team points (<see cref="Chances"/>).</summary>
     public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>

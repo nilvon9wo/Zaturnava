@@ -29,10 +29,13 @@ public sealed class ArgusBot(Random random) : IBotPlaying
             + "guarded, its throne safe and out of its allies' way; it looks only one move ahead and does not count "
             + "on the dice. Gives its allies' pieces back for nothing, offers trades that gain it something without "
             + "losing anything, and accepts any offer within a point of even, but not a piece that would come back "
-            + "only to be taken. As an ally: careful and generous. As an enemy: hard to catch with a simple threat, "
-            + "but blind to a lucky double roll. A plain algorithm: no AI.",
+            + "only to be taken.",
         UsesAi: false
-    );
+    )
+    {
+        AsAlly = "Careful and generous.",
+        AsEnemy = "Hard to catch with a simple threat, but blind to a lucky double roll.",
+    };
 
     /// <summary>A chance that gains its team points (<see cref="Chances"/>).</summary>
     public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>

@@ -4,7 +4,7 @@
    request of 2026-11-12), and their three winning streaks, each with the mean Elo it beat (Proposed); and how they
    stand at each other game they have played (Stated 2026-11-12). A bot may be looked at too: its name opens its
    profile, from the server's catalog - what it
-   does, how it plays as an ally and as an enemy, each its own field (<see cref="BotSketch"/>), whether it asks an AI
+   does, how it plays as an ally and as an enemy, each its own field of the bot's, whether it asks an AI
    (and costs tokens each use), and its ratings at the game. Figures are laid out as labelled fields, a table or a
    list of terms, never run into a sentence (Stated 2026-11-13); each game named, never "this game", every table
    styled alike, each figure shown once (the user's report of 2026-12-03). *@
@@ -130,30 +130,37 @@ else
             }
             else if (this._bot is { } bot)
             {
-                BotSketch sketch = BotSketch.Of(bot.Description);
                 <h2 id="public-profile-title">@bot.Name</h2>
-                <p class="bot-description">@sketch.Character</p>
+                <p class="bot-description">@bot.Description</p>
+                @* Each a field the server sends apart, never cut out of the description (the user, 2026-12-04: "Is it
+                   really a field or are you just using markup to make it look like one sometimes!?!"). *@
                 <dl class="bot-facts">
-                    @if (sketch.Ally.Length > 0)
-                    {
-                        <dt>As an ally</dt>
-                        <dd class="bot-ally">@sketch.Ally</dd>
-                        <dt>As an enemy</dt>
-                        <dd class="bot-enemy">@sketch.Enemy</dd>
-                    }
+                    <dt>As an ally</dt>
+                    <dd class="bot-ally">@OrUnsaid(bot.AsAlly)</dd>
+                    <dt>As an enemy</dt>
+                    <dd class="bot-enemy">@OrUnsaid(bot.AsEnemy)</dd>
                     <dt>Plays by</dt>
                     <dd class="bot-kind">@KindOf(bot)</dd>
-                    @if (sketch.Also.Length > 0)
-                    {
-                        <dt>Also</dt>
-                        <dd class="bot-also">@sketch.Also</dd>
-                    }
                 </dl>
-                <h3 class="profile-game" title="The game played at this table">@this._gameName</h3>
-                <dl class="bot-facts">
-                    <dt title="From games between the bots">Elo among bots</dt>
-                    <dd class="bot-rating">@this.RatingOf(bot)</dd>
-                </dl>
+                <h3 class="profile-game" title="The game">@this._gameName</h3>
+                @* Each size of the game alike, wherever the profile is opened from (the user, 2026-12-04: "Opening
+                   from the leaderboard or the seat in the game should be showing the same profiles"). *@
+                <table class="profile-table bot-elo">
+                    <caption title="From games between the bots">Elo among bots</caption>
+                    <thead>
+                        <tr><th>Size</th><th>Elo</th><th title="The strength it is offered at">Grade</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (RulesetDto size in this._sizes)
+                        {
+                            <tr>
+                                <th scope="row">@SizeOf(size)</th>
+                                <td class="bot-rating">@RatingOf(bot, size.Id)</td>
+                                <td class="bot-grade">@Capitalised(bot.GradeAt(size.Id))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
                 @* All three systems, as on a person's profile (the user's report of 2026-11-20: no room for them). *@
                 @if (this._botStanding is { } standing)
                 {
@@ -223,13 +230,6 @@ else
     [Parameter]
     public string Game { get; set; } = string.Empty;
 
-    /// <summary>
-    /// The board, if the game's creator set its size: a bot's rating is then at the size nearest it, as best guess
-    /// (<see cref="GameStarter.RatedAs"/>).
-    /// </summary>
-    [Parameter]
-    public BoardSizeDto? Board { get; set; }
-
     private bool _isOpen;
     private ProfileDto? _profile;
     private StandingDto? _standing;
@@ -238,7 +238,9 @@ else
     private ImmutableList<(string Game, StandingDto Standing)> _elsewhere = [];
     private BotDto? _bot;
     private BotStandingDto? _botStanding;
-    private string _ratedAs = string.Empty;
+
+    /// <summary>The game's sizes, each a ruleset of its own, a bot's Elo and grade shown at each.</summary>
+    private ImmutableList<RulesetDto> _sizes = [];
     private string _gameName = string.Empty;
     private string? _problem;
 
@@ -315,7 +317,9 @@ else
         this._problem = await Requests.Attempt(async () =>
         {
             CatalogDto catalog = await this.Games.Catalog(CancellationToken.None);
-            this._ratedAs = GameStarter.RatedAs(catalog, this.RulesetId, this.Board);
+            string game = this.Game.Length > 0 ? this.Game : await this.GameOfRuleset();
+            this._sizes =
+                [.. catalog.Rulesets.Where(ruleset => ruleset.Game == game && ruleset.SizableBoard is null)];
             this._bot = catalog.Bots.FirstOrDefault(bot => bot.Id == botId);
             this._gameName = await this.GameName();
             this._botStanding = (await this.AtGame(this.Games.BotLeaderboard))
@@ -343,9 +347,19 @@ else
             _ => "Plain algorithm",
         };
 
-    /// <summary>Its rating at the game, from games between the bots; or "Not yet rated".</summary>
-    private string RatingOf(BotDto bot) =>
-        bot.Ratings.TryGetValue(this._ratedAs, out int rating)
+    /// <summary>Its rating at one size of the game, from games between the bots; or "Not yet rated".</summary>
+    private static string RatingOf(BotDto bot, string rulesetId) =>
+        bot.Ratings.TryGetValue(rulesetId, out int rating)
             ? rating.ToString(CultureInfo.InvariantCulture)
             : "Not yet rated";
+
+    /// <summary>What a bot's profile says in a field, or that it does not say.</summary>
+    private static string OrUnsaid(string field) => field.Length > 0 ? field : "Not said";
+
+    /// <summary>The size's name ("Small"), or the ruleset's, for a game of one size.</summary>
+    private static string SizeOf(RulesetDto ruleset) => ruleset.Size is { } size ? Capitalised(size) : ruleset.Name;
+
+    /// <summary>A size's or a grade's name, never empty, with a capital.</summary>
+    private static string Capitalised(string name) =>
+        string.Concat(char.ToUpperInvariant(name[0]).ToString(), name[1..]);
 }

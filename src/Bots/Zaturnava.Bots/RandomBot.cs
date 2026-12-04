@@ -19,11 +19,12 @@ public sealed class RandomBot(Random random) : IBotPlaying
         BotId,
         "Random",
         "Aimless. Picks any legal move, roll or pass, wholly at random. Agrees to end the game only if its team "
-            + "leads, and plays on long after a game looks lost. As an ally: no help, and may hand the enemy points. "
-            + "As an enemy: no threat but by chance; a gentle first opponent. A plain algorithm: no AI.",
+            + "leads, and plays on long after a game looks lost.",
         UsesAi: false
     )
     {
+        AsAlly = "No help, and may hand the enemy points.",
+        AsEnemy = "No threat but by chance; a gentle first opponent.",
         Grade = BotGrade.Easy,
     };
 

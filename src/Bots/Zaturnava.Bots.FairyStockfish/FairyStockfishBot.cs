@@ -49,11 +49,12 @@ public sealed class FairyStockfishBot(UciEngine engine, IBotPlaying fallback) : 
         "Experimental. Asks Fairy-Stockfish, a strong chess engine for many variants, which of the moves the "
             + "dice allow to make, seeing its own team against the rest as two sides of one board; it never passes "
             + "while it has a move. The engine knows chess, not dice, so it plans as if the next moves were sure. "
-            + "Drafting, prisoners and ending the game it decides by weighing the board. As an ally or an enemy: "
-            + "sharp at the moment's tactics, unaware of luck. A plain algorithm: no AI.",
+            + "Drafting, prisoners and ending the game it decides by weighing the board.",
         UsesAi: false
     )
     {
+        AsAlly = "Sharp at the moment's tactics, but blind to luck, so it may count on a roll that never comes.",
+        AsEnemy = "Sharp at the moment's tactics, but blind to luck, so a lucky roll can catch it out.",
         Grade = BotGrade.Hard,
     };
 

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Bunit;
 using Net.NowhereAtAll.Zaturnava.Contracts;
 
@@ -182,14 +183,14 @@ public sealed class SeatPlayerTest : IDisposable
     }
 
     [Theory]
-    [InlineData("random", "Random|Any move.", "Plain algorithm", "1000")]
-    [InlineData("oracle", "Oracle|Asks a model.", "AI", "1400")]
-    [InlineData("claude", "Claude|Asks Claude.", "AI, paid per use", null)]
-    public void OpenBot_WhenTheBotIsOffered_ShowsWhatItDoesAndItsRatingAtTheGame(
+    [InlineData("random", "Random|Any move.", "Plain algorithm", "Chaturaji 2027|1000|Easy")]
+    [InlineData("oracle", "Oracle|Asks a model.", "AI", "Chaturaji 2027|1400|Hard")]
+    [InlineData("claude", "Claude|Asks Claude.", "AI, paid per use", "Chaturaji 2027|Not yet rated|Medium")]
+    public void OpenBot_WhenTheBotIsOffered_ShowsWhatItDoesAndItsRatingAndGradeAtTheGame(
         string botId,
         string about,
         string kind,
-        string? rated
+        string rated
     )
     {
         // Arrange
@@ -198,33 +199,82 @@ public sealed class SeatPlayerTest : IDisposable
         // Act
         bot.Find("button.bot-profile").Click();
 
-        // Assert - each fact by its label
+        // Assert - each fact by its label; the game's one size by the game's name
         Assert.Equal(
-            (about, $"Plays by|{kind}|Elo among bots|{rated ?? "Not yet rated"}"),
+            (about, $"As an ally|Not said|As an enemy|Not said|Plays by|{kind}", rated),
             (
                 string.Join(
                     '|',
                     bot.FindAll("[role=dialog] h2, [role=dialog] p:not(.bot-standing)").Select(line => line.TextContent)
                 ),
-                string.Join('|', bot.FindAll("dl.bot-facts dt, dl.bot-facts dd").Select(line => line.TextContent))
+                string.Join('|', bot.FindAll("dl.bot-facts dt, dl.bot-facts dd").Select(line => line.TextContent)),
+                string.Join('|', bot.FindAll("table.bot-elo tbody tr > *").Select(cell => cell.TextContent))
             )
         );
     }
 
     [Fact]
-    public void OpenBot_WhenItsDescriptionSaysHowItPlaysAsAnAllyAndAnEnemy_ShowsEachAsItsOwnField()
+    public void OpenBot_FromTheLeaderboardOrASeat_ShowsTheSameProfileWithEverySizeOfTheGame()
     {
-        // Arrange - the user's report of 2026-12-03: "the As an ally and As an Enemy could each be their own field"
+        // Arrange - a game of two sizes and one its creator sizes, Random rated at the small alone (the user,
+        // 2026-12-04: "Opening from the leaderboard or the seat in the game should be showing the same profiles");
+        // its leaderboard's way, by the game, and a seat's, by the table's ruleset
+        this._page.Server.MoreRulesets =
+        [
+            new RulesetDto("grand-small", "Grand small", 4) { Game = "grand", GameName = "Grand", Size = "small" },
+            new RulesetDto("grand-large", "Grand large", 4) { Game = "grand", GameName = "Grand", Size = "large" },
+            new RulesetDto("grand-custom", "Grand custom", 4)
+            {
+                Game = "grand",
+                GameName = "Grand",
+                Size = "custom",
+                SizableBoard = new BoardSizeDto(10, 10, 4, 3),
+            },
+        ];
         this._page.Server.MoreBots =
         [
-            new BotDto(
-                "argus",
-                "Argus",
-                "Watchful. As an ally: careful. As an enemy: hard to catch. Rated only at Chaturaji 2027.",
-                UsesAi: false
-            ),
+            new BotDto("argus", "Argus", "Watchful.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("grand-small", 1966),
+                Grades = ImmutableDictionary<string, string>.Empty.Add("grand-small", BotGrades.Hard),
+            },
         ];
-        IRenderedComponent<SeatPlayer> bot = this.RenderedBot("argus");
+        IRenderedComponent<SeatPlayer> board = this._page.Render<SeatPlayer>(parameters =>
+            parameters.Add(x => x.Text, "Argus").Add(x => x.BotId, "argus").Add(x => x.Game, "grand")
+        );
+        IRenderedComponent<SeatPlayer> seat = this._page.Render<SeatPlayer>(parameters =>
+            parameters.Add(x => x.Text, "Argus").Add(x => x.BotId, "argus").Add(x => x.RulesetId, "grand-custom")
+        );
+
+        // Act
+        board.Find("button.bot-profile").Click();
+        seat.Find("button.bot-profile").Click();
+
+        // Assert
+        Assert.Equal(
+            ("Small|1966|Hard|Large|Not yet rated|Medium", true),
+            (
+                string.Join('|', board.FindAll("table.bot-elo tbody tr > *").Select(cell => cell.TextContent)),
+                board.Find("[role=dialog]").TextContent == seat.Find("[role=dialog]").TextContent
+            )
+        );
+    }
+
+    [Fact]
+    public void OpenBot_WhenTheBotSaysHowItPlaysAsAnAllyAndAnEnemy_ShowsEachFieldAsSent()
+    {
+        // Arrange - each a field of the bot's own, as the server sends it (the user's report of 2026-12-03: "the As an
+        // ally and As an Enemy could each be their own separate field"; and 2026-12-04: "Is it really a field or are
+        // you just using markup to make it look like one sometimes!?!")
+        this._page.Server.MoreBots =
+        [
+            new BotDto("musashi", "Musashi", "A Shogi purist.", UsesAi: false)
+            {
+                AsAlly = "Steady.",
+                AsEnemy = "Punishes loose pieces.",
+            },
+        ];
+        IRenderedComponent<SeatPlayer> bot = this.RenderedBot("musashi");
 
         // Act
         bot.Find("button.bot-profile").Click();
@@ -232,9 +282,8 @@ public sealed class SeatPlayerTest : IDisposable
         // Assert
         Assert.Equal(
             (
-                "Watchful.",
-                "As an ally|Careful.|As an enemy|Hard to catch.|Plays by|Plain algorithm|Also|"
-                    + "Rated only at Chaturaji 2027.|Elo among bots|Not yet rated"
+                "A Shogi purist.",
+                "As an ally|Steady.|As an enemy|Punishes loose pieces.|Plays by|Plain algorithm"
             ),
             (
                 bot.Find("p.bot-description").TextContent,
