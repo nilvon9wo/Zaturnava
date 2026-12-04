@@ -93,10 +93,11 @@
                             </td>
                             @foreach ((Column column, int at) in this.Columns.All.Select((column, at) => (column, at)))
                             {
-                                <td class="@column.Key">
+                                Mark? mark = row.Marks.ElementAtOrDefault(at);
+                                <td class="@column.Key @mark?.Class" title="@mark?.Title">
                                     @if (double.IsNaN(row.Values[at]))
                                     {
-                                        <span class="unknown" title="@UnknownTitle">?</span>
+                                        <span class="unknown" title="@(mark?.Title ?? UnknownTitle)">?</span>
                                     }
                                     else
                                     {
@@ -124,6 +125,20 @@
                         Next
                     </button>
                 </nav>
+            }
+            @* How sure each bot's rating is, by its colour, and the key to the colours, shown, never only on hovering
+               (the user, 2026-12-04: "indicate in the leaderboard when a rating is speculative ... Maybe color code
+               it and put a key somewhere"). *@
+            @if (this._board != PlayersBoard)
+            {
+                <dl class="rating-key">
+                    <dt class="@Confirmed.Class">1500</dt>
+                    <dd>@ConfirmedKey</dd>
+                    <dt class="@Unconfirmed.Class">1500</dt>
+                    <dd>@UnconfirmedKey</dd>
+                    <dt class="@Unrated.Class"><span class="unknown">?</span></dt>
+                    <dd>@UnratedKey</dd>
+                </dl>
             }
         }
     }
@@ -157,6 +172,22 @@
 
     private const string AgainstTitle = "The mean Elo of the opposing teams the streak was won against";
 
+    private const string ConfirmedKey = "Confirmed: from a long run of games between the bots";
+
+    private const string UnconfirmedKey =
+        "Unconfirmed: from the few games the server has had it play so far, or at some sizes only; it may change";
+
+    private const string UnratedKey = "Unknown: not yet rated at that size";
+
+    /// <summary>A bot's rating confirmed, in green (the user, 2026-12-04: "color code it and put a key somewhere").</summary>
+    private static readonly Mark Confirmed = new("rating-confirmed", ConfirmedKey);
+
+    /// <summary>A bot's rating unconfirmed, speculative, in amber.</summary>
+    private static readonly Mark Unconfirmed = new("rating-unconfirmed", UnconfirmedKey);
+
+    /// <summary>A bot not rated at a size.</summary>
+    private static readonly Mark Unrated = new("rating-unknown", UnratedKey);
+
     private static readonly Board Players = new(
         string.Empty,
         "Person",
@@ -188,10 +219,13 @@
         "bot-leaders",
         "Bot",
         "No bot has finished a game of it yet.",
-        "Every game finished counts for the bots at it, a bot at several seats once for each. A bot's Elo is its rating "
-            + "from games against the other bots, averaged over the game's sizes. Points are the points it scored "
-            + "itself, in every game finished, won or lost. Against people counts the games in which every seat not on "
-            + "the bot's team was played by a person, signed in or a guest, rather than a bot or an AI.",
+        "Every game finished counts for the bots at it, a bot at several seats once for each. A bot is rated at each "
+            + "size of the game apart, from its games against the other bots there, each size in a column of its own "
+            + "where the game has several. A board set to another size has its bots rated as at the size nearest it. "
+            + "Its Rating is the mean of its ratings at the sizes, on one scale; no rating spans games, each game's "
+            + "being its own. Points are the points it scored itself, in every game finished, won or lost. Against "
+            + "people counts the games in which every seat not on the bot's team was played by a person, signed in or "
+            + "a guest, rather than a bot or an AI.",
         [
             new(RatingKey, "Rating", null),
             new("points", "Points", PointsTitle),
@@ -225,6 +259,12 @@
     private string _rating = EloRating;
     private Standings? _standings;
 
+    /// <summary>The game's sizes, each its own ruleset, rated apart; one, for a game of one size.</summary>
+    private ImmutableList<RulesetDto> _sizes = [];
+
+    /// <summary>The bots as the catalog offers them, by id: their ratings at each size, and whether confirmed.</summary>
+    private ImmutableDictionary<string, BotDto> _offered = ImmutableDictionary<string, BotDto>.Empty;
+
     /// <summary>The column the board is sorted by: the first, most first, until another is chosen.</summary>
     private int _sort;
     private bool _isAscending;
@@ -252,13 +292,55 @@
     private Board Columns =>
         this._board switch
         {
-            BotsBoard => this.Rated(Bots),
+            BotsBoard => this.Sized(this.Rated(Bots)),
             EveryoneBoard => this.Rated(Everyone),
             _ => this.Rated(Players),
         };
 
     /// <summary>The board with its first column, its rating, by the system chosen.</summary>
     private Board Rated(Board board) => board with { All = board.All.SetItem(0, this.RatingColumn) };
+
+    /// <summary>
+    /// The bots' board with a column after the rating for each size of a game of several, its bots' Elo there (the
+    /// user, 2026-12-04: "if/as we are keeping different ratings for small, medium, and large games, the leaderboard
+    /// needs to reflect this").
+    /// </summary>
+    private Board Sized(Board board) =>
+        this._sizes.Count < 2
+            ? board
+            : board with
+            {
+                All = board.All.InsertRange(
+                    1,
+                    this._sizes.Select(size =>
+                        new Column(
+                            "size-" + size.Id,
+                            SizeOf(size),
+                            $"Elo at the {SizeOf(size).ToLowerInvariant()} size, from games between the bots"
+                        )
+                    )
+                ),
+            };
+
+    /// <summary>A size's name, "Small"; the ruleset's, if it names none.</summary>
+    private static string SizeOf(RulesetDto size) =>
+        size.Size is { } name ? char.ToUpperInvariant(name[0]) + name[1..] : size.Name;
+
+    /// <summary>
+    /// How sure a bot's rating at the game is: confirmed, if confirmed at every size; unknown, if rated at none;
+    /// else unconfirmed. None, for a bot the catalog does not offer.
+    /// </summary>
+    private Mark? GameWideMark(string? botId) =>
+        this._offered.GetValueOrDefault(botId ?? string.Empty) is not { } bot || this._sizes.IsEmpty ? null
+        : this._sizes.All(size => bot.IsConfirmedAt(size.Id)) ? Confirmed
+        : this._sizes.Any(size => bot.Ratings.ContainsKey(size.Id)) ? Unconfirmed
+        : Unrated;
+
+    /// <summary>A bot's Elo at a size, and how sure it is; unknown, if it is not rated there.</summary>
+    private (double Elo, Mark? Mark) AtSize(string? botId, RulesetDto size) =>
+        this._offered.GetValueOrDefault(botId ?? string.Empty) is { } bot && bot.Ratings.TryGetValue(size.Id, out int elo)
+            ? (elo, bot.IsConfirmedAt(size.Id) ? Confirmed : Unconfirmed)
+            : (Unknown, Unrated);
 
     /// <summary>
     /// The first column: "Rating", whichever system is chosen, the choice above it saying which, so that no other
@@ -400,11 +482,18 @@
         this._game = game;
         this._page = 0;
         this._standings = this.Memory.Standings.GetValueOrDefault(game);
+        Task<CatalogDto> catalog = this.Games.Catalog(CancellationToken.None);
         Task<ImmutableList<StandingDto>> people = this.Games.Leaderboard(game, CancellationToken.None);
         Task<ImmutableList<BotStandingDto>> bots = this.Games.BotLeaderboard(game, CancellationToken.None);
+        CatalogDto offered = await catalog;
         Standings counted = new(await people, await bots);
         this.Memory.Standings = this.Memory.Standings.SetItem(game, counted);
-        this._standings = this._game == game ? counted : this._standings;
+        if (this._game == game)
+        {
+            this._standings = counted;
+            this._sizes = [.. offered.Rulesets.Where(ruleset => ruleset.Game == game && ruleset.SizableBoard is null)];
+            this._offered = offered.Bots.ToImmutableDictionary(bot => bot.Id);
+        }
     }
 
     /// <summary>The board chosen's rows, by the rating chosen; none until the game's standings are in.</summary>
@@ -416,10 +505,14 @@
             BotsBoard =>
             [
                 .. bots.Select(bot =>
-                    new Row(
+                {
+                    ImmutableList<(double Elo, Mark? Mark)> sizes =
+                        this._sizes.Count < 2 ? [] : [.. this._sizes.Select(size => this.AtSize(bot.BotId, size))];
+                    return new Row(
                         bot.Name,
                         [
                             this.RatingOf(bot),
+                            .. sizes.Select(size => size.Elo),
                             bot.Points,
                             bot.Won,
                             bot.Lost,
@@ -431,8 +524,9 @@
                     )
                     {
                         BotId = bot.BotId,
-                    }
-                ),
+                        Marks = [this.GameWideMark(bot.BotId), .. sizes.Select(size => size.Mark)],
+                    };
+                }),
             ],
             EveryoneBoard =>
             [
@@ -447,6 +541,7 @@
                     {
                         BotId = bot.BotId,
                         UsesAi = bot.UsesAi,
+                        Marks = [this.GameWideMark(bot.BotId)],
                     }
                 ),
             ],
@@ -520,5 +615,11 @@
 
         /// <summary>Beside each number, by column, the mean Elo it was won against, if it is a streak with one.</summary>
         public ImmutableList<int?> Against { get; init; } = [];
+
+        /// <summary>By column, how sure a bot's rating in it is, if it is one, by its colour and what it says.</summary>
+        public ImmutableList<Mark?> Marks { get; init; } = [];
     }
+
+    /// <summary>How sure a rating shown is: its class, which colours it, and what it means, on hovering too.</summary>
+    private sealed record Mark(string Class, string Title);
 }

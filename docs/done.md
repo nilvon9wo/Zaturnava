@@ -8,6 +8,17 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **Unconfirmed ratings on the leaderboard** (the user, 2026-12-04: "indicate in the leaderboard when a rating is
+  speculative ... Maybe color code it and put a key somewhere ... if/as we are keeping different ratings for small,
+  medium, and large games, the leaderboard needs to reflect this, as well as communicate whether or how custom board
+  sizes effect ratings and also whether we have any board-size or game-agnostic ratings"). *Done* (2026-12-04):
+  - **Each size apart:** the bots' board has a column for each size of a game of several, its bots' Elo there,
+    from the same catalog the picker reads, so the two cannot disagree.
+  - **Colour and key:** each bot's rating confirmed in green, unconfirmed in amber, unknown a muted "?", with a key
+    under the board, on the bots' board and everyone's.
+  - **Said:** a board of another size has its bots rated as at the size nearest it; the Rating is the mean across
+    the sizes, the only rating across them; none spans games.
+
 - **Unconfirmed ratings in the picker** (the user, 2026-12-04: "The picker shouldn't describe these as being
   "unrated" but perhaps as having unknown or unconfirmed ratings. And it should be optional whether they are included
   as medium (default), included according to speculative ratings, or not included at all"). *Done* (2026-12-04):
