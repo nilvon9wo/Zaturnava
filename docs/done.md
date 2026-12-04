@@ -8,6 +8,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **Custody and conversion by any piece** (the user, 2026-12-04: custody and conversion are too hard to use "when
+  they require the King Tafl, Swedes, and Evangelists to be the moving pieces"; and: if one "is already flanking a
+  piece ... and any piece arrives at the opposite flank, the capture should be effectively the same as if the piece
+  which was arriving ... was the piece that was standing"; "conversion takes priority over custody"). *Done*
+  (2026-12-04): any piece of the team arriving on the far flank of a standing custodian takes the enemy between;
+  any arriving to close a line on a standing Evangelist converts it, to the Evangelist's player; a piece both would
+  take is converted. A piece moving in between two that already stand stays safe. Berserk still needs the
+  custodian's own move (Proposed). The piece cards say so.
+
 - **Dealing leaves too much unspent** (the user's report of 2026-12-04: a small game at a budget of 211 "left a
   shitload of points as starting scores. The dealing algorithm should use the entire fucking budget"; and the six
   rules for dealing the same day, in the [roadmap](grand/roadmap.md)). *Done* (2026-12-04). Measured over 20 deals,

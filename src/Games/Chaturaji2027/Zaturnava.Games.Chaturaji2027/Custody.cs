@@ -7,11 +7,13 @@ using Net.NowhereAtAll.Zaturnava.Topology.SquareGrid;
 namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 
 /// <summary>
-/// Capture by custody, as in Tafl (Proposed, 2026-11-13, from the designer's sheet): a piece of
-/// <paramref name="custodians"/> (the Tafl King, the Swede) that moves next to a piece it may take, along an orthogonal
-/// line, with a piece its mover commands just beyond that one, takes it; every such piece about it at once. Only the
-/// custodian's own move takes so: a piece that moves between two others is not taken, nor is one that another of the
-/// mover's pieces comes to stand beyond.
+/// Capture by custody, as in Tafl (Proposed, 2026-11-13, from the designer's sheet): a piece that moves next to a
+/// piece it may take, along an orthogonal line, with a piece its mover's side holds just beyond that one, takes it,
+/// if either of the two is one of <paramref name="custodians"/> (the Tafl King, the Swede); every such piece about it
+/// at once. Any piece of the team may close the trap on a custodian standing (the user, 2026-12-04: "If there is a
+/// King Tafl, Swede, or Evangelist already flanking a piece ... and any piece arrives at the opposite flank, the
+/// capture should be effectively the same as if the piece which was arriving ... was the piece that was standing";
+/// "There only needs to be one of any of those pieces"). A piece that moves between two others is not taken.
 /// </summary>
 internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKindId> custodians)
 {
@@ -29,31 +31,36 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
 
     /// <summary>
     /// The cells of the pieces <paramref name="mover"/>, just moved to <paramref name="cell"/> of
-    /// <paramref name="position"/>, takes by custody: each <paramref name="isTaken"/> allows, next to it, with a piece
-    /// <paramref name="isHolding"/> allows just beyond.
+    /// <paramref name="position"/>, takes by custody: each next to it, with a piece just beyond, one of the two (the
+    /// mover first) a custodian; the piece taken as <paramref name="isTaken"/> allows, and the one beyond as
+    /// <paramref name="isHolding"/> allows, each given the custodian.
     /// </summary>
     public ImmutableList<CellId> TakenBy(
         Position position,
         CellId cell,
         Piece mover,
-        Func<Piece, bool> isTaken,
-        Func<Piece, bool> isHolding
+        Func<Piece, Piece, bool> isTaken,
+        Func<Piece, Piece, bool> isHolding
     ) =>
-        this._custodians.Contains(mover.Kind)
-            ?
-            [
-                .. Orthogonal
-                    .Select(way =>
-                        this._grid.Step(cell, way) is { } next
-                        && position.PieceAt(next) is { } taken
-                        && isTaken(taken)
-                        && this._grid.Step(next, way) is { } beyond
-                        && position.PieceAt(beyond) is { } holder
-                        && isHolding(holder)
-                            ? next
-                            : (CellId?)null
-                    )
-                    .OfType<CellId>(),
-            ]
-            : [];
+    [
+        .. Orthogonal
+            .Select(way =>
+                this._grid.Step(cell, way) is { } next
+                && position.PieceAt(next) is { } taken
+                && this._grid.Step(next, way) is { } beyond
+                && position.PieceAt(beyond) is { } holder
+                && this.CustodianOf(mover, holder) is { } custodian
+                && isTaken(custodian, taken)
+                && isHolding(custodian, holder)
+                    ? next
+                    : (CellId?)null
+            )
+            .OfType<CellId>(),
+    ];
+
+    /// <summary>The custodian of the two, the mover first; none, if neither is one.</summary>
+    private Piece? CustodianOf(Piece mover, Piece holder) =>
+        this._custodians.Contains(mover.Kind) ? mover
+        : this._custodians.Contains(holder.Kind) ? holder
+        : null;
 }
