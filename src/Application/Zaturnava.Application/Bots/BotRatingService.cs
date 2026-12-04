@@ -62,7 +62,9 @@ public sealed class BotRatingService(
                     .Where(pairing => IsOf(pairing, bot) && this.RatesANewBot(pairing))
                     .All(pairing => PlayedOf(kept, pairing) >= this._settings.MinimumGames);
             ImmutableList<string> ready =
-                [.. this._bots.Bots.Select(bot => bot.Id).Where(bot => !held.ContainsKey(bot) && IsReady(bot))];
+            [
+                .. this.Playing(ruleset).Where(bot => !held.ContainsKey(bot) && IsReady(bot)),
+            ];
             ImmutableDictionary<string, int> together = (isAnchorAlone, ready.IsEmpty) switch
             {
                 (_, true) => [],
@@ -120,10 +122,13 @@ public sealed class BotRatingService(
         return game;
     }
 
-    /// <summary>Every pair of the bots at the ruleset, each once, the lesser id first, none played yet.</summary>
+    /// <summary>
+    /// Every pair of the bots that play the ruleset, each once, the lesser id first, none played yet; never one that
+    /// does not play it, rated there for nothing (Musashi, who plays only Grand Legions, was rated at Chaturaji 2027).
+    /// </summary>
     private ImmutableList<BotMatchup> Pairings(string ruleset)
     {
-        ImmutableList<string> ids = [.. this._bots.Bots.Select(bot => bot.Id)];
+        ImmutableList<string> ids = this.Playing(ruleset);
         return
         [
             .. ids.SelectMany(first =>
@@ -131,6 +136,13 @@ public sealed class BotRatingService(
                     .Select(second => new BotMatchup(ruleset, first, second))
             ),
         ];
+    }
+
+    /// <summary>The bots, by id, that play the ruleset.</summary>
+    private ImmutableList<string> Playing(string ruleset)
+    {
+        IRulesApplying rules = this._rulesets.Find(ruleset);
+        return [.. this._bots.Bots.Select(bot => bot.Id).Where(bot => this._bots.Knows(bot, rules))];
     }
 
     private ImmutableDictionary<string, int> ShippedAt(string ruleset) =>

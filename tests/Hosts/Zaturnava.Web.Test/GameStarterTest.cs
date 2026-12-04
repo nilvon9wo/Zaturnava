@@ -58,6 +58,33 @@ public sealed class GameStarterTest
     }
 
     [Theory]
+    [InlineData(BotGrades.Hard, BotGrades.Medium, "Medium")]
+    [InlineData(BotGrades.Medium, BotGrades.Hard, "Hard")]
+    [InlineData(BotGrades.Easy, BotGrades.Medium, "Medium")]
+    [InlineData(BotGrades.Medium, BotGrades.Easy, "Easy")]
+    [InlineData(BotGrades.Hard, BotGrades.Hard, "Hard")]
+    public void Strengths_WhenTheServerGradesABotByItsRating_OffersItAtThatGradeWhateverItIsBuiltFor(
+        string built,
+        string rated,
+        string expected
+    )
+    {
+        // Arrange - the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be
+        // tested as hard and rated as hard"; "Bots not 'built for' a particular grade can be any grade"
+        BotDto bot = Bot("bot", 1300, built) with
+        {
+            Grades = ImmutableDictionary<string, string>.Empty.Add(Ruleset, rated),
+        };
+        CatalogDto catalog = Catalog(Random, Midas, Solomon, Oracle, bot);
+
+        // Act
+        ImmutableList<Strength> strengths = GameStarter.Strengths(catalog, Ruleset);
+
+        // Assert
+        Assert.Equal(expected, strengths.Single(strength => strength.Bots.Contains(bot)).Name);
+    }
+
+    [Theory]
     [InlineData("elo", "Elo 1000|Elo 1100–1250|Elo 1400", "midas (Elo 1100)")]
     [InlineData("glicko", "Glicko-2 1000|Glicko-2 1100–1250|Glicko-2 1400", "midas (Glicko-2 1100)")]
     [InlineData("trueskill", "TrueSkill 22.0|TrueSkill 24.1–27.2|TrueSkill 30.5", "midas (TrueSkill 24.1)")]
@@ -99,9 +126,10 @@ public sealed class GameStarterTest
     }
 
     [Fact]
-    public void Strengths_WhenSomeBotsAreNotRated_OffersThemApartAsUnratedRatherThanAsEasiest()
+    public void Strengths_WhenSomeBotsAreNotRated_OffersThemAsMediumAfterTheRatedWhateverTheyAreBuiltFor()
     {
-        // Arrange
+        // Arrange - Pythia and Tactician built hard, not rated (the user, 2026-12-04: no separate category for
+        // unrated bots; "they should be considered medium until we have enough data ... to prove otherwise")
         CatalogDto catalog = Catalog(Pythia, Random, Solomon, Midas, Tactician);
 
         // Act
@@ -109,16 +137,34 @@ public sealed class GameStarterTest
 
         // Assert
         Assert.Equal(
-            ("Easy bot (Elo 1000)|Medium bot (Elo 1100–1250)|Unrated bot", "pythia,tactician"),
+            (
+                "Easy bot (Elo 1000)|Medium bot (Elo 1100–1250)",
+                "midas,solomon,pythia,tactician",
+                "midas (Elo 1100)|pythia (unrated)"
+            ),
             (
                 string.Join("|", strengths.Select(strength => strength.Label)),
-                string.Join(",", strengths[2].Bots.Select(bot => bot.Id).Order(StringComparer.Ordinal))
+                string.Join(",", strengths[1].Bots.Select(bot => bot.Id)),
+                $"{strengths[1].LabelOf(Midas)}|{strengths[1].LabelOf(Pythia)}"
             )
         );
     }
 
     [Fact]
-    public void Strengths_WhenNoBotIsRated_GradesThemAsBuiltWithoutRatings()
+    public void Strengths_WhenUnratedBotsAreLeftOut_OffersOnlyTheRated()
+    {
+        // Arrange - the user, 2026-12-04: "a seperate configuration option for 'Include unrated bots as medium'"
+        CatalogDto catalog = Catalog(Pythia, Random, Solomon, Midas, Tactician);
+
+        // Act
+        ImmutableList<Strength> strengths = GameStarter.Strengths(catalog, Ruleset, areUnratedMedium: false);
+
+        // Assert
+        Assert.Equal("midas,solomon", string.Join(",", strengths[1].Bots.Select(bot => bot.Id)));
+    }
+
+    [Fact]
+    public void Strengths_WhenNoBotIsRated_OffersThemAllAsMediumWithoutRatings()
     {
         // Arrange
         CatalogDto catalog = Catalog(Pythia, Tactician, Unrated("echo") with { Grade = BotGrades.Easy });
@@ -127,13 +173,29 @@ public sealed class GameStarterTest
         ImmutableList<Strength> strengths = GameStarter.Strengths(catalog, Ruleset);
 
         // Assert
-        Assert.Equal("Easy bot|Hard bot", string.Join("|", strengths.Select(strength => strength.Label)));
+        Assert.Equal("Medium bot", string.Join("|", strengths.Select(strength => strength.Label)));
+    }
+
+    [Theory]
+    [InlineData(true, "midas,pythia,random,solomon")]
+    [InlineData(false, "midas,random,solomon")]
+    public void QuickBots_WhenTooFewAreRated_SeatsUnratedBotsOnlyIfTheyAreMedium(bool areUnratedMedium, string expected)
+    {
+        // Arrange
+        CatalogDto catalog = Catalog(Pythia, Random, Solomon, Midas);
+
+        // Act
+        IEnumerable<string> bots =
+            GameStarter.QuickBots(catalog, Ruleset, Difficulty.Hard, 4, areUnratedMedium: areUnratedMedium);
+
+        // Assert
+        Assert.Equal(expected, string.Join(",", bots.Order(StringComparer.Ordinal)));
     }
 
     [Theory]
     [InlineData("Easy", 2, "midas,random")]
     [InlineData("Hard", 2, "midas,solomon")]
-    [InlineData("Medium", 3, "midas,random,solomon")]
+    [InlineData("Medium", 3, "midas,pythia,solomon")]
     [InlineData("Hard", 4, "midas,pythia,random,solomon")]
     public void QuickBots_WhenSomeBotsAreNotRated_SeatsThemOnlyIfTooFewAreRated(
         string difficulty,
@@ -264,7 +326,7 @@ public sealed class GameStarterTest
 
     [Theory]
     [InlineData(true, "solomon (Elo 1250)")]
-    [InlineData(false, "solomon")]
+    [InlineData(false, "solomon (unrated)")]
     public void LabelOf_WhenABotOfAStrengthIsOffered_NamesItWithItsRatingIfItHasOne(bool isRated, string expected)
     {
         // Arrange
@@ -299,7 +361,12 @@ public sealed class GameStarterTest
     }
 
     private static BotDto Bot(string id, int rating, string grade) =>
-        new(id, id, "Plays.", UsesAi: false) { Ratings = Rated(rating), Grade = grade };
+        new(id, id, "Plays.", UsesAi: false)
+        {
+            Ratings = Rated(rating),
+            Grade = grade,
+            Grades = ImmutableDictionary<string, string>.Empty.Add(Ruleset, grade),
+        };
 
     /// <summary>A bot not yet rated, built to be hard, as the bots with AI are.</summary>
     private static BotDto Unrated(string id) => new(id, id, "Plays.", UsesAi: true) { Grade = BotGrades.Hard };

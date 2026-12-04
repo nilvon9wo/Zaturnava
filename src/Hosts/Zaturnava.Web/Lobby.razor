@@ -271,6 +271,10 @@
                     <button class="quick hard primary"
                             disabled="@this.IsBoardWrong(catalog)"
                             @onclick="() => this.Quick(catalog, Difficulty.Hard)">Hard</button>
+                    <label class="unrated-medium" title="Bots not yet rated at this game play as medium">
+                        <input type="checkbox" class="unrated-medium" @bind="this.AreUnratedMedium" />
+                        Include unrated bots as medium
+                    </label>
                 </div>
                 <p class="quick-hint">
                     Easy seats the easiest bots against you, and the strongest beside you; hard, the hardest against
@@ -297,9 +301,9 @@
                             {
                                 <span class="tab-warning" title="The points to spend look unusual for this board">⚠</span>
                             }
-                            @if (name == SeatsTab && !this._moved.IsEmpty)
+                            @if (name == SeatsTab && !this._unmet.IsEmpty)
                             {
-                                <span class="tab-warning" title="A seat is not at the strength asked for">⚠</span>
+                                <span class="tab-error" title="A seat has no bot left at the strength asked for: choose its strength">✖</span>
                             }
                         </button>
                     }
@@ -324,6 +328,10 @@
                             <select class="strength"
                                     @bind="this._levels[seat]"
                                     @bind:after="() => this.Chose(seat)">
+                                @if (this._unmet.GetValueOrDefault(seat) is { } unmet)
+                                {
+                                    <option value="@UnmetLevel" disabled>@unmet: none left</option>
+                                }
                                 <option value="@PersonLevel">Person</option>
                                 <option value="@OwnAiLevel">Your own AI</option>
                                 @foreach (int level in Enumerable.Range(0, this._strengths.Count))
@@ -345,18 +353,22 @@
                                     }
                                 </select>
                             }
-                            @if (this._moved.GetValueOrDefault(seat) is { } asked)
+                            @if (this._unmet.GetValueOrDefault(seat) is { } asked)
                             {
-                                <span class="strength-warning"
-                                      role="status"
-                                      title="@($"No {asked.ToLowerInvariant()} bot is left for this seat, so it was set to the nearest strength with one")">
-                                    <span class="warning-icon" aria-hidden="true">⚠</span>
+                                <span class="strength-error"
+                                      role="alert"
+                                      title="@($"No {asked.ToLowerInvariant()} bot is left for this seat: choose its strength")">
+                                    <span class="error-icon" aria-hidden="true">✖</span>
                                     <span class="asked-strength">@asked</span>
                                 </span>
                             }
                         </li>
                     }
                 </ol>
+                <label class="unrated-medium" title="Bots not yet rated at this game play as medium">
+                    <input type="checkbox" class="unrated-medium" @bind="this.AreUnratedMedium" />
+                    Include unrated bots as medium
+                </label>
                 @if (this._levels.Contains(OwnAiLevel))
                 {
                     <p class="hint own-ai">
@@ -580,7 +592,7 @@
             {
                 <div class="start">
                     <button class="create primary"
-                            disabled="@this.IsBoardWrong(catalog)"
+                            disabled="@(this.IsBoardWrong(catalog) || !this._unmet.IsEmpty)"
                             @onclick="() => this.Create(catalog)">Play</button>
                 </div>
             }
@@ -852,11 +864,21 @@
     private List<string> _picks = [];
 
     /// <summary>
-    /// The seats not at the strength asked for, as none of its bots was left for them, each with the strength's name
-    /// that was: said at the seat and on its tab, never changed unsaid (the user, 2026-12-04: "If it ever becomes
-    /// necessary to change this, the User needs to be notified").
+    /// A seat's level while the strength asked for it has no bot left for it (<see cref="_unmet"/>): no strength at
+    /// all, until the player chooses one.
     /// </summary>
-    private ImmutableDictionary<int, string> _moved = ImmutableDictionary<int, string>.Empty;
+    private const int UnmetLevel = -3;
+
+    /// <summary>
+    /// The seats whose strength asked for has no bot left for them, each with the strength's name: an error, at the
+    /// seat and on its tab, and no game started, until the player chooses each such seat's strength; never another
+    /// strength chosen for them (the user, 2026-12-04: "If it must change, it is not a warning but an error ... A user
+    /// must be able to distinguish something which must change from something for which we only suggest changes").
+    /// </summary>
+    private ImmutableDictionary<int, string> _unmet = ImmutableDictionary<int, string>.Empty;
+
+    /// <summary>Whether bots not rated at the game are offered as medium (<see cref="AreUnratedMedium"/>).</summary>
+    private bool _areUnratedMedium = true;
     private string _scenario = string.Empty;
 
     private const string DraftOwn = "draft-own";
@@ -1009,8 +1031,8 @@
     /// The game, of the size, to set up; choosing another keeps every choice it still offers (the user's reports of
     /// 2026-11-29 and 2026-11-30: settings kept reverting, the armies dealt one way going back to each their own), the
     /// budget too, held to the size's limit, a warning saying if it looks unusual for the size (the user, 2026-12-02:
-    /// never changed of itself); and the seats, each at the strength of the same name, or, if none is left for it, the
-    /// nearest, said so (the user, 2026-12-04).
+    /// never changed of itself); and the seats, each at the strength of the same name, or, if none is left for it, an
+    /// error until the player chooses (the user, 2026-12-04).
     /// </summary>
     private string RulesetId
     {
@@ -1026,7 +1048,7 @@
             // to 'medium'"); every size of a game has the same seats
             this._colour = kept.Colour;
             this._levels = [.. kept.Levels];
-            this.Reoffer(this._catalog!, asked);
+            this.Reoffer(this._catalog!, asked, kept.Levels);
         }
     }
 
@@ -1046,7 +1068,7 @@
 
     /// <summary>The game as it is set up now.</summary>
     private GameSetup SetupNow(CatalogDto catalog) =>
-        new(this.Ruleset(catalog).Id, this._colour, [.. this._levels], [.. this._picks])
+        new(this.Ruleset(catalog).Id, this._colour, [.. this.LevelsAsked()], [.. this._picks])
         {
             Armies = this.Ruleset(catalog).IsDealt ? this._armies : null,
             Budget = this.Ruleset(catalog).IsDealt ? this._budget : null,
@@ -1058,6 +1080,7 @@
             IdleRounds = this._idleRounds,
             Opener = this._opener,
             IsLostWithoutLeaders = this._isLostWithoutLeaders,
+            AreUnratedLeftOut = !this._areUnratedMedium,
             IdleSeconds = this.IdleSecondsAsked(),
             StartRows = this.StartRowsAsked(catalog),
             FaceOffPause = this.FaceOffPauseAsked(catalog),
@@ -1137,88 +1160,100 @@
     }
 
     /// <summary>
-    /// The seats as near as may be to <paramref name="setup"/>, whole but with more seats at a strength than it has bots
-    /// left: its colour; each seat at its strength, while that has a bot left, else at the nearest that has (the user's
-    /// report of 2026-12-04, e5e84868: every seat fell back to medium, unsaid, and a game set up for hard bots seated
-    /// Midas).
+    /// The seats as <paramref name="setup"/> has them, whole but with more seats at a strength than it has bots left:
+    /// its colour; each seat at its strength while that has a bot left, else an error until the player chooses
+    /// (<see cref="Ask"/>; the user's report of 2026-12-04, e5e84868: every seat fell back to medium, unsaid, and a
+    /// game set up for hard bots seated Midas).
     /// </summary>
     private void RestoreNearest(GameSetup setup)
     {
         this._colour = setup.Colour;
+        this.AskAll(
+            [
+                .. setup.Levels.Select((level, seat) =>
+                    seat == setup.Colour || level < 0 ? null : this._strengths[level].Name
+                ),
+            ],
+            setup.Levels
+        );
+    }
+
+    /// <summary>
+    /// Each seat but the player's at the strength <paramref name="asked"/> by name (<see cref="Ask"/>), the others at
+    /// their <paramref name="levels"/>: a person, or the player's own AI.
+    /// </summary>
+    private void AskAll(ImmutableList<string?> asked, IReadOnlyList<int> levels)
+    {
         ImmutableList<int> others = [.. Enumerable.Range(0, this._levels.Count).Where(seat => seat != this._colour)];
         foreach (int seat in others)
         {
-            this._levels[seat] = PersonLevel;
+            this._levels[seat] = asked[seat] is null ? levels[seat] : PersonLevel;
+            this._unmet = this._unmet.Remove(seat);
         }
 
-        foreach (int seat in others)
+        ImmutableList<int> asking = others.RemoveAll(seat => asked[seat] is null);
+        foreach (int seat in asking)
         {
-            int asked = setup.Levels[seat];
-            this.Settle(
-                seat,
-                asked < 0 ? null : this._strengths[asked].Name,
-                asked < 0 ? asked : GameStarter.LevelWithRoom(this._strengths, this.TakenBesides(seat), asked)
-            );
+            this.Ask(seat, asked[seat]!);
         }
     }
 
     /// <summary>
-    /// The seat at <paramref name="level"/>, marked as moved (<see cref="_moved"/>) if that is not the strength
-    /// <paramref name="asked"/> for, by name, and no longer marked if it is, or if none was asked for.
+    /// The seat at the strength named <paramref name="asked"/>, if it has a bot left for it; else at none, an error
+    /// (<see cref="_unmet"/>), until the player chooses.
     /// </summary>
-    private void Settle(int seat, string? asked, int level)
+    private void Ask(int seat, string asked)
     {
-        this._levels[seat] = level;
-        this._moved = asked is null || asked == this._strengths.Select(strength => strength.Name).ElementAtOrDefault(level)
-            ? this._moved.Remove(seat)
-            : this._moved.SetItem(seat, asked);
+        int level = this._strengths.FindIndex(strength => strength.Name == asked);
+        bool isMet = level >= 0 && this.HasRoom(level, seat);
+        this._levels[seat] = isMet ? level : UnmetLevel;
+        this._unmet = isMet ? this._unmet.Remove(seat) : this._unmet.SetItem(seat, asked);
     }
 
-    /// <summary>The seat's strength chosen by the player: its bot to choose again, and nothing moved to say.</summary>
+    /// <summary>The seat's strength chosen by the player: its bot to choose again, and no error left at it.</summary>
     private void Chose(int seat)
     {
         this._picks[seat] = string.Empty;
-        this._moved = this._moved.Remove(seat);
+        this._unmet = this._unmet.Remove(seat);
     }
 
     /// <summary>
     /// The strengths offered again, each seat at the strength of the same name, if there still is one with a bot left
-    /// for it, else at the nearest that has, said so (<see cref="Settle"/>).
+    /// for it, else an error until the player chooses (<see cref="Ask"/>).
     /// </summary>
-    private void Reoffer(CatalogDto catalog) => this.Reoffer(catalog, this.AskedNow());
+    private void Reoffer(CatalogDto catalog) => this.Reoffer(catalog, this.AskedNow(), [.. this._levels]);
 
     /// <summary>The strength each seat was asked to be played at, by name; none, for a person or the player's own AI.</summary>
     private ImmutableList<string?> AskedNow() =>
     [
         .. this._levels.Select((level, seat) =>
-            this._moved.GetValueOrDefault(seat) ?? (level < 0 ? null : this._strengths[level].Name)
+            this._unmet.GetValueOrDefault(seat) ?? (level < 0 ? null : this._strengths[level].Name)
         ),
     ];
 
-    /// <summary>As <see cref="Reoffer(CatalogDto)"/>, each seat asked for the strength named in <paramref name="asked"/>.</summary>
-    private void Reoffer(CatalogDto catalog, ImmutableList<string?> asked)
+    /// <summary>
+    /// As <see cref="Reoffer(CatalogDto)"/>, each seat asked for the strength named in <paramref name="asked"/>, the
+    /// others at their <paramref name="levels"/>.
+    /// </summary>
+    private void Reoffer(CatalogDto catalog, ImmutableList<string?> asked, IReadOnlyList<int> levels)
     {
         this._strengths = this.StrengthsOf(catalog);
-        ImmutableList<int> asking =
-        [
-            .. Enumerable.Range(0, this._levels.Count).Where(seat => seat != this._colour && asked[seat] is not null),
-        ];
-        foreach (int seat in asking)
-        {
-            this._levels[seat] = PersonLevel;
-        }
-
-        ImmutableDictionary<string, int> byName = this._strengths
-            .Select((strength, level) => (strength.Name, Level: level))
-            .ToImmutableDictionary(each => each.Name, each => each.Level, StringComparer.Ordinal);
-        foreach (int seat in asking)
-        {
-            int wanted = byName.GetValueOrDefault(asked[seat]!, this._strengths.Count / 2);
-            this.Settle(seat, asked[seat], GameStarter.LevelWithRoom(this._strengths, this.TakenBesides(seat), wanted));
-        }
-
-        this._levels[this._colour] = Math.Min(this._levels[this._colour], this._strengths.Count - 1);
+        this.AskAll(asked, levels);
+        this._levels[this._colour] = Math.Min(Math.Max(this._levels[this._colour], PersonLevel), this._strengths.Count - 1);
     }
+
+    /// <summary>
+    /// Each seat's level, to remember: a seat in error at the strength it was asked for, if the game still offers it,
+    /// else for a person.
+    /// </summary>
+    private ImmutableList<int> LevelsAsked() =>
+    [
+        .. this._levels.Select((level, seat) =>
+            this._unmet.TryGetValue(seat, out string? asked)
+                ? Math.Max(this._strengths.FindIndex(strength => strength.Name == asked), PersonLevel)
+                : level
+        ),
+    ];
 
     /// <summary>
     /// Whether <paramref name="setup"/> still fits the game: a colour it has, a strength it offers (or a person, or
@@ -1273,6 +1308,7 @@
         this._idleRounds = ruleset.IdleRounds is null ? null : setup.IdleRounds;
         this._opener = setup.Opener < ruleset.SeatCount ? setup.Opener : null;
         this._isLostWithoutLeaders = setup.IsLostWithoutLeaders;
+        this._areUnratedMedium = !setup.AreUnratedLeftOut;
         this._idleSeconds = setup.IdleSeconds;
         this._startRows = ruleset.StartRows is null ? null : setup.StartRows;
         this._faceOffPause = ruleset.HasFaceOff ? setup.FaceOffPause : null;
@@ -1980,7 +2016,7 @@
         }
 
         this._strengths = this.StrengthsOf(catalog);
-        this._moved = ImmutableDictionary<int, string>.Empty;
+        this._unmet = ImmutableDictionary<int, string>.Empty;
         this._levels = [.. Enumerable.Repeat(PersonLevel, this.Ruleset(catalog).SeatCount)];
         foreach (int seat in OthersOf(this.Ruleset(catalog), this._colour).Append(this._colour))
         {
@@ -2019,8 +2055,24 @@
             catalog,
             GameStarter.RatedAs(catalog, this.Ruleset(catalog).Id, this.BoardAsked(catalog)),
             this.AreArmiesAlike(catalog),
-            this._rating
+            this._rating,
+            this._areUnratedMedium
         );
+
+    /// <summary>
+    /// Whether bots not rated at the game are offered as medium, as by default, or left out (the user, 2026-12-04:
+    /// "There could be a seperate configuration option for 'Include unrated bots as medium' which should default to
+    /// true"); the strengths offered anew, each seat keeping its own by name, or in error (<see cref="Ask"/>).
+    /// </summary>
+    private bool AreUnratedMedium
+    {
+        get => this._areUnratedMedium;
+        set
+        {
+            this._areUnratedMedium = value;
+            this.Reoffer(this._catalog!);
+        }
+    }
 
     /// <summary>
     /// The rating system chosen in the lobby's bar: the leaderboard by it, and the bots' strengths shown by it, as they
@@ -2125,8 +2177,8 @@
 
     /// <summary>
     /// The player's colour. A seat they take keeps no bot chosen for it, which another seat might have chosen
-    /// since; the seat they leave is played as it was, unless its strength's bots all have seats by now, when it
-    /// is played at the nearest strength with a bot left (or by a person, if none has).
+    /// since, nor any error; the seat they leave is played as it was, unless its strength's bots all have seats by
+    /// now, when it is an error until the player chooses (<see cref="Ask"/>).
     /// </summary>
     private int Colour
     {
@@ -2134,17 +2186,15 @@
         set
         {
             int left = this._colour;
+            string? asked = this._levels[left] < 0 ? null : this._strengths[this._levels[left]].Name;
             this._colour = value;
             this._picks[value] = string.Empty;
-            this._moved = this._moved.Remove(value);
-            int level = this._levels[left];
-            this.Settle(
-                left,
-                level < 0 ? null : this._strengths[level].Name,
-                level < 0 || this.HasRoom(level, left)
-                    ? level
-                    : GameStarter.LevelWithRoom(this._strengths, this.TakenBesides(left), level)
-            );
+            this._levels[value] = Math.Max(this._levels[value], PersonLevel);
+            this._unmet = this._unmet.Remove(value);
+            if (asked is not null)
+            {
+                this.Ask(left, asked);
+            }
         }
     }
 
@@ -2170,7 +2220,7 @@
                 armies: this.ArmiesAsked(catalog),
                 isForPlayers: this._isForPlayers && this._me is not null
             ),
-            BotPicks.OfSeats(choices)
+            BotPicks.OfSeats(choices) with { AreUnratedMedium = this._areUnratedMedium }
         ));
     }
 
@@ -2313,9 +2363,10 @@
                     this.Ruleset(catalog),
                     difficulty,
                     await this.Browser.Claimant(),
-                    this.BoardAsked(catalog)
+                    this.BoardAsked(catalog),
+                    this._areUnratedMedium
                 ),
-                BotPicks.OfQuick(difficulty)
+                BotPicks.OfQuick(difficulty) with { AreUnratedMedium = this._areUnratedMedium }
             )
         );
     }

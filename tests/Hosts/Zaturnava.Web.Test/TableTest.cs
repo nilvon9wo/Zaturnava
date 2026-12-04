@@ -3191,6 +3191,7 @@ public sealed class TableTest : IDisposable
 
     [Theory]
     [InlineData("seats:,Hard", "chaturaji-2027", "oracle|solomon", "seats:,Hard")]
+    [InlineData("seats:,Medium;rated", "chaturaji-2027", "midas", "seats:,Medium;rated")]
     [InlineData("seats:,Unknown", "chaturaji-2027", "random", "seats:,Unknown")]
     [InlineData("seats:,Hard", "gone", "random", "seats:,Hard")]
     [InlineData("seats:,", "chaturaji-2027", "random", null)]

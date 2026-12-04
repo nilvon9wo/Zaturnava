@@ -6,10 +6,9 @@ namespace Net.NowhereAtAll.Zaturnava.Web;
 
 /// <summary>
 /// How strong a bot a seat is played by, for a player who would rather not choose each bot: its name ("Easy"), and
-/// the bots it may seat at the ruleset, easiest first, by their ratings; or bots not rated at it, which are put
-/// apart (<see cref="GameStarter.UnratedName"/>), unless none is rated. Its ratings shown by the
-/// <see cref="System"/> chosen on the leaderboard; ordered by Elo, which a bot's other ratings are counted from, and
-/// so order alike.
+/// the bots it may seat at the ruleset, easiest first, by their ratings, then any not rated at it, medium until they
+/// are (<see cref="GameStarter.Strengths"/>). Its ratings shown by the <see cref="System"/> chosen on the leaderboard;
+/// ordered by Elo, which a bot's other ratings are counted from, and so order alike.
 /// </summary>
 internal sealed record Strength(string Name, string RulesetId, ImmutableList<BotDto> Bots)
 {
@@ -17,17 +16,20 @@ internal sealed record Strength(string Name, string RulesetId, ImmutableList<Bot
     public RatingSystem System { get; init; }
 
     /// <summary>
-    /// "Easy bot (Elo 1000-1730)", or by another system ("TrueSkill 12.3-24.6"); one rating alone, if its bots share
-    /// it; none, for bots not rated at the ruleset ("Unrated bot").
+    /// "Easy bot (Elo 1000-1730)", or by another system ("TrueSkill 12.3-24.6"), its rated bots' ratings; one rating
+    /// alone, if they share it; none, if none of its bots is rated at the ruleset ("Medium bot").
     /// </summary>
     public string Label
     {
         get
         {
-            (string lowest, string highest) = (this.Shown(this.Bots[0]), this.Shown(this.Bots[^1]));
-            return (this.Bots[0].Ratings.ContainsKey(this.RulesetId), lowest == highest) switch
+            ImmutableList<BotDto> rated = [.. this.Bots.Where(bot => bot.Ratings.ContainsKey(this.RulesetId))];
+            (string lowest, string highest) = rated.IsEmpty
+                ? (string.Empty, string.Empty)
+                : (this.Shown(rated[0]), this.Shown(rated[^1]));
+            return (rated.IsEmpty, lowest == highest) switch
             {
-                (false, _) => $"{this.Name} bot",
+                (true, _) => $"{this.Name} bot",
                 (_, true) => $"{this.Name} bot ({this.SystemName} {lowest})",
                 _ => $"{this.Name} bot ({this.SystemName} {lowest}–{highest})",
             };
@@ -36,9 +38,11 @@ internal sealed record Strength(string Name, string RulesetId, ImmutableList<Bot
 
     public int RatingOf(BotDto bot) => bot.Ratings.GetValueOrDefault(this.RulesetId);
 
-    /// <summary>How one of its bots is offered: "Argus (Elo 2341)"; its name alone, if it is not rated.</summary>
+    /// <summary>How one of its bots is offered: "Argus (Elo 2341)"; "Metis (unrated)", if it is not rated.</summary>
     public string LabelOf(BotDto bot) =>
-        bot.Ratings.ContainsKey(this.RulesetId) ? $"{bot.Name} ({this.SystemName} {this.Shown(bot)})" : bot.Name;
+        bot.Ratings.ContainsKey(this.RulesetId)
+            ? $"{bot.Name} ({this.SystemName} {this.Shown(bot)})"
+            : $"{bot.Name} (unrated)";
 
     private string SystemName => RatingSystems.NameOf(this.System);
 

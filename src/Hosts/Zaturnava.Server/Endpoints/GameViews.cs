@@ -484,12 +484,16 @@ internal static class GameViews
             ),
             Rulesets = bot.RulesetsInOrder,
             Family = bot.Family,
-            Grade = bot.Grade switch
-            {
-                BotGrade.Easy => BotGrades.Easy,
-                BotGrade.Hard => BotGrades.Hard,
-                _ => BotGrades.Medium,
-            },
+            Grade = GradeOf(bot.Grade),
+            Grades = bot.Graded.ToImmutableDictionary(graded => graded.Key, graded => GradeOf(graded.Value)),
+        };
+
+    private static string GradeOf(BotGrade grade) =>
+        grade switch
+        {
+            BotGrade.Easy => BotGrades.Easy,
+            BotGrade.Hard => BotGrades.Hard,
+            _ => BotGrades.Medium,
         };
 
     private static CellDto CellOf(

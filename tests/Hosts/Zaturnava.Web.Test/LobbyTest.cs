@@ -348,7 +348,7 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
-    public void Render_WhenTheSeatsRememberedNoLongerAllFit_KeepsEachStrengthThatStillHasABotLeft()
+    public void Render_WhenTheSeatsRememberedNoLongerAllFit_KeepsEachStrengthWithABotLeftAndTheRestAnError()
     {
         // Arrange - every other seat hard, with only two hard bots now (Solomon and Oracle): before, each fell back to
         // medium, unsaid, and a game set up for hard bots seated Midas (the user's report of 2026-12-04, e5e84868)
@@ -358,24 +358,27 @@ public sealed class LobbyTest : IDisposable
         // Act
         IRenderedComponent<Lobby> lobby = this.ByStrength();
 
-        // Assert - Green, then Yellow and Red: Yellow and Green hard, Red at the nearest strength with a bot left, and
-        // said so, at the seat and on the tab (the user, 2026-12-04: "If it ever becomes necessary to change this, the
-        // User needs to be notified")
+        // Assert - Green, then Yellow and Red: Yellow and Green hard, Red at no strength, an error, at the seat and on
+        // the tab, marked apart from a warning, and no game started until the player chooses (the user, 2026-12-04:
+        // "If it must change, it is not a warning but an error")
         Assert.Equal(
-            ("2|2|1", "Hard", 1, true),
+            ("2|2|-3", "Hard", "Hard: none left", 1, true, 0, true),
             (
                 string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value"))),
-                lobby.Find(".strength-warning .asked-strength").TextContent,
-                lobby.FindAll(".strength-warning").Count,
-                lobby.FindAll("button.setup-tab .tab-warning").Count == 1
+                lobby.Find(".strength-error[role=alert] .asked-strength").TextContent,
+                lobby.FindAll("select.strength")[2].Children[0].TextContent,
+                lobby.FindAll(".strength-error").Count,
+                lobby.FindAll("button.setup-tab .tab-error").Count == 1,
+                lobby.FindAll(".tab-warning, .strength-warning").Count,
+                lobby.Find("button.create").HasAttribute("disabled")
             )
         );
     }
 
     [Fact]
-    public void ByStrength_WhenTheSeatMovedIsChosenAgain_SaysNoMore()
+    public void ByStrength_WhenTheSeatInErrorIsChosen_ClearsTheErrorAndMayStart()
     {
-        // Arrange - Red moved from hard, as above
+        // Arrange - Red in error, asked for hard, as above
         _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
             .SetResult("chaturaji-2027;0;-1,2,2,2;,,,");
         IRenderedComponent<Lobby> lobby = this.ByStrength();
@@ -385,15 +388,19 @@ public sealed class LobbyTest : IDisposable
 
         // Assert
         Assert.Equal(
-            (0, 0),
-            (lobby.FindAll(".strength-warning").Count, lobby.FindAll("button.setup-tab .tab-warning").Count)
+            (0, 0, false),
+            (
+                lobby.FindAll(".strength-error").Count,
+                lobby.FindAll("button.setup-tab .tab-error").Count,
+                lobby.Find("button.create").HasAttribute("disabled")
+            )
         );
     }
 
     [Fact]
-    public void ByStrength_WhenTheBotsAreOfferedAgain_StillSaysWhichSeatIsNotAtItsStrength()
+    public void ByStrength_WhenTheBotsAreOfferedAgain_StillSaysWhichSeatHasNoBotLeftAtItsStrength()
     {
-        // Arrange - Yellow for a person, Green medium, Red moved from medium (Midas alone); armies dealt
+        // Arrange - Yellow for a person, Green medium, Red in error, asked for medium (Midas alone); armies dealt
         this._page.Server.IsDealt = true;
         _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
             .SetResult("chaturaji-2027;0;-1,-1,1,1;,,,");
@@ -404,17 +411,94 @@ public sealed class LobbyTest : IDisposable
 
         // Assert
         Assert.Equal(
-            ("1|-1|0", "Medium"),
+            ("1|-1|-3", "Medium"),
             (
                 string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value"))),
-                lobby.Find(".strength-warning .asked-strength").TextContent
+                lobby.Find(".strength-error .asked-strength").TextContent
             )
         );
     }
 
+    [Fact]
+    public void ByStrength_WhenTheStrengthAskedIsOfferedNoMore_SaysSoAndRemembersTheSeatForAPerson()
+    {
+        // Arrange - Titan, the one bot rated at Grand Legions, and only at its small size, where it is hard; the first
+        // other seat asked for hard there, then the large size, where no bot is rated, so all are medium
+        this._page.Server.MoreRulesets = GrandSizes;
+        this._page.Server.MoreBots =
+        [
+            new BotDto("titan", "Titan", "Strong.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("grand-legions-small", 2000),
+                Grades = ImmutableDictionary<string, string>.Empty.Add("grand-legions-small", BotGrades.Hard),
+            },
+        ];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.game").Change("grand-legions");
+        lobby.FindAll("select.strength")[0].Change("1");
+        lobby.Find("select.size").Change("grand-legions-large");
+        (string error, string level) = (
+            lobby.Find(".strength-error .asked-strength").TextContent,
+            lobby.FindAll("select.strength")[0].GetAttribute("value")!
+        );
+
+        // Act
+        lobby.Find("button.quick-game").Click();
+        lobby.Find("button.quick.medium").Click();
+
+        // Assert - remembered for a person, as the game offers hard no more
+        string saved = $"{this._page.JSInterop.Invocations["zaturnava.save"]
+            .Last(save => $"{save.Arguments[0]}" == "zaturnava.setup-of.grand-legions").Arguments[1]}";
+        Assert.Equal(("Hard", "-3", false), (error, level, saved.Split(';')[2].Split(',').Contains("1")));
+    }
+
+    [Fact]
+    public void ByStrength_WhenUnratedBotsAreLeftOut_OffersOnlyTheRatedAndRemembersIt()
+    {
+        // Arrange - Pythia, not rated, medium until it is (the user, 2026-12-04: "Include unrated bots as medium",
+        // shown only where medium may be chosen)
+        this._page.Server.MoreBots = [new BotDto("pythia", "Pythia", "Thinks.", UsesAi: false)];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        bool isOfferedAtFirst = lobby.Markup.Contains("Pythia (unrated)", StringComparison.Ordinal);
+
+        // Act
+        lobby.Find("input.unrated-medium").Change(false);
+        lobby.Find("button.create").Click();
+
+        // Assert
+        string saved = $"{this._page.JSInterop.Invocations["zaturnava.save"]
+            .Last(save => $"{save.Arguments[0]}" == "zaturnava.setup-of.chaturaji-2027").Arguments[1]}";
+        Assert.Equal(
+            (true, false, true),
+            (
+                isOfferedAtFirst,
+                lobby.Markup.Contains("Pythia", StringComparison.Ordinal),
+                saved.Contains("rated-only=1", StringComparison.Ordinal)
+            )
+        );
+    }
+
+    [Fact]
+    public void ByStrength_WhenAQuickGameIsStartedWithASeatInError_RemembersTheStrengthAskedForIt()
+    {
+        // Arrange - Red in error, asked for hard, as above
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,2,2,2;,,,");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.Find("button.quick-game").Click();
+        lobby.Find("button.quick.medium").Click();
+
+        // Assert
+        string saved = $"{this._page.JSInterop.Invocations["zaturnava.save"]
+            .Last(save => $"{save.Arguments[0]}" == "zaturnava.setup-of.chaturaji-2027").Arguments[1]}";
+        Assert.Equal("2", saved.Split(';')[2].Split(',')[3]);
+    }
+
     [Theory]
-    [InlineData("-1,1,1,2", "0|1|2")]
-    [InlineData("-1,-1,1,1", "1|-1|0")]
+    [InlineData("-1,1,1,2", "-3|1|2")]
+    [InlineData("-1,-1,1,1", "1|-1|-3")]
     public void Render_WhenTwoSeatsRememberedShareAStrengthWithOneBot_KeepsTheOthersAsTheyWere(
         string levels,
         string expected
@@ -427,7 +511,7 @@ public sealed class LobbyTest : IDisposable
         // Act
         IRenderedComponent<Lobby> lobby = this.ByStrength();
 
-        // Assert - Green, then Yellow and Red: the first of the two medium, the other the easier of the two as near
+        // Assert - Green, then Yellow and Red: one of the two medium, the other in error
         Assert.Equal(
             expected,
             string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value")))
@@ -1894,7 +1978,7 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
-    public void ByStrength_WhenTheColourLeftHasNoBotLeftAtItsStrength_PlaysItAtTheNearestWithOne()
+    public void ByStrength_WhenTheColourLeftHasNoBotLeftAtItsStrength_MakesItAnErrorUntilChosen()
     {
         // Arrange - Black, the player's, would be Hard; Yellow and Red take both Hard bots
         IRenderedComponent<Lobby> lobby = this.ByStrength();
@@ -1905,8 +1989,29 @@ public sealed class LobbyTest : IDisposable
 
         // Assert - seats in turn after Green: Black, its ally, then Yellow and Red
         Assert.Equal(
-            "1|2|2",
-            string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value")))
+            ("-3|2|2", "Hard"),
+            (
+                string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value"))),
+                lobby.Find(".strength-error .asked-strength").TextContent
+            )
+        );
+    }
+
+    [Fact]
+    public void ByStrength_WhenThePlayerTakesTheSeatInError_ClearsItsError()
+    {
+        // Arrange - Black left in error, as above
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.FindAll("select.strength")[1].Change("2");
+        lobby.Find("select.colour").Change("2");
+
+        // Act - Black the player's again
+        lobby.Find("select.colour").Change("0");
+
+        // Assert
+        Assert.Equal(
+            (0, false),
+            (lobby.FindAll(".strength-error").Count, lobby.Find("button.create").HasAttribute("disabled"))
         );
     }
 

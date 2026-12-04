@@ -69,6 +69,45 @@ public sealed class BotRatingServiceTest
     }
 
     [Fact]
+    public async Task PlayNextAndApply_WhenABotDoesNotPlayARuleset_NeverPairOrRateItThere()
+    {
+        // Arrange - c plays only other (as Musashi, who plays only Grand Legions, was rated at Chaturaji 2027); a and b
+        // have played enough at the ended ruleset, c not at all; a, the anchor, alone shipped
+        await this.Keep(new BotMatchup(EndedRules.RulesetId, "a", "b") { Won = 1, Lost = 1 });
+        BotCatalog bots = new(
+            [
+                new FirstChoiceBot("a"),
+                new FirstChoiceBot("b"),
+                new FirstChoiceBot("c", ["other"]),
+            ],
+            []
+        );
+        BotRatingService service = this.Service(
+            [new EndedRules(EndedRules.State([])), new EndedRules(EndedRules.State([]), "other")],
+            bots
+        );
+
+        // Act
+        ImmutableList<BotMatchup> played =
+        [
+            await service.PlayNext(this._cancellation),
+            await service.PlayNext(this._cancellation),
+            await service.PlayNext(this._cancellation),
+            await service.PlayNext(this._cancellation),
+        ];
+        _ = await service.Apply(this._cancellation);
+
+        // Assert - the ended ruleset's pairing of a and b, and other's three, but none of c at the ended ruleset
+        Assert.Equal(
+            (false, false),
+            (
+                played.Any(game => game.Ruleset == EndedRules.RulesetId && (game.First == "c" || game.Second == "c")),
+                bots.Bots.Single(bot => bot.Id == "c").Ratings.ContainsKey(EndedRules.RulesetId)
+            )
+        );
+    }
+
+    [Fact]
     public async Task PlayNext_WhenOneRulesetsPairingHasPlayedMore_PlaysTheOtherRulesetsNext()
     {
         // Arrange

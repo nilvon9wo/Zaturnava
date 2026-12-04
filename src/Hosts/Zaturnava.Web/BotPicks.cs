@@ -14,6 +14,13 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
 {
     private const string QuickPrefix = "quick:";
     private const string SeatsPrefix = "seats:";
+    private const string RatedOnly = ";rated";
+
+    /// <summary>
+    /// Whether bots not rated at the game are seated as medium (the user, 2026-12-04: "Include unrated bots as
+    /// medium", by default).
+    /// </summary>
+    public bool AreUnratedMedium { get; init; } = true;
 
     /// <summary>A quick game's, as hard as <paramref name="difficulty"/>.</summary>
     public static BotPicks OfQuick(Difficulty difficulty) => new(difficulty, []);
@@ -25,15 +32,21 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
     /// <summary>Whether any seat's bot was left to chance.</summary>
     public bool IsAny => this.Quick is not null || this.Strengths.Any(strength => strength is not null);
 
-    /// <summary>As the browser keeps it: "quick:2", or "seats:,Hard,,Easy".</summary>
+    /// <summary>
+    /// As the browser keeps it: "quick:2", or "seats:,Hard,,Easy"; ";rated" after it, if bots not rated are left out.
+    /// </summary>
     public string Text =>
-        this.Quick is { } difficulty
+        (this.Quick is { } difficulty
             ? QuickPrefix + ((int)difficulty).ToString(CultureInfo.InvariantCulture)
-            : SeatsPrefix + string.Join(',', this.Strengths.Select(strength => strength ?? string.Empty));
+            : SeatsPrefix + string.Join(',', this.Strengths.Select(strength => strength ?? string.Empty)))
+        + (this.AreUnratedMedium ? string.Empty : RatedOnly);
 
     /// <summary>The picks <paramref name="text"/> keeps; none, if it keeps none, or none that can be read.</summary>
-    public static BotPicks? Parse(string? text) =>
-        (text ?? string.Empty) switch
+    public static BotPicks? Parse(string? text)
+    {
+        string kept = text ?? string.Empty;
+        bool isRatedOnly = kept.EndsWith(RatedOnly, StringComparison.Ordinal);
+        BotPicks? picks = (isRatedOnly ? kept[..^RatedOnly.Length] : kept) switch
         {
             var quick when quick.StartsWith(QuickPrefix, StringComparison.Ordinal)
                 && int.TryParse(quick[QuickPrefix.Length..], CultureInfo.InvariantCulture, out int number)
@@ -44,6 +57,8 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
             ),
             _ => null,
         };
+        return picks is null ? null : picks with { AreUnratedMedium = !isRatedOnly };
+    }
 
     /// <summary>
     /// The bots to play <paramref name="ruleset"/> again: a quick game's chosen anew as hard as before, the player at
@@ -62,13 +77,16 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
     {
         if (this.Quick is { } difficulty)
         {
-            return person >= 0 ? GameStarter.QuickSeats(catalog, ruleset, difficulty, person) : before;
+            return person >= 0
+                ? GameStarter.QuickSeats(catalog, ruleset, difficulty, person, this.AreUnratedMedium)
+                : before;
         }
 
         ImmutableList<Strength> strengths = GameStarter.Strengths(
             catalog,
             GameStarter.RatedAs(catalog, ruleset.Id, board),
-            areArmiesAlike
+            areArmiesAlike,
+            areUnratedMedium: this.AreUnratedMedium
         );
         return GameStarter.ByStrength(
             before.Select((bot, seat) =>

@@ -10,7 +10,8 @@ namespace Net.NowhereAtAll.Zaturnava.Server.Composition;
 /// saved before that was kept by (<see cref="GameService.Summarize"/>), and keeps in each game dealt before games
 /// kept their deals what it was dealt (<see cref="GameService.KeepDeals"/>), and in each drafted game whose draft is
 /// over its armies as drafted (<see cref="GameService.KeepDrafts"/>). Then reports, if there are, the games with too
-/// few bots of a grade (<see cref="BugReportService.ReportShortages"/>).
+/// few bots of a grade (<see cref="BugReportService.ReportShortages"/>): each of a board of its own size, as a game
+/// whose creator sets the size is offered bots as rated at the nearest of those.
 /// </summary>
 internal sealed class SchemaMigrator(IServiceScopeFactory scopes) : IHostedService
 {
@@ -26,7 +27,11 @@ internal sealed class SchemaMigrator(IServiceScopeFactory scopes) : IHostedServi
         _ = await games.KeepDeals(cancellationToken);
         _ = await games.KeepDrafts(cancellationToken);
         _ = await scope.ServiceProvider.GetRequiredService<BugReportService>()
-            .ReportShortages(games.Rulesets.Select(rules => rules.Id), games.Bots, cancellationToken);
+            .ReportShortages(
+                games.Rulesets.Where(rules => rules.SizableBoard is null).Select(rules => rules.Id),
+                games.Bots,
+                cancellationToken
+            );
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

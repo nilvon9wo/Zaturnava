@@ -97,8 +97,13 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
     public const int FewestBots = 3;
 
     /// <summary>
-    /// Each grade of each ruleset with fewer than <see cref="FewestBots"/> bots offered for it, never one paid for each
-    /// use: as "chaturaji-2027: 2 Hard".
+    /// What is wrong with the bots each ruleset offers, never one paid for each use:
+    /// <list type="bullet">
+    /// <item>Each grade offered with fewer than <see cref="FewestBots"/> bots, as "chaturaji-2027: 2 Hard".</item>
+    /// <item>Each bot built hard or easy whose rating does not bear it out (<see cref="BotGrading.Unproven"/>), as
+    /// "chaturaji-2027: pythia built Hard, rated Medium".</item>
+    /// </list>
+    /// The bots are graded as the lobby offers them by default: those rated at the ruleset, as rated; the rest, medium.
     /// </summary>
     public static ImmutableList<string> Shortages(
         [Required] IEnumerable<string> rulesetIds,
@@ -106,18 +111,22 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
     )
     {
         ImmutableList<BotProfile> unpaid = [.. bots.Where(bot => !bot.IsPaid)];
-        return
-        [
-            .. rulesetIds.SelectMany(ruleset =>
-                new[] { BotGrade.Easy, BotGrade.Medium, BotGrade.Hard }
-                    .Select(grade => (
-                        Grade: grade,
-                        Count: unpaid.Count(bot => bot.Plays(ruleset) && bot.Grade == grade)
-                    ))
-                    .Where(each => each.Count < FewestBots)
-                    .Select(each => $"{ruleset}: {each.Count} {each.Grade}")
-            ),
-        ];
+        return [.. rulesetIds.SelectMany(ShortagesAt)];
+
+        IEnumerable<string> ShortagesAt(string ruleset)
+        {
+            ImmutableList<BotProfile> playing = [.. unpaid.Where(bot => bot.Plays(ruleset))];
+            ImmutableList<BotProfile> rated = [.. playing.Where(bot => bot.Ratings.ContainsKey(ruleset))];
+            return new[] { BotGrade.Easy, BotGrade.Medium, BotGrade.Hard }
+                .Select(grade => (Grade: grade, Count: playing.Count(bot => bot.GradeAt(ruleset) == grade)))
+                .Where(each => each.Count < FewestBots)
+                .Select(each => $"{ruleset}: {each.Count} {each.Grade}")
+                .Concat(
+                    rated
+                        .Where(bot => BotGrading.Unproven(bot.Grade, bot.GradeAt(ruleset)))
+                        .Select(bot => $"{ruleset}: {bot.Id} built {bot.Grade}, rated {bot.GradeAt(ruleset)}")
+                );
+        }
     }
 
     /// <summary>
@@ -131,7 +140,8 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
     )
     {
         ImmutableList<string> shortages = Shortages(rulesetIds, bots);
-        string said = $"Fewer than {FewestBots} bots of a grade, so a game cannot seat that many of it: "
+        string said = $"Bots not offered as they should be (fewer than {FewestBots} of a grade, so a game cannot "
+            + "seat that many of it; or built for a grade they are not rated at): "
             + string.Join("; ", shortages);
         bool isKnown = (await this.All(cancellationToken))
             .Any(report => report.Reporter == Server && report.Description == said);

@@ -162,6 +162,7 @@ internal sealed class FakeGameServer : IGameServing
                         Ratings = Rated(1000),
                         TrueSkills = Skilled(11.6),
                         Grade = BotGrades.Easy,
+                        Grades = Graded(BotGrades.Easy),
                     },
                     new BotDto("claude", "Claude", "Asks Claude.", UsesAi: true, IsPaid: true),
                     new BotDto("oracle", "Oracle", "Asks a model.", UsesAi: true)
@@ -169,6 +170,7 @@ internal sealed class FakeGameServer : IGameServing
                         Ratings = Rated(1400),
                         TrueSkills = Skilled(19.9),
                         Grade = BotGrades.Hard,
+                        Grades = Graded(BotGrades.Hard),
                     },
                     new BotDto("midas", "Midas", "Greedy.", UsesAi: false)
                     {
@@ -180,6 +182,7 @@ internal sealed class FakeGameServer : IGameServing
                         Ratings = Rated(1250),
                         TrueSkills = Skilled(16.8),
                         Grade = BotGrades.Hard,
+                        Grades = Graded(BotGrades.Hard),
                     },
                     .. this.MoreBots,
                 ]
@@ -192,6 +195,10 @@ internal sealed class FakeGameServer : IGameServing
     /// <summary>A rating at Chaturaji 2027, the only ruleset this server offers.</summary>
     private static ImmutableDictionary<string, int> Rated(int rating) =>
         ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027", rating);
+
+    /// <summary>The grade offered at Chaturaji 2027, as the server grades it from the ratings there.</summary>
+    private static ImmutableDictionary<string, string> Graded(string grade) =>
+        ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027", grade);
 
     /// <summary>A TrueSkill rating at Chaturaji 2027, as the server counts it from the Elo there.</summary>
     private static ImmutableDictionary<string, double> Skilled(double skill) =>

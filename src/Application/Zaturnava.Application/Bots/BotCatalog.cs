@@ -27,12 +27,24 @@ public sealed class BotCatalog(
     /// <summary>The ratings the catalog began with, by ruleset, then bot: those shipped, never rated anew.</summary>
     public ImmutableDictionary<string, ImmutableDictionary<string, int>> Shipped { get; } = ratings;
 
-    public ImmutableList<BotProfile> Bots =>
-        [
-            .. this._bots.Values
-                .Select(bot => this.Rated(bot.Profile))
-                .OrderBy(profile => profile.Id, StringComparer.Ordinal),
-        ];
+    /// <summary>The bots, each with its ratings and the grade each bears out (<see cref="BotGrading"/>).</summary>
+    public ImmutableList<BotProfile> Bots
+    {
+        get
+        {
+            ImmutableDictionary<string, ImmutableDictionary<string, int>> ratings = Volatile.Read(ref this._ratings);
+            ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded = ratings.ToImmutableDictionary(
+                ruleset => ruleset.Key,
+                ruleset => BotGrading.Graded(ruleset.Value)
+            );
+            return
+            [
+                .. this._bots.Values
+                    .Select(bot => Rated(bot.Profile, ratings, graded))
+                    .OrderBy(profile => profile.Id, StringComparer.Ordinal),
+            ];
+        }
+    }
 
     public IDeciding Find([Required] string botId) =>
         this._bots.GetValueOrDefault(botId) ?? throw new UnknownBotException(botId);
@@ -54,10 +66,17 @@ public sealed class BotCatalog(
             )
         );
 
-    private BotProfile Rated(BotProfile profile) =>
+    private static BotProfile Rated(
+        BotProfile profile,
+        ImmutableDictionary<string, ImmutableDictionary<string, int>> ratings,
+        ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded
+    ) =>
         profile with
         {
-            Ratings = Volatile.Read(ref this._ratings)
+            Ratings = ratings
+                .Where(ruleset => ruleset.Value.ContainsKey(profile.Id))
+                .ToImmutableDictionary(ruleset => ruleset.Key, ruleset => ruleset.Value[profile.Id]),
+            Graded = graded
                 .Where(ruleset => ruleset.Value.ContainsKey(profile.Id))
                 .ToImmutableDictionary(ruleset => ruleset.Key, ruleset => ruleset.Value[profile.Id]),
         };
