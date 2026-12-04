@@ -4,6 +4,7 @@ using Net.NowhereAtAll.Zaturnava.Application.Scenarios;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
@@ -66,11 +67,132 @@ public sealed class ReportedBlundersTest
         );
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Naresuan_WhenPromotingAnAllysGuardWouldEndItsCommandOfThatArmy_WaitsForTheRightTime(int seed)
+    {
+        // Arrange - the user's large game of 2026-12-04: Naresuan, Green, free to move the user's leaderless army,
+        // promoted the user's guard on Black's throne to Silver General: "incredibly stupid because my (1) my throne
+        // and the guard on it is very exposed [which is why I didn't activate it yet] and (2) it immediately broke
+        // N's ability to coordinate our pieces"; "A piece is not worth more just by existing"
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "670d48b8.json",
+            (_, action) => action.Kind == "promote-own"
+                && action.Arguments["actor"] == "2"
+                && action.Arguments["cell"] == "1"
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+        Assert.Contains(request.LegalActions, action => action is PromoteOwnAction { Cell.Value: 1 });
+        FamilyBot naresuan = FamilyBot.All(new Random(seed)).Single(family => family.Profile.Id == "naresuan");
+
+        // Act
+        GameAction action = await naresuan.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.False(action is PromoteOwnAction { Cell.Value: 1 }, $"{action}");
+    }
+
+    [Fact]
+    public void Of_WhenAPromotionWinsTheBotCommandOfALeaderlessAllysArmy_OffersIt()
+    {
+        // Arrange - the same game, earlier: Naresuan promoted its own Noble to Silver General, "a good move since his
+        // piece is well protected. This also gave him the ability to use my pieces"
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "670d48b8.json",
+            (_, action) => action.Kind == "promote-own"
+                && action.Arguments["actor"] == "2"
+                && action.Arguments["cell"] == "128"
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.Contains(playable, action => action is PromoteOwnAction { Cell.Value: 128 });
+    }
+
+    [Fact]
+    public void Of_WhenAPromotedPieceWouldReachFurtherAndBeNoMoreExposed_OffersThePromotion()
+    {
+        // Arrange - the small game of 2026-12-04: Musashi, Green, its Shogi Pawn just stepped onto d3, may make it a
+        // Gold General, which reaches further, the user's pieces no nearer
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "0b62c823.json",
+            (_, action) => action.Kind == "promote-own" && action.Arguments["cell"] == "15"
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.Contains(playable, action => action is PromoteOwnAction { Cell.Value: 15 });
+    }
+
+    [Fact]
+    public void Of_WhenAPromotedPieceWouldOnlyBeADearerTarget_WaitsWithIt()
+    {
+        // Arrange - the same position, a Yellow Rook set where it attacks the Pawn on d3: as a Gold General it would
+        // only be dearer to lose (the user, 2026-12-04: "If it isn't a useful weapon, it is only a high value target!")
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "0b62c823.json",
+            (_, action) => action.Kind == "promote-own" && action.Arguments["cell"] == "15"
+        );
+        Piece rook = new(new PieceId(99), new PieceKindId("rook"), Yellow);
+        GameState attacked = Enumerable.Range(0, 36)
+            .Select(cell => new CellId(cell))
+            .Where(cell => state.Position.PieceAt(cell) is null)
+            .Select(cell => state with { Position = state.Position.Place(cell, rook) })
+            .First(each => rules.AttacksOf(each, Yellow).Any(attack =>
+                attack.Target.Value == 15 && attack.Attacker.Id.Value == 99
+            ));
+        DecisionRequest request = new(rules, attacked, green, rules.LegalActions(attacked));
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.DoesNotContain(playable, action => action is PromoteOwnAction { Cell.Value: 15 });
+    }
+
+    [Fact]
+    public void Of_WhenAPromotionWouldGiveThePieceNothingMoreToDo_WaitsWithIt()
+    {
+        // Arrange - its Pawn may become a Horse or an Elephant, but no promoted piece attacks anything there
+        DecisionRequest request = Ransoms.PromotingOwn();
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.DoesNotContain(playable, action => action is PromoteOwnAction);
+    }
+
     /// <summary>
     /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
     /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.
     /// </summary>
-    private static (IRulesApplying Rules, GameState State) Replayed(string file, SeatId seat, int from, int to)
+    private static (IRulesApplying Rules, GameState State) Replayed(string file, SeatId seat, int from, int to) =>
+        Replayed(
+            file,
+            (rules, action) => action.Kind == "move"
+                && rules.Parse(action) == new MoveAction(seat, new CellId(from), new CellId(to))
+        );
+
+    /// <summary>
+    /// The rules of the game in <paramref name="file"/>, and its state just before the last action
+    /// <paramref name="isMade"/> picks out.
+    /// </summary>
+    private static (IRulesApplying Rules, GameState State) Replayed(
+        string file,
+        Func<IRulesApplying, ActionDescriptor, bool> isMade
+    )
     {
         using JsonDocument history = JsonDocument.Parse(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Histories", file))
@@ -91,8 +213,7 @@ public sealed class ReportedBlundersTest
             described,
             GrandLegionsRules.RulesOf(QuickGame.All.Single(game => game.Id == rulesetId))
         );
-        MoveAction made = new(seat, new CellId(from), new CellId(to));
-        int at = described.FindLastIndex(action => action.Kind == "move" && rules.Parse(action) == made);
+        int at = described.FindLastIndex(action => isMade(rules, action));
         GameState state = Enumerable.Range(0, at)
             .Where(index => ScenarioStart.IsReplayed(described, index))
             .Aggregate(

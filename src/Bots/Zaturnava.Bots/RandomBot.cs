@@ -39,7 +39,7 @@ public sealed class RandomBot(Random random) : IBotPlaying
 
     public Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken)
     {
-        ImmutableList<GameAction> choices = Playable.Of(request);
+        ImmutableList<GameAction> choices = Playable.Of(request, isThoughtful: false);
         return cancellationToken.IsCancellationRequested
             ? Task.FromCanceled<GameAction>(cancellationToken)
             : Task.FromResult(Ending.AnswerTo(request, Temper.Dogged) ?? choices[this._random.Next(choices.Count)]);
