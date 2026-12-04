@@ -8,6 +8,21 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **A seat's strength never changed unsaid; too few bots reported** (the user, 2026-12-04: "The setup should not
+  silently change 'hard' to 'medium' ... If it ever becomes necessary to change this, the User needs to be notified
+  (similar to notifying that the budget is outside the recommendation). There should automatically be a bug report
+  about missing bots if it ever happens that we have less than 3 hard bots, 3 medium bots, and/or 3 easy bots"; and:
+  "we are having regressions, which means we are missing regression tests"). *Done* (2026-12-04):
+  - **The notice:** a seat the lobby must play at another strength, as none of the strength asked for has a bot
+    left for it, says so: ⚠ and the strength asked for, at the seat, with ⚠ on the Seats tab, until the player
+    chooses its strength again.
+  - **What keeps a seat's strength by name:** a setup remembered, another size of the game, and the armies chosen,
+    each falling back to the nearest strength with a bot left for it, and saying so.
+  - **The automatic report:** the server, as it starts, files a bug report from the lobby for every game with fewer
+    than 3 bots of a grade, once for each such finding.
+  - **The regression tests:** the server's own catalog offers every game at least 3 bots of each grade, and grades
+    the hard bots as built.
+
 - **Three hard bots asked for, Midas seated** (the user's report of 2026-12-04, e5e84868: "Why the fuck do I have
   Midas as an ally when I asked for a hard bot!?!?"; then "why can't I even create a game with 3 hard bots
   anymore"; and "labeling a bot medium should not have any implication on hard bots!!!!! ... medium bots should be by

@@ -358,10 +358,57 @@ public sealed class LobbyTest : IDisposable
         // Act
         IRenderedComponent<Lobby> lobby = this.ByStrength();
 
-        // Assert - Green, then Yellow and Red: Yellow and Green hard, Red at the nearest strength with a bot left
+        // Assert - Green, then Yellow and Red: Yellow and Green hard, Red at the nearest strength with a bot left, and
+        // said so, at the seat and on the tab (the user, 2026-12-04: "If it ever becomes necessary to change this, the
+        // User needs to be notified")
         Assert.Equal(
-            "2|2|1",
-            string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value")))
+            ("2|2|1", "Hard", 1, true),
+            (
+                string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value"))),
+                lobby.Find(".strength-warning .asked-strength").TextContent,
+                lobby.FindAll(".strength-warning").Count,
+                lobby.FindAll("button.setup-tab .tab-warning").Count == 1
+            )
+        );
+    }
+
+    [Fact]
+    public void ByStrength_WhenTheSeatMovedIsChosenAgain_SaysNoMore()
+    {
+        // Arrange - Red moved from hard, as above
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,2,2,2;,,,");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act - Red set to easy by the player
+        lobby.FindAll("select.strength")[2].Change("0");
+
+        // Assert
+        Assert.Equal(
+            (0, 0),
+            (lobby.FindAll(".strength-warning").Count, lobby.FindAll("button.setup-tab .tab-warning").Count)
+        );
+    }
+
+    [Fact]
+    public void ByStrength_WhenTheBotsAreOfferedAgain_StillSaysWhichSeatIsNotAtItsStrength()
+    {
+        // Arrange - Yellow for a person, Green medium, Red moved from medium (Midas alone); armies dealt
+        this._page.Server.IsDealt = true;
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,-1,1,1;,,,");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.Find("select.armies").Change("random-one");
+
+        // Assert
+        Assert.Equal(
+            ("1|-1|0", "Medium"),
+            (
+                string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value"))),
+                lobby.Find(".strength-warning .asked-strength").TextContent
+            )
         );
     }
 

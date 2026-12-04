@@ -4,6 +4,7 @@ using Net.NowhereAtAll.Zaturnava.Application.Games;
 using Net.NowhereAtAll.Zaturnava.Application.Players;
 using Net.NowhereAtAll.Zaturnava.Application.Ports;
 using Net.NowhereAtAll.Zaturnava.Application.Running;
+using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
 namespace Net.NowhereAtAll.Zaturnava.Application.Reports;
@@ -84,6 +85,64 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
             Seat = seat < 0 ? null : new SeatId(seat),
             Seen = seen,
         };
+    }
+
+    /// <summary>The reporter of what the server finds wrong itself, of no player.</summary>
+    public static readonly PlayerId Server = new("zaturnava");
+
+    /// <summary>
+    /// The fewest bots of each grade a game must have (the user, 2026-12-04: a bug report "if it ever happens that we
+    /// have less than 3 hard bots, 3 medium bots, and/or 3 easy bots"): as many as a four-seat game's other seats.
+    /// </summary>
+    public const int FewestBots = 3;
+
+    /// <summary>
+    /// Each grade of each ruleset with fewer than <see cref="FewestBots"/> bots offered for it, never one paid for each
+    /// use: as "chaturaji-2027: 2 Hard".
+    /// </summary>
+    public static ImmutableList<string> Shortages(
+        [Required] IEnumerable<string> rulesetIds,
+        [Required] IEnumerable<BotProfile> bots
+    )
+    {
+        ImmutableList<BotProfile> unpaid = [.. bots.Where(bot => !bot.IsPaid)];
+        return
+        [
+            .. rulesetIds.SelectMany(ruleset =>
+                new[] { BotGrade.Easy, BotGrade.Medium, BotGrade.Hard }
+                    .Select(grade => (
+                        Grade: grade,
+                        Count: unpaid.Count(bot => bot.Plays(ruleset) && bot.Grade == grade)
+                    ))
+                    .Where(each => each.Count < FewestBots)
+                    .Select(each => $"{ruleset}: {each.Count} {each.Grade}")
+            ),
+        ];
+    }
+
+    /// <summary>
+    /// A report from the lobby, by <see cref="Server"/>, of the <see cref="Shortages"/> of bots, if there are any, and
+    /// it has not reported them so already; none, else.
+    /// </summary>
+    public async Task<BugReport?> ReportShortages(
+        [Required] IEnumerable<string> rulesetIds,
+        [Required] IEnumerable<BotProfile> bots,
+        CancellationToken cancellationToken
+    )
+    {
+        ImmutableList<string> shortages = Shortages(rulesetIds, bots);
+        string said = $"Fewer than {FewestBots} bots of a grade, so a game cannot seat that many of it: "
+            + string.Join("; ", shortages);
+        bool isKnown = (await this.All(cancellationToken))
+            .Any(report => report.Reporter == Server && report.Description == said);
+        if (shortages.IsEmpty || isKnown)
+        {
+            return null;
+        }
+
+        BugReport report = new(Guid.NewGuid().ToString("N"), Server, Lobby, string.Empty, 0, 0, said, this._clock.Now);
+        await this._store.Add(report, cancellationToken);
+        return report;
     }
 
     /// <summary>The report kept under the id, if any.</summary>
