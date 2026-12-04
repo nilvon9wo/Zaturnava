@@ -28,10 +28,75 @@
 # bot (scripts/rate-bots.py), its ratings written to artifacts/overnight/<started>/<ruleset>-<cycle>.json. It goes on
 # for --cycles cycles (0, the default: until stopped). Every line it prints says when; the tournaments and rounds
 # report as they go, so a long silence means it is stuck.
+#
+# It can be steered from elsewhere, from another terminal or by Claude, through the control file
+# artifacts/overnight/control, read every few seconds while a step runs and before each starts:
+#     pause      stop the step going (as Ctrl+C would) and wait; it goes on where it stopped once the file says run
+#     restart    stop the step going, rebuild the bot runner from the code checked out now, and go on as started
+#     run        (or no file) go on
 set -u -o pipefail
 cd "$(dirname "$0")/.." || exit 1
+args=("$@")
 
 say() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+
+control="artifacts/overnight/control"
+wanted() { [ -e "$control" ] && tr -d '[:space:]' < "$control"; }
+
+# The step going, run in a process group of its own (watched), so that it can be stopped whole; 0 if none.
+step=0
+stop_step() {
+    [ "$step" -gt 0 ] || return 0
+    kill -INT -- "-$step" 2>/dev/null
+    for _ in $(seq 60); do
+        kill -0 "$step" 2>/dev/null || break
+        sleep 1
+    done
+    kill -KILL -- "-$step" 2>/dev/null
+    wait "$step" 2>/dev/null
+    step=0
+}
+trap 'say "stopped"; stop_step; exit 130' INT TERM HUP
+
+# Runs the command as a step, watching the control file: interrupted is 1 if it stopped the step, else 0 and the
+# step's own status is returned.
+interrupted=0
+watched() {
+    interrupted=0
+    setsid "$@" &
+    step=$!
+    while kill -0 "$step" 2>/dev/null; do
+        case "$(wanted)" in
+            pause | restart)
+                say "the control file says $(wanted): stopping this step"
+                stop_step
+                interrupted=1
+                return 0
+                ;;
+        esac
+        sleep 5
+    done
+    wait "$step"
+    local status=$?
+    step=0
+    return "$status"
+}
+
+# Does what the control file says before a step starts: waits while paused; restarts if asked.
+obey() {
+    case "$(wanted)" in
+        pause)
+            say "paused: write run into $control to go on"
+            while [ "$(wanted)" = pause ]; do sleep 10; done
+            obey
+            ;;
+        restart)
+            say "restarting: rebuilding the bot runner from the code checked out now"
+            echo run > "$control"
+            exec bash scripts/wsl-overnight.sh "${args[@]}"
+            ;;
+    esac
+}
 
 cycles=0
 rulesets="chaturaji-2027,grand-legions-small,grand-legions-medium,grand-legions-large"
@@ -94,18 +159,25 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
             say "cycle $cycle, $ruleset: rated already, in $rated"
             continue
         fi
-        if [ -e "$rated.pairs.json" ] || [ -e "$rated.games" ]; then
-            say "cycle $cycle, $ruleset: going on with its tournament"
-        else
-            say "cycle $cycle, $ruleset: Athena learns ($rounds rounds of $games games)"
-            python3 -u scripts/athena-rounds.py "$runner" --ruleset "$ruleset" --rounds "$rounds" --games "$games" \
-                --folder "artifacts/overnight/athena/$ruleset" \
-                || say "ERROR: Athena's rounds failed; going on"
-        fi
-        say "cycle $cycle, $ruleset: Elo tournament ($games games)"
-        python3 -u scripts/rate-bots.py "$runner" --ruleset "$ruleset" --games "$games" \
-            --out "$rated" "${ship[@]}" \
-            || say "ERROR: the tournament failed; going on"
+        # again from here, each time the control file stops a step: the tournament goes on where it stopped
+        while true; do
+            obey
+            if [ -e "$rated.pairs.json" ] || [ -e "$rated.games" ]; then
+                say "cycle $cycle, $ruleset: going on with its tournament"
+            else
+                say "cycle $cycle, $ruleset: Athena learns ($rounds rounds of $games games)"
+                watched python3 -u scripts/athena-rounds.py "$runner" --ruleset "$ruleset" --rounds "$rounds" \
+                    --games "$games" --folder "artifacts/overnight/athena/$ruleset" \
+                    || say "ERROR: Athena's rounds failed; going on"
+                [ "$interrupted" -eq 1 ] && continue
+            fi
+            say "cycle $cycle, $ruleset: Elo tournament ($games games)"
+            watched python3 -u scripts/rate-bots.py "$runner" --ruleset "$ruleset" --games "$games" \
+                --out "$rated" "${ship[@]}" \
+                || say "ERROR: the tournament failed; going on"
+            [ "$interrupted" -eq 1 ] && continue
+            break
+        done
         say "cycle $cycle, $ruleset: done"
     done
     cycle=$((cycle + 1))
