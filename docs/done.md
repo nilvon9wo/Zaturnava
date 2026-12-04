@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **A chosen bot whose rating moved** (the user, 2026-12-04: Oberon chosen as hard, "but then later Oberon's rating
+  drops so it is no longer hard ... the UI should show a warning about this inconsistency -- comparable to playing
+  with a budget that is not recommended, including a visible indicator on the tab -- but the player should be allowed
+  to submit and play with this"). *Done* (2026-12-04): a bot chosen for a seat stays chosen while it is offered at
+  any strength. If that is no longer its seat's, it is listed as "Oberon (Elo 1150), now medium", an amber ⚠ "Now
+  medium" stands beside it, and another on the Seats tab, and the game still starts with it. It had been dropped
+  unsaid, its seat any bot of the strength.
+
 - **Unconfirmed ratings on the leaderboard** (the user, 2026-12-04: "indicate in the leaderboard when a rating is
   speculative ... Maybe color code it and put a key somewhere ... if/as we are keeping different ratings for small,
   medium, and large games, the leaderboard needs to reflect this, as well as communicate whether or how custom board

@@ -305,6 +305,10 @@
                             {
                                 <span class="tab-warning" title="The points to spend look unusual for this board">⚠</span>
                             }
+                            @if (name == SeatsTab && this.HasMovedStrength(catalog))
+                            {
+                                <span class="tab-warning" title="A bot chosen for a seat is now rated at another strength">⚠</span>
+                            }
                             @if (name == SeatsTab && !this._unmet.IsEmpty)
                             {
                                 <span class="tab-error" title="A seat has no bot left at the strength asked for: choose its strength">✖</span>
@@ -345,10 +349,16 @@
                                     </option>
                                 }
                             </select>
-                            @if (this.StrengthOf(seat) is { Bots.Count: > 1 } strength)
+                            @{ Strength? moved = this.MovedStrengthOf(seat); }
+                            @if (this.StrengthOf(seat) is { } strength && (strength.Bots.Count > 1 || moved is not null))
                             {
                                 <select class="pick" aria-label="Which bot" @bind="this._picks[seat]">
                                     <option value="">Any of them</option>
+                                    @if (moved is not null)
+                                    {
+                                        BotDto chosen = moved.Bots.First(bot => bot.Id == this._picks[seat]);
+                                        <option value="@chosen.Id">@moved.LabelOf(chosen), now @moved.Name.ToLowerInvariant()</option>
+                                    }
                                     @foreach (BotDto bot in strength.Bots)
                                     {
                                         <option value="@bot.Id" disabled="@this.IsPicked(bot.Id, seat)">
@@ -356,6 +366,15 @@
                                         </option>
                                     }
                                 </select>
+                            }
+                            @if (moved is not null)
+                            {
+                                <span class="strength-warning"
+                                      role="status"
+                                      title="@($"Chosen as {this.StrengthOf(seat)!.Name.ToLowerInvariant()}, but now rated {moved.Name.ToLowerInvariant()}: it still plays this seat if you start the game")">
+                                    <span class="warning-icon" aria-hidden="true">⚠</span>
+                                    <span class="moved-strength">Now @moved.Name.ToLowerInvariant()</span>
+                                </span>
                             }
                             @if (this._unmet.GetValueOrDefault(seat) is { } asked)
                             {
@@ -1198,12 +1217,7 @@
         this._colour = setup.Colour;
         this._levels[this._colour] = Math.Min(Math.Max(setup.Levels[this._colour], PersonLevel), this._strengths.Count - 1);
         this.AskAll([.. setup.Strengths.Select(name => name.Length == 0 ? null : name)], setup.Levels);
-        this._picks =
-        [
-            .. setup.Picks.Select((pick, seat) =>
-                this.StrengthOf(seat)?.Bots.Any(bot => bot.Id == pick) == true ? pick : string.Empty
-            ),
-        ];
+        this._picks = [.. setup.Picks.Select((pick, seat) => this.IsKept(seat, pick) ? pick : string.Empty)];
     }
 
     /// <summary>
@@ -1370,12 +1384,7 @@
     {
         this._colour = setup.Colour;
         this._levels = [.. setup.Levels];
-        this._picks =
-        [
-            .. setup.Picks.Select((pick, seat) =>
-                this.StrengthOf(seat)?.Bots.Any(bot => bot.Id == pick) == true ? pick : string.Empty
-            ),
-        ];
+        this._picks = [.. setup.Picks.Select((pick, seat) => this.IsKept(seat, pick) ? pick : string.Empty)];
     }
 
     /// <summary>Remembers the game the player starts, as they set it up, to set it up so again.</summary>
@@ -2156,12 +2165,7 @@
     private void Reoffered(CatalogDto catalog)
     {
         this.Reoffer(catalog);
-        this._picks =
-        [
-            .. this._picks.Select((pick, seat) =>
-                this.StrengthOf(seat)?.Bots.Any(bot => bot.Id == pick) == true ? pick : string.Empty
-            ),
-        ];
+        this._picks = [.. this._picks.Select((pick, seat) => this.IsKept(seat, pick) ? pick : string.Empty)];
     }
 
     /// <summary>
@@ -2391,6 +2395,31 @@
     /// <summary>The strength the seat is played at; none, if by a person or the player's own AI.</summary>
     private Strength? StrengthOf(int seat) =>
         this._levels[seat] < 0 ? null : this._strengths[this._levels[seat]];
+
+    /// <summary>
+    /// Whether the bot <paramref name="pick"/>, chosen for <paramref name="seat"/>, stays chosen as its strengths are
+    /// offered anew: while the seat is played by a bot, and the bot is offered at any strength, its own or, its rating
+    /// since moved, another, which is warned of (<see cref="MovedStrengthOf"/>) but never undone unsaid.
+    /// </summary>
+    private bool IsKept(int seat, string pick) =>
+        this.StrengthOf(seat) is not null && this._strengths.Any(strength => IsAmong(strength, pick));
+
+    /// <summary>
+    /// The strength the bot chosen for <paramref name="seat"/> is offered at now, if not the seat's own: its rating
+    /// moved since it was chosen (the user, 2026-12-04: Oberon chosen as hard, "but then later Oberon's rating drops so
+    /// it is no longer hard ... the UI should show a warning about this inconsistency ... but the player should be
+    /// allowed to submit and play with this"); none, else.
+    /// </summary>
+    private Strength? MovedStrengthOf(int seat) =>
+        this.StrengthOf(seat) is { } own && !IsAmong(own, this._picks[seat])
+            ? this._strengths.Find(strength => IsAmong(strength, this._picks[seat]))
+            : null;
+
+    /// <summary>Whether any seat's bot, chosen, is offered now at another strength than its seat's.</summary>
+    private bool HasMovedStrength(CatalogDto catalog) =>
+        OthersOf(this.Ruleset(catalog), this._colour).Any(seat => this.MovedStrengthOf(seat) is not null);
+
+    private static bool IsAmong(Strength strength, string bot) => strength.Bots.Any(offered => offered.Id == bot);
 
     /// <summary>Whether <paramref name="bot"/> was chosen for a seat other than <paramref name="seat"/>.</summary>
     private bool IsPicked(string bot, int seat) =>
