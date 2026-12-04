@@ -508,6 +508,37 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenUnconfirmedBotsWereSeatedByTheirRating_RemembersItAndKeepsTheLuckyBotAtHard()
+    {
+        // Arrange - Oberon, rated hard on a few games alone, picked for Red at hard, unconfirmed bots by their rating
+        // (the user, 2026-12-04: "the 'lucky bot' with a currently hardly hard rating should be available for thoses
+        // games. Also, the UI should remember I chose this")
+        this._page.Server.MoreBots =
+        [
+            new BotDto("oberon", "Oberon", "Fairy.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027", 1500),
+                Unconfirmed = ["chaturaji-2027"],
+                Grades = ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027", BotGrades.Hard),
+            },
+        ];
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,2,2,2;,oberon,,;by-rating=1,strengths=/Hard/Hard/Hard");
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Assert
+        Assert.Equal(
+            ("ByRating", "oberon"),
+            (
+                lobby.Find("select.unconfirmed").GetAttribute("value"),
+                string.Join("", lobby.FindAll("select.pick").Select(pick => pick.GetAttribute("value")))
+            )
+        );
+    }
+
+    [Fact]
     public void ByStrength_WhenABotsRatingIsUnconfirmed_OffersItByThatRatingOnlyIfAsked()
     {
         // Arrange - Oberon, rated hard on a few games alone (the user, 2026-12-04: "When including according to
