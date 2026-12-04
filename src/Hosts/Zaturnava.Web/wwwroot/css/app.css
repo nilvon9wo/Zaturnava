@@ -426,6 +426,19 @@ html { scrollbar-gutter: stable; }
 .budget-warning dl { display: flex; gap: 6px; margin: 0; }
 .budget-warning dt { font-weight: 600; }
 .budget-warning dd { margin: 0; }
+/* A seat whose strength asked for has no bot left: an error, not a warning, red and with its own mark, and no game
+   started until the player chooses (the user, 2026-12-04: "A user must be able to distinguish something which must
+   change from something for which we only suggest changes"). */
+.setup-tabs .tab-error,
+.strength-error .error-icon { color: var(--danger); font-weight: 700; margin-left: 4px; }
+.strength-error {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--danger);
+    font-weight: 600;
+}
+select.strength:has(option[value="-3"]:checked) { border-color: var(--danger); color: var(--danger); }
 .army-choices h4.setup-subgroup {
     grid-column: 1 / -1;
     margin: 8px 0 0;

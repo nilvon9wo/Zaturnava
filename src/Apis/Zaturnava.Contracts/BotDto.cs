@@ -38,6 +38,18 @@ public sealed record BotDto(string Id, string Name, string Description, bool Use
     /// </summary>
     public string Grade { get; init; } = BotGrades.Medium;
 
+    /// <summary>
+    /// The grade it is offered at at each ruleset it is rated at, by the ruleset's id (<see cref="BotGrades"/>): as its
+    /// rating there bears out, whatever it is built to be. None for a ruleset it has not been rated at.
+    /// </summary>
+    public ImmutableDictionary<string, string> Grades { get; init; } = [];
+
+    /// <summary>
+    /// The grade it is offered at at the ruleset of <paramref name="rulesetId"/>: as rated; else medium, until its
+    /// games show otherwise (the user, 2026-12-04).
+    /// </summary>
+    public string GradeAt(string rulesetId) => this.Grades.GetValueOrDefault(rulesetId, BotGrades.Medium);
+
     /// <summary>Whether it is offered for the ruleset of <paramref name="rulesetId"/>.</summary>
     public bool Plays(string rulesetId) => this.Rulesets?.Contains(rulesetId) ?? true;
 }

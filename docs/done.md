@@ -8,6 +8,28 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **Grades borne out by ratings; a strength that cannot be met is an error; unrated bots medium** (the user,
+  2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be tested as hard and rated as
+  hard", the same for easy, and "Bots not 'built for' a particular grade can be any grade"; "If it must change, it is
+  not a warning but an error ... A user must be able to distinguish something which must change from something for
+  which we only suggest changes"; unrated bots "should be considered medium until we have enough data", with an option
+  "Include unrated bots as medium", on by default, only where medium may be chosen). *Done* (2026-12-04):
+  - **Grades by rating (`BotGrading`):** each bot rated at a game is offered there as its rating bears out, against
+    two fixed marks, never another bot's grade. Easy is within 600 of Random (1000). Hard is within 200 of the
+    strongest. Medium is the rest. A bot built hard or easy and rated otherwise is reported as a defect.
+  - **Unrated bots:** there is no Unrated strength any more. A bot not rated at a game is medium there, unless
+    "Include unrated bots as medium" is unticked. The box sits beside the quick games and on the Seats tab, and is
+    remembered with the setup and for Play again.
+  - **The error:** a seat whose strength has no bot left for it is set to no strength at all. It shows "Hard: none
+    left" and a red ✖ at the seat and on the Seats tab, apart from the budget's amber ⚠, and Play is disabled until
+    the player chooses that seat's strength. Nothing is chosen for them.
+  - **The report counts what the lobby offers:** the bug report filed at start counts bots at their rated grades, and
+    also names any bot built for a grade it is not rated at.
+  - **The rating job:** it no longer pairs or rates bots at games they do not play. Musashi, who plays only Grand
+    Legions, had been rated at Chaturaji 2027.
+  - **The regression tests:** they check what the server's real catalog offers. The gaps still open (Grand Legions
+    medium and large, one hard bot) are pinned as defects to fix, in the backlog.
+
 - **A seat's strength never changed unsaid; too few bots reported** (the user, 2026-12-04: "The setup should not
   silently change 'hard' to 'medium' ... If it ever becomes necessary to change this, the User needs to be notified
   (similar to notifying that the budget is outside the recommendation). There should automatically be a bug report

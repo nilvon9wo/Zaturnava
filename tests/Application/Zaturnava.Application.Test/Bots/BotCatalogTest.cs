@@ -48,6 +48,38 @@ public sealed class BotCatalogTest
     }
 
     [Fact]
+    public void Bots_WhenRated_SayTheGradeEachIsOfferedAtByItsRatingThere()
+    {
+        // Arrange - at chess, the zebra the strongest, the aardvark 1500 below it and 500 above Random's mark; at go,
+        // the zebra alone
+        BotCatalog catalog = new(
+            [new NamedBot("zebra"), new NamedBot("aardvark")],
+            ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty
+                .Add("chess", ImmutableDictionary<string, int>.Empty.Add("zebra", 3000).Add("aardvark", 1500))
+                .Add("go", ImmutableDictionary<string, int>.Empty.Add("zebra", 2000))
+        );
+
+        // Act
+        ImmutableList<BotProfile> bots = catalog.Bots;
+
+        // Assert
+        Assert.Equal(
+            "aardvark chess Easy; zebra chess Hard, go Hard",
+            string.Join(
+                "; ",
+                bots.Select(bot =>
+                    $"{bot.Id} "
+                    + string.Join(
+                        ", ",
+                        bot.Graded.OrderBy(graded => graded.Key, StringComparer.Ordinal)
+                            .Select(graded => $"{graded.Key} {graded.Value}")
+                    )
+                )
+            )
+        );
+    }
+
+    [Fact]
     public void Bots_WhenRated_SayHowStronglyEachPlaysEachRuleset()
     {
         // Arrange - the zebra rated at two rulesets, the aardvark at one

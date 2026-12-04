@@ -52,12 +52,12 @@ public sealed class BugReportServiceTest
         // and/or 3 easy bots")
         ImmutableList<BotProfile> bots =
         [
-            Bot("a", BotGrade.Easy),
-            Bot("b", BotGrade.Easy),
-            Bot("c", BotGrade.Easy),
-            Bot("d", BotGrade.Hard),
-            Bot("e", BotGrade.Hard) with { IsPaid = true },
-            Bot("f", BotGrade.Medium) with { Rulesets = ["other"] },
+            Rated("a", BotGrade.Easy, BotGrade.Easy),
+            Rated("b", BotGrade.Easy, BotGrade.Easy),
+            Rated("c", BotGrade.Easy, BotGrade.Easy),
+            Rated("d", BotGrade.Hard, BotGrade.Hard),
+            Rated("e", BotGrade.Hard, BotGrade.Hard) with { IsPaid = true },
+            Rated("f", BotGrade.Medium, BotGrade.Medium) with { Rulesets = ["other"] },
         ];
         _ = await this._reports.Report(BugReportService.Lobby, new PlayerId("ada"), "Hello", Seen, this._cancellation);
 
@@ -68,7 +68,8 @@ public sealed class BugReportServiceTest
         // Assert
         Assert.Equal(
             (
-                "Fewer than 3 bots of a grade, so a game cannot seat that many of it: tiny: 0 Medium; tiny: 1 Hard",
+                "Bots not offered as they should be (fewer than 3 of a grade, so a game cannot seat that many of "
+                    + "it; or built for a grade they are not rated at): tiny: 0 Medium; tiny: 1 Hard",
                 BugReportService.Server,
                 BugReportService.Lobby,
                 true,
@@ -91,7 +92,7 @@ public sealed class BugReportServiceTest
         ImmutableList<BotProfile> bots =
         [
             .. new[] { BotGrade.Easy, BotGrade.Medium, BotGrade.Hard }.SelectMany(grade =>
-                Enumerable.Range(0, 3).Select(each => Bot($"{grade}-{each}", grade))
+                Enumerable.Range(0, 3).Select(each => Rated($"{grade}-{each}", grade, grade))
             ),
         ];
 
@@ -102,7 +103,40 @@ public sealed class BugReportServiceTest
         Assert.Null(report);
     }
 
+    [Fact]
+    public void Shortages_WhenBotsAreRatedThere_CountsThemAsRatedAndNamesEachBuiltForAGradeItIsNotRatedAt()
+    {
+        // Arrange - rated at tiny: a built hard and rated hard, b built hard but rated medium, c built medium but rated
+        // hard, d built easy and rated easy; e built hard, not rated there, so medium until it is (the user,
+        // 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be tested as hard and rated
+        // as hard"; "Bots not 'built for' a particular grade can be any grade")
+        ImmutableList<BotProfile> bots =
+        [
+            Rated("a", BotGrade.Hard, BotGrade.Hard),
+            Rated("b", BotGrade.Hard, BotGrade.Medium),
+            Rated("c", BotGrade.Medium, BotGrade.Hard),
+            Rated("d", BotGrade.Easy, BotGrade.Easy),
+            Bot("e", BotGrade.Hard),
+        ];
+
+        // Act
+        ImmutableList<string> shortages = BugReportService.Shortages(["tiny"], bots);
+
+        // Assert
+        Assert.Equal(
+            "tiny: 1 Easy; tiny: 2 Medium; tiny: 2 Hard; tiny: b built Hard, rated Medium",
+            string.Join("; ", shortages)
+        );
+    }
+
     private static BotProfile Bot(string id, BotGrade grade) => new(id, id, id, UsesAi: false) { Grade = grade };
+
+    private static BotProfile Rated(string id, BotGrade built, BotGrade rated) =>
+        Bot(id, built) with
+        {
+            Ratings = ImmutableDictionary<string, int>.Empty.Add("tiny", 1500),
+            Graded = ImmutableDictionary<string, BotGrade>.Empty.Add("tiny", rated),
+        };
 
     [Theory]
     [InlineData("bea", 1)]

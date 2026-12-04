@@ -26,6 +26,13 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
     private const string TurnTimeKey = "turn-time";
     private const string StartRowsKey = "start-rows";
     private const string FaceOffPauseKey = "face-off-pause";
+    private const string RatedOnlyKey = "rated-only";
+
+    /// <summary>
+    /// Whether bots not rated at the game are left out, rather than offered as medium, as by default (the user,
+    /// 2026-12-04: "Include unrated bots as medium ... should default to true").
+    /// </summary>
+    public bool AreUnratedLeftOut { get; init; }
 
     /// <summary>How the armies come to be, as the lobby names its choices; the game's default, if none.</summary>
     public string? Armies { get; init; }
@@ -105,6 +112,7 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
             this.IdleRounds is { } idle ? $"{IdleKey}={idle.ToString(CultureInfo.InvariantCulture)}" : null,
             this.Opener is { } opener ? $"{OpenerKey}={opener.ToString(CultureInfo.InvariantCulture)}" : null,
             this.IsLostWithoutLeaders ? $"{LeadersKey}=1" : null,
+            this.AreUnratedLeftOut ? $"{RatedOnlyKey}=1" : null,
             this.IdleSeconds is { } seconds
                 ? $"{TurnTimeKey}={seconds.ToString(CultureInfo.InvariantCulture)}"
                 : null,
@@ -156,6 +164,7 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
                     ? seat
                     : null,
                 IsLostWithoutLeaders = choices.ContainsKey(LeadersKey),
+                AreUnratedLeftOut = choices.ContainsKey(RatedOnlyKey),
                 IdleSeconds = choices.TryGetValue(TurnTimeKey, out string? time) && Number(time) is > 0 and var seconds
                     ? seconds
                     : null,

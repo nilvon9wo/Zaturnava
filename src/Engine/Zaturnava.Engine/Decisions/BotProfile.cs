@@ -31,6 +31,19 @@ public sealed record BotProfile(string Id, string Name, string Description, bool
     /// <summary>How strong it is built to be: in between, unless it says otherwise.</summary>
     public BotGrade Grade { get; init; }
 
+    /// <summary>
+    /// The grade it is offered at at each ruleset it is rated at, by the ruleset's id: as its rating there bears out
+    /// (<see cref="BotGrading"/>), whatever it is built to be.
+    /// </summary>
+    public ImmutableDictionary<string, BotGrade> Graded { get; init; } = [];
+
+    /// <summary>
+    /// The grade it is offered at at the ruleset of <paramref name="rulesetId"/>: as rated there; if not rated there,
+    /// medium, until its games show otherwise (the user, 2026-12-04: "they should be considered medium until we have
+    /// enough data ... to prove otherwise and grade them appropriately").
+    /// </summary>
+    public BotGrade GradeAt(string rulesetId) => this.Graded.GetValueOrDefault(rulesetId, BotGrade.Medium);
+
     /// <summary><see cref="Rulesets"/> in order of id, as a list to send; null, if not told.</summary>
     public ImmutableList<string>? RulesetsInOrder =>
         this.Rulesets is { } known ? [.. known.Order(StringComparer.Ordinal)] : null;
