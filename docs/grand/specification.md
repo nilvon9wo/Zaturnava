@@ -365,8 +365,8 @@ on, with what follows in place of the Raja-and-dice parts.
   capturing any piece may defect to that enemy. Its own player has no say; the kingdom's owner
   does, and may turn it away, as when it is a high-value target it cannot put to use. Turned away,
   its count starts again, so it may not offer to defect again until as many rounds more have passed.
-  *(Proposed)* 20 rounds, as for naturalization (the user wondered whether the 10 first stated were
-  too few). Counted as naturalization is, its army's turns that end in the same enemy's kingdom; a
+  20 rounds, as for naturalization (*Stated* 2026-12-04: "keep it at 20 for now", the 10 first
+  stated perhaps too few). *(Proposed)* Counted as naturalization is, its army's turns that end in the same enemy's kingdom; a
   piece ending a turn elsewhere, or in another enemy's kingdom, starts again, and one that captures
   anything starts again from nothing. Leaders may defect as any piece may (*Stated* 2026-12-04).
   The offer is made as its army's turn

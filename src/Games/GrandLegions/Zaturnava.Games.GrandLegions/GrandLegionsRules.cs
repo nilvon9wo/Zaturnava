@@ -82,7 +82,8 @@ public static class GrandLegionsRules
 
     /// <summary>
     /// How many of its own army's turns in a row a piece must have ended in an enemy's kingdom, taking nothing, to
-    /// defect (the user, 2026-12-03: "10 rounds", then "maybe it should be 20 like naturalization"; 20, Proposed).
+    /// defect (the user, 2026-12-03: "10 rounds", then "maybe it should be 20 like naturalization"; 2026-12-04: "keep
+    /// it at 20 for now").
     /// </summary>
     public const int DefectionTurns = 20;
 

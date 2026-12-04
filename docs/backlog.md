@@ -81,7 +81,7 @@ Detail in the [roadmap](grand/roadmap.md).
 
 | Item | Status | What is left | Source |
 |---|---|---|---|
-| Guard's card | Waiting | The card shows the palace but not the Guard's steps along its lines; the server's diagram has them at the palace's centre and corners, so which drawing leaves them out depends on where the card was seen ([open-questions.md](open-questions.md)) | 2026-12-03 |
+| Cards to explore | To do | A piece's card shows only where it stands now, so a Guard off the palace's corners and centre (a red one, large Grand Legions board) showed no moves along the palace lines; the card should teach what the piece can do at any time. For every piece: drag the piece within the illustration to another square, and drag the throne (so the palace and its lines move), without touching the board or caring what is legal there, the moves and captures redrawn for it; a Reset to the default. If not too hard: a larger view with an editor to place Red, Green, Yellow and Black pieces, to see hypothetical custody and conversion (the user, 2026-12-04) | 2026-12-04 |
 | Janggi Soldier's card | Check | Palace diagonals should now show; check in the next live game dealt one | 2026-11-25 |
 | Lift badges | To do | A badge above a piece's symbol for each restriction lifted, in play | **N25** |
 | Rating systems, further | Begun | The design's extensions (dice and army luck, dice offset, deviation over time away); comparing how well each predicts; grouping strengths by the chosen system | [design](ratings-design.md) |
