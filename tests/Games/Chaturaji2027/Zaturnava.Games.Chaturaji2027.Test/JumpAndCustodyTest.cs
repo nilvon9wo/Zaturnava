@@ -250,6 +250,25 @@ public sealed class JumpAndCustodyTest
     }
 
     [Fact]
+    public void Apply_WhenAnyPieceOfItsTeamClosesOnACustodianStanding_TakesThePieceBetween()
+    {
+        // Arrange - Black's Elephant, the custodian, stands on a3, Yellow's Horse on b3; Black's Boat steps from d2 to
+        // c3, closing the trap (the user, 2026-12-04: "any piece arrives at the opposite flank")
+        GameState state = BlackToMove(
+            BoatDie,
+            (Cell(0, 2), BlackElephant),
+            (Cell(1, 2), FirstHorse),
+            (Cell(3, 1), BlackBoat)
+        );
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, Cell(3, 1), Cell(2, 2)));
+
+        // Assert
+        Assert.Equal("6", Captured(transition));
+    }
+
+    [Fact]
     public void Apply_WhenNoEnemyNextToTheCustodianHasOneOfItsOwnBeyond_TakesNothing()
     {
         // Arrange - the Elephant goes b1 to b2: Yellow's Horses on a2, by the edge; on c2, with d2 empty; and on b3,
