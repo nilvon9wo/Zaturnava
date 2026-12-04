@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Application.Bots;
 using Net.NowhereAtAll.Zaturnava.Application.Games;
 using Net.NowhereAtAll.Zaturnava.Application.Players;
@@ -6,6 +7,7 @@ using Net.NowhereAtAll.Zaturnava.Application.Rulesets;
 using Net.NowhereAtAll.Zaturnava.Application.Running;
 using Net.NowhereAtAll.Zaturnava.Application.Scenarios;
 using Net.NowhereAtAll.Zaturnava.Application.Test.Fakes;
+using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Persistence.InMemory;
 
@@ -41,6 +43,66 @@ public sealed class BugReportServiceTest
         );
         this._reports = new BugReportService(this._games, this._store, clock);
     }
+
+    [Fact]
+    public async Task ReportShortages_WhenAGradeHasFewerThanThreeBots_ReportsItOnceFromTheLobby()
+    {
+        // Arrange - three easy bots, two hard, of which one only paid for, and one medium that plays another game
+        // (the user, 2026-12-04: a bug report "if it ever happens that we have less than 3 hard bots, 3 medium bots,
+        // and/or 3 easy bots")
+        ImmutableList<BotProfile> bots =
+        [
+            Bot("a", BotGrade.Easy),
+            Bot("b", BotGrade.Easy),
+            Bot("c", BotGrade.Easy),
+            Bot("d", BotGrade.Hard),
+            Bot("e", BotGrade.Hard) with { IsPaid = true },
+            Bot("f", BotGrade.Medium) with { Rulesets = ["other"] },
+        ];
+        _ = await this._reports.Report(BugReportService.Lobby, new PlayerId("ada"), "Hello", Seen, this._cancellation);
+
+        // Act
+        BugReport? first = await this._reports.ReportShortages(["tiny"], bots, this._cancellation);
+        BugReport? again = await this._reports.ReportShortages(["tiny"], bots, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (
+                "Fewer than 3 bots of a grade, so a game cannot seat that many of it: tiny: 0 Medium; tiny: 1 Hard",
+                BugReportService.Server,
+                BugReportService.Lobby,
+                true,
+                2
+            ),
+            (
+                first?.Description,
+                first?.Reporter,
+                first?.Game,
+                again is null,
+                (await this._reports.All(this._cancellation)).Count
+            )
+        );
+    }
+
+    [Fact]
+    public async Task ReportShortages_WhenEveryGradeHasThreeBots_ReportsNothing()
+    {
+        // Arrange
+        ImmutableList<BotProfile> bots =
+        [
+            .. new[] { BotGrade.Easy, BotGrade.Medium, BotGrade.Hard }.SelectMany(grade =>
+                Enumerable.Range(0, 3).Select(each => Bot($"{grade}-{each}", grade))
+            ),
+        ];
+
+        // Act
+        BugReport? report = await this._reports.ReportShortages(["tiny"], bots, this._cancellation);
+
+        // Assert
+        Assert.Null(report);
+    }
+
+    private static BotProfile Bot(string id, BotGrade grade) => new(id, id, id, UsesAi: false) { Grade = grade };
 
     [Theory]
     [InlineData("bea", 1)]

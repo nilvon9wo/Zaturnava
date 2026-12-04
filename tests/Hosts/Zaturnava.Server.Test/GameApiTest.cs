@@ -50,6 +50,49 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Fact]
+    public async Task Catalog_WhenAsked_OffersEveryGameAtLeastThreeBotsOfEachGrade()
+    {
+        // Arrange - the bots the server ships with (the user's report of 2026-12-04, e5e84868: a custom game asked for
+        // three hard bots seated Midas; "we've had the ability to create and customize games for about a month now and
+        // this never happened before, which means we are having regressions, which means we are missing regression
+        // tests")
+
+        // Act
+        CatalogDto catalog = await this._client.Catalog(this._cancellation);
+
+        // Assert - each game, each grade: as many as a four-seat game's other seats
+        Assert.Empty(
+            from ruleset in catalog.Rulesets
+            from grade in new[] { BotGrades.Easy, BotGrades.Medium, BotGrades.Hard }
+            let count = catalog.Bots.Count(bot => !bot.IsPaid && bot.Plays(ruleset.Id) && bot.Grade == grade)
+            where count < 3
+            select $"{ruleset.Id}: {count} {grade}"
+        );
+    }
+
+    [Fact]
+    public async Task Catalog_WhenAsked_GradesTheBotsAsTheyAreBuilt()
+    {
+        // Arrange - Metis plays as Sage does: built hard, never medium (graded medium at 2640, it set the bar for hard
+        // above Pythia and Athena; the user's report of 2026-12-04, e5e84868)
+
+        // Act
+        CatalogDto catalog = await this._client.Catalog(this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            "athena,metis,pythia,sage,tactician",
+            string.Join(
+                ",",
+                catalog.Bots
+                    .Where(bot => bot is { Grade: BotGrades.Hard, Family: null })
+                    .Select(bot => bot.Id)
+                    .Order(StringComparer.Ordinal)
+            )
+        );
+    }
+
+    [Fact]
     public async Task Catalog_WhenAsked_TellsEachRulesetsGameAndSizeAndWhetherAPreview()
     {
         // Arrange - nothing beyond the server
