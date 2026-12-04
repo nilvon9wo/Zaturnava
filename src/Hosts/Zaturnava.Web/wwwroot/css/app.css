@@ -548,6 +548,8 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 .quick-games { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .quick-hint { color: var(--muted); font-size: 0.9em; }
 /* Bots' strengths at a custom size, guessed: information only, muted, never the amber of a warning. */
+/* The one bot a strength offers, named where a list to pick from would be. */
+.only-bot { color: var(--muted); }
 .custom-size-hint { color: var(--muted); font-size: 0.9em; margin: 4px 0; }
 /* A panel of the lobby, half the room, as the games are: only its table scrolls, if wider than that, never its
    heading, choices or notes (the user's report of 2026-11-20). */

@@ -367,6 +367,12 @@
                                     }
                                 </select>
                             }
+                            @* The only bot at the strength named, as a list of one would not be (the user, 2026-12-04:
+                               "Only one bot is available for hard -- and ... I'm not even informed who that is!"). *@
+                            @if (moved is null && this.StrengthOf(seat) is { Bots: [var only] } alone)
+                            {
+                                <span class="only-bot" title="The only bot at this strength">@alone.LabelOf(only)</span>
+                            }
                             @if (moved is not null)
                             {
                                 <span class="strength-warning"
@@ -1378,7 +1384,7 @@
         this._idleRounds = ruleset.IdleRounds is null ? null : setup.IdleRounds;
         this._opener = setup.Opener < ruleset.SeatCount ? setup.Opener : null;
         this._isLostWithoutLeaders = setup.IsLostWithoutLeaders;
-        this._unconfirmed = setup.Unconfirmed;
+        this._unconfirmed = this._unconfirmedChosen ?? setup.Unconfirmed;
         this._idleSeconds = setup.IdleSeconds;
         this._startRows = ruleset.StartRows is null ? null : setup.StartRows;
         this._faceOffPause = ruleset.HasFaceOff ? setup.FaceOffPause : null;
@@ -1831,6 +1837,8 @@
         }
 
         this._rating = RatingSystems.Of(await this.Browser.Leaderboard());
+        this._unconfirmedChosen = await this.Browser.Unconfirmed();
+        this._unconfirmed = this._unconfirmedChosen ?? this._unconfirmed;
         string? last = await this.Browser.LastGame();
         ImmutableList<RulesetDto> games = this.GamesOf(catalog);
         RulesetDto first = games.FirstOrDefault(game => game.Game == last) ?? games[0];
@@ -2141,9 +2149,18 @@
         set
         {
             this._unconfirmed = value;
+            this._unconfirmedChosen = value;
+            _ = this.Browser.SetUnconfirmed(value);
             this.Reoffer(this._catalog!);
         }
     }
+
+    /// <summary>
+    /// How the player last chose to offer bots whose ratings are unknown or unconfirmed, at any game, which every
+    /// game's setup then keeps (the user, 2026-12-04: "between creating games, that was somehow reset"); none, until
+    /// they choose, each game's setup keeping its own.
+    /// </summary>
+    private UnconfirmedBots? _unconfirmedChosen;
 
     /// <summary>
     /// The rating system chosen in the lobby's bar: the leaderboard by it, and the bots' strengths shown by it, as they

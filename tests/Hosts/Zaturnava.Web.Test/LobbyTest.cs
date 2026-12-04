@@ -539,6 +539,78 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Unconfirmed_WhenChosen_IsKeptForEveryGameWhateverItsOwnSetupSays()
+    {
+        // Arrange - the user, 2026-12-04: "I set 'Unconfirmed bots' to 'By their rating' and between creating games,
+        // that was somehow reset"; the game's own setup, from before, as medium
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,1,1,1;,,,;secret=1");
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.unconfirmed").SetResult("ByRating");
+        IRenderedComponent<Lobby> remembered = this.ByStrength();
+        string before = $"{remembered.Find("select.unconfirmed").GetAttribute("value")}";
+
+        // Act
+        remembered.Find("select.unconfirmed").Change(nameof(UnconfirmedBots.LeftOut));
+
+        // Assert
+        Assert.Equal(
+            ("ByRating", "LeftOut"),
+            (
+                before,
+                $"{this._page.JSInterop.Invocations["zaturnava.save"]
+                    .Last(call => $"{call.Arguments[0]}" == "zaturnava.unconfirmed")
+                    .Arguments[1]}"
+            )
+        );
+    }
+
+    [Fact]
+    public void Render_WhenAStrengthHasOneBotAlone_NamesIt()
+    {
+        // Arrange - the user, 2026-12-04: "Only one bot is available for hard -- and ... I'm not even informed who
+        // that is!"; Random the only easy bot, at one seat
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,0,1,1;,,,;strengths=/Easy/Medium/Medium");
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Assert
+        Assert.Contains(
+            "Random",
+            string.Join("|", lobby.FindAll(".only-bot").Select(only => only.TextContent)),
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void Create_WhenUnconfirmedBotsAreByTheirRatingOnACustomBoard_RemembersBothForTheNextGame()
+    {
+        // Arrange - the user, 2026-12-04: a custom 26 by 26 board, kingdoms 20 by 6, unconfirmed bots "By their
+        // rating", "between creating games, that was somehow reset"
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.unconfirmed").Change(nameof(UnconfirmedBots.ByRating));
+        lobby.Find("table.board-size input.board-width").Change("26");
+        lobby.Find("table.board-size input.board-height").Change("26");
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        string saved = $"{this._page.JSInterop.Invocations["zaturnava.save"]
+            .Last(call => $"{call.Arguments[0]}" == "zaturnava.setup-of.chaturaji-2027")
+            .Arguments[1]}";
+        Assert.Equal(
+            (true, true),
+            (
+                saved.Contains("by-rating=1", StringComparison.Ordinal),
+                saved.Contains("board=26x26", StringComparison.Ordinal)
+            )
+        );
+    }
+
+    [Fact]
     public void Render_WhenABotChosenAsHardIsRatedMediumSince_WarnsOfItButStillSeatsIt()
     {
         // Arrange - Oberon chosen for a hard seat, since rated medium (the user, 2026-12-04: "the UI should show a
