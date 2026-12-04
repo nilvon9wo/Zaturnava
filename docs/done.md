@@ -8,6 +8,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **No hope in a piece shut in** (the specification's F6: a side "reduced to slow-moving infantry ... Most cannot
+  leave their palace" might reasonably throw in the towel; the user, 2026-11-28: "Pieces trapped in palaces or behind
+  rivers aren't going to turn the game around"). *Done* (2026-12-04): a team's leader or heavy piece keeps its hope
+  alive, and so stops a bot proposing or accepting the end of a game already decided, only if it could come to take
+  an enemy piece within ten of its own moves. A Pawn near its promotion still counts as before.
+
 - **Grades borne out by ratings; a strength that cannot be met is an error; unrated bots medium** (the user,
   2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be tested as hard and rated as
   hard", the same for easy, and "Bots not 'built for' a particular grade can be any grade"; "If it must change, it is

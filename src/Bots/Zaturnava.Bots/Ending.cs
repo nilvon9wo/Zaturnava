@@ -91,7 +91,8 @@ internal static class Ending
             .All(occupant => !MayTake(request, occupant.Key, occupant.Value));
 
     /// <summary>
-    /// Whether <paramref name="piece"/>, on <paramref name="from"/>, could come to take an enemy piece, move by move.
+    /// Whether <paramref name="piece"/>, on <paramref name="from"/>, could come to take a piece of its owner's enemies,
+    /// move by move, within <see cref="Hope.Rounds"/> of its own moves.
     /// </summary>
     private static bool MayTake(DecisionRequest request, CellId from, Piece piece)
     {
@@ -104,12 +105,12 @@ internal static class Ending
             ImmutableList<CellId> reached =
             [
                 .. frontier.SelectMany(cell => request.Rules
-                    .MovesOf(state with { Position = without.Place(cell, piece) }, request.Seat)
+                    .MovesOf(state with { Position = without.Place(cell, piece) }, piece.Owner)
                     .Where(move => move.From == cell)
                     .Select(move => move.Target)
                 ),
             ];
-            if (reached.Any(cell => IsEnemyOn(state, cell, request.Seat)))
+            if (reached.Any(cell => IsEnemyOn(state, cell, piece.Owner)))
             {
                 return true;
             }
@@ -206,7 +207,11 @@ internal static class Ending
     /// within <see cref="PromotionInReach"/> steps of its promotion (the user's word of 2026-11-26: "a team still has
     /// hope while it has at least one raja or one rook between them or a pawn just a step or two from promotion"). The
     /// bot's own team, so counted, proposes no defeat either (the user's games of 2026-11-27: Argus and Sage gave up
-    /// with a Raja and a Rook left).
+    /// with a Raja and a Rook left). A leader or heavy piece gives hope only if it could still come to take something
+    /// (<see cref="MayTake"/>): one shut in its palace or behind a river will not turn the game around (the user,
+    /// 2026-11-28: "Pieces trapped in palaces or behind rivers aren't going to turn the game around"; the
+    /// specification's F6: a side "reduced to slow-moving infantry ... Most cannot leave their palace" might
+    /// reasonably throw in the towel).
     /// </summary>
     private static bool HasHope(DecisionRequest request, int side)
     {
@@ -215,9 +220,9 @@ internal static class Ending
         return state.Position.Occupants.Any(occupant =>
             Side(request, occupant.Value.Owner) == side
             && !state.Retired.Contains(occupant.Value.Owner)
-            && (rules.IsLeader(occupant.Value.Kind)
-                || rules.IsHeavy(occupant.Value.Kind)
-                || rules.StepsToPromotion(state, occupant.Key) <= PromotionInReach)
+            && (rules.StepsToPromotion(state, occupant.Key) <= PromotionInReach
+                || ((rules.IsLeader(occupant.Value.Kind) || rules.IsHeavy(occupant.Value.Kind))
+                    && MayTake(request, occupant.Key, occupant.Value)))
         );
     }
 

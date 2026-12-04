@@ -314,19 +314,25 @@ public sealed class EndingTest
     }
 
     [Theory]
-    [InlineData("raja", null, true)]
-    [InlineData("elephant", null, true)]
-    [InlineData("pawn", 2, true)]
-    [InlineData("pawn", 3, false)]
-    [InlineData("horse", null, false)]
+    [InlineData("raja", null, false, true)]
+    [InlineData("elephant", null, false, true)]
+    [InlineData("raja", null, true, false)]
+    [InlineData("elephant", null, true, false)]
+    [InlineData("pawn", 2, true, true)]
+    [InlineData("pawn", 3, false, false)]
+    [InlineData("horse", null, false, false)]
     public void AnswerTo_WhenClearlyAheadButTheEnemyStillHasHope_PlaysOnWithoutProposing(
         string kind,
         int? stepsToPromotion,
+        bool isShutIn,
         bool hasHope
     )
     {
         // Arrange - a clear lead, no one resting; Yellow keeps one more piece beside its Boat: a Raja, a heavy piece,
-        // a Pawn two or three steps from its promotion, or a Horse (the user's word of 2026-11-26)
+        // a Pawn two or three steps from its promotion, or a Horse (the user's word of 2026-11-26); each able to take
+        // Black's Elephant on 0, or shut in, as in a palace or behind a river, where only the Pawn's promotion is
+        // still a hope (the user, 2026-11-28: "Pieces trapped in palaces or behind rivers aren't going to turn the
+        // game around"; the specification's F6)
         DecisionRequest request = Resting(people: [], ourPoints: 20);
         GameState state = request.State with { Resigned = [] };
         CellId cell = new(9);
@@ -339,6 +345,7 @@ public sealed class EndingTest
                 PromotionSteps = stepsToPromotion is { } steps
                     ? ImmutableDictionary<CellId, int>.Empty.Add(cell, steps)
                     : [],
+                AttacksIn = (now, seat) => seat == Yellow && !isShutIn ? AttackingCell(now, seat, 0) : [],
             },
             State = state with
             {
@@ -354,21 +361,34 @@ public sealed class EndingTest
     }
 
     [Theory]
-    [InlineData("elephant", true, false)]
-    [InlineData("raja", true, false)]
-    [InlineData("boat", true, true)]
-    [InlineData("boat", false, false)]
+    [InlineData("elephant", true, false, false)]
+    [InlineData("raja", true, false, false)]
+    [InlineData("elephant", true, true, true)]
+    [InlineData("raja", true, true, true)]
+    [InlineData("boat", true, false, true)]
+    [InlineData("boat", false, false, false)]
     public void AnswerTo_WhenHopelessOnPointsButItsTeamKeepsALeaderOrAHeavyPieceOrAWholeArmy_ProposesNoDefeat(
         string kind,
         bool hasLost,
+        bool isShutIn,
         bool proposes
     )
     {
-        // Arrange - Black's one piece, which no move takes anywhere, so hopes for nothing; Yellow leads by 6 (the
-        // user's games of 2026-11-27: Argus and Sage gave up with a Raja and a Rook left); Black's army beaten, or
-        // whole, if it has lost nothing
+        // Arrange - Black's one piece, which no move rule takes anywhere, so hopes for no points; Yellow leads by 6
+        // (the user's games of 2026-11-27: Argus and Sage gave up with a Raja and a Rook left); Black's army beaten,
+        // or whole, if it has lost nothing; its piece able to take Yellow's Boat on 1, or shut in, as in a palace or
+        // behind a river, so no hope either (the user, 2026-11-28: "Pieces trapped in palaces or behind rivers aren't
+        // going to turn the game around"; the specification's F6)
         DecisionRequest request = Request([(Black, kind), (Yellow, "boat")], ourPoints: 0, theirPoints: 6);
-        DecisionRequest beaten = request with { State = request.State with { Prisoners = hasLost ? Lost : [] } };
+        DecisionRequest beaten = request with
+        {
+            Rules = new ScoringRules(Points())
+            {
+                MayPropose = true,
+                AttacksIn = (state, seat) => seat == Black && !isShutIn ? AttackingCell(state, seat, 1) : [],
+            },
+            State = request.State with { Prisoners = hasLost ? Lost : [] },
+        };
 
         // Act
         GameAction? action = Ending.AnswerTo(beaten);
@@ -558,6 +578,14 @@ public sealed class EndingTest
         };
         return new DecisionRequest(rules, state, Black, rules.LegalActions(state));
     }
+
+    /// <summary>Each piece of <paramref name="seat"/> attacking <paramref name="cell"/>, wherever it stands.</summary>
+    private static ImmutableList<Attack> AttackingCell(GameState state, SeatId seat, int cell) =>
+    [
+        .. state.Position.Occupants
+            .Where(occupant => occupant.Value.Owner == seat)
+            .Select(occupant => new Attack(occupant.Value, occupant.Key, new CellId(cell))),
+    ];
 
     private static ImmutableDictionary<PieceKindId, ImmutableList<MovementRule>> Moving(
         params (PieceKindId Kind, MovementRule Rule)[] moves
