@@ -66,6 +66,7 @@ Detail in the [roadmap](grand/roadmap.md).
 
 | Item | Status | What is left | Source |
 |---|---|---|---|
+| Custody and conversion by any piece | To do | Custody and conversion are too hard to use when the King Tafl, the Swedes and the Evangelists must be the moving pieces (the user, 2026-12-04). A teammate moving into place so the conditions hold should take the surrounded pieces prisoner or convert them. But pieces may still move safely between such pieces already placed, with empty squares between them. Which pieces may close the trap is asked in [open questions](open-questions.md) | 2026-12-04 |
 | Buying lifts, made plain | To do | Buy a lift with its piece, in the draft, seeing what it does and costs; on the card, "With lifts" beside "Pieces in the way", the drawing alone changing on click | 2026-11-27 |
 | Purchases in play | To do | Upgrades, promotions and lifts bought in a palace with one's own leader on its throne, lowering the score | Stage 5 |
 | Four-throne bonus | To do | Once for each set of leaders | Stage 5 |

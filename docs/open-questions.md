@@ -11,4 +11,17 @@ asked here instead (the ones that change play reviewed by the designer 2026-11-2
 Anything to be built is in the [backlog](backlog.md) or the [roadmap](grand/roadmap.md), and anything left to
 playtesting is marked so where it is written.
 
-There are no open questions.
+## Custody and conversion: who may close the trap?
+
+You wrote (2026-12-04) that custody and conversion are too hard to use when the King Tafl, the Swedes and the
+Evangelists must be the moving pieces, and that a teammate moving into place should complete them.
+
+Which of these do you mean?
+
+- **A.** The piece moving in may be *any* piece of the team (a Rook, a Pawn), as long as the pieces already flanking
+  are custody or conversion pieces.
+- **B.** The flanking pieces must still *all* be custody or conversion pieces; but the one moving in may belong to a
+  teammate, not only to the army that owns the others.
+- **C.** Both: any teammate's piece may close the trap, whatever its kind.
+
+As you said, a piece that moves *between* flanking pieces already standing stays safe either way.

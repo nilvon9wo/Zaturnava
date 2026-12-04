@@ -177,6 +177,18 @@ What the program does so far (2026-11-04), and the gaps against the above:
   points no step fits. Filling a drafted army deals only what is left, balancing
   the classes around what was drafted, which is never replaced.
 
+  A budget above the recommended one buys dearer pieces, and the dealer strives to exhaust it, whether dealing a
+  whole army or finishing a draft (the user's rules of 2026-12-04, Stated): first on pieces, then on lifts; at least
+  one leader per 20 pieces, a floor and not a ceiling, but no more leaders than an "equally insane" budget needs;
+  half infantry; the rest even among heavies, cavalry and artillery, the surplus spread the same way; at least 80% of
+  the kingdom filled; and what is still left goes to dearer pieces even if the classes skew, kept as balanced as can
+  be without leaving it unspent. In order: rises within each class, spread evenly; past a few points (10;
+  Proposed), rises from a core piece to an outlier; then, with every piece its class's dearest, the cheapest piece
+  becomes a dearer piece of another class, whichever leaves the army nearest its aimed composition, a leader only
+  when no other class will take the budget; then two pieces swapped at once, when no single step fits what is left.
+  On a small board, the points freed by the swaps that keep pieces out of enemy kingdoms are spent again the same
+  way. The most a game's creator may set is the dearest piece's price for every square of the kingdom.
+
   On a small board, kingdoms two ranks deep (the small and medium games; Proposed), the designer's conjectures of
   2026-12-03 (Stated): a piece whose movement is overly restricted ("can't leave palace, can't cross river") is
   never dealt at random; nor is one that can leap into an enemy kingdom from where it starts ("e.g. Giraffe"): such

@@ -111,14 +111,15 @@ public static class SmallBoards
     )
     {
         int left = budget - army.Sum(piece => PieceOf(piece).Value);
-        // a core piece to a core piece, an outlier to an outlier, never across (as QuickArmy.Upgraded)
+        // a core piece to a core piece, an outlier to an outlier (as QuickArmy.Upgraded); across, and then to another
+        // class but a leader's, only past a few points, rather than leave them unspent (the user, 2026-12-04: "STRIVE
+        // TO EXHAUST THE ENTIRE BUDGET")
         (int At, GrandPiece Piece)? step = army
             .Select((piece, at) => (At: at, Held: PieceOf(piece), Piece: piece))
             .Where(each => !IsFixed(each.Piece))
             .SelectMany(each => dealable
                 .Where(other =>
-                    other.Class == each.Held.Class
-                    && other.Value > each.Held.Value
+                    other.Value > each.Held.Value
                     && other.Value - each.Held.Value <= left
                     && !PalaceConfinement.Confined.Contains(other.Id)
                     && !Reaches(game, other, SquareOf(each.Piece))
@@ -127,17 +128,53 @@ public static class SmallBoards
                     each.At,
                     Piece: other,
                     Step: other.Value - each.Held.Value,
-                    IsKept: QuickArmy.IsWithin(each.Held, other)
+                    Stage: (other.Class == each.Held.Class, QuickArmy.IsWithin(each.Held, other), other.Class) switch
+                    {
+                        (true, true, _) => 0,
+                        (true, false, _) => 1,
+                        (_, _, PieceClass.Leader) => 3,
+                        _ => 2,
+                    }
                 ))
             )
-            .Where(each => each.IsKept)
-            .OrderBy(each => each.Step)
+            .Where(each => each.Stage == 0 || left > QuickArmy.FewLeft)
+            .OrderBy(each => each.Stage)
+            .ThenBy(each => each.Step)
             .ThenBy(each => each.At)
             .Select(each => ((int, GrandPiece)?)(each.At, each.Piece))
             .FirstOrDefault();
-        return step is { } found
-            ? Respent(game, army.SetItem(found.At, army[found.At] with { Kind = found.Piece.Id }), dealable, budget)
-            : army;
+        if (step is { } found)
+        {
+            return Respent(
+                game,
+                army.SetItem(found.At, army[found.At] with { Kind = found.Piece.Id }),
+                dealable,
+                budget
+            );
+        }
+
+        // no one piece can rise by so little: two at once, each where it may stand
+        ImmutableList<GrandPiece> pieces = [.. army.Select(PieceOf)];
+        ImmutableList<GrandPiece>? paired = left > QuickArmy.FewLeft
+            ? QuickArmy.Paired(
+                dealable,
+                pieces,
+                left,
+                QuickArmy.TargetOf(game, army.Count),
+                new Random(left),
+                (at, piece) => !IsFixed(army[at])
+                    && !PalaceConfinement.Confined.Contains(piece.Id)
+                    && !Reaches(game, piece, SquareOf(army[at]))
+            )
+            : null;
+        return paired is null
+            ? army
+            : Respent(
+                game,
+                [.. army.Select((piece, at) => piece with { Kind = paired[at].Id })],
+                dealable,
+                budget
+            );
     }
 
     /// <summary>

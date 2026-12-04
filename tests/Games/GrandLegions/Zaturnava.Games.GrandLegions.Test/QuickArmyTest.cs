@@ -18,6 +18,77 @@ public sealed class QuickArmyTest
     public static TheoryData<string> PalacedGames =>
         [.. QuickGame.All.Where(game => !PalaceSquares.Centres(game.Kingdom).IsEmpty).Select(game => game.Id)];
 
+    /// <summary>
+    /// Budgets from the recommended one to the cap (every square of the kingdom at the dearest piece's price), in
+    /// quarters of the way between, and the 211 the user set on the small board (their report of 2026-12-04).
+    /// </summary>
+    public static TheoryData<string, int> GamesAndBudgets
+    {
+        get
+        {
+            TheoryData<string, int> data = [];
+            foreach (QuickGame quick in QuickGame.All)
+            {
+                int recommended = QuickArmy.BudgetOf(quick with { Edition = QuickArmy.PalacesAnywhereEdition });
+                int cap = GrandLegionsRules.RulesOf(quick).DraftBudgetLimit!.Value;
+                IEnumerable<int> budgets = Enumerable.Range(0, 5)
+                    .Select(step => recommended + ((cap - recommended) * step / 4))
+                    .Append(211)
+                    .Distinct();
+                foreach (int budget in budgets)
+                {
+                    data.Add(quick.Id, budget);
+                }
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(GamesAndBudgets))]
+    public void Deal_AtAnyBudgetUpToTheCap_LeavesNoMoreThanAFewPointsToStartWith(string id, int budget)
+    {
+        // Arrange
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.All.Single(quick => quick.Id == id));
+
+        // Act
+        ImmutableList<int> left =
+        [
+            .. Enumerable.Range(0, 20).SelectMany(seed =>
+                rules.Deal(
+                    rules.CreateInitialState(),
+                    (seed * 104_729) + 12_345,
+                    edition: Chaturaji2027Rules.FreeFlightEdition,
+                    budget: budget
+                ).Unspent.Values
+            ),
+        ];
+
+        // Assert - the user, 2026-12-04: "There should never be more than a few points to start with"
+        Assert.All(left, each => Assert.InRange(each, 0, 2 * QuickArmy.FewLeft));
+    }
+
+    [Fact]
+    public void Pick_WhenTheBudgetIsTheCap_SpendsItAllKeepingALeader()
+    {
+        // Arrange - the small board at the cap, every square at the dearest leader's price
+        QuickGame played = QuickGame.Small with { Edition = QuickArmy.PalacesAnywhereEdition };
+        int cap = GrandLegionsRules.RulesOf(QuickGame.Small).DraftBudgetLimit!.Value;
+        QuickGame game = played with { Budget = cap };
+
+        // Act
+        ImmutableList<ImmutableList<GrandPiece>> armies =
+            [.. Enumerable.Range(0, 10).Select(seed => QuickArmy.Pick(game, new Random(seed)))];
+
+        // Assert - more than one leader where the budget pays for it (the user, 2026-12-04: no rule of only one)
+        Assert.All(armies, army =>
+        {
+            Assert.Equal(cap, army.Sum(piece => piece.Value));
+            Assert.Contains(army, piece => piece.Class == Leader);
+        });
+    }
+
     [Theory]
     [InlineData("grand-legions-small")]
     [InlineData("grand-legions-medium")]
