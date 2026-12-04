@@ -2,6 +2,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Bots\Zaturnava.Bots\Zaturnava.Bots.csproj" />
+    <!-- games the user reported a bot's blunder in, replayed from their histories (Histories) -->
+    <ProjectReference Include="..\..\..\src\Games\GrandLegions\Zaturnava.Games.GrandLegions\Zaturnava.Games.GrandLegions.csproj" />
+    <ProjectReference Include="..\..\..\src\Application\Zaturnava.Application\Zaturnava.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Histories\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

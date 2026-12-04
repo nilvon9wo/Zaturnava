@@ -679,6 +679,37 @@ public sealed class QuickArmyTest
         }
     }
 
+    [Fact]
+    public void Dealt_WhenASmallBoardHasPalacePieces_DealsEachFamilyOnlyItsOwnGamesPiecesLeaderIncluded()
+    {
+        // Arrange - the user's report of 2026-12-04: the small game, palaces and palace pieces, edge palaces, 121 to
+        // spend; Yi Sun-sin, "a Janggi purist", dealt an Evangelist as its leader, the small board having set aside
+        // Janggi's General, its only leader, as palace-bound ("The dealer should never give the bots dedicated to
+        // particular games pieces from other games"); every family, at every seat, over many deals
+        QuickGame game = QuickGame.Small with
+        {
+            HasPalaces = true,
+            HasPalacePieces = true,
+            HasEdgePalaces = true,
+            Edition = 16,
+        };
+        string[] families = ["Western", "Xiangqi", "Janggi", "Shogi", "Makruk", "Checkers", "Tafl", "Fairy", "Othello"];
+        int[] seeds = [1765609209, .. Enumerable.Range(0, 12)];
+
+        // Act
+        ImmutableList<string> foreign =
+        [
+            .. families.SelectMany(family => seeds.SelectMany(seed =>
+                QuickArmy.Dealt(game, seed, budget: 121, families: [family, family, family, family])
+                    .Where(placed => !ById[placed.Kind].IsOf(family))
+                    .Select(placed => $"{family} {seed}: {placed.Kind.Value}")
+            )),
+        ];
+
+        // Assert
+        Assert.Equal("", string.Join(", ", foreign.Distinct().Take(12)));
+    }
+
     [Theory]
     [InlineData("Makruk", "King (Western)|Noble (Makruk)|Courtier|Pawn (Makruk)|Rook (Western)|Knight (Western)", 18)]
     // a host of Men, not the two the minimum asks (the user's report of 2026-11-28: Palamedes dealt a King and two Men)

@@ -6,21 +6,43 @@ using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 namespace Net.NowhereAtAll.Zaturnava.Bots;
 
 /// <summary>
-/// What a bot may choose: anything legal but handing its turn to an ally, as it plays its own; petitioning for a piece
-/// to be naturalized, which it decides apart (<see cref="Naturalizing.PetitionOf"/>), not as a play; or taking a piece
-/// of its own team, as an enemy army it commands may. It retires only to save a draw (<see cref="SavesDraw"/>), and
-/// then does nothing else.
+/// What a bot may choose: anything legal but handing its turn to an ally, as it plays its own, unless passing would
+/// hand its army to an enemy (<see cref="IsEnemyNext"/>); petitioning for a piece to be naturalized, which it decides
+/// apart (<see cref="Naturalizing.PetitionOf"/>), not as a play; or taking a piece of its own team, as an enemy army it
+/// commands may. It retires only to save a draw (<see cref="SavesDraw"/>), and then does nothing else.
 /// </summary>
 internal static class Playable
 {
-    public static ImmutableList<GameAction> Of(DecisionRequest request) =>
-        request.LegalActions.OfType<RetireAction>().FirstOrDefault() is { } retiring && SavesDraw(request, retiring)
-            ? [retiring]
-            : [
-                .. request.LegalActions.Where(action =>
-                    action is not (HandOverAction or RetireAction or PetitionAction) && !TakesOwnTeam(request, action)
-                ),
-            ];
+    public static ImmutableList<GameAction> Of(DecisionRequest request)
+    {
+        if (request.LegalActions.OfType<RetireAction>().FirstOrDefault() is { } retiring
+            && SavesDraw(request, retiring))
+        {
+            return [retiring];
+        }
+
+        bool mayHandOver = request.LegalActions.Any(action => action is HandOverAction) && IsEnemyNext(request);
+        return
+        [
+            .. request.LegalActions.Where(action =>
+                action is not (RetireAction or PetitionAction)
+                && (action is not HandOverAction || mayHandOver)
+                && !TakesOwnTeam(request, action)
+            ),
+        ];
+    }
+
+    /// <summary>
+    /// Whether passing would leave the bot's army to an enemy to move, one holding its throne (rules.md §6.3): then
+    /// handing its turn to an ally keeps the army from it (the user's report of 2026-12-04: Yi Sun-sin, the user's
+    /// leader on its throne, its Elephant's only move into Green's reach, made it itself, the user free to make it for
+    /// it had it passed; Red, its ally, could have kept the Elephant where it stood).
+    /// </summary>
+    private static bool IsEnemyNext(DecisionRequest request) =>
+        request.LegalActions.OfType<PassAction>().FirstOrDefault() is { } pass
+        && request.Rules.ApplyLegal(request.State, pass).State is { ActingFor: { } army, DecidingSeat: { } next } after
+        && army == request.Seat
+        && !after.Teams.AreAllied(next, request.Seat);
 
     /// <summary>
     /// Whether retiring ends the game at once in a draw (its team left only retired Rajas, and not behind on points:
