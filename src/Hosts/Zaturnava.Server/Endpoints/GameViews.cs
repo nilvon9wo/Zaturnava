@@ -176,6 +176,13 @@ internal static class GameViews
         )
         {
             Kinds = KindsOf(snapshot.Rules, shown),
+            Petition = snapshot.State.Petition is { } petition
+                ? new PetitionDto(
+                    petition.Piece.Owner.Value,
+                    petition.Cell.Value,
+                    snapshot.Rules.NameOf(petition.Piece.Kind)
+                )
+                : null,
             Lines =
             [
                 .. snapshot.Rules.LinesOf(shown)
@@ -693,6 +700,8 @@ internal static class GameViews
             (HandOverAction handOver, _, _) => $"Let {snapshot.Rules.NameOf(handOver.Regent)} take over",
             (AnswerEndAction { Agrees: true }, _, _) => "Agree to end the game",
             (AnswerEndAction, _, _) => "Keep playing",
+            (PetitionAction petition, _, _) => PetitionOf(snapshot, petition),
+            (AnswerPetitionAction answer, _, _) => PetitionAnswerOf(snapshot, answer),
             (FillArmyAction, _, _) => "Fill the rest of my army at random, and be done",
             (LiftAction lift, _, _) => LiftOf(snapshot, lift),
             (PassAction, _, _) when snapshot.State.Draft is { } draft =>
@@ -781,6 +790,28 @@ internal static class GameViews
 
     private static string FledOf(IRulesApplying rules, Piece piece) =>
         $"Bring back {rules.NameOf(piece.Owner)}'s {rules.NameOf(piece.Kind)}, which fled the board";
+
+    /// <summary>"Ask that your Rook (Western) on e5 become Green's: Green must agree".</summary>
+    private static string PetitionOf(GameSnapshot snapshot, PetitionAction petition)
+    {
+        IRulesApplying rules = snapshot.Rules;
+        Petition asked = rules.Apply(snapshot.State, petition).State.Petition!; // a petition waits once made
+        return $"Ask that your {rules.NameOf(asked.Piece.Kind)} on {rules.Topology.NameOf(petition.Cell)} become "
+            + $"{rules.NameOf(asked.To)}'s: {rules.NameOf(asked.To)} must agree";
+    }
+
+    /// <summary>
+    /// "Welcome Black's Rook (Western) on e5 into your army", or "Refuse: Black's Rook (Western) stays Black's".
+    /// </summary>
+    private static string PetitionAnswerOf(GameSnapshot snapshot, AnswerPetitionAction answer)
+    {
+        IRulesApplying rules = snapshot.Rules;
+        Petition petition = snapshot.State.Petition!; // answered only while a petition waits
+        string piece = $"{rules.NameOf(petition.Piece.Owner)}'s {rules.NameOf(petition.Piece.Kind)}";
+        return answer.Agrees
+            ? $"Welcome {piece} on {rules.Topology.NameOf(petition.Cell)} into your army"
+            : $"Refuse: {piece} stays {rules.NameOf(petition.Piece.Owner)}'s";
+    }
 
     /// <summary>"Promote the Pawn (Western) on c8 to a Queen (Western)", by its own promotion.</summary>
     private static string OwnPromotionOf(GameSnapshot snapshot, PromoteOwnAction promote)

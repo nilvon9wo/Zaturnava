@@ -69,10 +69,16 @@ public static class GrandLegionsRules
             );
 
     /// <summary>
-    /// How many of its own army's turns a piece must have ended on an enemy throne to promote in the field into a
-    /// Silver General (asked 2026-11-25: "10 turns"; Stated the same day: its own army's turns only).
+    /// How many of its own army's turns a piece must have ended on a throne to promote in the field into a Silver
+    /// General (asked 2026-11-25: "10 turns"; Stated the same day: its own army's turns only; any throne, 2026-12-03).
     /// </summary>
     public const int FieldPromotionTurns = 10;
+
+    /// <summary>
+    /// How many of its own army's turns in a row a piece must have ended in an ally's kingdom to petition for
+    /// naturalization (the user, 2026-12-03: "20 uninterrupted rounds").
+    /// </summary>
+    public const int NaturalizationTurns = 20;
 
     public static ImmutableHashSet<PieceKindId> Leaders { get; } =
     [
@@ -211,6 +217,7 @@ public static class GrandLegionsRules
             MayPromoteAtSide = true,
             OwnPromotions = OwnPromotionsOn(QuickTerrain.BoardOf(game, 0)),
             FieldPromotion = new FieldPromotion(GrandLegionsPieces.SilverGeneral, FieldPromotionTurns),
+            Naturalization = new Naturalization(NaturalizationTurns),
             Marks = GrandLegionsPieces.Marks,
             Guides = Guides,
             Scoring = Scoring,

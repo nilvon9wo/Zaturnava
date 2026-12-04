@@ -316,7 +316,7 @@ public static class QuickArmy
     /// The centre of each seat's palace, in seat order, as seat 0 sees its kingdom, as <paramref name="seed"/> deals
     /// them from <see cref="PalacesAnywhereEdition"/> on: any square of the kingdom a palace may stand about, at
     /// random, the first seat's for every seat if <paramref name="areAlike"/>; none, in a game dealt no palaces, or
-    /// before.
+    /// before, or whose kingdom has no room for one.
     /// Drawn apart from the armies, so that the rules find the same palaces the armies were laid out in.
     /// </summary>
     public static ImmutableList<ArmySquare> PalacesDealt([Required] QuickGame game, int seed, bool areAlike)
@@ -328,6 +328,11 @@ public static class QuickArmy
 
         Random random = new(~seed);
         ImmutableList<ArmySquare> centres = Centres(game);
+        if (centres.IsEmpty)
+        {
+            return []; // a kingdom too small for any palace (a 4 × 2's, without edge palaces) is dealt none
+        }
+
         ImmutableList<ArmySquare> drawn =
             [.. Enumerable.Range(0, Pinwheel.SeatCount).Select(_ => centres[random.Next(centres.Count)])];
         return areAlike ? [.. drawn.Select(_ => drawn[0])] : drawn;
@@ -341,7 +346,8 @@ public static class QuickArmy
     {
         if (game.Edition >= CompositionEdition)
         {
-            ImmutableList<GrandPiece> ofFamily = OfFamily(Dealable(game), family);
+            ImmutableList<GrandPiece> dealable = Dealable(game);
+            ImmutableList<GrandPiece> ofFamily = Led(OfFamily(dealable, family), dealable);
             ImmutableList<GrandPiece> composed = Composed(
                 game,
                 ofFamily,
@@ -388,6 +394,20 @@ public static class QuickArmy
     /// </summary>
     public static ImmutableList<GrandPiece> OfFamily([Required] ImmutableList<GrandPiece> eligible, string? family) =>
         family is null ? eligible : [.. eligible.Where(piece => piece.IsOf(family))];
+
+    /// <summary>
+    /// <paramref name="ofFamily"/>, with every leader of <paramref name="dealable"/> if it has none of its own: so that
+    /// a family whose leaders the board deals none of (Xiangqi's and Janggi's palace-bound Generals, in a game without
+    /// palace pieces) still has an army led (the user's report of 2026-12-03: training crashed dealing a leaderless
+    /// army).
+    /// </summary>
+    private static ImmutableList<GrandPiece> Led(
+        ImmutableList<GrandPiece> ofFamily,
+        ImmutableList<GrandPiece> dealable
+    ) =>
+        ofFamily.Any(piece => piece.Class == Leader)
+            ? ofFamily
+            : ofFamily.AddRange(dealable.Where(piece => piece.Class == Leader));
 
     /// <summary>
     /// <paramref name="army"/>, its budget spent on pieces as far as it will go once no piece more fits (the user,

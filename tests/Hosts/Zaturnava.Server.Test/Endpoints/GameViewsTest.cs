@@ -968,6 +968,45 @@ public sealed class GameViewsTest
     }
 
     [Fact]
+    public void ViewOf_WhenAPieceMayAskToBeNaturalized_LabelsThePetitionThenShowsItAndLabelsTheAnswers()
+    {
+        // Arrange - a Grand Legions game, Black's Rook twenty turns in Green's kingdom, on its throne, Green's leader
+        // moved off it to a free square
+        Chaturaji2027Rules grand = GrandLegionsRules.RulesOf(QuickGame.Small);
+        GameState start = grand.CreateInitialState();
+        CellId throne = grand.Thrones[new SeatId(2)];
+        CellId free = grand.Topology.Cells.First(cell => start.Position.PieceAt(cell) is null);
+        Piece rook = new(new PieceId(500), GrandLegionsPieces.Rook, new SeatId(0));
+        GameState state = start with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = new SeatId(0),
+            Position = start.Position.Relocate(throne, free).Place(throne, rook),
+            KingdomTenure = [new(rook.Id, GrandLegionsRules.NaturalizationTurns)],
+        };
+        GameState waiting = grand.Apply(state, new PetitionAction(new SeatId(0), throne)).State;
+
+        // Act
+        GameViewDto view = GameViews.ViewOf(Snapshot(grand, state), Bots);
+        GameViewDto asked = GameViews.ViewOf(Snapshot(grand, waiting), Bots);
+
+        // Assert
+        string at = grand.Topology.NameOf(throne);
+        Assert.Equal(
+            [$"Ask that your Rook (Western) on {at} become Green's: Green must agree"],
+            view.LegalActions.Where(action => action.Kind == "petition").Select(action => action.Label)
+        );
+        Assert.Equal(
+            (
+                new PetitionDto(0, throne.Value, "Rook (Western)"),
+                $"Welcome Black's Rook (Western) on {at} into your army|Refuse: Black's Rook (Western) stays Black's"
+            ),
+            (asked.Petition, string.Join('|', asked.LegalActions.Select(action => action.Label)))
+        );
+    }
+
+    [Fact]
     public void ViewOf_WhenAPieceIsHeld_TellsOfItsKindAmongTheOnesOnTheBoard()
     {
         // Arrange - a Grand Legions game, Black holding a Rook of Yellow's

@@ -94,9 +94,18 @@ internal sealed class LineRules(ImmutableList<GameAction> legalActions) : IRules
         ];
 
     public Transition Apply([Required] GameState state, [Required] GameAction action) =>
-        action is MoveAction move
-            ? new Transition(Moved(state, move), [])
-            : new Transition(state, []);
+        action switch
+        {
+            MoveAction move => new Transition(Moved(state, move), []),
+            PetitionAction petition when this.Host is { } host => new Transition(
+                state with { Petition = new Petition(state.Position.PieceAt(petition.Cell)!, petition.Cell, host) },
+                []
+            ),
+            _ => new Transition(state, []),
+        };
+
+    /// <summary>The ally a petition asks to take its piece: none, so petitioning does nothing, unless set.</summary>
+    public SeatId? Host { get; init; }
 
     public bool MayOffer([Required] GameState state) => false;
 
@@ -142,6 +151,12 @@ internal sealed class LineRules(ImmutableList<GameAction> legalActions) : IRules
                 .Select(cell => new Attack(occupant.Value, occupant.Key, new CellId(cell)))
             ),
     ];
+
+    /// <summary>The seats on whose turns each army moves: its own alone, unless set.</summary>
+    public ImmutableDictionary<SeatId, ImmutableHashSet<SeatId>> Movers { get; init; } = [];
+
+    public ImmutableHashSet<SeatId> MoversOf([Required] GameState state, SeatId army) =>
+        this.Movers.GetValueOrDefault(army) ?? [army];
 
     /// <summary>How many cells each way each kind attacks, leaping any between: one, unless set.</summary>
     public ImmutableDictionary<PieceKindId, int> Reaches { get; init; } = [];

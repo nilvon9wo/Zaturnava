@@ -218,6 +218,52 @@ public sealed class StandingServiceTest
         Assert.Equal(1700, Assert.Single(leaders).Elo);
     }
 
+    [Theory]
+    [InlineData(true, "first 2450, new 2350")]
+    [InlineData(false, "first 2900, new 2800")]
+    public async Task BotLeaders_WhenABotIsRatedAtSomeOfTheGamesSizesOnly_RatesItOnTheScaleOfEverySize(
+        bool isFirstRatedEverywhere,
+        string expected
+    )
+    {
+        // Arrange - the user's report of 2026-12-04: a game of two sizes whose scales differ, the first-choice bot
+        // 2000 at the small, if rated everywhere, and 2900 at the large; another rated at the large alone, 2800, a
+        // hundred below it there
+        await this._players.KeepBots(
+            [new BotStanding(FirstChoiceBot.BotId, "g") { Won = 5 }, new BotStanding("new", "g") { Won = 1 }],
+            this._cancellation
+        );
+        ImmutableDictionary<string, int> small = isFirstRatedEverywhere
+            ? ImmutableDictionary<string, int>.Empty.Add(FirstChoiceBot.BotId, 2000)
+            : [];
+        ImmutableDictionary<string, ImmutableDictionary<string, int>> ratings =
+            ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty
+                .Add("g-small", small)
+                .Add(
+                    "g-large",
+                    ImmutableDictionary<string, int>.Empty.Add(FirstChoiceBot.BotId, 2900).Add("new", 2800)
+                );
+        StandingService service = new(
+            new RulesetCatalog(
+                [
+                    new EndedRules(EndedRules.State([]), "g-small") { GameId = "g" },
+                    new EndedRules(EndedRules.State([]), "g-large") { GameId = "g" },
+                ]
+            ),
+            new BotCatalog([new FirstChoiceBot(), new FirstChoiceBot("new")], ratings),
+            this._games,
+            this._players,
+            TimeProvider.System
+        );
+
+        // Act
+        ImmutableList<BotLeader> leaders = await service.BotLeaders("g", this._cancellation);
+
+        // Assert - not 2800, above the other's mean of 2450, but a hundred below it; with no bot rated at every size to
+        // set the scales by, each as it is rated
+        Assert.Equal(expected, string.Join(", ", leaders.Select(l => $"{l.Standing.BotId} {l.Elo}")));
+    }
+
     [Fact]
     public async Task BotLeaders_WhenBotsHaveFinishedGames_NamesThoseStillOfferedMostWinsFirstUnratedAtFirstElo()
     {
@@ -680,6 +726,9 @@ internal sealed class EndedRules(GameState ended, string id = EndedRules.Ruleset
     private readonly GameState _ended = ended;
 
     public string Id { get; } = id;
+
+    /// <summary>The game it is a size of: its own, unless set.</summary>
+    public string GameId { get; init; } = id;
 
     public string Name => "Ended";
 

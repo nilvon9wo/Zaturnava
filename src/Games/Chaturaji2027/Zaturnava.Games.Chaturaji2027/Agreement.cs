@@ -20,6 +20,7 @@ internal static class Agreement
     public static bool MayPropose(GameState state, SeatId seat) =>
         state.Outcome is null
         && state.Proposal is null
+        && state.Petition is null
         && state.AwaitedDice is null
         && state.RollOff.IsEmpty
         && GameEnd.IsPlaying(state, seat)

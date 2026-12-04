@@ -75,6 +75,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>The timer on answering a proposal to end the game.</summary>
     public const string EndAnswerTimer = "end-answer";
 
+    /// <summary>The timer on answering an ally's petition for naturalization; refusing is its default.</summary>
+    public const string PetitionAnswerTimer = "petition-answer";
+
     private const int OpeningTurn = 1;
 
     private readonly Chaturaji2027Variant _variant;
@@ -105,6 +108,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private readonly PowerDiagrams _powers;
     private readonly LiftedDiagrams _lifted;
     private readonly ArmyDrafting? _drafting;
+
+    /// <summary>Each seat's kingdom, where the game has kingdoms; else none.</summary>
+    private readonly ImmutableDictionary<SeatId, ImmutableHashSet<CellId>> _kingdoms;
 
     /// <summary>The rules on each board size a game has been set to, made once each.</summary>
     private readonly ConcurrentDictionary<BoardSize, Chaturaji2027Rules?> _sized = new();
@@ -167,15 +173,16 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         this._command = new Command(this._control);
         this._everyPiece = new EveryPiece(this._control, this._variant.Scoring.EveryPieceBonus);
         this._farming = new Farming(this._control, this._moves, this._variant.Scoring.ThroneEntryBonus);
+        this._kingdoms = this._variant.Drafting is { } kingdoms
+            ? ArmyDrafting.KingdomsOf(kingdoms, this._grid, this._variant.Width, this._variant.Height)
+            : [];
         this._ransom = new Ransom(
             this._grid,
             this._variant.InitialPosition(this._grid),
             this._variant.Leaders,
             this._variant.Scoring,
             this._variant.Drafting?.PalaceBound ?? [],
-            this._variant.Drafting is { } kingdoms
-                ? ArmyDrafting.KingdomsOf(kingdoms, this._grid, this._variant.Width, this._variant.Height)
-                : []
+            this._kingdoms
         );
         this._measures = new ArmyMeasures(
             this._grid,
@@ -577,9 +584,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// Each leader face-off <paramref name="seat"/> may call (<see cref="FaceOff"/>), with a caller of an army it
     /// commands; and, while it does not decide, each <i>en passant</i> it may take with a piece of such an army, for
     /// no die (Stated 2026-11-06), as on its own turn it would be an ordinary move. None while the game waits on
-    /// something else first (Proposed): dice, a promotion, prisoners going home, an offer, a proposal to end, or the
-    /// roll for who goes first; nor once it is over, or the seat retired. While the armies are drafted all at once, a
-    /// seat whose turn it is not has its choices of the draft (<see cref="ArmyDrafting.ChoicesOf"/>), and only those.
+    /// something else first (Proposed): dice, a promotion, prisoners going home, an offer, a proposal to end, a
+    /// petition for naturalization, or the roll for who goes first; nor once it is over, or the seat retired. While
+    /// the armies are drafted all at once, a seat whose turn it is not has its choices of the draft
+    /// (<see cref="ArmyDrafting.ChoicesOf"/>), and only those.
     /// </summary>
     public ImmutableList<GameAction> ChancesOf([Required] GameState state, SeatId seat) =>
         state.Draft switch
@@ -598,6 +606,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         && state.Returning is null
         && state.Offer is null
         && state.Proposal is null
+        && state.Petition is null
         && state.RollOff.IsEmpty
         && !state.Retired.Contains(seat)
             ? this.ChancesFor(state, seat, this._control.ArmiesOf(state with { ActingFor = null }, seat))
@@ -622,14 +631,16 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     ];
 
     /// <summary>
-    /// A seat choosing where a piece goes home, answering an offer, or offering once its turn is over, has
-    /// only so long.
+    /// A seat choosing where a piece goes home, answering an offer or a petition, or offering once its turn is over,
+    /// has only so long.
     /// </summary>
     public DecisionTimer? TimerOf([Required] GameState state) =>
-        (state.Proposal, state.Returning, state.DecidingSeat) switch
+        (state.Petition, state.Proposal, state.Returning, state.DecidingSeat) switch
         {
-            ({ }, _, { } seat) => new DecisionTimer(EndAnswerTimer, new AnswerEndAction(seat, false)),
-            (_, { }, _) => new DecisionTimer(ReturnTimer, this._ransom.PlacesOf(state)[0]),
+            ({ } petition, _, _, _) =>
+                new DecisionTimer(PetitionAnswerTimer, new AnswerPetitionAction(petition.To, false)),
+            (_, { }, _, { } seat) => new DecisionTimer(EndAnswerTimer, new AnswerEndAction(seat, false)),
+            (_, _, { }, _) => new DecisionTimer(ReturnTimer, this._ransom.PlacesOf(state)[0]),
             _ => RansomTimerOf(state),
         };
 
@@ -904,9 +915,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// they show, promotes, or passes.
     /// </summary>
     private ImmutableList<GameAction> ChoicesOf(GameState state, SeatId seat) =>
-        state.Proposal is null
-            ? this.PlayChoicesOf(state, seat)
-            : [new AnswerEndAction(seat, true), new AnswerEndAction(seat, false)];
+        (state.Petition, state.Proposal) switch
+        {
+            ({ }, _) => [new AnswerPetitionAction(seat, true), new AnswerPetitionAction(seat, false)],
+            (_, null) => this.PlayChoicesOf(state, seat),
+            _ => [new AnswerEndAction(seat, true), new AnswerEndAction(seat, false)],
+        };
 
     private ImmutableList<GameAction> PlayChoicesOf(GameState state, SeatId seat) =>
         (state.Jumping, state.Fleeing) switch
@@ -944,6 +958,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 .. this.FleesOf(state, seat, IsFreeFlight(state) ? _ => true : this.RolledKinds(state).Contains),
                 .. this.HiringsOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.PromotionsOf(state, seat),
+                .. this.PetitionsOf(state, seat),
                 .. this.EscapesOf(state, seat),
                 .. this.HandOversOf(state, seat),
             ],
@@ -1021,6 +1036,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         .. this.FleesOf(state, seat, _ => true),
         .. this.HiringsOf(state, seat, _ => true),
         .. this.PromotionsOf(state, seat),
+        .. this.PetitionsOf(state, seat),
         .. this.HandOversOf(state, seat),
         .. this.RetirementsOf(state, seat),
     ];
@@ -1370,6 +1386,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             HandOverAction handOver => HandedToRegent(state, handOver),
             RetireAction retire => this.Retired(state, retire),
             AnswerEndAction answer => Agreement.Answered(state, answer),
+            PetitionAction petition => this.Petitioned(state, petition),
+            AnswerPetitionAction answer => AnsweredPetition(state, answer),
             AcceptAction accept => this.Accepted(state, accept),
             PlaceAction place => this._ransom.Placed(state, place),
             DeclineAction => Ransom.Declined(state),
@@ -1908,6 +1926,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             IsHandedBack = false,
             Passages = Closed(state, current),
             ThroneTenure = this.TenureAfterTurn(state, current),
+            KingdomTenure = this.KingdomTenureAfterTurn(state, current),
         };
         SeatId? regent = passed.Resigned.Contains(next)
             ? this._control.RegentsFor(passed, next).Cast<SeatId?>().FirstOrDefault()
@@ -1961,6 +1980,93 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         && !state.Retired.Contains(piece.Owner)
             ? [new PromoteOwnAction(seat, cell, field.Into)]
             : [];
+
+    /// <summary>
+    /// Each piece, not a leader, in an ally's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
+    /// than it had been, if it is that seat's own, as only its own army's turns count; as long as it had been, if not.
+    /// A piece anywhere else is dropped, to start again from nothing: so it may leave the kingdom only on a turn whose
+    /// later move brings it back (the user, 2026-12-03). None, unless the rules naturalize
+    /// (<see cref="Chaturaji2027Variant.Naturalization"/>).
+    /// </summary>
+    private ImmutableDictionary<PieceId, int> KingdomTenureAfterTurn(GameState state, SeatId ended) =>
+        this._variant.Naturalization is null
+            ? state.KingdomTenure
+            :
+            [
+                .. state.Position.Occupants
+                    .Where(occupant => this.HostOf(state, occupant.Key, occupant.Value) is not null)
+                    .Select(occupant => KeyValuePair.Create(
+                        occupant.Value.Id,
+                        state.KingdomTenure.GetValueOrDefault(occupant.Value.Id)
+                            + (occupant.Value.Owner == ended ? 1 : 0)
+                    )),
+            ];
+
+    /// <summary>The ally whose kingdom the piece, not a leader, stands in; null if none's.</summary>
+    private SeatId? HostOf(GameState state, CellId cell, Piece piece) =>
+        this.IsLeader(piece.Kind)
+            ? null
+            : this._kingdoms
+                .Where(kingdom => kingdom.Key != piece.Owner
+                    && state.Teams.AreAllied(kingdom.Key, piece.Owner)
+                    && kingdom.Value.Contains(cell)
+                )
+                .Select(kingdom => (SeatId?)kingdom.Key)
+                .FirstOrDefault();
+
+    /// <summary>
+    /// On its own turn, not acting for another, the seat may petition for each of its own pieces that has stood
+    /// long enough in an ally's kingdom (<see cref="Chaturaji2027Variant.Naturalization"/>) to become that ally's,
+    /// if the ally is still playing, has not given up its turns, nor retired; but not again on the turn it was
+    /// refused (Proposed).
+    /// </summary>
+    private IEnumerable<PetitionAction> PetitionsOf(GameState state, SeatId seat) =>
+        this._variant.Naturalization is { } naturalization && state.ActingFor is null && !state.Retired.Contains(seat)
+            ? state.Position.Occupants
+                .Where(occupant => occupant.Value.Owner == seat
+                    && state.KingdomTenure.GetValueOrDefault(occupant.Value.Id) >= naturalization.Turns
+                    && state.PetitionRefusedOn.GetValueOrDefault(occupant.Value.Id, -1) != state.TurnNumber
+                    && this.HostOf(state, occupant.Key, occupant.Value) is { } host
+                    && GameEnd.IsPlaying(state, host)
+                    && !state.Retired.Contains(host)
+                    && !state.Resigned.Contains(host)
+                )
+                .Select(occupant => new PetitionAction(seat, occupant.Key))
+            : [];
+
+    /// <summary>The petition waits on the ally's answer, the one deciding meanwhile.</summary>
+    private Transition Petitioned(GameState state, PetitionAction petition)
+    {
+        Piece piece = state.Position.PieceAt(petition.Cell)!; // the petition is legal, so the piece stands there
+        SeatId host = this.HostOf(state, petition.Cell, piece)!.Value;
+        GameState waiting = state with { Petition = new Petition(piece, petition.Cell, host), DecidingSeat = host };
+        return new Transition(waiting, [new PetitionMade(piece, petition.Cell, host)]);
+    }
+
+    /// <summary>
+    /// Agreed, the piece becomes the ally's where it stands, and its count ends; refused, it stays its army's, and may
+    /// not ask again this turn. Either way, its owner decides again.
+    /// </summary>
+    private static Transition AnsweredPetition(GameState state, AnswerPetitionAction answer)
+    {
+        Petition petition = state.Petition!; // only an ally answers, while a petition waits
+        Piece was = petition.Piece;
+        Piece now = was with { Owner = petition.To };
+        GameState resumed = state with { Petition = null, DecidingSeat = was.Owner };
+        return answer.Agrees
+            ? new Transition(
+                resumed with
+                {
+                    Position = resumed.Position.Place(petition.Cell, now),
+                    KingdomTenure = resumed.KingdomTenure.Remove(was.Id),
+                },
+                [new PieceNaturalized(was, now, petition.Cell)]
+            )
+            : new Transition(
+                resumed with { PetitionRefusedOn = resumed.PetitionRefusedOn.SetItem(was.Id, state.TurnNumber) },
+                [new PetitionRefused(was, petition.Cell, answer.Actor)]
+            );
+    }
 
     /// <summary>
     /// Promoting in the field scores as a leader entering the throne would (asked 2026-11-25): the bonus on an

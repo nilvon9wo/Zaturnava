@@ -52,6 +52,9 @@ public sealed record GameViewDto(
 {
     public ImmutableList<PieceKindDto> Kinds { get; init; } = [];
 
+    /// <summary>A petition for naturalization waiting on the deciding seat's answer; null if none is.</summary>
+    public PetitionDto? Petition { get; init; }
+
     /// <summary>The lines drawn on the board, such as its rivers; none, for most games.</summary>
     public ImmutableList<LineDto> Lines { get; init; } = [];
 

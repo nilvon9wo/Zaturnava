@@ -6,9 +6,10 @@ using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 namespace Net.NowhereAtAll.Zaturnava.Bots;
 
 /// <summary>
-/// What a bot may choose: anything legal but handing its turn to an ally, as it plays its own, or taking a piece of
-/// its own team, as an enemy army it commands may. It retires only to save a draw (<see cref="SavesDraw"/>), and then
-/// does nothing else.
+/// What a bot may choose: anything legal but handing its turn to an ally, as it plays its own; petitioning for a piece
+/// to be naturalized, which it decides apart (<see cref="Naturalizing.PetitionOf"/>), not as a play; or taking a piece
+/// of its own team, as an enemy army it commands may. It retires only to save a draw (<see cref="SavesDraw"/>), and
+/// then does nothing else.
 /// </summary>
 internal static class Playable
 {
@@ -17,7 +18,7 @@ internal static class Playable
             ? [retiring]
             : [
                 .. request.LegalActions.Where(action =>
-                    action is not (HandOverAction or RetireAction) && !TakesOwnTeam(request, action)
+                    action is not (HandOverAction or RetireAction or PetitionAction) && !TakesOwnTeam(request, action)
                 ),
             ];
 

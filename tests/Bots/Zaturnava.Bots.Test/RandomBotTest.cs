@@ -46,6 +46,21 @@ public sealed class RandomBotTest
     }
 
     [Fact]
+    public async Task Decide_WhenItMayPetitionForAPieceToBeNaturalized_NeverPicksItAsAPlay()
+    {
+        // Arrange - a petition is weighed apart (Naturalizing), never picked at random among the plays
+        DecisionRequest request =
+            new(Rules, ScoringRules.State(), Seat, [new PetitionAction(Seat, new CellId(3)), new PassAction(Seat)]);
+        RandomBot bot = new(new Random(Seed));
+
+        // Act
+        GameAction action = await bot.Decide(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(new PassAction(Seat), action);
+    }
+
+    [Fact]
     public async Task Decide_WhenItMayTakeAPieceOfItsOwnTeam_LeavesIt()
     {
         // Arrange - its own Pawn on cell 1, which moving there takes; cell 2 empty

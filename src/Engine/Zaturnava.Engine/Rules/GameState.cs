@@ -238,10 +238,22 @@ public sealed record GameState(
     public ImmutableDictionary<PieceId, int> MercenaryCosts { get; init; } = [];
 
     /// <summary>
-    /// How many of its own army's turns each piece, not a leader, has ended standing on an enemy throne, where
-    /// the rules promote in the field; a piece not on one is not here.
+    /// How many of its own army's turns each piece, not a leader, has ended standing on a throne, where the rules
+    /// promote in the field; a piece not on one is not here.
     /// </summary>
     public ImmutableDictionary<PieceId, int> ThroneTenure { get; init; } = [];
+
+    /// <summary>
+    /// How many of its own army's turns in a row each piece, not a leader, has ended in an ally's kingdom, where the
+    /// rules naturalize; a piece not in one is not here.
+    /// </summary>
+    public ImmutableDictionary<PieceId, int> KingdomTenure { get; init; } = [];
+
+    /// <summary>A petition to be naturalized, waiting on the deciding seat's answer; null if none is.</summary>
+    public Petition? Petition { get; init; }
+
+    /// <summary>The turn each piece's last petition was refused on: it may ask again only on a later one.</summary>
+    public ImmutableDictionary<PieceId, int> PetitionRefusedOn { get; init; } = [];
 
     /// <summary>
     /// The pieces that its owner's allies may move too, as their own, until each is taken: the Boats that made a Boat
