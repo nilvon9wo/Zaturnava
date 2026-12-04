@@ -356,7 +356,8 @@ on, with what follows in place of the Raja-and-dice parts.
   move takes it out and whose second brings it back.
   *(Proposed)* Only the piece's own army's turns count, each one that ends with the piece in the
   ally's kingdom, so that a piece out and back within one turn loses nothing; a piece ending a turn
-  anywhere else, or taken, starts again from nothing. Leaders cannot be naturalized. The player
+  anywhere else, or taken, starts again from nothing. Leaders may be naturalized as any piece
+  may (*Stated* 2026-12-04: an army need never have a leader). The player
   petitions on their own turn, the play waiting while the ally answers; one refused may not ask
   again that turn, but may on a later one. An ally that does not answer in time refuses. No
   ending may be proposed while a petition waits.
@@ -367,7 +368,8 @@ on, with what follows in place of the Raja-and-dice parts.
   *(Proposed)* 20 rounds, as for naturalization (the user wondered whether the 10 first stated were
   too few). Counted as naturalization is, its army's turns that end in the same enemy's kingdom; a
   piece ending a turn elsewhere, or in another enemy's kingdom, starts again, and one that captures
-  anything starts again from nothing. Leaders never defect. The offer is made as its army's turn
+  anything starts again from nothing. Leaders may defect as any piece may (*Stated* 2026-12-04).
+  The offer is made as its army's turn
   ends, the play waiting while the enemy answers; an enemy that does not answer in time turns it
   away, and one that no longer plays, has retired or has given up its turns is never asked. No
   ending may be proposed while an offer waits.

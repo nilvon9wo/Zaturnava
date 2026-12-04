@@ -90,8 +90,8 @@ public sealed class NaturalizationTest
     [InlineData("boat", 63, Turns + 1)]
     [InlineData("boat", 1, 0)]
     [InlineData("boat", 28, 0)]
-    [InlineData("raja", 63, 0)]
-    public void Apply_WhenATurnPasses_CountsATurnMoreOnlyForAPieceNotALeaderInAnAllysKingdom(
+    [InlineData("raja", 63, Turns + 1)]
+    public void Apply_WhenATurnPasses_CountsATurnMoreOnlyForAPieceInAnAllysKingdom(
         string kind,
         int cell,
         int counted

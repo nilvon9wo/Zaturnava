@@ -48,8 +48,8 @@ public sealed class DefectionTest
     [InlineData("boat", 7, 1, 1)]
     [InlineData("boat", 63, 1, 0)]
     [InlineData("boat", 28, 1, 0)]
-    [InlineData("raja", 56, 1, 0)]
-    public void Apply_WhenATurnPasses_CountsATurnMoreOnlyForAPieceNotALeaderInTheSameEnemysKingdom(
+    [InlineData("raja", 56, 1, Turns - 1)]
+    public void Apply_WhenATurnPasses_CountsATurnMoreOnlyForAPieceInTheSameEnemysKingdom(
         string kind,
         int cell,
         int countedIn,

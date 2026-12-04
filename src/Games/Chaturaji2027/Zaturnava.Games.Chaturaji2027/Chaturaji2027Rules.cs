@@ -1954,7 +1954,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     }
 
     /// <summary>
-    /// Each piece, not a leader, in an enemy's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
+    /// Each piece, leaders too, in an enemy's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
     /// than it had been, if it is that seat's own, as only its own army's turns count; as long as it had been, if not;
     /// from nothing, if it had been in another's. A piece anywhere else is dropped, to start again from nothing; and so
     /// is one that takes a piece (<see cref="Displaced"/>). None, unless the rules let pieces defect
@@ -1981,14 +1981,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     )),
             ];
 
-    /// <summary>The enemy whose kingdom the piece, not a leader, stands in; null if none's.</summary>
+    /// <summary>The enemy whose kingdom the piece, a leader as any other, stands in; null if none's.</summary>
     private SeatId? EnemyHostOf(GameState state, CellId cell, Piece piece) =>
-        this.IsLeader(piece.Kind)
-            ? null
-            : this._kingdoms
-                .Where(kingdom => !state.Teams.AreAllied(kingdom.Key, piece.Owner) && kingdom.Value.Contains(cell))
-                .Select(kingdom => (SeatId?)kingdom.Key)
-                .FirstOrDefault();
+        this._kingdoms
+            .Where(kingdom => !state.Teams.AreAllied(kingdom.Key, piece.Owner) && kingdom.Value.Contains(cell))
+            .Select(kingdom => (SeatId?)kingdom.Key)
+            .FirstOrDefault();
 
     /// <summary>
     /// The turn just handed on, unless a piece of <paramref name="ended"/>'s has now stood long enough in an enemy's
@@ -2102,7 +2100,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : [];
 
     /// <summary>
-    /// Each piece, not a leader, in an ally's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
+    /// Each piece, leaders too, in an ally's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
     /// than it had been, if it is that seat's own, as only its own army's turns count; as long as it had been, if not.
     /// A piece anywhere else is dropped, to start again from nothing: so it may leave the kingdom only on a turn whose
     /// later move brings it back (the user, 2026-12-03). None, unless the rules naturalize
@@ -2122,17 +2120,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     )),
             ];
 
-    /// <summary>The ally whose kingdom the piece, not a leader, stands in; null if none's.</summary>
+    /// <summary>The ally whose kingdom the piece, a leader as any other, stands in; null if none's.</summary>
     private SeatId? HostOf(GameState state, CellId cell, Piece piece) =>
-        this.IsLeader(piece.Kind)
-            ? null
-            : this._kingdoms
-                .Where(kingdom => kingdom.Key != piece.Owner
-                    && state.Teams.AreAllied(kingdom.Key, piece.Owner)
-                    && kingdom.Value.Contains(cell)
-                )
-                .Select(kingdom => (SeatId?)kingdom.Key)
-                .FirstOrDefault();
+        this._kingdoms
+            .Where(kingdom => kingdom.Key != piece.Owner
+                && state.Teams.AreAllied(kingdom.Key, piece.Owner)
+                && kingdom.Value.Contains(cell)
+            )
+            .Select(kingdom => (SeatId?)kingdom.Key)
+            .FirstOrDefault();
 
     /// <summary>
     /// On its own turn, not acting for another, the seat may petition for each of its own pieces that has stood

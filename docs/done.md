@@ -365,7 +365,7 @@ only in part, what is left is in the backlog, and its history here. The playtest
   allied kingdom, it can 'petition for naturalization' and if both the player and the ally agree it becomes the
   ally's piece".
 
-  *Done*: as each army's turn ends, the game counts a turn more for each of its pieces, leaders apart, standing in
+  *Done*: as each army's turn ends, the game counts a turn more for each of its pieces, leaders too, standing in
   an ally's kingdom; any other piece starts again from nothing, so a piece out and back on one roll keeps its count.
   Once a piece has 20, its player may petition on their turn ("Ask that your ... become Green's"); the play waits
   while the ally welcomes or refuses it, a minute on the clock, refusing if it runs out. A refused piece may ask
