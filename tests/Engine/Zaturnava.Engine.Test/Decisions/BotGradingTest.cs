@@ -45,6 +45,51 @@ public sealed class BotGradingTest
         Assert.Equal((BotGrade.Easy, BotGrade.Easy), (graded["random"], graded["weak"]));
     }
 
+    [Theory]
+    [InlineData("oberon", "sage Hard|oberon Hard|tactician Hard")]
+    [InlineData("oberon,sage,tactician", "sage Medium|oberon Hard|tactician Medium")]
+    public void Graded_WhenARatingIsUnconfirmed_SetsTheHardMarkByTheConfirmedAloneIfAnyAre(
+        string unconfirmed,
+        string expected
+    )
+    {
+        // Arrange - Oberon, above Sage on a few games alone, moves no other bot's grade (the user, 2026-12-04, of
+        // ratings "speculative, subject to confirmation"); where none is confirmed, the strongest of all sets it
+        ImmutableDictionary<string, int> ratings = ImmutableDictionary<string, int>.Empty
+            .Add("sage", 2614)
+            .Add("oberon", 2900)
+            .Add("tactician", 2450);
+
+        // Act
+        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded(ratings, [.. unconfirmed.Split(',')]);
+
+        // Assert
+        Assert.Equal(
+            expected,
+            $"sage {graded["sage"]}|oberon {graded["oberon"]}|tactician {graded["tactician"]}"
+        );
+    }
+
+    [Theory]
+    [InlineData("sure", true)]
+    [InlineData("unsure", false)]
+    [InlineData("unrated", false)]
+    public void IsConfirmedAt_WhenRatedThereAndSureOrNot_IsWhetherItIsBoth(string rulesetId, bool expected)
+    {
+        // Arrange - rated surely at one ruleset, on a few games alone at another, not at all at a third
+        BotProfile bot = new("b", "B", "B", UsesAi: false)
+        {
+            Ratings = ImmutableDictionary<string, int>.Empty.Add("sure", 1500).Add("unsure", 2000),
+            Unconfirmed = ["unsure"],
+        };
+
+        // Act
+        bool isConfirmed = bot.IsConfirmedAt(rulesetId);
+
+        // Assert
+        Assert.Equal(expected, isConfirmed);
+    }
+
     [Fact]
     public void Graded_WhenNoneIsRated_GradesNone()
     {

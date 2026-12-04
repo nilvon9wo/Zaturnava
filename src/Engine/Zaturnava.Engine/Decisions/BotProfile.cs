@@ -27,6 +27,18 @@ public sealed record BotProfile(string Id, string Name, string Description, bool
     public ImmutableDictionary<string, int> Ratings { get; init; } = [];
 
     /// <summary>
+    /// The rulesets, by id, where its rating (<see cref="Ratings"/>) is unconfirmed: fitted on the server from the few
+    /// games it has played there, not shipped from a long run of them (the user, 2026-12-04: "indicate ... when a
+    /// rating is speculative, subject to confirmation through more playing/testing verse when are pretty sure it is
+    /// correct"). Every other rating it has is confirmed.
+    /// </summary>
+    public ImmutableHashSet<string> Unconfirmed { get; init; } = [];
+
+    /// <summary>Whether it is rated at the ruleset of <paramref name="rulesetId"/>, and its rating confirmed.</summary>
+    public bool IsConfirmedAt(string rulesetId) =>
+        this.Ratings.ContainsKey(rulesetId) && !this.Unconfirmed.Contains(rulesetId);
+
+    /// <summary>
     /// The rulesets, by id, it knows how to play (<see cref="IBotPlaying.Knows"/>), and so is offered for; null, if
     /// not told, for every one.
     /// </summary>

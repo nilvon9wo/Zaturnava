@@ -8,6 +8,18 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **Unconfirmed ratings in the picker** (the user, 2026-12-04: "The picker shouldn't describe these as being
+  "unrated" but perhaps as having unknown or unconfirmed ratings. And it should be optional whether they are included
+  as medium (default), included according to speculative ratings, or not included at all"). *Done* (2026-12-04):
+  - **Confirmed or not:** a rating shipped, from a long run of games, is confirmed; one the server fitted from the
+    few games a bot has played since is unconfirmed, and each bot says where (`Unconfirmed`). Oberon and Naresuan are
+    rated so at every Grand Legions size.
+  - **The hard mark:** set by the strongest confirmed bot, so a bot lucky in a few games moves no other bot's grade.
+  - **The choice:** "Unconfirmed bots" as medium (the default), by their rating, or left out, in quick games and set
+    up seat by seat; remembered with the setup and for playing again.
+  - **The wording:** "Oberon (Elo 2657, unconfirmed)"; "Metis (Elo unknown)", never "unrated". A strength's range is
+    of its confirmed ratings alone.
+
 - **Profiles and setups, as the user saw them** (the user, 2026-12-04: "I'm still just seeing very dense
   descriptions"; "Is it really a field or are you just using markup to make it look like one sometimes!?!";
   "Opening from the leaderboard or the seat in the game should be showing the same profiles"; "I always keep the bots

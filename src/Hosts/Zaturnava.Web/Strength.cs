@@ -16,14 +16,15 @@ internal sealed record Strength(string Name, string RulesetId, ImmutableList<Bot
     public RatingSystem System { get; init; }
 
     /// <summary>
-    /// "Easy bot (Elo 1000-1730)", or by another system ("TrueSkill 12.3-24.6"), its rated bots' ratings; one rating
-    /// alone, if they share it; none, if none of its bots is rated at the ruleset ("Medium bot").
+    /// "Easy bot (Elo 1000-1730)", or by another system ("TrueSkill 12.3-24.6"), the confirmed ratings of its bots;
+    /// one rating alone, if they share it; none, if none of its bots has a confirmed rating at the ruleset ("Medium
+    /// bot").
     /// </summary>
     public string Label
     {
         get
         {
-            ImmutableList<BotDto> rated = [.. this.Bots.Where(bot => bot.Ratings.ContainsKey(this.RulesetId))];
+            ImmutableList<BotDto> rated = [.. this.Bots.Where(bot => bot.IsConfirmedAt(this.RulesetId))];
             (string lowest, string highest) = rated.IsEmpty
                 ? (string.Empty, string.Empty)
                 : (this.Shown(rated[0]), this.Shown(rated[^1]));
@@ -38,11 +39,18 @@ internal sealed record Strength(string Name, string RulesetId, ImmutableList<Bot
 
     public int RatingOf(BotDto bot) => bot.Ratings.GetValueOrDefault(this.RulesetId);
 
-    /// <summary>How one of its bots is offered: "Argus (Elo 2341)"; "Metis (unrated)", if it is not rated.</summary>
+    /// <summary>
+    /// How one of its bots is offered: "Argus (Elo 2341)"; "Oberon (Elo 2657, unconfirmed)", if its rating is not
+    /// confirmed; "Metis (Elo unknown)", if it is not rated at all (the user, 2026-12-04: not "unrated", "but perhaps
+    /// as having unknown or unconfirmed ratings").
+    /// </summary>
     public string LabelOf(BotDto bot) =>
-        bot.Ratings.ContainsKey(this.RulesetId)
-            ? $"{bot.Name} ({this.SystemName} {this.Shown(bot)})"
-            : $"{bot.Name} (unrated)";
+        (bot.Ratings.ContainsKey(this.RulesetId), bot.IsConfirmedAt(this.RulesetId)) switch
+        {
+            (true, true) => $"{bot.Name} ({this.SystemName} {this.Shown(bot)})",
+            (true, false) => $"{bot.Name} ({this.SystemName} {this.Shown(bot)}, unconfirmed)",
+            _ => $"{bot.Name} ({this.SystemName} unknown)",
+        };
 
     private string SystemName => RatingSystems.NameOf(this.System);
 

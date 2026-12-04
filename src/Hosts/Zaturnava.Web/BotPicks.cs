@@ -15,12 +15,10 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
     private const string QuickPrefix = "quick:";
     private const string SeatsPrefix = "seats:";
     private const string RatedOnly = ";rated";
+    private const string ByRating = ";by-rating";
 
-    /// <summary>
-    /// Whether bots not rated at the game are seated as medium (the user, 2026-12-04: "Include unrated bots as
-    /// medium", by default).
-    /// </summary>
-    public bool AreUnratedMedium { get; init; } = true;
+    /// <summary>How bots whose ratings are unknown or unconfirmed are seated: as medium, unless chosen.</summary>
+    public UnconfirmedBots Unconfirmed { get; init; }
 
     /// <summary>A quick game's, as hard as <paramref name="difficulty"/>.</summary>
     public static BotPicks OfQuick(Difficulty difficulty) => new(difficulty, []);
@@ -33,20 +31,34 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
     public bool IsAny => this.Quick is not null || this.Strengths.Any(strength => strength is not null);
 
     /// <summary>
-    /// As the browser keeps it: "quick:2", or "seats:,Hard,,Easy"; ";rated" after it, if bots not rated are left out.
+    /// As the browser keeps it: "quick:2", or "seats:,Hard,,Easy"; ";rated" after it, if bots whose ratings are
+    /// unknown or unconfirmed are left out, or ";by-rating", if they are seated by their unconfirmed ratings.
     /// </summary>
     public string Text =>
         (this.Quick is { } difficulty
             ? QuickPrefix + ((int)difficulty).ToString(CultureInfo.InvariantCulture)
             : SeatsPrefix + string.Join(',', this.Strengths.Select(strength => strength ?? string.Empty)))
-        + (this.AreUnratedMedium ? string.Empty : RatedOnly);
+        + this.Unconfirmed switch
+        {
+            UnconfirmedBots.LeftOut => RatedOnly,
+            UnconfirmedBots.ByRating => ByRating,
+            _ => string.Empty,
+        };
 
     /// <summary>The picks <paramref name="text"/> keeps; none, if it keeps none, or none that can be read.</summary>
     public static BotPicks? Parse(string? text)
     {
         string kept = text ?? string.Empty;
-        bool isRatedOnly = kept.EndsWith(RatedOnly, StringComparison.Ordinal);
-        BotPicks? picks = (isRatedOnly ? kept[..^RatedOnly.Length] : kept) switch
+        UnconfirmedBots unconfirmed = kept.EndsWith(RatedOnly, StringComparison.Ordinal) ? UnconfirmedBots.LeftOut
+            : kept.EndsWith(ByRating, StringComparison.Ordinal) ? UnconfirmedBots.ByRating
+            : UnconfirmedBots.AsMedium;
+        string picked = unconfirmed switch
+        {
+            UnconfirmedBots.LeftOut => kept[..^RatedOnly.Length],
+            UnconfirmedBots.ByRating => kept[..^ByRating.Length],
+            _ => kept,
+        };
+        BotPicks? picks = picked switch
         {
             var quick when quick.StartsWith(QuickPrefix, StringComparison.Ordinal)
                 && int.TryParse(quick[QuickPrefix.Length..], CultureInfo.InvariantCulture, out int number)
@@ -57,7 +69,7 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
             ),
             _ => null,
         };
-        return picks is null ? null : picks with { AreUnratedMedium = !isRatedOnly };
+        return picks is null ? null : picks with { Unconfirmed = unconfirmed };
     }
 
     /// <summary>
@@ -78,7 +90,7 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
         if (this.Quick is { } difficulty)
         {
             return person >= 0
-                ? GameStarter.QuickSeats(catalog, ruleset, difficulty, person, this.AreUnratedMedium)
+                ? GameStarter.QuickSeats(catalog, ruleset, difficulty, person, this.Unconfirmed)
                 : before;
         }
 
@@ -86,7 +98,7 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
             catalog,
             GameStarter.RatedAs(catalog, ruleset.Id, board),
             areArmiesAlike,
-            areUnratedMedium: this.AreUnratedMedium
+            unconfirmed: this.Unconfirmed
         );
         return GameStarter.ByStrength(
             before.Select((bot, seat) =>

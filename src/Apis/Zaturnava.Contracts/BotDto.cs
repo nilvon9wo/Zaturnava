@@ -22,6 +22,16 @@ public sealed record BotDto(string Id, string Name, string Description, bool Use
     public ImmutableDictionary<string, int> Ratings { get; init; } = [];
 
     /// <summary>
+    /// The rulesets, by id, where its rating is unconfirmed: fitted on the server from the few games it has played
+    /// there, not from a long run of them, and so subject to more (the user, 2026-12-04); its others are confirmed.
+    /// </summary>
+    public ImmutableList<string> Unconfirmed { get; init; } = [];
+
+    /// <summary>Whether it is rated at the ruleset of <paramref name="rulesetId"/>, and its rating confirmed.</summary>
+    public bool IsConfirmedAt(string rulesetId) =>
+        this.Ratings.ContainsKey(rulesetId) && !this.Unconfirmed.Contains(rulesetId);
+
+    /// <summary>
     /// Its TrueSkill rating at each ruleset, as TrueSkill ranks (the skill it very likely has at least), from its Elo
     /// there, sure of it; to one decimal. Its Glicko-2 rating is its Elo. None for a ruleset it has not been rated at.
     /// </summary>

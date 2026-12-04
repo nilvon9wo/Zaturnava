@@ -36,10 +36,20 @@ public static class BotGrading
     /// <summary>How far below the strongest bot, at most, a hard bot is rated.</summary>
     public const int HardWithin = 200;
 
-    /// <summary>The grade of each bot rated, by its id, among the <paramref name="ratings"/> at one ruleset.</summary>
-    public static ImmutableDictionary<string, BotGrade> Graded([Required] ImmutableDictionary<string, int> ratings)
+    /// <summary>
+    /// The grade of each bot rated, by its id, among the <paramref name="ratings"/> at one ruleset: the hard mark set
+    /// by the strongest of those whose ratings are not <paramref name="unconfirmed"/>, if any are, so that a bot rated
+    /// on a few games alone, lucky in them, moves no other bot's grade (the user, 2026-12-04, of ratings "speculative,
+    /// subject to confirmation"); by the strongest of all, else. An unconfirmed bot's grade is as unconfirmed.
+    /// </summary>
+    public static ImmutableDictionary<string, BotGrade> Graded(
+        [Required] ImmutableDictionary<string, int> ratings,
+        ImmutableHashSet<string>? unconfirmed = null
+    )
     {
-        int strongest = ratings.Values.DefaultIfEmpty(RandomRating).Max();
+        ImmutableList<int> sure =
+            [.. ratings.Where(rated => unconfirmed?.Contains(rated.Key) != true).Select(rated => rated.Value)];
+        int strongest = (sure.IsEmpty ? ratings.Values : sure).DefaultIfEmpty(RandomRating).Max();
         return ratings.ToImmutableDictionary(
             rated => rated.Key,
             rated => rated.Value <= RandomRating + EasyWithin ? BotGrade.Easy

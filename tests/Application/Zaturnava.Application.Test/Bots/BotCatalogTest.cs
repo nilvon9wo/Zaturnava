@@ -80,6 +80,34 @@ public sealed class BotCatalogTest
     }
 
     [Fact]
+    public void Bots_WhenOneIsRatedOnTheServerAlone_SayItsRatingIsUnconfirmedAndItMovesNoOthersGrade()
+    {
+        // Arrange - at chess, the zebra shipped at 2600; the aardvark rated on the server alone, far above it (the
+        // user, 2026-12-04: "indicate ... when a rating is speculative, subject to confirmation")
+        BotCatalog catalog = new(
+            [new NamedBot("zebra"), new NamedBot("aardvark")],
+            ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty
+                .Add("chess", ImmutableDictionary<string, int>.Empty.Add("zebra", 2600))
+        );
+
+        // Act
+        catalog.Rate("chess", ImmutableDictionary<string, int>.Empty.Add("aardvark", 3000));
+
+        // Assert - the zebra still hard, as the strongest whose rating is confirmed
+        BotProfile aardvark = catalog.Bots[0];
+        BotProfile zebra = catalog.Bots[1];
+        Assert.Equal(
+            ("chess", "", BotGrade.Hard, BotGrade.Hard),
+            (
+                string.Join(",", aardvark.Unconfirmed),
+                string.Join(",", zebra.Unconfirmed),
+                aardvark.GradeAt("chess"),
+                zebra.GradeAt("chess")
+            )
+        );
+    }
+
+    [Fact]
     public void Bots_WhenRated_SayHowStronglyEachPlaysEachRuleset()
     {
         // Arrange - the zebra rated at two rulesets, the aardvark at one

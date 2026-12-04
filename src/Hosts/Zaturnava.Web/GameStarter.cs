@@ -62,7 +62,7 @@ internal static class GameStarter
     /// at Elo 0). Never one paid for each use; nor, unless each army is <paramref name="isOwnArmy"/> its seat's own,
     /// dealt for it, one that plays its own family's pieces, whatever its rating, as in a scenario, whose armies are
     /// set (the user's word of 2026-11-20: such bots "should not be selected at random" where they cannot have their
-    /// armies). Those not rated, medium, unless <paramref name="areUnratedMedium"/> is not so, when none is seated.
+    /// armies). Those whose ratings are unknown or unconfirmed, as <paramref name="unconfirmed"/> says.
     /// </summary>
     public static IEnumerable<string> QuickBots(
         CatalogDto catalog,
@@ -70,12 +70,12 @@ internal static class GameStarter
         Difficulty difficulty,
         int count,
         bool isOwnArmy = true,
-        bool areUnratedMedium = true
+        UnconfirmedBots unconfirmed = UnconfirmedBots.AsMedium
     )
     {
         (ImmutableList<BotDto> rated, ImmutableList<BotDto> unrated) =
-            Ranked(isOwnArmy ? catalog : Familyless(catalog), rulesetId);
-        IEnumerable<BotDto> asked = Strengths(catalog, rulesetId, !isOwnArmy, areUnratedMedium: areUnratedMedium)
+            Ranked(isOwnArmy ? catalog : Familyless(catalog), rulesetId, unconfirmed);
+        IEnumerable<BotDto> asked = Strengths(catalog, rulesetId, !isOwnArmy, unconfirmed: unconfirmed)
             .Where(strength => strength.Name == StrengthNames[(int)difficulty])
             .SelectMany(strength => strength.Bots)
             .OrderBy(_ => Random.Shared.Next());
@@ -87,7 +87,7 @@ internal static class GameStarter
         };
         return asked
             .Concat(ranked)
-            .Concat(areUnratedMedium ? unrated.OrderBy(_ => Random.Shared.Next()) : [])
+            .Concat(unconfirmed != UnconfirmedBots.LeftOut ? unrated.OrderBy(_ => Random.Shared.Next()) : [])
             .Select(bot => bot.Id)
             .Distinct(StringComparer.Ordinal)
             .Take(count)
@@ -98,28 +98,28 @@ internal static class GameStarter
     /// The bot at each seat of a quick game but the <paramref name="person"/>'s (null): its enemies as hard as asked
     /// (<see cref="QuickBots"/>), but its allies the other way about, the strongest in an easy game and the weakest in
     /// a hard one (the user's word of 2026-11-26: "on an easy game, my ally should be a strong bot; on a hard game, my
-    /// ally might be a weak bot"); never one bot at two seats, while there are others. Those not rated, medium, unless
-    /// <paramref name="areUnratedMedium"/> is not so, when none is seated.
+    /// ally might be a weak bot"); never one bot at two seats, while there are others. Those whose ratings are unknown
+    /// or unconfirmed, as <paramref name="unconfirmed"/> says.
     /// </summary>
     public static ImmutableList<string?> QuickSeats(
         CatalogDto catalog,
         RulesetDto ruleset,
         Difficulty difficulty,
         int person,
-        bool areUnratedMedium = true
+        UnconfirmedBots unconfirmed = UnconfirmedBots.AsMedium
     )
     {
         ImmutableList<int> seats = [.. Enumerable.Range(0, ruleset.SeatCount).Where(seat => seat != person)];
         ImmutableList<int> allies = [.. seats.Where(seat => IsAlly(ruleset, seat, person))];
         ImmutableList<int> enemies = [.. seats.Except(allies)];
         ImmutableList<string> foes =
-            [.. QuickBots(catalog, ruleset.Id, difficulty, enemies.Count, areUnratedMedium: areUnratedMedium)];
+            [.. QuickBots(catalog, ruleset.Id, difficulty, enemies.Count, unconfirmed: unconfirmed)];
         CatalogDto others = catalog with { Bots = [.. catalog.Bots.Where(bot => !foes.Contains(bot.Id))] };
         Difficulty opposite = Opposite(difficulty);
         ImmutableList<string> friends =
         [
-            .. QuickBots(others, ruleset.Id, opposite, allies.Count, areUnratedMedium: areUnratedMedium)
-                .Concat(QuickBots(catalog, ruleset.Id, opposite, allies.Count, areUnratedMedium: areUnratedMedium))
+            .. QuickBots(others, ruleset.Id, opposite, allies.Count, unconfirmed: unconfirmed)
+                .Concat(QuickBots(catalog, ruleset.Id, opposite, allies.Count, unconfirmed: unconfirmed))
                 .Take(allies.Count),
         ];
         return
@@ -177,23 +177,24 @@ internal static class GameStarter
     /// as built, only if rated so; a bot built for no grade, at whichever it is rated (the user, 2026-12-04: "It's not
     /// enough that a hard bot is built for hard, but also it must be tested as hard and rated as hard"). No grade is
     /// set by the bots built for another (the user's report of 2026-12-04, e5e84868: "medium bots should be by
-    /// implication and not implying anything - EVER!"). Those not yet rated there, medium, after the rated, unless
-    /// <paramref name="areUnratedMedium"/> is not so, when they are not offered (the user, 2026-12-04: no strength
-    /// apart for them, "they should be considered medium until we have enough data ... to prove otherwise"). None that
-    /// plays its own family's pieces where <paramref name="areArmiesAlike"/> (the user's word of 2026-11-20: their
-    /// armies would not be alike). Their ratings shown by the <paramref name="system"/> chosen on the leaderboard.
+    /// implication and not implying anything - EVER!"). Those whose ratings there are unknown or unconfirmed, after the
+    /// rest, as <paramref name="unconfirmed"/> says: medium, by default; at the grade their ratings bear out, as if
+    /// confirmed; or not offered (the user, 2026-12-04: "it should be optional whether they are included as medium
+    /// (default), included according to speculative ratings, or not included at all"). None that plays its own
+    /// family's pieces where <paramref name="areArmiesAlike"/> (the user's word of 2026-11-20: their armies would not
+    /// be alike). Their ratings shown by the <paramref name="system"/> chosen on the leaderboard.
     /// </summary>
     public static ImmutableList<Strength> Strengths(
         CatalogDto catalog,
         string rulesetId,
         bool areArmiesAlike = false,
         RatingSystem system = RatingSystem.Elo,
-        bool areUnratedMedium = true
+        UnconfirmedBots unconfirmed = UnconfirmedBots.AsMedium
     )
     {
-        (ImmutableList<BotDto> rated, ImmutableList<BotDto> unrated) =
-            Ranked(areArmiesAlike ? Familyless(catalog) : catalog, rulesetId);
-        ImmutableList<BotDto> offered = areUnratedMedium ? rated.AddRange(unrated) : rated;
+        (ImmutableList<BotDto> sure, ImmutableList<BotDto> unsure) =
+            Ranked(areArmiesAlike ? Familyless(catalog) : catalog, rulesetId, unconfirmed);
+        ImmutableList<BotDto> offered = unconfirmed == UnconfirmedBots.LeftOut ? sure : sure.AddRange(unsure);
         return
         [
             .. new[] { BotGrades.Easy, BotGrades.Medium, BotGrades.Hard }
@@ -204,9 +205,12 @@ internal static class GameStarter
                 .Select(strength => strength with { System = system }),
         ];
 
-        // hard or easy, as rated there; any other grade, or none rated, medium
+        // hard or easy, as rated there, if that rating counts; any other grade, or none, medium
         string GradeOf(BotDto bot) =>
-            bot.GradeAt(rulesetId) is BotGrades.Hard or BotGrades.Easy ? bot.GradeAt(rulesetId) : BotGrades.Medium;
+            (bot.IsConfirmedAt(rulesetId) || unconfirmed == UnconfirmedBots.ByRating)
+            && bot.GradeAt(rulesetId) is BotGrades.Hard or BotGrades.Easy
+                ? bot.GradeAt(rulesetId)
+                : BotGrades.Medium;
     }
 
     /// <summary>The catalog, but for the bots that play their own family's pieces.</summary>
@@ -214,18 +218,21 @@ internal static class GameStarter
         catalog with { Bots = [.. catalog.Bots.Where(bot => bot.Family is null)] };
 
     /// <summary>
-    /// The bots never paid for each use that know the ruleset (D1): those rated at it, easiest first; and those not, as
-    /// they come.
+    /// The bots never paid for each use that know the ruleset (D1): those whose ratings there count, easiest first,
+    /// those confirmed, or, <see cref="UnconfirmedBots.ByRating"/>, any; and the rest, as they come.
     /// </summary>
-    private static (ImmutableList<BotDto> Rated, ImmutableList<BotDto> Unrated) Ranked(
+    private static (ImmutableList<BotDto> Sure, ImmutableList<BotDto> Unsure) Ranked(
         CatalogDto catalog,
-        string rulesetId
+        string rulesetId,
+        UnconfirmedBots unconfirmed
     )
     {
         ImmutableList<BotDto> unpaid = [.. catalog.Bots.Where(bot => !bot.IsPaid && bot.Plays(rulesetId))];
+        bool Counts(BotDto bot) =>
+            unconfirmed == UnconfirmedBots.ByRating ? bot.Ratings.ContainsKey(rulesetId) : bot.IsConfirmedAt(rulesetId);
         return (
-            [.. unpaid.Where(bot => bot.Ratings.ContainsKey(rulesetId)).OrderBy(bot => bot.Ratings[rulesetId])],
-            [.. unpaid.Where(bot => !bot.Ratings.ContainsKey(rulesetId))]
+            [.. unpaid.Where(Counts).OrderBy(bot => bot.Ratings[rulesetId])],
+            [.. unpaid.Where(bot => !Counts(bot))]
         );
     }
 
@@ -253,8 +260,8 @@ internal static class GameStarter
     /// A game of the <paramref name="ruleset"/> at once, as hard as asked (<see cref="QuickSeats"/>): the player at a
     /// seat chosen at random, the bots at the others, its allies the other way about. The seat is the
     /// <paramref name="claimant"/>'s. On a board of <paramref name="board"/>'s size, if set. Promotions at the side
-    /// on, where the game offers them (the user's report of 2026-11-29: on by default). Bots not rated, medium, unless
-    /// <paramref name="areUnratedMedium"/> is not so.
+    /// on, where the game offers them (the user's report of 2026-11-29: on by default). Bots whose ratings are unknown
+    /// or unconfirmed, as <paramref name="unconfirmed"/> says.
     /// </summary>
     public static Task<Seating> Quick(
         IGameServing games,
@@ -263,14 +270,14 @@ internal static class GameStarter
         Difficulty difficulty,
         Claimant claimant,
         BoardSizeDto? board = null,
-        bool areUnratedMedium = true
+        UnconfirmedBots unconfirmed = UnconfirmedBots.AsMedium
     )
     {
         int person = Random.Shared.Next(ruleset.SeatCount);
         return Start(
             games,
             ruleset.Id,
-            QuickSeats(catalog, ruleset, difficulty, person, areUnratedMedium),
+            QuickSeats(catalog, ruleset, difficulty, person, unconfirmed),
             person,
             null,
             claimant,
