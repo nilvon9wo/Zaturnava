@@ -388,6 +388,15 @@
                         </li>
                     }
                 </ol>
+                @if (this.Ruleset(catalog).SizableBoard is not null)
+                {
+                    @* Information, not a warning: nothing to change (the user, 2026-12-04) *@
+                    <p class="custom-size-hint">
+                        <span aria-hidden="true">ℹ</span>
+                        No bot is rated at a custom size: hard, medium and easy are guessed from the nearest
+                        standard size.
+                    </p>
+                }
                 <label class="unconfirmed" title="@UnconfirmedTip">
                     Unconfirmed bots
                     <select class="unconfirmed" @bind="this.Unconfirmed">

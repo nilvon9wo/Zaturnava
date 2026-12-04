@@ -732,6 +732,9 @@ internal sealed class EndedRules(GameState ended, string id = EndedRules.Ruleset
 
     public string Name => "Ended";
 
+    /// <summary>The board its creator may set to another size: none, unless set.</summary>
+    public BoardSize? SizableBoard { get; init; }
+
     public ICellNavigating Topology => throw new NotSupportedException();
 
     public ImmutableDictionary<SeatId, CellId> Thrones => throw new NotSupportedException();

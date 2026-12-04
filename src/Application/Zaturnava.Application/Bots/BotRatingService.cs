@@ -50,7 +50,7 @@ public sealed class BotRatingService(
     {
         ImmutableList<BotMatchup> kept = await this._matchups.Matchups(cancellationToken);
         ImmutableList<string> rated = [];
-        foreach (string ruleset in this._rulesets.All.Select(ruleset => ruleset.Id))
+        foreach (string ruleset in this.Rated.Select(ruleset => ruleset.Id))
         {
             ImmutableDictionary<string, int> held = this.HeldAt(ruleset);
             ImmutableDictionary<string, int> anchor = held.RemoveRange(this.ShippedAt(ruleset).Keys);
@@ -92,7 +92,7 @@ public sealed class BotRatingService(
     {
         ImmutableList<BotMatchup> kept = await this._matchups.Matchups(cancellationToken);
 
-        BotMatchup next = this._rulesets.All
+        BotMatchup next = this.Rated
             .SelectMany(ruleset => this.Pairings(ruleset.Id))
             .OrderBy(pairing => !this.HasANewBot(pairing))
             .ThenBy(pairing => PlayedOf(kept, pairing))
@@ -137,6 +137,13 @@ public sealed class BotRatingService(
             ),
         ];
     }
+
+    /// <summary>
+    /// The rulesets bots are rated at: each of a fixed size, never one whose board its creator sets, whose bots are
+    /// rated as at the fixed size nearest it, and whose games here, at its default size, rated nothing (Random was
+    /// rated at Grand Legions' custom size, 2026-12-04).
+    /// </summary>
+    private IEnumerable<IRulesApplying> Rated => this._rulesets.All.Where(ruleset => ruleset.SizableBoard is null);
 
     /// <summary>The bots, by id, that play the ruleset.</summary>
     private ImmutableList<string> Playing(string ruleset)

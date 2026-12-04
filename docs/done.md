@@ -8,6 +8,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-04
 
+- **Strengths at a custom size said to be guessed** (the user, 2026-12-04: a concise information text that bots are
+  not rated at that size and the groupings are speculative, not an error or a warning, no mark on the tab). *Done*
+  (2026-12-04): on a custom-size board the Seats tab says, muted under the seats, "No bot is rated at a custom size:
+  hard, medium and easy are guessed from the nearest standard size."
+
+- **No rating games at a custom size** (found 2026-12-04, in the live catalog: Random rated at Grand Legions' custom
+  size). *Done* (2026-12-04): the server's rating job plays and rates bots only at the fixed sizes. A board its
+  creator sets is rated as the fixed size nearest it, so games at the custom ruleset's default size rated nothing,
+  and took games from the sizes that need them.
+
 - **A chosen bot whose rating moved** (the user, 2026-12-04: Oberon chosen as hard, "but then later Oberon's rating
   drops so it is no longer hard ... the UI should show a warning about this inconsistency -- comparable to playing
   with a budget that is not recommended, including a visible indicator on the tab -- but the player should be allowed
