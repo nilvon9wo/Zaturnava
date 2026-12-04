@@ -27,13 +27,14 @@ public static class SmallBoards
     public static bool IsSmall([Required] QuickGame game) => game.KingdomDepth <= SmallKingdomDepth;
 
     /// <summary>
-    /// <paramref name="eligible"/>, but on a small board none <see cref="IsHemmed"/>, and none that
-    /// <see cref="Reaches"/> an enemy kingdom from every square of its own; save a class that would have none left,
-    /// which keeps its own, as no army may lack a class it must have.
+    /// <paramref name="eligible"/>, but on a small board none <see cref="IsHemmed"/>, unless
+    /// <paramref name="keepsHemmed"/>, and none that <see cref="Reaches"/> an enemy kingdom from every square of its
+    /// own; save a class that would have none left, which keeps its own, as no army may lack a class it must have.
     /// </summary>
     public static ImmutableList<GrandPiece> Dealable(
         [Required] QuickGame game,
-        [Required] ImmutableList<GrandPiece> eligible
+        [Required] ImmutableList<GrandPiece> eligible,
+        bool keepsHemmed = false
     )
     {
         if (!IsSmall(game))
@@ -44,7 +45,7 @@ public static class SmallBoards
         ImmutableHashSet<GrandPiece> kept =
         [
             .. eligible.Where(piece =>
-                !IsHemmed(piece) && game.Kingdom.Any(square => !Reaches(game, piece, square))
+                (keepsHemmed || !IsHemmed(piece)) && game.Kingdom.Any(square => !Reaches(game, piece, square))
             ),
         ];
         return [.. eligible.Where(piece => kept.Contains(piece) || kept.All(other => other.Class != piece.Class))];

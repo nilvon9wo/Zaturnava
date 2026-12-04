@@ -710,6 +710,33 @@ public sealed class QuickArmyTest
         Assert.Equal("", string.Join(", ", foreign.Distinct().Take(12)));
     }
 
+    [Fact]
+    public void Dealt_WhenASmallBoardDealsJanggi_LeadsItsArmyByItsGeneralThoughPalaceBound()
+    {
+        // Arrange - the user, 2026-12-04: "An exception should be made for the family-bots. Also, this general can
+        // (theoretically) still use its special power to attack leaders in other palaces"
+        QuickGame game = QuickGame.Small with
+        {
+            HasPalaces = true,
+            HasPalacePieces = true,
+            HasEdgePalaces = true,
+            Edition = 16,
+        };
+        int[] seeds = [1765609209, .. Enumerable.Range(0, 12)];
+
+        // Act
+        ImmutableList<string> leaders =
+        [
+            .. seeds.SelectMany(seed => QuickArmy.Dealt(game, seed, budget: 121, families: [null, "Janggi", null, null])
+                .Where(placed => placed.Owner == new SeatId(1) && ById[placed.Kind].Class == Leader)
+                .Select(placed => placed.Kind.Value)
+            ).Distinct(),
+        ];
+
+        // Assert
+        Assert.Equal(["janggi-general"], leaders);
+    }
+
     [Theory]
     [InlineData("Makruk", "King (Western)|Noble (Makruk)|Courtier|Pawn (Makruk)|Rook (Western)|Knight (Western)", 18)]
     // a host of Men, not the two the minimum asks (the user's report of 2026-11-28: Palamedes dealt a King and two Men)

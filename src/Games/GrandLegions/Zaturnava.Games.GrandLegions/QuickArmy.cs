@@ -408,13 +408,17 @@ public static class QuickArmy
 
     /// <summary>
     /// What may be dealt to an army of <paramref name="family"/>'s pieces (<see cref="Dealable"/>; every game's, for no
-    /// family): its family's eligible pieces, on a small board a class kept by those the family has, not by every
-    /// game's, so that a small board leaves Janggi its General, its only leader, though palace-bound (the user's
-    /// report of 2026-12-04: Yi Sun-sin, "a Janggi purist", dealt an Evangelist as its leader; "The dealer should never
-    /// give the bots dedicated to particular games pieces from other games").
+    /// family): its family's eligible pieces, on a small board its palace-bound pieces too, which no other army is
+    /// dealt there, and a class kept by those the family has, not by every game's (the user's report of 2026-12-04:
+    /// Yi Sun-sin, "a Janggi purist", dealt an Evangelist as its leader, the small board having set aside Janggi's
+    /// General; "The dealer should never give the bots dedicated to particular games pieces from other games"; "An
+    /// exception should be made for the family-bots. Also, this general can (theoretically) still use its special
+    /// power to attack leaders in other palaces").
     /// </summary>
     public static ImmutableList<GrandPiece> DealableOf([Required] QuickGame game, string? family) =>
-        family is null ? Dealable(game) : SmallBoards.Dealable(game, OfFamily(Eligible(game), family));
+        family is null
+            ? Dealable(game)
+            : SmallBoards.Dealable(game, OfFamily(Eligible(game), family), keepsHemmed: true);
 
     /// <summary>
     /// <paramref name="ofFamily"/>, with every leader of <paramref name="dealable"/> if it has none of its own: so that

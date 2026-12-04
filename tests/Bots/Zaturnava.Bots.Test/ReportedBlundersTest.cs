@@ -29,7 +29,8 @@ public sealed class ReportedBlundersTest
         // Arrange - the user's report of 2026-12-04, the small game: Yellow, having rolled 3 and 2, its Elephant on d3,
         // Black's leader on a5, Yellow's own throne; "the elephant moved to b6 where it could and was immediately taken
         // by the green king.... a twice over stupid move for an allegedly hard bot". Red's Zebra on c3 blocked the
-        // Elephant's way to a5, so b6 was its only move; standing still, or handing over, left less to be taken
+        // Elephant's way to a5, so b6 was its only move; passing left the user, on Yellow's throne, to move it there,
+        // or not: "I could have used my turn to do something else and left the elephant to live another turn"
         (IRulesApplying rules, GameState state) = Replayed("0b62c823.json", Yellow, 15, 31);
         DecisionRequest request = new(rules, state, Yellow, rules.LegalActions(state));
         MoveAction blunder = new(Yellow, new CellId(15), new CellId(31));
@@ -43,7 +44,26 @@ public sealed class ReportedBlundersTest
         GameAction action = await bot.Decide(request, this._cancellation);
 
         // Assert
-        Assert.NotEqual<GameAction>(blunder, action);
+        Assert.Equal(new PassAction(Yellow), action);
+    }
+
+    [Fact]
+    public void HandOver_WhenAnEnemyHoldsTheThrone_LeavesTheEnemyItsMovesOnceTheAllyPasses()
+    {
+        // Arrange - the same turn: Black's leader on Yellow's throne (the user, 2026-12-04: "Letting an ally take
+        // your turn should not take the occupier's moves away!")
+        (IRulesApplying rules, GameState state) = Replayed("0b62c823.json", Yellow, 15, 31);
+        SeatId red = new(3);
+        GameState handed = rules.ApplyLegal(state, new HandOverAction(Yellow, red)).State;
+
+        // Act
+        GameState passed = rules.ApplyLegal(handed, new PassAction(red)).State;
+
+        // Assert - Black moves Yellow's army, as had Yellow passed itself
+        Assert.Equal(
+            (new SeatId(0), Yellow),
+            (passed.DecidingSeat, passed.ActingFor)
+        );
     }
 
     /// <summary>
