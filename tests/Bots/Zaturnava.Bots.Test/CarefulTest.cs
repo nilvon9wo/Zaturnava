@@ -516,6 +516,28 @@ public sealed class CarefulTest
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void Guarded_WhenAMoveLeavesThePieceGuardedButLosing_DropsItUnlessGuardingOnlyFromNoGuard(
+        bool onlyTheMoved,
+        bool isKept
+    )
+    {
+        // Arrange - the bot's Elephant from 2 to 4, beside the enemy Pawn on 5, its Pawn on 3 guarding 4; or passing
+        GameAction step = LineRules.Move(2, 4);
+        DecisionRequest request = LineRules.Request(
+            [step, new PassAction(Mine)],
+            [(2, LineRules.Elephant, Mine), EnemyPawn, (3, LineRules.Pawn, Mine)]
+        );
+
+        // Act
+        DecisionRequest guarded = Careful.Guarded(request, onlyTheMoved);
+
+        // Assert
+        Assert.Equal(isKept, guarded.LegalActions.Contains(step));
+    }
+
+    [Theory]
     [InlineData("into attack", true)]
     [InlineData("guarded, losing", true)]
     [InlineData("guarded, even", false)]

@@ -750,15 +750,17 @@ internal static class Careful
     /// The request, without the moves that leave a piece of the team to be lost (<see cref="Exposes"/>) or step out of
     /// the way of an enemy Pawn near promoting (<see cref="Unblocks"/>), for a bot whose network may judge one well,
     /// all but won or lost (the user's reports of 2026-11-28, #430, 2026-12-01, #434 and #448); as it is, if every
-    /// move would.
+    /// move would. Or, if <paramref name="onlyTheMoved"/>, as before 2026-12-04: without the moves that leave the piece
+    /// moved unguarded (<see cref="Hangs"/>) instead.
     /// </summary>
-    internal static DecisionRequest Guarded(DecisionRequest request)
+    internal static DecisionRequest Guarded(DecisionRequest request, bool onlyTheMoved = false)
     {
-        ImmutableHashSet<PieceId> losing = LosingOf(request, request.State);
+        ImmutableHashSet<PieceId> losing = onlyTheMoved ? [] : LosingOf(request, request.State);
         ImmutableList<GameAction> kept =
         [
             .. request.LegalActions.Where(action =>
-                !Exposes(request, action, losing) && !Unblocks(request, action)
+                !(onlyTheMoved ? Hangs(request, action) : Exposes(request, action, losing))
+                && !Unblocks(request, action)
             ),
         ];
         return kept.IsEmpty

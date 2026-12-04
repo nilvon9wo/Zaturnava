@@ -240,6 +240,16 @@ public sealed class SteadyAthena(Random random) : Challenger(
 );
 
 /// <summary>
+/// Athena guarding only the piece she moves, and only from being left unguarded, as before 2026-12-04: to measure
+/// whether guarding every piece of the team from a losing exchange (Careful.Exposes) costs her anything.
+/// </summary>
+public sealed class LenientAthena(Random random) : Challenger(
+    new AthenaBot(random) { GuardsOnlyTheMoved = true },
+    "athena-lenient",
+    "guarding only the piece moved"
+);
+
+/// <summary>
 /// Athena, judging by a network that sees the board square by square (<c>--view board</c>), as trained locally into
 /// <c>artifacts/athena-board/best.json</c> (scripts/athena-rounds.py); with none there, she knows no game. To play
 /// against Athena as she is, before such a network ships.

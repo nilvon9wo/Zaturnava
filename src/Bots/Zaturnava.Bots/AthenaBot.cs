@@ -44,6 +44,13 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
     /// </summary>
     public double Hand { get; init; } = Foresight.DefaultHand;
 
+    /// <summary>
+    /// Whether it guards only the piece it moves, and only from being left unguarded (<see cref="Careful.Hangs"/>), as
+    /// it did before 2026-12-04, not every piece of the team from a losing exchange (<see cref="Careful.Exposes"/>):
+    /// not, unless set, as a challenger may, to measure the difference.
+    /// </summary>
+    public bool GuardsOnlyTheMoved { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Athena",
@@ -92,7 +99,7 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             ending,
             valuing,
             deciding => SageBot.OnBoard(
-                Careful.Guarded(deciding),
+                Careful.Guarded(deciding, this.GuardsOnlyTheMoved),
                 valuing,
                 this._random,
                 Endgame.SageLimit,
