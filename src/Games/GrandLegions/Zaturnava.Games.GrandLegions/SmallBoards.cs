@@ -111,7 +111,9 @@ public static class SmallBoards
     )
     {
         int left = budget - army.Sum(piece => PieceOf(piece).Value);
-        // a core piece to a core piece, an outlier to an outlier (as QuickArmy.Upgraded); across, and then to another
+        bool isAbove = QuickArmy.IsAboveRecommended(game with { Budget = budget });
+        // a core piece to a core piece, an outlier to an outlier (as QuickArmy.Upgraded), unless the budget is above
+        // the recommended one, when either rises to either; across, and then to another
         // class but a leader's, only past a few points, rather than leave them unspent (the user, 2026-12-04: "STRIVE
         // TO EXHAUST THE ENTIRE BUDGET")
         (int At, GrandPiece Piece)? step = army
@@ -128,7 +130,11 @@ public static class SmallBoards
                     each.At,
                     Piece: other,
                     Step: other.Value - each.Held.Value,
-                    Stage: (other.Class == each.Held.Class, QuickArmy.IsWithin(each.Held, other), other.Class) switch
+                    Stage: (
+                            other.Class == each.Held.Class,
+                            isAbove || QuickArmy.IsWithin(each.Held, other),
+                            other.Class
+                        ) switch
                     {
                         (true, true, _) => 0,
                         (true, false, _) => 1,

@@ -66,7 +66,7 @@ public sealed class QuickArmyTest
         ];
 
         // Assert - the user, 2026-12-04: "There should never be more than a few points to start with"
-        Assert.All(left, each => Assert.InRange(each, 0, 2 * QuickArmy.FewLeft));
+        Assert.All(left, each => Assert.InRange(each, 0, QuickArmy.FewLeft));
     }
 
     [Fact]

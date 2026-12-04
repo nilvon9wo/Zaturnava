@@ -14,10 +14,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
   every seat, at the recommended budget, at the cap (the dearest piece's price for each kingdom square: 468 small,
   624 medium, 1,404 large, 936 the default custom board), at the quarters between, and at 211. Before: the small
   game at 211 kept dozens of points a seat, even after lifts, and every board at its cap kept most of its budget.
-  After: no seat more than 20 at any of them, a few on average. Three causes. Rises stopped once no piece could rise within its
+  After: no seat more than 10 at any of them, a few on average. Three causes. Rises stopped once no piece could rise within its
   class and group. The class minimums, which fill a small kingdom, kept any piece from changing class. And on the
   small and medium boards, the points freed by swapping pieces out of enemy kingdoms (an Amazon for a Queen) were
-  never spent again. Now, past a few points (10, Proposed): rises across the core and outliers; then the cheapest
+  never spent again. Now, above the recommended budget, rises to outliers as readily as to the core (the user: the
+  split describes "the pieces which should predominate a game with a recommended budget"); past a few points (10),
+  rises across the core and outliers at any budget; then the cheapest
   piece becomes a dearer one of another class, whichever leaves the army nearest its aimed composition, a new
   leader last; then two pieces swapped at once. Finishing a draft does the same, the hand-drafted pieces counted in
   the aim. One rule I had made up, one leader only, is gone (the user: "THERE IS NO FUCKING RULE THAT THERE IS ONLY

@@ -360,7 +360,8 @@ public static class QuickArmy
                 ofFamily,
                 composed,
                 random,
-                TargetOf(game, composed.Count, family is null ? null : [.. ofFamily.Select(piece => piece.Class)])
+                TargetOf(game, composed.Count, family is null ? null : [.. ofFamily.Select(piece => piece.Class)]),
+                IsAboveRecommended(game)
             );
         }
 
@@ -440,9 +441,19 @@ public static class QuickArmy
         [Required] ImmutableList<GrandPiece> eligible,
         [Required] ImmutableList<GrandPiece> army,
         [Required] Random random,
-        [Required] ImmutableDictionary<PieceClass, int> aim
+        [Required] ImmutableDictionary<PieceClass, int> aim,
+        bool isAboveRecommended = false
     ) =>
-        Raised(budget, eligible, army, random, [], aim);
+        Raised(budget, eligible, army, random, [], aim, isAboveRecommended);
+
+    /// <summary>
+    /// Whether the game's budget is above the one recommended for it (<see cref="BudgetOf"/>): its armies then rise
+    /// to the dearer outliers of their classes as readily as to the core (the user, 2026-12-04: the core and outlier
+    /// split "seems to exist to describe the pieces which should predominate a game with a recommended budget. Games
+    /// outside of this budget can and should use more expensive outlier pieces within the same class when
+    /// possible").
+    /// </summary>
+    public static bool IsAboveRecommended([Required] QuickGame game) => game.Budget > BudgetOf(game);
 
     /// <summary>
     /// The most an army may be left to spend before its pieces rise across their group, or their class
@@ -461,7 +472,8 @@ public static class QuickArmy
         ImmutableList<GrandPiece> army,
         Random random,
         ImmutableHashSet<int> raised,
-        ImmutableDictionary<PieceClass, int> aim
+        ImmutableDictionary<PieceClass, int> aim,
+        bool isAboveRecommended
     )
     {
         int left = budget - army.Sum(each => each.Value);
@@ -472,8 +484,9 @@ public static class QuickArmy
         // 2026-12-03: core pieces "around 80%", outliers "part of the game"); across, which shifts the share (an army
         // of six is above 80% with one outlier), only once that leaves more than a few points; and then across
         // classes, the changes that leave the army nearest its aim
-        ImmutableList<(int At, GrandPiece Piece)> within =
-            [.. every.Where(each => IsWithin(army[each.At], each.Piece))];
+        ImmutableList<(int At, GrandPiece Piece)> within = isAboveRecommended
+            ? every
+            : [.. every.Where(each => IsWithin(army[each.At], each.Piece))];
         ImmutableList<(int At, GrandPiece Piece)> pool = !within.IsEmpty ? within
             : left <= FewLeft ? []
             : !every.IsEmpty ? every
@@ -481,14 +494,14 @@ public static class QuickArmy
         if (pool.IsEmpty)
         {
             return left > FewLeft && Paired(eligible, army, left, aim, random) is { } paired
-                ? Raised(budget, eligible, paired, random, [], aim)
+                ? Raised(budget, eligible, paired, random, [], aim, isAboveRecommended)
                 : army;
         }
 
         ImmutableList<(int At, GrandPiece Piece)> dearer = [.. pool.Where(each => !raised.Contains(each.At))];
         if (dearer.IsEmpty)
         {
-            return Raised(budget, eligible, army, random, [], aim);
+            return Raised(budget, eligible, army, random, [], aim, isAboveRecommended);
         }
 
         // spread through the classes, a step at a time (the designer, 2026-12-03: the extra tenth "to be spent ...
@@ -502,7 +515,7 @@ public static class QuickArmy
         ImmutableList<(int At, GrandPiece Piece)> steps = [.. dearer.Where(each => each.At == at)];
         int next = steps.Min(each => each.Piece.Value);
         (_, GrandPiece swapped) = Drawn([.. steps.Where(each => each.Piece.Value == next)], each => each.Piece, random);
-        return Raised(budget, eligible, army.SetItem(at, swapped), random, raised.Add(at), aim);
+        return Raised(budget, eligible, army.SetItem(at, swapped), random, raised.Add(at), aim, isAboveRecommended);
     }
 
     /// <summary>
