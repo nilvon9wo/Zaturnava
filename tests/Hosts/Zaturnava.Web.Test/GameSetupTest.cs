@@ -43,6 +43,7 @@ public sealed class GameSetupTest
             Opener = 2,
             IsLostWithoutLeaders = true,
             AreUnratedLeftOut = true,
+            Strengths = ["", "Hard", "Hard", "Medium"],
             IdleSeconds = 90,
             StartRows = 3,
             FaceOffPause = 30,
@@ -58,12 +59,13 @@ public sealed class GameSetupTest
         Assert.Equal(
             (
                 "grand-legions-custom;0;1,1,1,1;,,,;armies=draft-own,budget=150,secret=1,hidden=1,players=1,side=1,"
-                    + "dice-off=1,idle=5,opener=2,leaders=1,rated-only=1,turn-time=90,start-rows=3,face-off-pause=30,"
-                    + "terrain=7:5,"
+                    + "dice-off=1,idle=5,opener=2,leaders=1,rated-only=1,strengths=/Hard/Hard/Medium,turn-time=90,"
+                    + "start-rows=3,face-off-pause=30,terrain=7:5,"
                     + "board=12x10x4x3",
-                setup with { Levels = parsed!.Levels, Picks = parsed.Picks }
+                setup with { Levels = parsed!.Levels, Picks = parsed.Picks, Strengths = parsed.Strengths },
+                "|Hard|Hard|Medium"
             ),
-            (setup.Text, parsed)
+            (setup.Text, parsed, string.Join('|', parsed.Strengths))
         );
     }
 

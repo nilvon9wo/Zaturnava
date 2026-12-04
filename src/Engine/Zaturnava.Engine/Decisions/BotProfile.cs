@@ -11,6 +11,16 @@ namespace Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 public sealed record BotProfile(string Id, string Name, string Description, bool UsesAi, bool IsPaid = false)
 {
     /// <summary>
+    /// How it plays as an ally, a field of its own, apart from <see cref="Description"/> (the user's report of
+    /// 2026-12-03: "the As an ally and As an Enemy could each be their own separate field"; and of 2026-12-04, of a
+    /// profile that only looked so: "Is it really a field or are you just using markup to make it look like one").
+    /// </summary>
+    public string AsAlly { get; init; } = string.Empty;
+
+    /// <summary>How it plays as an enemy, a field of its own, as <see cref="AsAlly"/> is.</summary>
+    public string AsEnemy { get; init; } = string.Empty;
+
+    /// <summary>
     /// How strongly it plays each ruleset, by the ruleset's id: its Elo rating, from games between the bots;
     /// none for a ruleset it has not been rated at.
     /// </summary>

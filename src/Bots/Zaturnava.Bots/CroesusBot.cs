@@ -25,11 +25,13 @@ public sealed class CroesusBot(Random random) : IBotPlaying
         "Croesus",
         "Greedy, a little careful. Takes whatever scores the most right now, without asking what it might lose "
             + "for it, unless something scoring as much is safer; when nothing scores, it moves at random, but among "
-            + "moves that leave no piece newly open to capture. Trades prisoners only at a profit. As an ally: scores "
-            + "quickly, but may trade a strong piece for a weak one. As an enemy: grabs any bait, so a guarded piece "
-            + "left in its reach is a trap it will walk into. A plain algorithm: no AI.",
+            + "moves that leave no piece newly open to capture. Trades prisoners only at a profit.",
         UsesAi: false
-    );
+    )
+    {
+        AsAlly = "Scores quickly, but may trade a strong piece for a weak one.",
+        AsEnemy = "Grabs any bait, so a guarded piece left in its reach is a trap it will walk into.",
+    };
 
     /// <summary>A chance that gains its team points (<see cref="Chances"/>).</summary>
     public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>

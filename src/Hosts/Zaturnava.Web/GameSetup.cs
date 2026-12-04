@@ -27,6 +27,15 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
     private const string StartRowsKey = "start-rows";
     private const string FaceOffPauseKey = "face-off-pause";
     private const string RatedOnlyKey = "rated-only";
+    private const string StrengthsKey = "strengths";
+
+    /// <summary>
+    /// Each seat's strength by name ("Hard"), empty for a person, the player's own AI or the player's seat: what the
+    /// seats are restored by, as <see cref="Levels"/>, places in a list of strengths that changes as bots are rated,
+    /// may no longer mean what they did (the user, 2026-12-04: "I always keep the bots set at hard and they change to
+    /// medium without warning!"). None, in a setup kept before they were.
+    /// </summary>
+    public ImmutableList<string> Strengths { get; init; } = [];
 
     /// <summary>
     /// Whether bots not rated at the game are left out, rather than offered as medium, as by default (the user,
@@ -113,6 +122,7 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
             this.Opener is { } opener ? $"{OpenerKey}={opener.ToString(CultureInfo.InvariantCulture)}" : null,
             this.IsLostWithoutLeaders ? $"{LeadersKey}=1" : null,
             this.AreUnratedLeftOut ? $"{RatedOnlyKey}=1" : null,
+            this.Strengths.IsEmpty ? null : $"{StrengthsKey}={string.Join('/', this.Strengths)}",
             this.IdleSeconds is { } seconds
                 ? $"{TurnTimeKey}={seconds.ToString(CultureInfo.InvariantCulture)}"
                 : null,
@@ -165,6 +175,7 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
                     : null,
                 IsLostWithoutLeaders = choices.ContainsKey(LeadersKey),
                 AreUnratedLeftOut = choices.ContainsKey(RatedOnlyKey),
+                Strengths = choices.TryGetValue(StrengthsKey, out string? strengths) ? [.. strengths.Split('/')] : [],
                 IdleSeconds = choices.TryGetValue(TurnTimeKey, out string? time) && Number(time) is > 0 and var seconds
                     ? seconds
                     : null,

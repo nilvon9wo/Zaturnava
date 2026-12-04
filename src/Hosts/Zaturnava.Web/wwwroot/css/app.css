@@ -439,6 +439,10 @@ html { scrollbar-gutter: stable; }
     font-weight: 600;
 }
 select.strength:has(option[value="-3"]:checked) { border-color: var(--danger); color: var(--danger); }
+/* In the open list, the strengths to choose read as usual and only the one that cannot be met is red (the user,
+   2026-12-04: the options in red and "Hard: none left" in grey "seems inverted and confusing"). */
+select.strength option { color: var(--ink); background: var(--panel); }
+select.strength option[value="-3"] { color: var(--danger); font-weight: 700; }
 .army-choices h4.setup-subgroup {
     grid-column: 1 / -1;
     margin: 8px 0 0;

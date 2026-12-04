@@ -9,6 +9,12 @@ namespace Net.NowhereAtAll.Zaturnava.Contracts;
 /// </summary>
 public sealed record BotDto(string Id, string Name, string Description, bool UsesAi, bool IsPaid = false)
 {
+    /// <summary>How it plays as an ally, apart from its <see cref="Description"/>; empty, if not said.</summary>
+    public string AsAlly { get; init; } = string.Empty;
+
+    /// <summary>How it plays as an enemy, apart from its <see cref="Description"/>; empty, if not said.</summary>
+    public string AsEnemy { get; init; } = string.Empty;
+
     /// <summary>
     /// Its Elo rating at each ruleset, by the ruleset's id, from games between the bots: 400 more wins about
     /// ten games in eleven. None for a ruleset it has not been rated at.

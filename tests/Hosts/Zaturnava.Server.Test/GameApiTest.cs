@@ -73,6 +73,29 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Fact]
+    public async Task Catalog_WhenAsked_SaysOfEveryBotHowItPlaysAsAnAllyAndAsAnEnemyEachInAFieldOfItsOwn()
+    {
+        // Arrange - the bots the server ships with (the user, 2026-12-04, of profiles whose description was cut up to
+        // look like fields, and left whole when worded otherwise: "Is it really a field or are you just using markup
+        // to make it look like one sometimes!?!")
+
+        // Act
+        CatalogDto catalog = await this._client.Catalog(this._cancellation);
+
+        // Assert - none without either field, and none still saying it in its description
+        Assert.Empty(
+            catalog.Bots
+                .Where(bot => bot.AsAlly.Length == 0
+                    || bot.AsEnemy.Length == 0
+                    || bot.Description.Contains("As an ally", StringComparison.Ordinal)
+                    || bot.Description.Contains("As an enemy", StringComparison.Ordinal)
+                    || bot.Description.Contains("A plain algorithm", StringComparison.Ordinal)
+                )
+                .Select(bot => bot.Id)
+        );
+    }
+
+    [Fact]
     public async Task Catalog_WhenAsked_StillLacksTheBotsOfTheGapsOpenWhichAreDefectsToFix()
     {
         // Arrange - not a state to keep, but defects (the user, 2026-12-04: "the correct solution is to fix the

@@ -58,13 +58,13 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             + "will win, and by how much), and it plans the rest of its turn, dice included, by that judgement; "
             + "rarely random, but its choices can surprise, as it judges by experience rather than by rules of "
             + "thumb. Agrees to end a game when ending it now is worth as much to its team as playing on; trades "
-            + "prisoners when the board would be better for it. As an ally: plays for the team's result, not its "
-            + "own points. As an enemy: among the strongest, though it can still leave a piece to be taken. Uses "
-            + "AI of its own, run on the server at no cost to anyone: no AI service. Offered only for games it has "
-            + "a network for: so far, Chaturaji 2027.",
+            + "prisoners when the board would be better for it. Uses AI of its own, run on the server at no cost to "
+            + "anyone: no AI service. Offered only for games it has a network for: so far, Chaturaji 2027.",
         UsesAi: true
     )
     {
+        AsAlly = "Plays for the team's result, not its own points.",
+        AsEnemy = "Among the strongest, though it can still leave a piece to be taken.",
         Grade = BotGrade.Hard,
     };
 

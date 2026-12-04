@@ -1070,6 +1070,7 @@
     private GameSetup SetupNow(CatalogDto catalog) =>
         new(this.Ruleset(catalog).Id, this._colour, [.. this.LevelsAsked()], [.. this._picks])
         {
+            Strengths = [.. this.AskedNow().Select((name, seat) => seat == this._colour ? string.Empty : name ?? string.Empty)],
             Armies = this.Ruleset(catalog).IsDealt ? this._armies : null,
             Budget = this.Ruleset(catalog).IsDealt ? this._budget : null,
             IsSecret = this._isSecret,
@@ -1149,7 +1150,11 @@
             this.RestoreChoices(catalog, setup!);
         }
 
-        if (remembered is not null && this.Fits(setup!))
+        if (remembered is not null && this.IsNamed(setup!))
+        {
+            this.RestoreByName(setup!);
+        }
+        else if (remembered is not null && this.Fits(setup!))
         {
             this.Restore(setup!);
         }
@@ -1157,6 +1162,40 @@
         {
             this.RestoreNearest(setup!);
         }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="setup"/> names each seat's strength (<see cref="GameSetup.Strengths"/>), for as many
+    /// seats as the game has, its colour among them, and its people and AIs at levels the game offers.
+    /// </summary>
+    private bool IsNamed(GameSetup setup)
+    {
+        int seats = this._levels.Count;
+        return setup.Strengths.Count == seats
+            && setup.Levels.Count == seats
+            && setup.Picks.Count == seats
+            && setup.Colour >= 0
+            && setup.Colour < seats
+            && setup.Levels.All(level => level >= OwnAiLevel);
+    }
+
+    /// <summary>
+    /// The seats as <paramref name="setup"/> names them: each at the strength of its name, if it still has a bot left
+    /// for it, else an error until the player chooses (<see cref="Ask"/>), never another strength unsaid (the user,
+    /// 2026-12-04: "I always keep the bots set at hard and they change to medium without warning!"); the bots it
+    /// chose, where still offered at their seat's strength.
+    /// </summary>
+    private void RestoreByName(GameSetup setup)
+    {
+        this._colour = setup.Colour;
+        this._levels[this._colour] = Math.Min(Math.Max(setup.Levels[this._colour], PersonLevel), this._strengths.Count - 1);
+        this.AskAll([.. setup.Strengths.Select(name => name.Length == 0 ? null : name)], setup.Levels);
+        this._picks =
+        [
+            .. setup.Picks.Select((pick, seat) =>
+                this.StrengthOf(seat)?.Bots.Any(bot => bot.Id == pick) == true ? pick : string.Empty
+            ),
+        ];
     }
 
     /// <summary>

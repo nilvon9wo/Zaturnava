@@ -50,11 +50,12 @@ public sealed class NoviceBot : IBotPlaying
                 EchoId,
                 "Echo",
                 "For beginners. Three turns in four it plays wholly at random; the fourth, it takes whatever scores "
-                    + "the most right now, without asking what it might lose for it. As an ally: little help. As an "
-                    + "enemy: now and then snaps up a piece left loose. A plain algorithm: no AI.",
+                    + "the most right now, without asking what it might lose for it.",
                 UsesAi: false
             )
             {
+                AsAlly = "Little help.",
+                AsEnemy = "Now and then snaps up a piece left loose.",
                 Grade = BotGrade.Easy,
             },
             EchoShare,
@@ -68,12 +69,12 @@ public sealed class NoviceBot : IBotPlaying
                 IcarusId,
                 "Icarus",
                 "For beginners. Every other turn it plays wholly at random; the rest, it takes whatever scores the "
-                    + "most right now, without asking what it might lose for it. As an ally: scores now and then, "
-                    + "but leaves pieces open. As an enemy: often snaps up a piece left loose. A plain algorithm: "
-                    + "no AI.",
+                    + "most right now, without asking what it might lose for it.",
                 UsesAi: false
             )
             {
+                AsAlly = "Scores now and then, but leaves pieces open.",
+                AsEnemy = "Often snaps up a piece left loose.",
                 Grade = BotGrade.Easy,
             },
             IcarusShare,
@@ -95,11 +96,12 @@ public sealed class NoviceBot : IBotPlaying
                     bot.Id,
                     bot.Name,
                     $"For your very first games. Plays wholly at random, but one turn in {Whole / bot.Share} takes "
-                        + "whatever scores the most right now. As an ally: no help. As an enemy: hardly a threat, so "
-                        + "you can learn the moves in peace. A plain algorithm: no AI.",
+                        + "whatever scores the most right now.",
                     UsesAi: false
                 )
                 {
+                    AsAlly = "No help.",
+                    AsEnemy = "Hardly a threat, so you can learn the moves in peace.",
                     Grade = BotGrade.Easy,
                 },
                 bot.Share,

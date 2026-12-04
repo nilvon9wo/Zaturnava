@@ -333,6 +333,29 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenTheSeatsRememberedNameTheirStrengths_RestoresEachByNameNotByItsPlaceInTheList()
+    {
+        // Arrange - Black and Yellow hard and Red medium, by name, though their places in the list of strengths, saved
+        // when it was laid out otherwise, now say easy, medium and easy (the user, 2026-12-04: "I always keep the bots
+        // set at hard and they change to medium without warning!")
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup").SetResult("strength");
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,0,1,0;,,,;strengths=/Hard/Hard/Medium");
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.Render();
+
+        // Assert
+        Assert.Equal(
+            ("2|2|1", 0),
+            (
+                string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value"))),
+                lobby.FindAll(".strength-error").Count
+            )
+        );
+    }
+
+    [Fact]
     public void Render_WhenTheBotRememberedIsNoLongerOffered_ChoosesAnyOfItsStrength()
     {
         // Arrange - Red hard, with a bot no longer offered
