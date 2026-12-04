@@ -32,7 +32,11 @@ public sealed record BotProfile(string Id, string Name, string Description, bool
     /// rating is speculative, subject to confirmation through more playing/testing verse when are pretty sure it is
     /// correct"). Every other rating it has is confirmed.
     /// </summary>
-    public ImmutableHashSet<string> Unconfirmed { get; init; } = ImmutableHashSet<string>.Empty;
+    public ImmutableHashSet<string> Unconfirmed { get; init; } = [];
+
+    /// <summary>Whether it is rated at the ruleset of <paramref name="rulesetId"/>, and its rating confirmed.</summary>
+    public bool IsConfirmedAt(string rulesetId) =>
+        this.Ratings.ContainsKey(rulesetId) && !this.Unconfirmed.Contains(rulesetId);
 
     /// <summary>
     /// The rulesets, by id, it knows how to play (<see cref="IBotPlaying.Knows"/>), and so is offered for; null, if

@@ -476,7 +476,10 @@ internal static class GameViews
             AsAlly = bot.AsAlly,
             AsEnemy = bot.AsEnemy,
             Ratings = bot.Ratings,
-            Unconfirmed = [.. bot.Unconfirmed.Order(StringComparer.Ordinal)],
+            Unconfirmed =
+            [
+                .. bot.Ratings.Keys.Where(rated => !bot.IsConfirmedAt(rated)).Order(StringComparer.Ordinal),
+            ],
             TrueSkills = bot.Ratings.ToImmutableDictionary(
                 rated => rated.Key,
                 rated => Math.Round(

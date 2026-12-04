@@ -70,6 +70,26 @@ public sealed class BotGradingTest
         );
     }
 
+    [Theory]
+    [InlineData("sure", true)]
+    [InlineData("unsure", false)]
+    [InlineData("unrated", false)]
+    public void IsConfirmedAt_WhenRatedThereAndSureOrNot_IsWhetherItIsBoth(string rulesetId, bool expected)
+    {
+        // Arrange - rated surely at one ruleset, on a few games alone at another, not at all at a third
+        BotProfile bot = new("b", "B", "B", UsesAi: false)
+        {
+            Ratings = ImmutableDictionary<string, int>.Empty.Add("sure", 1500).Add("unsure", 2000),
+            Unconfirmed = ["unsure"],
+        };
+
+        // Act
+        bool isConfirmed = bot.IsConfirmedAt(rulesetId);
+
+        // Assert
+        Assert.Equal(expected, isConfirmed);
+    }
+
     [Fact]
     public void Graded_WhenNoneIsRated_GradesNone()
     {
