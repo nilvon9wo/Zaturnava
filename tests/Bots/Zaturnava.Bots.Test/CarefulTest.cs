@@ -14,6 +14,12 @@ public sealed class CarefulTest
     private static readonly SeatId First = LineRules.Enemy;
     private static readonly SeatId Second = new(3);
     private static readonly SeatId Ally = new(2);
+
+    /// <summary>The enemy's Pawn on 5.</summary>
+    private static readonly (int, PieceKindId, SeatId) EnemyPawn = (5, LineRules.Pawn, LineRules.Enemy);
+
+    /// <summary>The enemy's Boat on 7.</summary>
+    private static readonly (int, PieceKindId, SeatId) EnemyBoat = (7, LineRules.Boat, LineRules.Enemy);
     private static readonly (int, PieceKindId, SeatId)[] NoPieces = [];
 
     [Theory]
@@ -507,5 +513,62 @@ public sealed class CarefulTest
 
         // Assert
         Assert.Equal(hangs, given);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void Guarded_WhenAMoveLeavesThePieceGuardedButLosing_DropsItUnlessGuardingOnlyFromNoGuard(
+        bool onlyTheMoved,
+        bool isKept
+    )
+    {
+        // Arrange - the bot's Elephant from 2 to 4, beside the enemy Pawn on 5, its Pawn on 3 guarding 4; or passing
+        GameAction step = LineRules.Move(2, 4);
+        DecisionRequest request = LineRules.Request(
+            [step, new PassAction(Mine)],
+            (2, LineRules.Elephant, Mine),
+            EnemyPawn,
+            (3, LineRules.Pawn, Mine)
+        );
+
+        // Act
+        DecisionRequest guarded = Careful.Guarded(request, onlyTheMoved);
+
+        // Assert
+        Assert.Equal(isKept, guarded.LegalActions.Contains(step));
+    }
+
+    [Theory]
+    [InlineData("into attack", true)]
+    [InlineData("guarded, losing", true)]
+    [InlineData("guarded, even", false)]
+    [InlineData("uncovering an ally's", true)]
+    [InlineData("taking", false)]
+    [InlineData("already losing", false)]
+    [InlineData("passing", false)]
+    public void Exposes_WhenAMoveLeavesAPieceOfTheTeamAnEnemyWouldWin_SaysItExposesIt(string how, bool exposes)
+    {
+        // Arrange - the bot's Horse from 2 to 4, beside the enemy Pawn on 5; its Elephant there instead, its Pawn on 3
+        // guarding 4, so Elephant for Pawn; its Pawn, guarded so, even; its Pawn on 5 leaping to 0, uncovering the
+        // ally's Elephant on 4 to the enemy Boat on 7; taking the enemy Pawn on 4; from 6, beside that Pawn already
+        (int From, int To, (int, PieceKindId, SeatId)[] Pieces) setup = how switch
+        {
+            "guarded, losing" => (2, 4, [(2, LineRules.Elephant, Mine), EnemyPawn, (3, LineRules.Pawn, Mine)]),
+            "guarded, even" => (2, 4, [(2, LineRules.Pawn, Mine), EnemyPawn, (3, LineRules.Pawn, Mine)]),
+            "uncovering an ally's" =>
+                (5, 0, [(5, LineRules.Pawn, Mine), (4, LineRules.Elephant, Ally), EnemyBoat]),
+            "taking" => (2, 4, [(2, LineRules.Horse, Mine), EnemyPawn, (4, LineRules.Pawn, LineRules.Enemy)]),
+            "already losing" => (6, 4, [(6, LineRules.Horse, Mine), EnemyPawn]),
+            _ => (2, 4, [(2, LineRules.Horse, Mine), EnemyPawn]),
+        };
+        GameAction action = how == "passing" ? new PassAction(Mine) : LineRules.Move(setup.From, setup.To);
+        DecisionRequest request = LineRules.Request([action], setup.Pieces);
+
+        // Act
+        bool exposed = Careful.Exposes(request, action, Careful.LosingOf(request, request.State));
+
+        // Assert
+        Assert.Equal(exposes, exposed);
     }
 }
