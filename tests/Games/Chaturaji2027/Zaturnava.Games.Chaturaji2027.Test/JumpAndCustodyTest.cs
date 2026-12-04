@@ -269,6 +269,63 @@ public sealed class JumpAndCustodyTest
     }
 
     [Fact]
+    public void Apply_WhenAnAllysPieceClosesOnACustodianStanding_TheCustodiansPlayerTakesThePiece()
+    {
+        // Arrange - Black's Elephant, the custodian, stands on a3, Yellow's Horse on b3; Green's Boat, Black's ally's,
+        // steps from d2 to c3 (the user, 2026-12-04: "the sandwiched pieces are captured by the King Tafl or the
+        // Swede, not the piece which just moved ... This, of course, matters for both points and knowing who imprisons
+        // the pieces")
+        GameState state = BlackToMove(
+            BoatDie,
+            (Cell(0, 2), BlackElephant),
+            (Cell(1, 2), FirstHorse),
+            (Cell(3, 1), BlackBoat with { Owner = Green }),
+            (Cell(5, 7), new Piece(new PieceId(12), Chaturaji2027Pieces.Raja, Green))
+        ) with
+        {
+            DecidingSeat = Green,
+            Edition = 8,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Green, Cell(3, 1), Cell(2, 2)));
+
+        // Assert
+        PieceCaptured taken = Assert.Single(transition.Events.OfType<PieceCaptured>());
+        Assert.Equal(
+            (6, Black, Black),
+            (taken.Piece.Id.Value, taken.CapturedBy, Assert.Single(transition.State.Prisoners).Holder)
+        );
+    }
+
+    [Fact]
+    public void Apply_WhenAnyPieceClosesOnABerserkCustodianStanding_TakesWhateverIsBetween()
+    {
+        // Arrange - Black's Elephant stands on a3, berserk, Yellow's Raja on its throne, d1; Yellow's own Horse on b3;
+        // Yellow's Boat steps from d2 to c3 (the user, 2026-12-04: "colour maneuvered into place shouldn't matter and
+        // whatever is in between is captured")
+        GameState placed = BlackToMove(
+            BoatDie,
+            (Cell(0, 2), BlackElephant),
+            (Cell(1, 2), FirstHorse),
+            (Cell(3, 1), BlackBoat with { Owner = Yellow })
+        );
+        GameState state = placed with
+        {
+            Position = new Position(placed.Position.Occupants.Remove(Cell(7, 7))).Place(Cell(3, 0), YellowRaja),
+            DecidingSeat = Yellow,
+            Edition = 8,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Yellow, Cell(3, 1), Cell(2, 2)));
+
+        // Assert - Black's berserk Elephant takes it, not Yellow's Boat
+        PieceCaptured taken = Assert.Single(transition.Events.OfType<PieceCaptured>());
+        Assert.Equal((6, Black), (taken.Piece.Id.Value, taken.CapturedBy));
+    }
+
+    [Fact]
     public void Apply_WhenNoEnemyNextToTheCustodianHasOneOfItsOwnBeyond_TakesNothing()
     {
         // Arrange - the Elephant goes b1 to b2: Yellow's Horses on a2, by the edge; on c2, with d2 empty; and on b3,

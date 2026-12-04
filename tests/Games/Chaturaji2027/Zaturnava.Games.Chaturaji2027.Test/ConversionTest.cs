@@ -129,6 +129,28 @@ public sealed class ConversionTest
     }
 
     [Fact]
+    public void Apply_WhenAnAllysPieceClosesTheLineOnAConverterStanding_ConvertsNothing()
+    {
+        // Arrange - Black's Raja, the converter, on d1; Yellow's Horse on d2; Green's Elephant, Black's ally, slides
+        // from h3 to d3 (the user, 2026-12-04: an ally's piece closing it "would be inconsistent with how the
+        // Evangelist worked when it moved before")
+        GameState state = BlackToMove(
+            ElephantDie,
+            (Cell(3, 1), Horse(10, Yellow)),
+            (Cell(7, 2), Elephant(12, Green))
+        ) with
+        {
+            DecidingSeat = Green,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Green, Cell(7, 2), Cell(3, 2)));
+
+        // Assert
+        Assert.Empty(transition.Events.OfType<PieceConverted>());
+    }
+
+    [Fact]
     public void Apply_WhenAPieceWouldBeBothTakenInCustodyAndConverted_ConvertsIt()
     {
         // Arrange - Black's Raja, the converter, on d1; Yellow's Horse on d2; Black's Elephant, a custodian here,

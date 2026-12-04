@@ -299,8 +299,15 @@ friend or foe, held so between it and any other piece.
 **Closing on a custodian** (*Stated*, 2026-12-04): the custodian need not move itself. If one already flanks an
 enemy and any piece of the team arrives on the opposite flank, the enemy is taken, as if the two had traded roles;
 only one of the two need be a custodian. A piece that moves in between two pieces already standing is not taken.
-Berserk applies only when the custodian itself moves (*Proposed*: as before). When not berserk, it never takes an
-ally's piece.
+When not berserk, it never takes an ally's piece.
+
+**A berserk custodian standing** (*Stated*, 2026-12-04): "colour maneuvered into place shouldn't matter and
+whatever is in between is captured", making it "a dangerous trap for everyone". Any piece, of any seat, arriving on
+the far side of whatever stands next to a berserk custodian takes it.
+
+**Who takes** (*Stated*, 2026-12-04): a piece taken by custody is taken by the King Tafl or Swede, berserk or not,
+"not the piece which just moved". When the custodian stands, its player scores the piece and holds the prisoner,
+and the custodian's count towards defecting starts again.
 
 Their values, by the sheet's columns:
 
@@ -411,9 +418,11 @@ stay where they stand (*Stated*: the sheet). A line converts only if:
 
 *Stated* (2026-12-04):
 
-- **Closing on an Evangelist:** the Evangelist need not move itself. Any piece of its team that arrives to close
-  a line on an Evangelist standing converts the line, to the Evangelist's player, as if the two had traded roles.
-  So the piece ending a line may be any piece of the team, an ally's too.
+- **Closing on an Evangelist:** the Evangelist need not move itself. Any other piece of its own player's that
+  arrives to close a line on an Evangelist standing converts the line, as if the two had traded roles. An ally's
+  piece does not: that "would be inconsistent with how the Evangelist worked when it moved before and also be
+  ambiguous towards the resulting conversion". So, as before, the piece ending a line must be the Evangelist's own
+  player's.
 - **Conversion before custody:** where a piece would be both converted and taken by custody (an Evangelist with a
   King Tafl or a Swede), it is converted.
 - **No points:** a converted piece is no prisoner, and scores no one. It keeps its kind and its promotions. It now

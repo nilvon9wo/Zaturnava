@@ -14,8 +14,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
   which was arriving ... was the piece that was standing"; "conversion takes priority over custody"). *Done*
   (2026-12-04): any piece of the team arriving on the far flank of a standing custodian takes the enemy between;
   any arriving to close a line on a standing Evangelist converts it, to the Evangelist's player; a piece both would
-  take is converted. A piece moving in between two that already stand stays safe. Berserk still needs the
-  custodian's own move (Proposed). The piece cards say so.
+  take is converted. A piece moving in between two that already stand stays safe. The piece cards say so. Corrected
+  the same day, on the user's word: a line closed on a standing Evangelist must end in the Evangelist's own
+  player's piece, not an ally's; and a berserk custodian standing takes whatever is between it and any piece that
+  arrives beyond, whoever's (a "dangerous trap for everyone"). A piece so taken is the custodian's player's: its
+  points, its prisoner.
 
 - **Dealing leaves too much unspent** (the user's report of 2026-12-04: a small game at a budget of 211 "left a
   shitload of points as starting scores. The dealing algorithm should use the entire fucking budget"; and the six
