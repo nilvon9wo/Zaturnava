@@ -158,9 +158,42 @@
         }
     }
 
-    @* No key to the kinds' icons: each in the list names itself on hovering, as a key's would (the user, 2026-11-20). *@
-    <p class="about-standings">@this.Columns.About</p>
+    @* No key to the kinds' icons: each in the list names itself on hovering, as a key's would (the user, 2026-11-20).
+       A line, in the system chosen, and the rest on asking (the user, 2026-12-04: "very verbose texts on the bottom
+       about ratings which are always in terms of Elo, even if the user has TrueSkill selected. Let's make these text
+       more concise with a link which opens more information"). *@
+    <p class="about-standings">
+        @this.Summary
+        <button class="link how-rated" @onclick="() => this._isExplaining = true">How ratings work</button>
+    </p>
 </div>
+
+@if (this._isExplaining)
+{
+    <div class="backdrop">
+        <div class="dialog how-rated-dialog" role="dialog" aria-modal="true" aria-labelledby="how-rated-title">
+            <CloseButton OnClose="() => this._isExplaining = false" />
+            <h2 id="how-rated-title">How ratings work</h2>
+            <p class="about-board">@this.Columns.About</p>
+            <table class="rating-systems">
+                <thead>
+                    <tr><th scope="col">System</th><th scope="col">Starts at</th><th scope="col">What it weighs</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (SystemNote note in SystemNotes)
+                    {
+                        <tr class="@(note.System == this.SystemChosen ? "chosen" : null)">
+                            <th scope="row">@RatingSystems.NameOf(note.System)</th>
+                            <td>@note.Start</td>
+                            <td>@note.Weighs</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="about-bots-ratings">@BotRatingsNote</p>
+        </div>
+    </div>
+}
 
 @code {
     /// <summary>How many rows a page shows (Stated).</summary>
@@ -179,6 +212,55 @@
     private const string AllSizesAbout =
         " Each size of the game is rated apart too, its Elo in a column of its own; choose a size to see the games at "
         + "it alone. A board its creator set counts for the game, at no size.";
+
+    /// <summary>
+    /// The three systems side by side, the one chosen marked (the user, 2026-12-04: "including explanations between
+    /// the differences between how we measure ELO, Glicko-2, and TrueSkill").
+    /// </summary>
+    private static readonly ImmutableList<SystemNote> SystemNotes =
+    [
+        new(
+            RatingSystem.Elo,
+            "1500",
+            "Only who won: each game moves it by how far the result beat or fell short of what the ratings expected."
+        ),
+        new(
+            RatingSystem.Glicko,
+            "1500",
+            "As Elo, and how sure the rating is: it moves a lot while few games are behind it, less as more are, and "
+                + "more again after a long pause."
+        ),
+        new(
+            RatingSystem.TrueSkill,
+            "0",
+            "A skill and its doubt, shown as the skill very likely reached at least: it rises as games show more, "
+                + "and weighs each player's part in a team's result."
+        ),
+    ];
+
+    private const string BotRatingsNote =
+        "A bot's Elo is measured in games between the bots, the Random bot held at 1000, so that a bot playing worse "
+        + "than chance is seen below it; its Glicko-2 and TrueSkill are taken from that Elo.";
+
+    /// <summary>Whether the explanation of the ratings is open.</summary>
+    private bool _isExplaining;
+
+    /// <summary>The board in a line, in the system chosen; each size's column, at all sizes, by Elo.</summary>
+    private string Summary =>
+        (this._board switch
+        {
+            PlayersBoard => $"People signed in, by {this.SystemName}, from the games they finished.",
+            BotsBoard => $"The server's bots, by {this.SystemName}, from games between the bots.",
+            _ => $"People and bots, by {this.SystemName}.",
+        })
+        + (this.HasSeveralSizes && this.SizeChosen is null ? " Each size's column is its Elo." : string.Empty);
+
+    private RatingSystem SystemChosen => RatingSystems.Of(this._rating);
+
+    private string SystemName => RatingSystems.NameOf(this.SystemChosen);
+
+    /// <summary>A rating system, where it starts, and what it weighs.</summary>
+    private sealed record SystemNote(RatingSystem System, string Start, string Weighs);
 
     /// <summary>The name the rating system chosen is remembered by.</summary>
     private const string RatingChoice = RatingSystems.Choice;
@@ -214,9 +296,9 @@
         string.Empty,
         "Person",
         "No one signed in has finished a game of it yet.",
-        "Each game finished counts for the people signed in at it, but not for a seat their own AI played. Everyone "
-            + "starts at Elo 1500, and gains or loses by how their team did against what the teams' ratings led to "
-            + "expect, a bot's team by the bot's own rating. Each win earns as experience your own points, and as "
+        "Each game finished counts for the people signed in at it, but not for a seat their own AI played. A rating "
+            + "gains or loses by how their team did against what the teams' ratings led to expect, a bot's team by "
+            + "the bot's own rating. Each win earns as experience your own points, and as "
             + "much again times your share of your team's: carrying a weak ally earns more than being carried by a "
             + "strong one. Points are the points you scored yourself, taking pieces and earning bonuses, in every game "
             + "finished, won or lost. A game not over, with no guest at it, counts as abandoned by a player once it has "
@@ -241,7 +323,7 @@
         "everyone",
         "Person or bot",
         "No one has finished a game of it yet.",
-        "People signed in and the server's bots together. A person's Elo comes from the games "
+        "People signed in and the server's bots together. A person's rating comes from the games "
             + "they finished; a bot's, from its games against the other bots. Points are the points each scored "
             + "itself, in every game finished, won or lost."
     );

@@ -4211,7 +4211,10 @@ public sealed class TableTest : IDisposable
     [Theory]
     [InlineData("player", 1)]
     [InlineData(null, 0)]
-    public void ReportBug_WhenSignedInOrNot_IsOfferedOnlyToAPlayerSignedIn(string? token, int expected)
+    public void ReportBug_WhenSignedInOrNot_IsOfferedOnlyToAPlayerSignedInAsTheFootersBugIcon(
+        string? token,
+        int expected
+    )
     {
         // Arrange
         _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.player").SetResult(token);
@@ -4220,6 +4223,7 @@ public sealed class TableTest : IDisposable
         IRenderedComponent<Table> table = this.Render(SeatZero);
 
         // Assert
+        Assert.Equal(expected, table.FindAll("footer button.report-bug[title='Report a bug']").Count);
         Assert.Equal(expected, table.FindAll("button.report-bug").Count);
     }
 

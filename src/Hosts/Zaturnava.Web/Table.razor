@@ -628,10 +628,6 @@
                         </div>
                     }
                 }
-                @if (this._playerToken is not null)
-                {
-                    <button class="report-bug" @onclick="this.AskToReport">Report a bug</button>
-                }
             </div>
 
             <TableTalk Seating="this.Seating" Seats="view.Seats">
@@ -762,6 +758,11 @@
             </span>
         }
         @this.PageSettings?.Invoke(this._hasPieceSets)
+        @* in the footer, as the lobby's (the user, 2026-12-04: "for consistency and cleaner interface") *@
+        @if (this._playerToken is not null)
+        {
+            <button class="report-bug" title="Report a bug" @onclick="this.AskToReport">&#x1F41E;</button>
+        }
     </footer>
 </section>
 
