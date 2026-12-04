@@ -120,6 +120,15 @@ public sealed class StandingService(
         [
             .. this._rulesets.All.Where(ruleset => ruleset.GameId == GameOf(game)).Select(ruleset => ruleset.Id),
         ];
+        ImmutableList<IReadOnlyDictionary<string, int>> everywhere =
+        [
+            .. this._bots.Bots
+                .Select(profile => (IReadOnlyDictionary<string, int>)profile.Ratings)
+                .Where(ratings => sizes.All(ratings.ContainsKey)),
+        ];
+        ImmutableDictionary<string, double> scales = everywhere.IsEmpty
+            ? []
+            : sizes.ToImmutableDictionary(size => size, size => everywhere.Average(ratings => (double)ratings[size]));
         return
         [
             .. leaders.Join(
@@ -129,16 +138,34 @@ public sealed class StandingService(
                 (standing, profile) =>
                     new BotLeader(profile.Name, standing)
                     {
-                        Elo = profile.Ratings
-                            .Where(rating => sizes.Contains(rating.Key))
-                            .Select(rating => (double)rating.Value)
-                            .DefaultIfEmpty(Standing.FirstElo)
-                            .Average(),
+                        Elo = GameWideElo(profile.Ratings, sizes, scales),
                         UsesAi = profile.UsesAi,
                     },
                 StringComparer.Ordinal
             ),
         ];
+    }
+
+    /// <summary>
+    /// A bot's rating at a game of several sizes: the mean of its ratings at them, each size's on its own scale; or,
+    /// rated at only some, the mean of the <paramref name="scales"/> (each size's mean rating among the bots rated at
+    /// every size) plus how far, on average, it stands above or below them where it is rated (the user's report of
+    /// 2026-12-04: Oberon, rated at the large size alone, where Sage is 2929 against its 2027 at the small, stood above
+    /// Sage and Athena with a single win); <see cref="Standing.FirstElo"/>, rated at none.
+    /// </summary>
+    private static double GameWideElo(
+        IReadOnlyDictionary<string, int> ratings,
+        ImmutableHashSet<string> sizes,
+        ImmutableDictionary<string, double> scales
+    )
+    {
+        ImmutableList<KeyValuePair<string, int>> rated = [.. ratings.Where(rating => sizes.Contains(rating.Key))];
+        return rated switch
+        {
+            [] => Standing.FirstElo,
+            _ when rated.Count == sizes.Count || scales.IsEmpty => rated.Average(rating => (double)rating.Value),
+            _ => scales.Values.Average() + rated.Average(rating => rating.Value - scales[rating.Key]),
+        };
     }
 
     /// <summary>
