@@ -221,6 +221,128 @@ public sealed class LeaderboardTest : IDisposable
     }
 
     [Fact]
+    public void ChooseBoard_WhenTheBotsOfAGameOfSeveralSizesAreChosen_ShowsEachSizesEloMarkedHowSureItIsWithAKey()
+    {
+        // Arrange - Grand at three sizes and one set by its creator; Sage confirmed at the small and the large, not
+        // rated at the medium; Oberon rated at each on a few games alone (the user, 2026-12-04: "if/as we are keeping
+        // different ratings for small, medium, and large games, the leaderboard needs to reflect this")
+        this._page.Server.MoreRulesets =
+        [
+            Size("grand-small", "small"),
+            Size("grand-medium", null) with { Name = "Medium" },
+            Size("grand-large", "large"),
+            Size("grand-custom", "custom") with { SizableBoard = new BoardSizeDto(10, 10, 4, 3) },
+        ];
+        this._page.Server.MoreBots =
+        [
+            new BotDto("sage", "Sage", "Weighs.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("grand-small", 2027).Add("grand-large", 2929),
+            },
+            new BotDto("oberon", "Oberon", "Fairy.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty
+                    .Add("grand-small", 2058)
+                    .Add("grand-medium", 2657)
+                    .Add("grand-large", 3013),
+                Unconfirmed = ["grand-large", "grand-medium", "grand-small"],
+            },
+        ];
+        this._page.Server.BotLeaderboards = this._page.Server.BotLeaderboards.Add(
+            "grand",
+            [
+                new BotStandingDto(1, "Sage", 9, 3, 1, 0) { BotId = "sage", Elo = 2478 },
+                new BotStandingDto(2, "Oberon", 2, 2, 0, 0) { BotId = "oberon", Elo = 2576 },
+                new BotStandingDto(3, "Old", 0, 0, 1, 0) { Elo = 1500 },
+            ]
+        );
+        IRenderedComponent<Leaderboard> board = this._page.Render<Leaderboard>(parameters => parameters
+            .Add(leaderboard => leaderboard.Game, "grand")
+        );
+
+        // Act
+        board.Find("select.leaderboard-board").Change("bots");
+
+        // Assert - by rating, most first; no column for the custom size, rated as the nearest; a bot no longer offered,
+        // its rating unmarked, at no size
+        Assert.Equal(
+            (
+                "Rating|Small|Medium|Large|Points",
+                "Oberon 2576 2058 2657 3013|Sage 2478 2027 ? 2929|Old 1500 ? ? ?",
+                "rating-unconfirmed rating-unconfirmed rating-unconfirmed rating-unconfirmed"
+                    + "|rating-unconfirmed rating-confirmed rating-unknown rating-confirmed"
+                    + "|rating rating-unknown rating-unknown rating-unknown",
+                3,
+                true
+            ),
+            (
+                string.Join("|", board.FindAll(".bot-leaders th button.sort").Take(5).Select(Header)),
+                string.Join("|", board.FindAll(".bot-leaders tbody tr").Select(NameAndRatings)),
+                string.Join(
+                    "|",
+                    board.FindAll(".bot-leaders tbody tr").Select(row =>
+                        string.Join(
+                            " ",
+                            row.QuerySelectorAll("td").Skip(2).Take(4).Select(LastClass)
+                        )
+                    )
+                ),
+                board.FindAll(".rating-key dt").Count,
+                board.Find("p.about-standings").TextContent.Contains("nearest", StringComparison.Ordinal)
+            )
+        );
+
+        static RulesetDto Size(string id, string? size) => new(id, id, 4) { Game = "grand", Size = size };
+
+        static string Header(IElement sort) =>
+            sort.TextContent.Replace("▼", string.Empty, StringComparison.Ordinal).Trim();
+
+        // the bot's name, its rating, and its Elo at each size
+        static string NameAndRatings(IElement row) =>
+            string.Join(" ", row.QuerySelectorAll("td").Skip(1).Take(5).Select(cell => cell.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void ChooseBoard_WhenTheBotsOfAGameOfOneSizeAreChosen_MarksEachRatingAsSureAsItIsThere()
+    {
+        // Arrange - Midas confirmed at Chaturaji 2027; Pythia rated there on a few games alone; Echo not at all
+        this._page.Server.MoreBots =
+        [
+            new BotDto("pythia", "Pythia", "Thinks.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027", 1900),
+                Unconfirmed = ["chaturaji-2027"],
+            },
+            new BotDto("echo", "Echo", "Echoes.", UsesAi: false),
+        ];
+        this._page.Server.BotLeaderboards = this._page.Server.BotLeaderboards.Add(
+            "chaturaji-2027",
+            [
+                new BotStandingDto(1, "Pythia", 9, 3, 1, 0) { BotId = "pythia", Elo = 1900 },
+                new BotStandingDto(2, "Echo", 2, 2, 0, 0) { BotId = "echo", Elo = 1500 },
+                new BotStandingDto(3, "Midas", 2, 2, 0, 0) { BotId = "midas", Elo = 1100 },
+                new BotStandingDto(4, "Gone", 2, 2, 0, 0) { BotId = "gone", Elo = 1000 },
+            ]
+        );
+        IRenderedComponent<Leaderboard> board = this.Render();
+
+        // Act
+        board.Find("select.leaderboard-board").Change("everyone");
+
+        // Assert - no column for a size, the game having one; a bot no longer offered unmarked
+        Assert.Equal(
+            "Pythia rating-unconfirmed|Echo rating-unknown|Midas rating-confirmed|Gone rating",
+            string.Join(
+                "|",
+                board.FindAll(".everyone tbody tr").Select(row =>
+                    $"{row.QuerySelector("td.name")!.TextContent.Trim()} "
+                    + LastClass(row.QuerySelector("td.rating")!)
+                )
+            )
+        );
+    }
+
+    [Fact]
     public void ChooseBoard_WhenEveryoneIsChosen_ListsPlayersAndBotsTogetherByEloEachMarkedPersonOrBot()
     {
         // Arrange - Sage rated above Ada, Random below her
@@ -591,6 +713,9 @@ public sealed class LeaderboardTest : IDisposable
     }
 
     /// <summary>The leaderboard of Chaturaji 2027.</summary>
+    /// <summary>A cell's last class: how sure the rating in it is, if it is a bot's.</summary>
+    private static string LastClass(IElement cell) => cell.ClassList[^1];
+
     private IRenderedComponent<Leaderboard> Render(RatingSystem rating = RatingSystem.Elo) =>
         this._page.Render<Leaderboard>(parameters => parameters
             .Add(leaderboard => leaderboard.Game, "chaturaji-2027")

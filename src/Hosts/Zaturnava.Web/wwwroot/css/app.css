@@ -600,6 +600,14 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 }
 .leaderboard .leaders th.name, .leaderboard .leaders td.name { text-align: left; }
 .leaderboard .about-standings, .leaderboard .no-leaders { color: var(--muted); }
+/* How sure a bot's rating is, by its colour, with a key under the board (the user, 2026-12-04: "Maybe color code it
+   and put a key somewhere"): confirmed green, unconfirmed amber and slanted, unknown muted. */
+.leaderboard .rating-confirmed { color: var(--mark); font-weight: 700; }
+.leaderboard .rating-unconfirmed { color: var(--accent); font-style: italic; }
+.leaderboard .rating-unknown { color: var(--muted); }
+.leaderboard .rating-key { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0; }
+.leaderboard .rating-key dt { text-align: right; }
+.leaderboard .rating-key dd { margin: 0; color: var(--muted); }
 .leaderboard .leaders th button.sort {
     background: none; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer;
 }
