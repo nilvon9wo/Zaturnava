@@ -10,11 +10,12 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// <summary>
 /// Conversion, as in Othello (Stated, 2026-11-19, the designer's sheet, the Evangelist): a piece that has just moved
 /// converts every unbroken line of enemy pieces, in any of the eight directions from where it stands, that runs from
-/// next to it up to a piece of its team, if either of the two is one of <paramref name="converters"/>: each of the
-/// line's pieces becomes the converter's player's, where it stands. The pieces of a line must all be one enemy's, and
-/// none of them a leader (<paramref name="leaders"/>). Any piece of the team may close the line on a converter standing
-/// (the user, 2026-12-04: the same "as if the piece which was arriving ... was the piece that was standing"; "There
-/// only needs to be one of any of those pieces").
+/// next to it up to another piece of its own player's, if either of the two is one of <paramref name="converters"/>:
+/// each of the line's pieces becomes that player's, where it stands. The pieces of a line must all be one enemy's, and
+/// none of them a leader (<paramref name="leaders"/>). Any piece of the converter's own player may close the line on a
+/// converter standing (the user, 2026-12-04: the same "as if the piece which was arriving ... was the piece that was
+/// standing"; "There only needs to be one of any of those pieces"); an ally's may not, which would be "inconsistent
+/// with how the Evangelist worked when it moved before and also be ambiguous towards the resulting conversion".
 /// </summary>
 internal sealed class Conversion(
     SquareGridTopology grid,
@@ -41,8 +42,8 @@ internal sealed class Conversion(
     /// <summary>
     /// The cells of the pieces <paramref name="mover"/>, just moved to <paramref name="cell"/> of
     /// <paramref name="position"/>, converts, and the seat each becomes: each of a line of one seat's pieces that
-    /// <paramref name="isEnemy"/> allows, none a leader, bracketed between it and a piece of its team (one
-    /// <paramref name="isEnemy"/> does not allow), one of the two a converter, the mover first, whose seat they become.
+    /// <paramref name="isEnemy"/> allows, none a leader, bracketed between it and another piece of its own player's,
+    /// one of the two a converter, whose player they become.
     /// </summary>
     public ImmutableList<(CellId Cell, SeatId To)> ConvertedBy(
         Position position,
@@ -55,7 +56,7 @@ internal sealed class Conversion(
                     { IsEmpty: false } line,
                     { } end
                 )
-            && !isEnemy(end.Owner)
+            && end.Owner == mover.Owner
             && this.ConverterOf(mover, end) is { } converter
                 ? line.Select(each => (each, converter.Owner))
                 : []

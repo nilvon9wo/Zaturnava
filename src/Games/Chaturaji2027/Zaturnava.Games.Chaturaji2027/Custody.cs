@@ -33,9 +33,10 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
     /// The cells of the pieces <paramref name="mover"/>, just moved to <paramref name="cell"/> of
     /// <paramref name="position"/>, takes by custody: each next to it, with a piece just beyond, one of the two (the
     /// mover first) a custodian; the piece taken as <paramref name="isTaken"/> allows, and the one beyond as
-    /// <paramref name="isHolding"/> allows, each given the custodian.
+    /// <paramref name="isHolding"/> allows, each given the custodian; with the custodian that takes it (the user,
+    /// 2026-12-04: "the sandwiched pieces are captured by the King Tafl or the Swede, not the piece which just moved").
     /// </summary>
-    public ImmutableList<CellId> TakenBy(
+    public ImmutableList<(CellId Cell, Piece Custodian)> TakenBy(
         Position position,
         CellId cell,
         Piece mover,
@@ -52,10 +53,10 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
                 && this.CustodianOf(mover, holder) is { } custodian
                 && isTaken(custodian, taken)
                 && isHolding(custodian, holder)
-                    ? next
-                    : (CellId?)null
+                    ? (next, custodian)
+                    : ((CellId, Piece)?)null
             )
-            .OfType<CellId>(),
+            .OfType<(CellId, Piece)>(),
     ];
 
     /// <summary>The custodian of the two, the mover first; none, if neither is one.</summary>

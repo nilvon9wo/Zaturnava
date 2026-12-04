@@ -900,15 +900,19 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "the two. For example, an enemy on d4 and your Pawn on d5: moving to d3, it takes the enemy. "
                     + "Every enemy held so on its other sides is taken in the same move, up to three at once. It "
                     + "need not move itself: any piece of its team that moves to the far side of an enemy next to "
-                    + "it takes that enemy just the same. A piece that moves in between two pieces is not taken."),
+                    + "it takes that enemy just the same, for its own player. A piece that moves in between two "
+                    + "pieces is not taken. "
+                    + "While an enemy holds its throne, it is berserk: whatever stands between it and a piece "
+                    + "beyond is taken, friend or foe, whoever's piece moved into place."),
                 (this._variant.Converters.Contains(kind),
                     "Converts, as in Othello: it takes nothing. Instead, after it moves, every unbroken line of "
-                    + "enemy pieces running from next to it, in any of the eight directions, up to a piece of its "
-                    + "team becomes its player's, where it stands. A line's pieces must all be one enemy's, and "
-                    + "none of them a leader. For example, your Pawn on d6 and an enemy's Rook and Knight on d5 and "
-                    + "d4: moving to d3, it converts both. It need not move itself: any piece of its team that "
-                    + "moves to close such a line on it converts the line just the same, to its player. Where it "
-                    + "could also be taken by custody, the line is converted instead."),
+                    + "enemy pieces running from next to it, in any of the eight directions, up to another of its "
+                    + "player's pieces becomes its player's, where it stands. A line's pieces must all be one "
+                    + "enemy's, and none of them a leader. For example, your Pawn on d6 and an enemy's Rook and "
+                    + "Knight on d5 and d4: moving to d3, it converts both. It need not move itself: any other "
+                    + "piece of its player's that moves to close such a line on it converts the line just the "
+                    + "same; an ally's does not. Where a piece could also be taken by custody, it is converted "
+                    + "instead."),
                 (this._variant.Fleers.Contains(kind),
                     "Escape: on its own far corner, the board's corner across from its army's, it may leave the board "
                     + "as its move, where no one can take it; or at once, with no die, on the move it gets there. It "
@@ -2325,10 +2329,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : castled is { } rook
                 ? relocated.Relocate(rook.From, rook.To)
                 : relocated;
-        // berserk, a custodian that moves itself, its throne an enemy's
-        bool isBerserk = state.Edition >= Custody.AlliedAndBerserkEdition
-            && this._control.OccupierOf(state, mover.Owner) is not null;
-        bool IsBerserk(Piece custodian) => isBerserk && custodian == mover;
+        // berserk, a custodian whose throne an enemy holds, moving or standing: whatever stands between it and the
+        // piece beyond is taken, whoever's that piece is, "a dangerous trap for everyone" (the user, 2026-12-04:
+        // "colour maneuvered into place shouldn't matter and whatever is in between is captured")
+        bool IsBerserk(Piece custodian) => state.Edition >= Custody.AlliedAndBerserkEdition
+            && this._control.OccupierOf(state, custodian.Owner) is not null;
         // conversion before custody: a piece both would take is converted (the user, 2026-12-04: "In the event that
         // one piece is an Evangelist and the teammate is either a King Tafl or a Swede, conversion takes priority over
         // custody")
@@ -2339,9 +2344,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             seat => !state.Teams.AreAllied(seat, mover.Owner)
         );
         ImmutableHashSet<CellId> convertedCells = [.. converts.Select(each => each.Cell)];
-        ImmutableList<CellId> taken =
+        // each piece taken, and who takes it: the mover's player, but a custodian standing takes for its own player
+        // (the user, 2026-12-04: "the sandwiched pieces are captured by the King Tafl or the Swede, not the piece which
+        // just moved ... This, of course, matters for both points and knowing who imprisons the pieces")
+        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings =
         [
-            .. this.JumpedBy(state, move, mover, MayTake),
+            .. this.JumpedBy(state, move, mover, MayTake).Select(cell => (cell, move.Actor, mover)),
             .. this._custody.TakenBy(
                     position,
                     move.To,
@@ -2350,8 +2358,14 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                         || (!state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target)),
                     (custodian, holder) => IsBerserk(custodian) || this.MayHoldInCustody(state, holder, move.Actor)
                 )
-                .Where(cell => !convertedCells.Contains(cell)),
+                .Where(each => !convertedCells.Contains(each.Cell))
+                .Select(each => (
+                    each.Cell,
+                    each.Custodian == mover ? move.Actor : each.Custodian.Owner,
+                    each.Custodian
+                )),
         ];
+        ImmutableList<CellId> taken = [.. takings.Select(each => each.Cell)];
         PieceMoved went = new(mover, move.From, move.To, move.Actor);
         ImmutableList<GameEvent> events = castled is { } rookMove
             ? [went, new PieceMoved(state.Position.PieceAt(rookMove.From)!, rookMove.From, rookMove.To, move.Actor)]
@@ -2371,15 +2385,21 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         Transition onArrival = captured is null
             ? moved
             : this.Captured(moved, captured, move.Actor, passing?.To ?? move.To);
-        Transition all = taken.Aggregate(
+        Transition all = takings.Aggregate(
             onArrival,
-            (sofar, cell) => this.Captured(sofar, position.PieceAt(cell)!, move.Actor, cell)
+            (sofar, each) => this.Captured(sofar, position.PieceAt(each.Cell)!, each.Captor, each.Cell)
         );
         // a piece that takes anything starts its count towards defecting again (the user, 2026-12-03: "without
-        // capturing any pieces")
-        Transition counted = captured is null && taken.IsEmpty
-            ? all
-            : all with { State = all.State with { EnemyKingdomStay = all.State.EnemyKingdomStay.Remove(mover.Id) } };
+        // capturing any pieces"); a custodian standing that takes is the piece that takes
+        ImmutableHashSet<PieceId> takers =
+        [
+            .. takings.Select(each => each.Taker.Id),
+            .. captured is null ? [] : new[] { mover.Id },
+        ];
+        Transition counted = all with
+        {
+            State = all.State with { EnemyKingdomStay = all.State.EnemyKingdomStay.RemoveRange(takers) },
+        };
         return this.EnteredThrone(counted, mover, move.To);
     }
 
