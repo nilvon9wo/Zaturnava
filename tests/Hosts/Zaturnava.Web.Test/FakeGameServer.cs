@@ -92,6 +92,9 @@ internal sealed class FakeGameServer : IGameServing
     /// </summary>
     public bool IsDraftable { get; set; }
 
+    /// <summary>The most a drafted army may spend, if drafted: 600, unless set; none, a game with no limit.</summary>
+    public int? DraftBudgetLimit { get; set; } = 600;
+
     /// <summary>The board Chaturaji 2027's creator may set to another size, as if they might; none, if unset.</summary>
     public BoardSizeDto? SizableBoard { get; set; }
 
@@ -145,7 +148,7 @@ internal sealed class FakeGameServer : IGameServing
                         IsDealt = this.IsDealt,
                         IsDraftable = this.IsDraftable,
                         DraftBudget = this.IsDraftable ? 75 : null,
-                        DraftBudgetLimit = this.IsDraftable ? 600 : null,
+                        DraftBudgetLimit = this.IsDraftable ? this.DraftBudgetLimit : null,
                         SizableBoard = this.SizableBoard,
                         MayPromoteAtSide = this.MayPromoteAtSide,
                         HasDice = this.HasDice,

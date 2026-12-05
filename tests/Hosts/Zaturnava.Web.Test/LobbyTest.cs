@@ -1779,6 +1779,41 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Theory]
+    [InlineData(false, 600, "600 1 1 600")]
+    [InlineData(true, 600, "600 0 1 600")]
+    [InlineData(false, null, " 0 1 2147483647")]
+    public void Play_WhenTheBudgetIsMoreThanAnyArmyCanUse_WarnsOfItAndAsksForTheMost(
+        bool isMostUsed,
+        int? limit,
+        string expected
+    )
+    {
+        // Arrange - the user's report of 2026-12-05: "I can still put numbers like 99999999999 without any warning";
+        // past an int's reach, not dropped unseen; a game with no limit, nothing over it to warn of; either way the
+        // budget far from the 75 recommended, so its tab still warns it looks unusual
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        this._page.Server.DraftBudgetLimit = limit;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("input.draft-budget").Change("99999999999");
+        string most = string.Concat(lobby.FindAll(".budget-over .budget-limit").Select(cell => cell.TextContent));
+        if (isMostUsed)
+        {
+            lobby.Find(".budget-over button.use-limit").Click();
+        }
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert - the most, the warnings beside it and on its tab, and the budget asked for
+        Assert.Equal(
+            expected,
+            $"{most} {lobby.FindAll(".budget-over").Count} {lobby.FindAll(".setup-tab .tab-warning").Count} "
+                + $"{this._page.Server.Created!.DraftBudget}"
+        );
+    }
+
+    [Theory]
     [InlineData("57", false)]
     [InlineData("56", true)]
     [InlineData("93", false)]

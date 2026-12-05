@@ -479,8 +479,8 @@
             new(
                 "size-" + size.Id,
                 SizeOf(size),
-                $"Elo at the {SizeOf(size).ToLowerInvariant()} size: a person's from their games at it; a bot's from "
-                    + "games between the bots"
+                $"The rating chosen above at the {SizeOf(size).ToLowerInvariant()} size: a person's from their games "
+                    + "at it; a bot's from games between the bots"
             ),
             row => row.Person is { } person ? this.PersonAtSize(person, size) : this.BotAtSize(row.BotId, size)
         );
@@ -491,13 +491,21 @@
     /// </summary>
     private Cell PersonAtSize(StandingDto person, RulesetDto size) =>
         this._bySize[size.Id].People.Find(standing => standing.PlayerId == person.PlayerId) is { } there
-            ? new(there.Elo)
+            ? new(this.RatingOf(there))
             : new(Unknown, Mark: NotPlayed);
 
+    /// <summary>
+    /// A bot's rating at a size by the system chosen, as its Rating is (the user's report of 2026-12-05: by TrueSkill,
+    /// "the small, medium, and large columns are all displaying elo or glicko-2"): its Glicko-2 is its Elo, as the
+    /// server gives a bot's; its TrueSkill, the catalog's for the size.
+    /// </summary>
     private Cell BotAtSize(string? botId, RulesetDto size)
     {
         (double elo, Mark? mark) = this.AtSize(botId, size);
-        return new(elo, Mark: mark);
+        double rating = this._rating == TrueSkillRating && !double.IsNaN(elo)
+            ? this._offered[botId!].TrueSkills.GetValueOrDefault(size.Id, Unknown)
+            : elo;
+        return new(rating, Mark: mark);
     }
 
     /// <summary>A size's name, "Small"; the ruleset's, if it names none.</summary>
