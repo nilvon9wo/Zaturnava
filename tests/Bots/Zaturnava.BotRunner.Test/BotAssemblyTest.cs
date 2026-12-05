@@ -19,7 +19,8 @@ public sealed class BotAssemblyTest
             [
                 "athena-board", "athena-lenient", "athena-steady", PlainOwnBot.BotId, "sage-closing", "sage-commanding",
                 "sage-double-points", "sage-gambling", "sage-guarding", "sage-half-points", "sage-hunting",
-                "sage-prudent", "sage-trap-wary", "sage-trap-wise", "sage-trapping", "sage-usurping", "sage-wary",
+                "sage-prudent", "sage-restless", "sage-trap-wary", "sage-trap-wise", "sage-trapping", "sage-usurping",
+                "sage-wary",
                 SeededOwnBot.BotId, "tactician-closing",
                 "tactician-cornering", "tactician-gambling", "tactician-guarding", "tactician-hunting",
                 "tactician-timing",
