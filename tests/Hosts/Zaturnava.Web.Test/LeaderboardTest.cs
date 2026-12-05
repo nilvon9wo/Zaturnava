@@ -308,6 +308,51 @@ public sealed class LeaderboardTest : IDisposable
     }
 
     [Fact]
+    public void ChooseBoard_WhenTheBotsAreShownByTrueSkill_ShowsEachSizesTrueSkillToo()
+    {
+        // Arrange - the user's report of 2026-12-05: by TrueSkill, "the small, medium, and large columns are all
+        // displaying elo or glicko-2"; Sage rated at the small and the large alone
+        this._page.Server.MoreRulesets =
+        [
+            new RulesetDto("grand-small", "grand-small", 4) { Game = "grand", Size = "small" },
+            new RulesetDto("grand-medium", "grand-medium", 4) { Game = "grand", Size = "medium" },
+            new RulesetDto("grand-large", "grand-large", 4) { Game = "grand", Size = "large" },
+        ];
+        this._page.Server.MoreBots =
+        [
+            new BotDto("sage", "Sage", "Weighs.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("grand-small", 2027).Add("grand-large", 2929),
+                TrueSkills = ImmutableDictionary<string, double>.Empty
+                    .Add("grand-small", 31.5)
+                    .Add("grand-large", 44.5),
+            },
+        ];
+        this._page.Server.BotLeaderboards = this._page.Server.BotLeaderboards.Add(
+            "grand",
+            [new BotStandingDto(1, "Sage", 9, 3, 1, 0) { BotId = "sage", Elo = 2478, TrueSkill = 40.5 }]
+        );
+        IRenderedComponent<Leaderboard> board = this._page.Render<Leaderboard>(parameters => parameters
+            .Add(leaderboard => leaderboard.Game, "grand")
+            .Add(leaderboard => leaderboard.Rating, RatingSystem.TrueSkill)
+        );
+
+        // Act
+        board.Find("select.leaderboard-board").Change("bots");
+
+        // Assert - its rating and each size's, all by TrueSkill; none at the medium, where it is not rated
+        Assert.Equal(
+            "Sage 40.5 31.5 ? 44.5",
+            string.Join(
+                "|",
+                board.FindAll(".bot-leaders tbody tr").Select(row =>
+                    string.Join(" ", row.QuerySelectorAll("td").Skip(1).Take(5).Select(cell => cell.TextContent.Trim()))
+                )
+            )
+        );
+    }
+
+    [Fact]
     public void ChooseSize_WhenTheGameHasSeveral_ShowsEachSizesEloForEveryoneThenOneSizesGamesAloneAndRemembersIt()
     {
         // Arrange - the user, 2026-12-04: "selectable filters on the everyone leaderboard which can allow me only to

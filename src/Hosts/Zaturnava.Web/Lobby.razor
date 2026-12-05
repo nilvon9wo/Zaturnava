@@ -301,7 +301,12 @@
                                 aria-selected="@(this.SetupTabOf(catalog) == name ? "true" : "false")"
                                 @onclick="() => this._setupTab = name">
                             @name
-                            @if (name == ArmiesTab && this.IsBudgetDubious(catalog))
+                            @if (name == ArmiesTab && this.IsBudgetOver(catalog))
+                            {
+                                <span class="tab-warning"
+                                      title="More points to spend than any army can use on this board: held to the most">⚠</span>
+                            }
+                            else if (name == ArmiesTab && this.IsBudgetDubious(catalog))
                             {
                                 <span class="tab-warning" title="The points to spend look unusual for this board">⚠</span>
                             }
@@ -448,7 +453,25 @@
                                    @bind="this._budget"
                                    placeholder="@this.RecommendedBudget(catalog)" />
                         </label>
-                        @if (this.IsBudgetDubious(catalog))
+                        @if (this.IsBudgetOver(catalog))
+                        {
+                            @* more than the kingdom's squares can hold of its dearest piece (ArmyDrafting.Limit): the
+                               game holds it to that (the user's report of 2026-12-05: "I can still put numbers like
+                               99999999999 without any warning") *@
+                            <div class="budget-warning budget-over"
+                                 role="status"
+                                 title="More than any army can use on this board. The game holds it to the most">
+                                <span class="warning-icon" aria-hidden="true">⚠</span>
+                                <dl>
+                                    <dt>Most</dt>
+                                    <dd class="budget-limit">@this.BudgetLimit(catalog)</dd>
+                                </dl>
+                                <button type="button"
+                                        class="action use-limit"
+                                        @onclick="() => this._budget = this.BudgetLimit(catalog)">Use</button>
+                            </div>
+                        }
+                        else if (this.IsBudgetDubious(catalog))
                         {
                             <div class="budget-warning"
                                  role="status"
@@ -945,7 +968,11 @@
     /// What each seat has to spend, if the armies are drafted, one value for everyone: the game's own, as each game is
     /// chosen, until changed; if cleared, the game's own still.
     /// </summary>
-    private int? _budget;
+    /// <summary>
+    /// The points to spend as entered, as long as it is: a number past an int's reach still read, and warned of, not
+    /// dropped unseen (<see cref="IsBudgetOver"/>); what is asked for held to the most (<see cref="BudgetAsked"/>).
+    /// </summary>
+    private long? _budget;
 
     /// <summary>
     /// For a game whose board's size its creator may set (Stated, 2026-11-12: the board's and the kingdoms' both; and
@@ -1114,7 +1141,7 @@
         {
             Strengths = [.. this.AskedNow().Select((name, seat) => seat == this._colour ? string.Empty : name ?? string.Empty)],
             Armies = this.Ruleset(catalog).IsDealt ? this._armies : null,
-            Budget = this.Ruleset(catalog).IsDealt ? this._budget : null,
+            Budget = this.Ruleset(catalog).IsDealt ? this.BudgetAsked(catalog) : null,
             IsSecret = this._isSecret,
             IsHiddenFromAllies = this._isHiddenFromAllies,
             IsForPlayers = this._isForPlayers,
@@ -2248,6 +2275,24 @@
     }
 
     /// <summary>
+    /// Whether the budget set is more than any army could use on the board as set (<see cref="BudgetLimit"/>, the
+    /// kingdom's squares times its dearest piece): warned of, on its tab and beside it, with the most to use instead,
+    /// and held to it when asked for (the user's report of 2026-12-05: "I can still put numbers like 99999999999
+    /// without any warning or adjustments in the UI").
+    /// </summary>
+    private bool IsBudgetOver(CatalogDto catalog) =>
+        this._budget is { } budget && this.BudgetLimit(catalog) is var limit and > 0 && budget > limit;
+
+    /// <summary>
+    /// The budget as asked of the server: as set, but no more than the most (<see cref="BudgetLimit"/>), if the game
+    /// has one, nor than an int holds.
+    /// </summary>
+    private int? BudgetAsked(CatalogDto catalog) =>
+        this._budget is { } budget
+            ? (int)Math.Min(budget, this.BudgetLimit(catalog) is var limit and > 0 ? limit : int.MaxValue)
+            : null;
+
+    /// <summary>
     /// Whether the budget set is more than a quarter off the one recommended for the board (Proposed: room for taste,
     /// not an exact number), for a game whose armies are dealt: warned of, on its tab and beside it, but allowed (the
     /// user, 2026-12-02).
@@ -2370,13 +2415,13 @@
             DraftOwn => new ArmyDeal(false)
             {
                 IsDrafted = true,
-                Budget = this._budget,
+                Budget = this.BudgetAsked(catalog),
                 IsSecret = this._isSecret,
                 IsHiddenFromAllies = this._isSecret && this._isHiddenFromAllies,
             },
-            DraftOne => new ArmyDeal(false) { IsDrafted = true, Budget = this._budget, Drafter = this._colour },
-            RandomOne => new ArmyDeal(true) { Budget = this._budget },
-            _ => new ArmyDeal(false) { Budget = this._budget },
+            DraftOne => new ArmyDeal(false) { IsDrafted = true, Budget = this.BudgetAsked(catalog), Drafter = this._colour },
+            RandomOne => new ArmyDeal(true) { Budget = this.BudgetAsked(catalog) },
+            _ => new ArmyDeal(false) { Budget = this.BudgetAsked(catalog) },
         } with
         {
             Board = this.BoardAsked(catalog),
