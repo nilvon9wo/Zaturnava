@@ -150,15 +150,15 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
                     .Order(StringComparer.Ordinal)
             )
         );
-        Assert.Equal(
-            GradesNotYetBorneOut,
-            [
-                .. from bot in catalog.Bots
-                from graded in bot.Grades
-                where bot.Grade != BotGrades.Medium && bot.Grade != graded.Value
-                select $"{bot.Id} at {graded.Key}: built {bot.Grade}, rated {graded.Value}",
-            ]
-        );
+        ImmutableList<string> unmet =
+        [
+            .. from bot in catalog.Bots
+            from graded in bot.Grades
+            where bot.Grade != BotGrades.Medium && bot.Grade != graded.Value
+            select $"{bot.Id} at {graded.Key}: built {bot.Grade}, rated {graded.Value}",
+        ];
+        // the whole list in the message, which xUnit cuts short in a comparison of collections
+        Assert.True(unmet.SequenceEqual(GradesNotYetBorneOut), string.Join("; ", unmet));
     }
 
     [Fact]
