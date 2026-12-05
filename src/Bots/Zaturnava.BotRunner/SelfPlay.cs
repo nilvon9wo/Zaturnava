@@ -78,7 +78,29 @@ internal sealed class SelfPlay(
         }
     }
 
+    /// <summary>
+    /// One game, its history as a line of JSON; a fault in it named with the game and told whole, its every frame,
+    /// which an arena's report otherwise cuts short (2026-12-05: two arenas failed hours in with only "Sequence
+    /// contains no matching element", and no word of where).
+    /// </summary>
     private async Task<string> PlayOne(
+        int game,
+        IDiceRolling dice,
+        int maximumSteps,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await this.Played(game, dice, maximumSteps, cancellationToken);
+        }
+        catch (Exception fault) when (fault is not OperationCanceledException)
+        {
+            throw new InvalidOperationException($"Game {game} failed: {fault}", fault);
+        }
+    }
+
+    private async Task<string> Played(
         int game,
         IDiceRolling dice,
         int maximumSteps,
