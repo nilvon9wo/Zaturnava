@@ -4225,6 +4225,8 @@ public sealed class TableTest : IDisposable
         // Assert
         Assert.Equal(expected, table.FindAll("footer button.report-bug[title='Report a bug']").Count);
         Assert.Equal(expected, table.FindAll("button.report-bug").Count);
+        // at the far right, with the settings, not a row of its own (the user's report of 2026-12-05)
+        Assert.Equal(expected, table.FindAll("footer .bar-end > button.report-bug:last-child").Count);
     }
 
     [Theory]

@@ -757,12 +757,16 @@
                 <button class="turn-right" title="Turn the board clockwise" @onclick="this.TurnRight">&#x27F3;</button>
             </span>
         }
-        @this.PageSettings?.Invoke(this._hasPieceSets)
-        @* in the footer, as the lobby's (the user, 2026-12-04: "for consistency and cleaner interface") *@
-        @if (this._playerToken is not null)
-        {
-            <button class="report-bug" title="Report a bug" @onclick="this.AskToReport">&#x1F41E;</button>
-        }
+        @* the settings and the bug icon together at the far right, in the footer's last column, never a row of their
+           own (the user's report of 2026-12-05: "It should be on the far right, not making the footer taller") *@
+        <span class="bar-end">
+            @this.PageSettings?.Invoke(this._hasPieceSets)
+            @* in the footer, as the lobby's (the user, 2026-12-04: "for consistency and cleaner interface") *@
+            @if (this._playerToken is not null)
+            {
+                <button class="report-bug" title="Report a bug" @onclick="this.AskToReport">&#x1F41E;</button>
+            }
+        </span>
     </footer>
 </section>
 
