@@ -491,3 +491,14 @@ drawn simply, a shape for its class and a letter for its kind.
 - **Zaturnine Zphere**, a third game (asked 2026-11-25, not needed now): a board of hexes over an icosahedral sphere,
   persistent, with many players, alliances made and broken as it goes, and fog of war. Left open: how turns pass
   among many players (in rounds, or each on their own clock), and what terrain there is and what it does.
+  The user's ideas of 2026-12-05:
+  - **Resources on squares**, needed to build, ransom and hire pieces and to raise palaces and other buildings: iron,
+    gold, horses, elephants, camels, giraffes, zebras, grasshoppers, and so on.
+  - **Buildings** needed to train, upgrade and imprison.
+  - **Prisons of limited room**: so many captives a square, so players must build more prisons, ransom, hire or free
+    pieces to make room; prisons may be upgraded to hold more. The most dangerous pieces may need solitary
+    confinement, at the cost of special technology and more room, to lower their chance of escaping. Prisoners may
+    riot, killing guards or escaping in numbers.
+  - **Technology to learn**: a player new to the map has little (forward movement, say), and must learn the rest,
+    by research, trade or purchase from other players (orthogonal, diagonal, capturing, jumping, leaping, sliding),
+    to make stronger pieces and gain special powers: a 4X-style technology tree.
