@@ -14,8 +14,16 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     /// The games whose bots fall short, known, to be fixed (docs/backlog.md): Grand Legions medium and large offer Sage
     /// alone as hard, as Tactician, Pythia and Metis are not yet rated there and Athena does not play them.
     /// </summary>
-    private static readonly ImmutableList<string> GapsStillOpen =
-        ["grand-legions-medium: 1 Hard", "grand-legions-large: 1 Hard"];
+    private static readonly ImmutableList<string> GapsStillOpen = ["grand-legions-large: 1 Hard"];
+
+    /// <summary>
+    /// The bots whose built grade their rating at a game does not bear out, known, to be fixed (docs/backlog.md):
+    /// the overnight run's Grand Legions medium ratings of 2026-12-05. The user, that day: Desdemona, Palamedes and
+    /// Ragnar, each held to one army's pieces, need a kingdom and budget of some critical mass, and the strategies
+    /// to use them; Pythia and Metis do better on larger boards, where luck counts for less. Strike each off as it
+    /// is fixed.
+    /// </summary>
+    private static readonly ImmutableList<string> GradesNotYetBorneOut = [];
 
     private readonly HttpGameClient _client = server.GameClient();
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
@@ -131,25 +139,25 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         // Act
         CatalogDto catalog = await this._client.Catalog(this._cancellation);
 
-        // Assert - and no bot built hard or easy rated otherwise
+        // Assert - and no bot built hard or easy rated otherwise, but for the defects known
         Assert.Equal(
-            ("athena,sage,tactician", string.Empty),
-            (
-                string.Join(
-                    ",",
-                    catalog.Bots
-                        .Where(bot => bot.Grades.GetValueOrDefault(ZaturnavaServer.Chaturaji2027) == BotGrades.Hard)
-                        .Select(bot => bot.Id)
-                        .Order(StringComparer.Ordinal)
-                ),
-                string.Join(
-                    ",",
-                    from bot in catalog.Bots
-                    from graded in bot.Grades
-                    where bot.Grade != BotGrades.Medium && bot.Grade != graded.Value
-                    select $"{bot.Id} at {graded.Key}"
-                )
+            "athena,sage,tactician",
+            string.Join(
+                ",",
+                catalog.Bots
+                    .Where(bot => bot.Grades.GetValueOrDefault(ZaturnavaServer.Chaturaji2027) == BotGrades.Hard)
+                    .Select(bot => bot.Id)
+                    .Order(StringComparer.Ordinal)
             )
+        );
+        Assert.Equal(
+            GradesNotYetBorneOut,
+            [
+                .. from bot in catalog.Bots
+                from graded in bot.Grades
+                where bot.Grade != BotGrades.Medium && bot.Grade != graded.Value
+                select $"{bot.Id} at {graded.Key}: built {bot.Grade}, rated {graded.Value}",
+            ]
         );
     }
 
