@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
@@ -10,25 +11,71 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// <summary>
 /// What a bot may choose: anything legal but handing its turn to an ally, as it plays its own; petitioning for a piece
 /// to be naturalized, which it decides apart (<see cref="Naturalizing.PetitionOf"/>), not as a play; taking a piece
-/// of its own team, as an enemy army it commands may; or, thinking, a field promotion out of its time
-/// (<see cref="IsTimely"/>). It retires only to save a draw (<see cref="SavesDraw"/>), and then does nothing else.
+/// of its own team, as an enemy army it commands may; or, thinking, a promotion out of its time or of less use than
+/// another (<see cref="Timed"/>). It retires only to save a draw (<see cref="SavesDraw"/>), and then does nothing else.
 /// </summary>
 internal static class Playable
 {
     /// <summary>
-    /// What the bot may choose; a field promotion out of its time too, unless <paramref name="isThoughtful"/>: Midas,
+    /// What the bot may choose; a promotion out of its time too, unless <paramref name="isThoughtful"/>: Midas,
     /// greedy, and Random promote whenever they may.
     /// </summary>
-    public static ImmutableList<GameAction> Of(DecisionRequest request, bool isThoughtful = true) =>
-        request.LegalActions.OfType<RetireAction>().FirstOrDefault() is { } retiring && SavesDraw(request, retiring)
-            ? [retiring]
-            : [
-                .. request.LegalActions.Where(action =>
-                    action is not (HandOverAction or RetireAction or PetitionAction)
-                    && !TakesOwnTeam(request, action)
-                    && (!isThoughtful || IsTimely(request, action))
-                ),
-            ];
+    public static ImmutableList<GameAction> Of(DecisionRequest request, bool isThoughtful = true)
+    {
+        RetireAction? retiring = request.LegalActions.OfType<RetireAction>().FirstOrDefault();
+        if (retiring is not null && SavesDraw(request, retiring))
+        {
+            return [retiring];
+        }
+
+        ImmutableList<GameAction> playable =
+        [
+            .. request.LegalActions.Where(action =>
+                action is not (HandOverAction or RetireAction or PetitionAction)
+                && !TakesOwnTeam(request, action)
+            ),
+        ];
+        return isThoughtful ? Timed(request, Kept(request, playable)) : playable;
+    }
+
+    /// <summary>
+    /// <paramref name="playable"/>, but no escape of an ally's piece for the enemy on its throne
+    /// (<see cref="FreesForTheOccupier"/>), unless nothing else is left.
+    /// </summary>
+    private static ImmutableList<GameAction> Kept(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        ImmutableList<GameAction> kept = [.. playable.Where(action => !FreesForTheOccupier(request, action))];
+        return kept.IsEmpty ? playable : kept;
+    }
+
+    /// <summary>
+    /// <paramref name="playable"/>, each promotion, of whatever kind (a field promotion, one for reaching a zone or the
+    /// far edge, a Pawn into a piece taken), only in its time (<see cref="Use.IsTimely"/>), and of those of one piece
+    /// only the ones of most use (<see cref="Use.Rank"/>), not the dearest (the user, 2026-12-04: "don't promote
+    /// because you can as soon as you can, but because you should when you should"; "don't always go for the most
+    /// expensive promotion! Consider mobility, whether there is a piece that can be attacked immediately"). A promotion
+    /// the bot must make, nothing else left it, it still makes, the one of most use.
+    /// </summary>
+    private static ImmutableList<GameAction> Timed(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        ImmutableDictionary<PromotionAction, Use> uses = playable.OfType<PromotionAction>()
+            .ToImmutableDictionary(promotion => promotion, promotion => UseOf(request, promotion));
+        ImmutableList<PromotionAction> promotions = [.. playable.OfType<PromotionAction>()];
+        ImmutableList<PromotionAction> timely = [.. promotions.Where(promotion => uses[promotion].IsTimely)];
+        bool isForced = timely.IsEmpty && promotions.Count == playable.Count;
+        ImmutableHashSet<PromotionAction> kept = [.. Best(isForced ? promotions : timely, uses)];
+        return [.. playable.Where(action => action is not PromotionAction promotion || kept.Contains(promotion))];
+    }
+
+    /// <summary>Of each piece's promotions, those of most use.</summary>
+    private static IEnumerable<PromotionAction> Best(
+        ImmutableList<PromotionAction> promotions,
+        ImmutableDictionary<PromotionAction, Use> uses
+    ) =>
+        promotions.Where(promotion => promotions
+            .Where(other => other.Cell == promotion.Cell)
+            .All(other => uses[other].Rank.CompareTo(uses[promotion].Rank) <= 0)
+        );
 
     /// <summary>
     /// Whether retiring ends the game at once in a draw (its team left only retired Rajas, and not behind on points:
@@ -49,26 +96,12 @@ internal static class Playable
     }
 
     /// <summary>
-    /// Whether a field promotion is worth making now, for what the piece would do, not what it would be worth: never
-    /// if it costs the bot an army it may move now (a leader made for an ally whose army the bot commands while it has
-    /// none, rules.md §6.1b); if it wins the bot command of another army, as regency over a leaderless ally; else if,
-    /// no enemy attacking it, no dearer target, it then attacks an enemy piece, a weapon, or reaches further, as a
-    /// piece that may then leave its palace.
-    /// Otherwise the bot waits for the right time, if it ever comes
-    /// (the user's report of 2026-12-04: Naresuan, commanding the user's leaderless army, promoted the user's guard
-    /// on its exposed throne to Silver General, which "immediately broke N's ability to coordinate our pieces": "A
-    /// piece is not worth more just by existing - we don't get points for existence. It's only worth more as a target
-    /// or as a weapon"; "there could be valid reasons to promote even when it won't attack right away. The attack
-    /// might be several moves in the future. Or, I may want a piece that can leave the palace ... I might have wanted
-    /// to promote it so I could have taken regency").
+    /// What a promotion would do (<see cref="Use.IsTimely"/>): whether it costs the bot an army it may move now; how
+    /// many it wins it command of; how many enemy pieces the piece then attacks; how much further it reaches; and
+    /// whether an enemy then attacks it.
     /// </summary>
-    private static bool IsTimely(DecisionRequest request, GameAction action)
+    private static Use UseOf(DecisionRequest request, PromotionAction promotion)
     {
-        if (action is not PromoteOwnAction promotion)
-        {
-            return true;
-        }
-
         GameState after = request.Rules.ApplyLegal(request.State, promotion).State;
         ImmutableHashSet<SeatId> before = Commanded(request.State, request.LegalActions);
         ImmutableHashSet<SeatId> then = Commanded(after, request.Rules.LegalActions(after));
@@ -83,10 +116,86 @@ internal static class Playable
         int enemies = reach.Count(cell =>
             after.Position.PieceAt(cell) is { } piece && !after.Teams.AreAllied(piece.Owner, request.Seat)
         );
-        int use = enemies + reach.Count - reached;
-        return before.IsSubsetOf(then)
-            && (then.Count > before.Count
-                || (use > 0 && !Careful.AttacksBy(request, after, isAllied: false)[promotion.Cell].Any()));
+        // attacked only by an enemy army moving before the piece's own does: a piece of an ally moving first gets away
+        // (the designer's plan of 2026-11-26: promoting into a Green piece, which moves before Red attacking it)
+        ImmutableDictionary<SeatId, int> turns = Careful.ArmyTurnsOf(request, after);
+        Piece promoted = after.Position.PieceAt(promotion.Cell)!;
+        int moves = turns.GetValueOrDefault(promoted.Owner, int.MaxValue);
+        // but a leader by any enemy at all, a leader lost costing its army (the designer's case of 2026-11-25: a Pawn
+        // promoted into an ally's Raja under attack, taken at once); or as the bot counts what an enemy could win
+        bool isAttacked = Careful.AttacksBy(request, after, isAllied: false)[promotion.Cell]
+                .Any(attack => request.Rules.IsLeader(promoted.Kind)
+                    || turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue) < moves
+                )
+            || Careful.Exposure(request, after) > Careful.Exposure(request, request.State);
+        return new(!before.IsSubsetOf(then), then.Count - before.Count, enemies, reach.Count - reached, isAttacked)
+        {
+            Leaders = LedOf(request, after).Count - LedOf(request, request.State).Count,
+        };
+    }
+
+    /// <summary>
+    /// Whether the action lets an ally's piece, not a leader, escape while an enemy holds that ally's throne: back on
+    /// the board, it is the occupier's to move (rules.md §6.3), to lose or turn on the team (the user's report of
+    /// 2026-12-04: Sage, Green, let the user's Boat escape into a corner where it had nowhere to go but to be taken,
+    /// and Yellow, on the user's throne, moved it where it was; "Generally speaking it is probably stupid to help an
+    /// ally's piece other than a raja escape while the allied throne is occupied"; Green's own Boat, which Yellow
+    /// could not move, could have escaped instead).
+    /// </summary>
+    private static bool FreesForTheOccupier(DecisionRequest request, GameAction action)
+    {
+        GameState state = request.State;
+        return action is EscapeAction escape
+            && state.Prisoners.First(held => held.Piece.Id == escape.Piece).Piece is var piece
+            && piece.Owner != request.Seat
+            && state.Teams.AreAllied(piece.Owner, request.Seat)
+            && !request.Rules.IsLeader(piece.Kind)
+            && request.Rules.Thrones.TryGetValue(piece.Owner, out CellId throne)
+            && state.Position.PieceAt(throne) is { } occupier
+            && !state.Teams.AreAllied(occupier.Owner, piece.Owner);
+    }
+
+    /// <summary>The armies of the bot's team with a leader on the board.</summary>
+    private static ImmutableHashSet<SeatId> LedOf(DecisionRequest request, GameState state) =>
+    [
+        .. state.Position.Occupants.Values
+            .Where(piece => state.Teams.AreAllied(piece.Owner, request.Seat) && request.Rules.IsLeader(piece.Kind))
+            .Select(piece => piece.Owner),
+    ];
+
+    /// <summary>What a promotion would do, from <see cref="UseOf"/>.</summary>
+    private sealed record Use(bool LosesCommand, int Won, int Enemies, int Further, bool IsAttacked)
+    {
+        /// <summary>
+        /// How many of the team's armies the promotion gives back a leader (the designer's case of 2026-11-25: an
+        /// ally's Raja promoted into, when safe, "an ally's leader back on the board").
+        /// </summary>
+        public int Leaders { get; init; }
+
+        /// <summary>
+        /// Whether the promotion is worth making now, for what the piece would do, not what it would be worth: never
+        /// if it costs the bot an army it may move now (a leader made for an ally whose army the bot commands while
+        /// it has none, rules.md §6.1b); if it wins the bot command of another army, as regency over a leaderless
+        /// ally; else if, no enemy attacking it, no dearer target, it gives an army of the team back its leader, or
+        /// then attacks an enemy piece, a weapon, or reaches further, as a piece that may then leave its palace.
+        /// Otherwise the bot waits for the right time, if it ever comes (the user's report of 2026-12-04: Naresuan,
+        /// commanding the user's leaderless army, promoted the user's guard on its exposed throne to Silver General,
+        /// which "immediately broke N's ability to coordinate our pieces": "A piece is not worth more just by
+        /// existing - we don't get points for existence. It's only worth more as a target or as a weapon"; "there
+        /// could be valid reasons to promote even when it won't attack right away. The attack might be several moves
+        /// in the future. Or, I may want a piece that can leave the palace ... I might have wanted to promote it so I
+        /// could have taken regency").
+        /// </summary>
+        public bool IsTimely =>
+            !this.LosesCommand
+            && (this.Won > 0 || (!this.IsAttacked && this.Leaders + this.Enemies + this.Further > 0));
+
+        /// <summary>
+        /// How the promotion ranks among a piece's others, most use first: keeping command, then winning it, then not
+        /// attacked, then the leaders given back, then the enemies attacked, then the further reach; never the worth.
+        /// </summary>
+        public (bool, int, bool, int, int, int) Rank =>
+            (!this.LosesCommand, this.Won, !this.IsAttacked, this.Leaders, this.Enemies, this.Further);
     }
 
     /// <summary>The armies whose pieces the seat deciding may move, as <paramref name="legal"/> lets it.</summary>

@@ -7,6 +7,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
+using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 using Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 
 namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
@@ -174,6 +175,68 @@ public sealed class ReportedBlundersTest
         Assert.DoesNotContain(playable, action => action is PromoteOwnAction);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Naresuan_WhenItsKnightWouldThreatenFromWhereItIsTakenFirst_DoesNotStepThere(int seed)
+    {
+        // Arrange - the user's large game of 2026-12-04: Naresuan, Green, twice stepped its Knight from cell 93 to 70,
+        // attacked there and guarded by none, and lost it each time, for a threat the enemy never let it make
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "670d48b8.json",
+            (rules, _, action) => action.Kind == "move"
+                && rules.Parse(action) == new MoveAction(green, new CellId(93), new CellId(70)),
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+        FamilyBot naresuan = FamilyBot.All(new Random(seed)).Single(family => family.Profile.Id == "naresuan");
+
+        // Act
+        GameAction action = await naresuan.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (true, false),
+            (
+                request.LegalActions.Contains(new MoveAction(green, new CellId(93), new CellId(70))),
+                action == new MoveAction(green, new CellId(93), new CellId(70))
+            )
+        );
+    }
+
+    [Fact]
+    public void Of_WhenAnEnemyHoldsAnAllysThrone_LetsNoneOfThatAllysPiecesButItsLeaderEscape()
+    {
+        // Arrange - the user's Chaturaji game of 2026-12-04: Yellow's Raja on the user's throne; Sage, Green, let the
+        // user's Boat escape into the corner, where it had nowhere to go but to be taken, and Yellow, moving the user's
+        // army, moved it where it was ("it is probably stupid to help an ally's piece other than a raja escape while
+        // the allied throne is occupied"; Green's own Boat, which Yellow could not move, might have escaped instead)
+        // (the replay has Yellow's Raja reach the throne, d1, only after the escape: here it is set there already)
+        SeatId green = new(2);
+        EscapeAction boat = new(green, new PieceId(0), new CellId(0));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "cc0c5f71.json",
+            (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2"
+        );
+        GameState occupied = state with
+        {
+            Position = state.Position.Place(
+                rules.Thrones[new SeatId(0)],
+                new Piece(new PieceId(99), Chaturaji2027Pieces.Raja, new SeatId(1))
+            ),
+        };
+        bool IsOffered(GameState position) =>
+            Playable.Of(new DecisionRequest(rules, position, green, rules.LegalActions(position))).Contains(boat);
+
+        // Act
+        (bool whenFree, bool whenOccupied) = (IsOffered(state), IsOffered(occupied));
+
+        // Assert - free to let it escape while the throne is free; not once an enemy holds it
+        Assert.Equal((true, false), (whenFree, whenOccupied));
+    }
+
     /// <summary>
     /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
     /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.
@@ -192,6 +255,17 @@ public sealed class ReportedBlundersTest
     private static (IRulesApplying Rules, GameState State) Replayed(
         string file,
         Func<IRulesApplying, ActionDescriptor, bool> isMade
+    ) =>
+        Replayed(file, (rules, _, action) => isMade(rules, action));
+
+    /// <summary>
+    /// The rules of the game in <paramref name="file"/>, and its state just before the last action
+    /// <paramref name="isMade"/> picks out, as it stood then; the first, if <paramref name="isFirst"/>.
+    /// </summary>
+    private static (IRulesApplying Rules, GameState State) Replayed(
+        string file,
+        Func<IRulesApplying, GameState, ActionDescriptor, bool> isMade,
+        bool isFirst = false
     )
     {
         using JsonDocument history = JsonDocument.Parse(
@@ -211,15 +285,24 @@ public sealed class ReportedBlundersTest
         ];
         IRulesApplying rules = ScenarioStart.RulesOf(
             described,
-            GrandLegionsRules.RulesOf(QuickGame.All.Single(game => game.Id == rulesetId))
+            QuickGame.All.SingleOrDefault(game => game.Id == rulesetId) is { } quick
+                ? GrandLegionsRules.RulesOf(quick)
+                : new Chaturaji2027Rules()
         );
-        int at = described.FindLastIndex(action => isMade(rules, action));
-        GameState state = Enumerable.Range(0, at)
+        ImmutableList<(GameState Before, ActionDescriptor Action)> played = Enumerable.Range(0, described.Count)
             .Where(index => ScenarioStart.IsReplayed(described, index))
             .Aggregate(
-                ScenarioStart.StateOf(described, rules),
-                (before, index) => rules.Apply(before, rules.Parse(described[index])).State
-            );
-        return (rules, state);
+                (
+                    State: ScenarioStart.StateOf(described, rules),
+                    Played: ImmutableList<(GameState, ActionDescriptor)>.Empty
+                ),
+                (sofar, index) => (
+                    rules.Apply(sofar.State, rules.Parse(described[index])).State,
+                    sofar.Played.Add((sofar.State, described[index]))
+                )
+            )
+            .Played;
+        bool IsPicked((GameState Before, ActionDescriptor Action) each) => isMade(rules, each.Before, each.Action);
+        return (rules, (isFirst ? played.Find(IsPicked) : played.FindLast(IsPicked)).Before);
     }
 }
