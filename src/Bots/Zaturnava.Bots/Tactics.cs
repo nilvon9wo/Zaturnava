@@ -84,12 +84,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         double best = worths.Max(worth => worth.Worth);
         ImmutableList<GameAction> top =
             [.. worths.Where(worth => worth.Worth >= best - Tolerance).Select(worth => worth.Action)];
-        ImmutableList<GameAction> sooner = Sooner(top, now);
-        ImmutableList<GameAction> active = [.. sooner.Where(action => action is not PassAction)];
-        ImmutableList<GameAction> choices = active.IsEmpty
-            ? sooner
-            : active;
-        return choices[random.Next(choices.Count)];
+        return Careful.StandingIfAsGood(request, Sooner(top, now), random);
     }
 
     /// <summary>

@@ -75,11 +75,7 @@ internal sealed class MonteCarlo(
         int most = root.Children.Max(child => child.Visits);
         ImmutableList<GameAction> top =
             [.. root.Children.Where(child => child.Visits == most).Select(child => child.Action!)];
-        ImmutableList<GameAction> active = [.. top.Where(action => action is not PassAction)];
-        ImmutableList<GameAction> choices = active.IsEmpty
-            ? top
-            : active;
-        GameAction chosen = choices[random.Next(choices.Count)];
+        GameAction chosen = Careful.StandingIfAsGood(request, top, random);
         return Surer(root, chosen, this.Hand) ?? chosen;
     }
 
