@@ -371,7 +371,11 @@ internal static class Careful
     /// either: it is better kept on the board, where it is no danger and the throne's holder commands it (the user,
     /// 2026-11-28, of game 078a448e: "I didn't want green to capture the yellow raja because I didn't want the yellow
     /// raja to potentially escape back to the throne", taking the user's Raja there; "It was much better to keep it
-    /// on the board as a weapon").
+    /// on the board as a weapon"). Likewise any other piece of the team standing where an enemy's prisoner would
+    /// escape to, its starting square (<see cref="IRulesApplying.HomeOf"/>), is lost to the escape (the user,
+    /// 2026-12-04: bots move Rooks to the far edge, where "they park themselves where pieces can escape to and get
+    /// lost"); but as likely only as such doubles in one round, as it may step off on its next turn (counted over
+    /// six, the charge drove Sage from taking a Pawn on its starting square to giving its Rook for a guarded Horse).
     /// </summary>
     internal static double EscapeThreat(DecisionRequest request, GameState after) =>
         request.Rules.ThronesOf(after)
@@ -388,10 +392,29 @@ internal static class Careful
                     Lost: request.Rules.WorthOf(held.Held!.Kind)
                         + request.Rules.WorthOf(prisoner.Piece.Kind)
                         + StakeOf(request.Rules, after, held.Owner),
-                    Face: Math.Min(1, request.Rules.MovesPerTurn(prisoner.Piece.Kind) / 2)
+                    Face: Math.Min(1, request.Rules.MovesPerTurn(prisoner.Piece.Kind) / 2),
+                    Rounds: EscapeRounds
                 ))
             )
-            .Sum(escape => escape.Lost * (1 - Math.Pow(1 - (escape.Face * escape.Face), EscapeRounds)));
+            .Concat(after.Prisoners
+                .Where(prisoner => !after.Teams.AreAllied(prisoner.Piece.Owner, request.Seat))
+                .Select(prisoner => (
+                    Prisoner: prisoner.Piece,
+                    There: request.Rules.HomeOf(after, prisoner.Piece.Id) is { } home
+                        ? after.Position.PieceAt(home)
+                        : null
+                ))
+                .Where(each => each.There is { } there
+                    && after.Teams.AreAllied(there.Owner, request.Seat)
+                    && !(request.Rules.IsLeader(there.Kind) && request.Rules.IsLeader(each.Prisoner.Kind))
+                )
+                .Select(each => (
+                    Lost: request.Rules.WorthOf(each.There!.Kind),
+                    Face: Math.Min(1, request.Rules.MovesPerTurn(each.Prisoner.Kind) / 2),
+                    Rounds: 1
+                ))
+            )
+            .Sum(escape => escape.Lost * (1 - Math.Pow(1 - (escape.Face * escape.Face), escape.Rounds)));
 
     /// <summary>
     /// The most an enemy could win by a fork it could make before the team moves again (the assessment of 2026-11-27:

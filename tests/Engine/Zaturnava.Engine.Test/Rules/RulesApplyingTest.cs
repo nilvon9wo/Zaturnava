@@ -290,6 +290,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void HomeOf_WhenTheRulesetSaysNoOther_IsNone()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        CellId? home = HomeOf(rules);
+
+        // Assert
+        Assert.Null(home);
+    }
+
+    [Fact]
     public void MoversOf_WhenTheRulesetSaysNoOther_IsTheArmysOwnSeat()
     {
         // Arrange
@@ -426,6 +439,10 @@ public sealed class RulesApplyingTest
     private static ImmutableList<Attack> MovesOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>
         rules.MovesOf(OneSizeRules.State, Seat);
+
+    private static CellId? HomeOf<TRules>(TRules rules)
+        where TRules : IRulesApplying =>
+        rules.HomeOf(OneSizeRules.State, new PieceId(1));
 
     private static ImmutableHashSet<SeatId> MoversOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>
