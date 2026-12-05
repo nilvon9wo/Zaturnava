@@ -668,6 +668,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public int RansomPointsOf([Required] GameState state, [Required] RansomOffer offer) =>
         this._ransom.PointsOf(state, offer);
 
+    public CellId? HomeOf([Required] GameState state, PieceId piece) => this._ransom.HomeOf(state, piece);
+
     public ImmutableList<Attack> AttacksOf([Required] GameState state, SeatId seat) =>
     [
         .. state.Position.Occupants

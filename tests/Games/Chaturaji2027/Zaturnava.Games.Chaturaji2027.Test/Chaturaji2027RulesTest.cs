@@ -2535,6 +2535,22 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Fact]
+    public void HomeOf_WhenAPieceStartedTheGame_IsItsStartingSquare()
+    {
+        // Arrange - Black's Boat, piece 0, starts in Black's corner
+        GameState state = this._rules.CreateInitialState();
+
+        // Act
+        CellId? home = this._rules.HomeOf(state, new PieceId(0));
+
+        // Assert
+        Assert.Equal(
+            (new CellId(0), Chaturaji2027Pieces.Boat),
+            (home, state.Position.PieceAt(new CellId(0))?.Kind)
+        );
+    }
+
+    [Fact]
     public void AttacksOf_WhenOtherArmiesStandOnTheBoard_CountsOnlyTheSeatsOwnPieces()
     {
         // Arrange
