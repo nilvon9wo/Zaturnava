@@ -1355,6 +1355,15 @@ button.report-bug {
     color: var(--muted);
     padding: 4px 0;
 }
+/* The table's settings with the bug icon after them, together at the bar's far right. */
+.table-bar .bar-end {
+    display: flex;
+    align-items: start;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    margin-left: auto;
+}
 .dialog textarea.bug-description {
     width: 100%;
     box-sizing: border-box;
