@@ -207,6 +207,35 @@ public sealed class ReportedBlundersTest
         );
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void EscapeThreat_WhenAPieceStandsWhereAnEnemysPrisonerWouldEscapeTo_CountsItAtRisk(int cell, bool isAtRisk)
+    {
+        // Arrange - the user, 2026-12-04: bots move Rooks to the far edge, where "they park themselves where pieces
+        // can escape to and get lost": Black's Boat, Yellow's prisoner, would escape to its corner, a1, taking what
+        // stands there; Yellow's Elephant stands there, or beside it
+        Chaturaji2027Rules rules = new();
+        SeatId yellow = new(1);
+        GameState start = rules.CreateInitialState();
+        Piece boat = start.Position.PieceAt(new CellId(0))!;
+        ImmutableDictionary<CellId, Piece> rest = start.Position.Occupants.RemoveRange([new CellId(0), new CellId(1)]);
+        GameState state = start with
+        {
+            Position = new Position(rest).Place(
+                new CellId(cell),
+                new Piece(new PieceId(99), Chaturaji2027Pieces.Elephant, yellow)
+            ),
+            Prisoners = [new Prisoner(boat, yellow)],
+        };
+
+        // Act
+        double threat = Careful.EscapeThreat(new DecisionRequest(rules, state, yellow, []), state);
+
+        // Assert
+        Assert.Equal(isAtRisk, threat > 0);
+    }
+
     [Fact]
     public void Of_WhenAnEscapedPieceWouldBeTakenAtOnce_DoesNotLetItEscape()
     {
