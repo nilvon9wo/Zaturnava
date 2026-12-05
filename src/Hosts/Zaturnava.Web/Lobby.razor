@@ -1118,6 +1118,10 @@
             this._colour = kept.Colour;
             this._levels = [.. kept.Levels];
             this.Reoffer(this._catalog!, asked, kept.Levels);
+            // each seat's bot kept too, where this size offers it, warned of if at another strength (the user's report
+            // 6fa7e010 of 2026-12-05: Desdemona chosen, then another size, "green changes to 'Any of them' without
+            // warning")
+            this._picks = [.. kept.Picks.Select((pick, seat) => this.IsKept(seat, pick) ? pick : string.Empty)];
         }
     }
 
