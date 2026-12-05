@@ -21,7 +21,8 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// that moves before an enemy, on its own seat's turn or on that of an ally commanding it, saves the piece
 /// it would lose most to it (<see cref="LossesOfSeat"/>); but the team's taking back is only as sure as its dice. Half
 /// of what the action leaves its allies to win next, or takes from them (<see cref="Teamwork"/>), counts
-/// too. Among actions worth the same, it would rather do something than pass, and picks at random.
+/// too. Among actions worth the same, it would rather do something than pass, but pass than only move
+/// (<see cref="StandingIfAsGood"/>).
 /// </summary>
 internal static class Careful
 {
@@ -32,12 +33,44 @@ internal static class Careful
             [.. Playable.Of(request).Select(action => (action, WorthOf(request, action, allied)))];
         int best = worths.Max(worth => worth.Worth);
         ImmutableList<GameAction> top = [.. worths.Where(worth => worth.Worth == best).Select(worth => worth.Action)];
+        return StandingIfAsGood(request, top, random);
+    }
+
+    /// <summary>
+    /// Of the actions worth the most, one at random that does something, unless passing is among them and none of
+    /// the rest does more than move (<see cref="IsQuiet"/>): then standing still, as a move that gains nothing over
+    /// passing only wanders (the user, 2026-12-04: bots move Rooks to the far edge when "many of the times they did
+    /// this, they didn't need to move at all and may have even been better in their original space").
+    /// </summary>
+    internal static GameAction StandingIfAsGood(DecisionRequest request, ImmutableList<GameAction> top, Random random)
+    {
+        ImmutableList<GameAction> passes = [.. top.Where(action => action is PassAction)];
         ImmutableList<GameAction> active = [.. top.Where(action => action is not PassAction)];
-        ImmutableList<GameAction> choices = active.IsEmpty
-            ? top
-            : active;
+        ImmutableList<GameAction> choices =
+            active.IsEmpty || (!passes.IsEmpty && active.All(action => IsQuiet(request, action)))
+                ? passes
+                : active;
         return choices[random.Next(choices.Count)];
     }
+
+    /// <summary>
+    /// Whether the action only moves a piece: to an empty cell, attacking no enemy piece the team did not already.
+    /// </summary>
+    private static bool IsQuiet(DecisionRequest request, GameAction action) =>
+        action is MoveAction move
+        && request.State.Position.PieceAt(move.To) is null
+        && TargetsOf(request, request.Rules.ApplyLegal(request.State, move).State)
+            .IsSubsetOf(TargetsOf(request, request.State));
+
+    /// <summary>The cells of enemy pieces the team attacks.</summary>
+    private static ImmutableHashSet<CellId> TargetsOf(DecisionRequest request, GameState state) =>
+        [
+            .. AttacksBy(request, state, isAllied: true)
+                .Select(target => target.Key)
+                .Where(cell => state.Position.PieceAt(cell) is { } piece
+                    && !state.Teams.AreAllied(piece.Owner, request.Seat)
+                ),
+        ];
 
     /// <summary>
     /// Twice what the action gains less what it exposes, and what it leaves the bot's allies to win

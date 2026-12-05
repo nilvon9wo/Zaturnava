@@ -166,7 +166,8 @@ public sealed class ArgusBotTest
     [Fact]
     public async Task Decide_WhenAnEnemyRajaCouldTakeAnyPieceOnItsThrone_PutsNoneThereAlone()
     {
-        // Arrange - the Raja on 1 would take a Pawn on the throne, and enter it all the same
+        // Arrange - the Raja on 1 would take a Pawn on the throne, and enter it all the same; stepping aside instead
+        // gains nothing over standing still
         DecisionRequest request = LineRules.Request(
             [Pass, LineRules.Move(5, 6), LineRules.Move(5, 0)],
             (1, LineRules.Raja, Theirs),
@@ -177,7 +178,7 @@ public sealed class ArgusBotTest
         ImmutableHashSet<GameAction> chosen = await Choices(request);
 
         // Assert
-        Assert.Equal([LineRules.Move(5, 6)], chosen);
+        Assert.Equal([Pass], chosen);
     }
 
     [Fact]
@@ -228,11 +229,27 @@ public sealed class ArgusBotTest
     }
 
     [Fact]
-    public async Task Decide_WhenActionsAreWorthTheSame_PicksAmongThoseThatDoSomething()
+    public async Task Decide_WhenMovesWorthNoMoreThanPassingOnlyMove_StandsStill()
+    {
+        // Arrange - the user (2026-12-04): bots moved when "they didn't need to move at all"
+        DecisionRequest request = LineRules.Request(
+            [Pass, LineRules.Move(3, 2), LineRules.Move(3, 4)],
+            (3, LineRules.Pawn, Mine)
+        );
+
+        // Act
+        ImmutableHashSet<GameAction> chosen = await Choices(request);
+
+        // Assert
+        Assert.Equal([Pass], chosen);
+    }
+
+    [Fact]
+    public async Task Decide_WhenActionsAreWorthTheSameAndNoneIsAPass_PicksAmongThem()
     {
         // Arrange
         DecisionRequest request = LineRules.Request(
-            [Pass, LineRules.Move(3, 2), LineRules.Move(3, 4)],
+            [LineRules.Move(3, 2), LineRules.Move(3, 4)],
             (3, LineRules.Pawn, Mine)
         );
 

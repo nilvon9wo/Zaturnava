@@ -50,11 +50,7 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
         double best = worths.Max(worth => worth.Worth);
         ImmutableList<GameAction> top =
             [.. worths.Where(worth => worth.Worth >= best - Tolerance).Select(worth => worth.Action)];
-        ImmutableList<GameAction> active = [.. top.Where(action => action is not PassAction)];
-        ImmutableList<GameAction> choices = active.IsEmpty
-            ? top
-            : active;
-        return choices[random.Next(choices.Count)];
+        return Careful.StandingIfAsGood(request, top, random);
     }
 
     /// <summary>
