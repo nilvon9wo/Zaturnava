@@ -287,12 +287,6 @@ public interface IRulesApplying
     ImmutableList<Attack> MovesOf([Required] GameState state, SeatId seat) => this.AttacksOf(state, seat);
 
     /// <summary>
-    /// Where <paramref name="piece"/> started, and so lands should it escape, taking any enemy piece there (rules.md
-    /// §7): for one weighing what stands where a prisoner may escape to. None, unless the ruleset has escapes.
-    /// </summary>
-    CellId? HomeOf([Required] GameState state, PieceId piece) => null;
-
-    /// <summary>
     /// The seats on whose own turns the pieces of <paramref name="army"/> may move, as the game stands, a turn handed
     /// to a regent aside: for one weighing whose move comes first (a Raja on an ally's throne moves that ally's army on
     /// its own turns, say). The army's own seat alone, unless the ruleset says otherwise.
