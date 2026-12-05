@@ -100,7 +100,12 @@ internal sealed class SelfPlay(
         }
     }
 
-    private async Task<string> Played(int game, IDiceRolling dice, int maximumSteps, CancellationToken cancellationToken)
+    private async Task<string> Played(
+        int game,
+        IDiceRolling dice,
+        int maximumSteps,
+        CancellationToken cancellationToken
+    )
     {
         Played played = this._starts is { } starts
             ? await DecisionLoop.PlayWhile(
