@@ -40,14 +40,23 @@ internal static class Careful
     /// Of the actions worth the most, one at random that does something, unless passing is among them and none of
     /// the rest does more than move (<see cref="IsQuiet"/>): then standing still, as a move that gains nothing over
     /// passing only wanders (the user, 2026-12-04: bots move Rooks to the far edge when "many of the times they did
-    /// this, they didn't need to move at all and may have even been better in their original space").
+    /// this, they didn't need to move at all and may have even been better in their original space"). A restless bot
+    /// (<paramref name="isRestless"/>, as a challenger may be) moves rather than pass on any tie, to test whether
+    /// standing still helps (the user, 2026-12-05: "It is probably worth testing whether/when being static is helping
+    /// verse movement for movement's sake").
     /// </summary>
-    internal static GameAction StandingIfAsGood(DecisionRequest request, ImmutableList<GameAction> top, Random random)
+    internal static GameAction StandingIfAsGood(
+        DecisionRequest request,
+        ImmutableList<GameAction> top,
+        Random random,
+        bool isRestless = false
+    )
     {
         ImmutableList<GameAction> passes = [.. top.Where(action => action is PassAction)];
         ImmutableList<GameAction> active = [.. top.Where(action => action is not PassAction)];
         ImmutableList<GameAction> choices =
-            active.IsEmpty || (!passes.IsEmpty && active.All(action => IsQuiet(request, action)))
+            active.IsEmpty
+            || (!isRestless && !passes.IsEmpty && active.All(action => IsQuiet(request, action)))
                 ? passes
                 : active;
         return choices[random.Next(choices.Count)];

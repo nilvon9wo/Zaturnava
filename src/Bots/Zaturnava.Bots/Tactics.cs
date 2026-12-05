@@ -48,6 +48,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     /// </summary>
     public double Hand { get; init; } = Foresight.DefaultHand;
 
+    /// <summary>Whether it moves rather than pass on any tie (<see cref="Careful.StandingIfAsGood"/>).</summary>
+    public bool IsRestless { get; init; }
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         ImmutableList<GameAction> playable = Playable.Of(request);
@@ -84,7 +87,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         double best = worths.Max(worth => worth.Worth);
         ImmutableList<GameAction> top =
             [.. worths.Where(worth => worth.Worth >= best - Tolerance).Select(worth => worth.Action)];
-        return Careful.StandingIfAsGood(request, Sooner(top, now), random);
+        return Careful.StandingIfAsGood(request, Sooner(top, now), random, this.IsRestless);
     }
 
     /// <summary>
