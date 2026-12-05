@@ -5,6 +5,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
@@ -207,19 +208,55 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
-    public void Of_WhenAnEnemyHoldsAnAllysThrone_LetsNoneOfThatAllysPiecesButItsLeaderEscape()
+    public void Of_WhenAnEscapedPieceWouldBeTakenAtOnce_DoesNotLetItEscape()
     {
-        // Arrange - the user's Chaturaji game of 2026-12-04: Yellow's Raja on the user's throne; Sage, Green, let the
-        // user's Boat escape into the corner, where it had nowhere to go but to be taken, and Yellow, moving the user's
-        // army, moved it where it was ("it is probably stupid to help an ally's piece other than a raja escape while
-        // the allied throne is occupied"; Green's own Boat, which Yellow could not move, might have escaped instead)
-        // (the replay has Yellow's Raja reach the throne, d1, only after the escape: here it is set there already)
-        SeatId green = new(2);
-        EscapeAction boat = new(green, new PieceId(0), new CellId(0));
+        // Arrange - the user's Chaturaji game of 2026-12-04: the user's Boat let escape into the corner, a1, from the
+        // user's seat, where Yellow's Raja on b2 took it at once ("escaping the boat was entirely useless and just gave
+        // the enemy points")
+        SeatId seat = new(0);
         (IRulesApplying rules, GameState state) = Replayed(
             "cc0c5f71.json",
-            (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2"
+            (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "0"
         );
+        DecisionRequest request = new(rules, state, seat, rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.Equal(
+            (true, false),
+            (
+                request.LegalActions.Contains(new EscapeAction(seat, new PieceId(0), new CellId(0))),
+                playable.Contains(new EscapeAction(seat, new PieceId(0), new CellId(0)))
+            )
+        );
+    }
+
+    [Fact]
+    public void Of_WhenAnEnemyHoldsAnAllysThrone_LetsNoneOfThatAllysPiecesButItsLeaderEscape()
+    {
+        // Arrange - the same escape, the enemies that would take the Boat taken away, so that only the throne counts:
+        // with Yellow's Raja on the user's throne, Yellow would move the Boat ("it is probably stupid to help an
+        // ally's piece other than a raja escape while the allied throne is occupied"; Green's own Boat, which Yellow
+        // could not move, might have escaped instead)
+        SeatId green = new(2);
+        EscapeAction boat = new(green, new PieceId(0), new CellId(0));
+        (IRulesApplying rules, GameState played) = EscapedBoat();
+        GameState escaped = rules.Apply(played, boat).State;
+        GameState state = played with
+        {
+            Position = new Position(
+                played.Position.Occupants.RemoveRange(
+                    Careful.AttacksBy(
+                            new DecisionRequest(rules, escaped, green, []),
+                            escaped,
+                            isAllied: false
+                        )[boat.Home]
+                        .Select(attack => attack.From)
+                )
+            ),
+        };
         GameState occupied = state with
         {
             Position = state.Position.Place(
@@ -236,6 +273,10 @@ public sealed class ReportedBlundersTest
         // Assert - free to let it escape while the throne is free; not once an enemy holds it
         Assert.Equal((true, false), (whenFree, whenOccupied));
     }
+
+    /// <summary>The user's Chaturaji game of 2026-12-04 (cc0c5f71), just before Green let the Boat escape.</summary>
+    private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
+        Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");
 
     /// <summary>
     /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
