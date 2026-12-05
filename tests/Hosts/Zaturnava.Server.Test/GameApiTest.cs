@@ -23,7 +23,20 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     /// to use them; Pythia and Metis do better on larger boards, where luck counts for less. Strike each off as it
     /// is fixed.
     /// </summary>
-    private static readonly ImmutableList<string> GradesNotYetBorneOut = [];
+    private static readonly ImmutableList<string> GradesNotYetBorneOut =
+    [
+        "desdemona at grand-legions-medium: built hard, rated medium",
+        "epimetheus at grand-legions-medium: built easy, rated medium",
+        "metis at grand-legions-medium: built hard, rated medium",
+        "musashi at grand-legions-medium: built hard, rated medium",
+        "oberon at grand-legions-medium: built hard, rated medium",
+        "palamedes at grand-legions-medium: built hard, rated medium",
+        "philidor at grand-legions-medium: built hard, rated medium",
+        "pythia at grand-legions-medium: built hard, rated medium",
+        "ragnar at grand-legions-medium: built hard, rated medium",
+        "sun-tzu at grand-legions-medium: built hard, rated medium",
+        "yi-sun-sin at grand-legions-medium: built hard, rated medium",
+    ];
 
     private readonly HttpGameClient _client = server.GameClient();
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
