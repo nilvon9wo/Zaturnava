@@ -189,6 +189,16 @@ public sealed class GamblingSage(Random random) : Challenger(
     "rolling on the average"
 );
 
+/// <summary>
+/// Sage, moving rather than pass on any tie, as all bots did before 2026-12-05 (the user, that day: "It is probably
+/// worth testing whether/when being static is helping verse movement for movement's sake").
+/// </summary>
+public sealed class RestlessSage(Random random) : Challenger(
+    new SageBot(random) { IsRestless = true },
+    "sage-restless",
+    "moving on every tie"
+);
+
 /// <summary>Sage, counting what a roll risks of its best sure move five times over, not three.</summary>
 public sealed class PrudentSage(Random random) : Challenger(
     new SageBot(random) { Hand = 5 },

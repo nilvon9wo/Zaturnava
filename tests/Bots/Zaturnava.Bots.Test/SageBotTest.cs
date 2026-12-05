@@ -71,6 +71,23 @@ public sealed class SageBotTest
     }
 
     [Fact]
+    public async Task Decide_WhenRestless_MovesRatherThanPass()
+    {
+        // Arrange - a lone Pawn, nothing to take or threaten
+        DecisionRequest request = LineRules.Request(
+            [LineRules.Move(3, 4), LineRules.Move(3, 2), new PassAction(LineRules.Seat)],
+            (3, LineRules.Pawn, LineRules.Seat)
+        );
+
+        // Act
+        GameAction action = await new SageBot(new Random(Seed)) { IsRestless = true }
+            .Decide(request, this._cancellation);
+
+        // Assert
+        Assert.True(action is MoveAction);
+    }
+
+    [Fact]
     public async Task Decide_WhenItForksAHorseAndABoatThatWouldTakeBack_TakesTheBoat()
     {
         // Arrange - Sage's Boat between an enemy Horse and an enemy Boat, nothing guarding it: taking the Horse,

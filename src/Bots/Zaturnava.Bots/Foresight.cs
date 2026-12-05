@@ -44,13 +44,16 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
     /// </summary>
     public double Hand { get; init; } = DefaultHand;
 
+    /// <summary>Whether it moves rather than pass on any tie (<see cref="Careful.StandingIfAsGood"/>).</summary>
+    public bool IsRestless { get; init; }
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         ImmutableList<(GameAction Action, double Worth)> worths = this.Worths(request);
         double best = worths.Max(worth => worth.Worth);
         ImmutableList<GameAction> top =
             [.. worths.Where(worth => worth.Worth >= best - Tolerance).Select(worth => worth.Action)];
-        return Careful.StandingIfAsGood(request, top, random);
+        return Careful.StandingIfAsGood(request, top, random, this.IsRestless);
     }
 
     /// <summary>
