@@ -1983,6 +1983,41 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Change_WhenAnotherSizeRatesABotChosenOtherwise_KeepsItAndWarnsOfIt()
+    {
+        // Arrange - the user's report 6fa7e010 of 2026-12-05: Desdemona chosen for Green, then another size, "green
+        // changes to 'Any of them' without warning"; Oberon medium at the medium size, hard at the large
+        this._page.Server.MoreRulesets = [.. GrandSizes.Select(ruleset => ruleset with { IsDealt = true })];
+        this._page.Server.MoreBots =
+        [
+            new BotDto("oberon", "Oberon", "Fairy.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty
+                    .Add("grand-legions-medium", 1500)
+                    .Add("grand-legions-large", 3000),
+                Grades = ImmutableDictionary<string, string>.Empty
+                    .Add("grand-legions-medium", BotGrades.Medium)
+                    .Add("grand-legions-large", BotGrades.Hard),
+            },
+        ];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.game").Change("grand-legions");
+        lobby.Find("select.pick").Change("oberon");
+
+        // Act
+        lobby.Find("select.size").Change("grand-legions-large");
+
+        // Assert - still chosen, and now hard said
+        Assert.Equal(
+            ("oberon", "Now hard"),
+            (
+                lobby.Find("select.pick").GetAttribute("value"),
+                lobby.Find(".strength-warning .moved-strength").TextContent.Trim()
+            )
+        );
+    }
+
+    [Fact]
     public void Quick_WhenAnotherGameAndSizeAreChosen_StartsOneOfThatGameAtThatSize()
     {
         // Arrange
