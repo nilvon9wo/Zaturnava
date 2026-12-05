@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
@@ -40,12 +41,41 @@ internal static class Playable
 
     /// <summary>
     /// <paramref name="playable"/>, but no escape of an ally's piece for the enemy on its throne
-    /// (<see cref="FreesForTheOccupier"/>), unless nothing else is left.
+    /// (<see cref="FreesForTheOccupier"/>), nor one of no use (<see cref="EscapeUseOf"/>),
+    /// unless nothing else is left (the user, of the Boat let escape into the corner in cc0c5f71, 2026-12-05:
+    /// "escaping the boat was entirely useless and just gave the enemy points"; "there is nothing for it to do except
+    /// sit in a corner waiting to be taken").
     /// </summary>
     private static ImmutableList<GameAction> Kept(DecisionRequest request, ImmutableList<GameAction> playable)
     {
-        ImmutableList<GameAction> kept = [.. playable.Where(action => !FreesForTheOccupier(request, action))];
+        ImmutableList<GameAction> kept =
+        [
+            .. playable.Where(action => !FreesForTheOccupier(request, action)
+                && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
+            ),
+        ];
         return kept.IsEmpty ? playable : kept;
+    }
+
+    /// <summary>
+    /// What a piece escaping does back on the board: the enemy pieces it could take and the cells it could move to
+    /// that no enemy attacks; none if an enemy whose army moves before the piece's takes it first.
+    /// </summary>
+    private static int EscapeUseOf(DecisionRequest request, EscapeAction escape)
+    {
+        GameState after = request.Rules.ApplyLegal(request.State, escape).State;
+        Piece piece = after.Position.PieceAt(escape.Home)!;
+        ImmutableDictionary<SeatId, int> turns = Careful.ArmyTurnsOf(request, after);
+        int moves = turns.GetValueOrDefault(piece.Owner, int.MaxValue);
+        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, after, isAllied: false);
+        return theirs[escape.Home].Any(attack => turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue) < moves)
+            ? 0
+            : request.Rules.MovesOf(after, piece.Owner)
+                .Where(move => move.Attacker.Id == piece.Id)
+                .Count(move => after.Position.PieceAt(move.Target) is { } target
+                    ? !after.Teams.AreAllied(target.Owner, piece.Owner)
+                    : !theirs[move.Target].Any()
+                );
     }
 
     /// <summary>
