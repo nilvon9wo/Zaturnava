@@ -3,6 +3,7 @@
     <File Path="AGENTS.md" />
     <File Path="llms.txt" />
     <File Path="README.md" />
+    <File Path="server.json" />
     <File Path="Zaturnava.slnLaunch" />
   </Folder>
   <Folder Name="/src/" />
