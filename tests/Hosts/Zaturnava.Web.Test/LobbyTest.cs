@@ -584,6 +584,57 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Resize_WhenUnconfirmedBotsAreByTheirRatingOnABoardNearestTheLarge_OffersTheLargesHardBotsAsHard()
+    {
+        // Arrange - the user, 2026-12-05: a custom 26 by 18 board, kingdoms 18 by 6, unconfirmed bots "By their
+        // rating": Sage alone hard, though Tactician, unconfirmed, is rated hard at the large size
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        this._page.Server.MoreRulesets =
+        [
+            new RulesetDto("chaturaji-2027-large", "Large", 4)
+            {
+                Game = "chaturaji-2027",
+                Size = "large",
+                Board = new BoardSizeDto(12, 12, 6, 3),
+            },
+        ];
+        this._page.Server.MoreBots =
+        [
+            new BotDto("sage", "Sage", "Weighs.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027-large", 2929),
+                Grades = ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027-large", BotGrades.Hard),
+            },
+            new BotDto("tactician", "Tactician", "Calculates.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027-large", 2935),
+                Unconfirmed = ["chaturaji-2027-large"],
+                Grades = ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027-large", BotGrades.Hard),
+            },
+        ];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.unconfirmed").Change(nameof(UnconfirmedBots.ByRating));
+
+        // Act
+        lobby.Find("table.board-size input.board-width").Change("26");
+        lobby.Find("table.board-size input.board-height").Change("18");
+        lobby.Find("table.board-size input.kingdom-width").Change("18");
+        lobby.Find("table.board-size input.kingdom-depth").Change("6");
+        IElement hard = lobby.FindAll("select.strength")[1].QuerySelectorAll("option")
+            .Single(option => option.TextContent.Contains("Hard", StringComparison.Ordinal));
+        lobby.FindAll("select.strength")[1].Change(hard.GetAttribute("value"));
+
+        // Assert - both offered as hard
+        Assert.Equal(
+            "Any of them|Sage|Tactician",
+            string.Join(
+                "|",
+                lobby.FindAll("select.pick")[0].QuerySelectorAll("option").Select(option => option.TextContent.Trim())
+            )
+        );
+    }
+
+    [Fact]
     public void Create_WhenUnconfirmedBotsAreByTheirRatingOnACustomBoard_RemembersBothForTheNextGame()
     {
         // Arrange - the user, 2026-12-04: a custom 26 by 26 board, kingdoms 20 by 6, unconfirmed bots "By their
