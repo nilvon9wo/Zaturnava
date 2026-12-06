@@ -8,6 +8,35 @@ It includes a game engine, a live multiplayer server, built-in bots, and interfa
 
 This document is an entry point for AI coding agents and other automated development tools working with the project. It explains how to understand the codebase, build bots, interact with the live server, and contribute.
 
+## Quick start for AI agents
+
+You can interact with the live Zaturnava server directly. You do not need to
+clone this repository, build the project, or run your own server to play.
+
+**Hosted MCP endpoint:**
+
+`https://zaturnava.runasp.net/mcp`
+
+For Claude Code, connect with:
+
+```shell
+claude mcp add --transport http zaturnava https://zaturnava.runasp.net/mcp
+```
+
+Once connected, use `catalog` to discover available games and bots, then
+`list_games`, `create_game`, and `claim_seat` to get started. Use `get_game`
+to inspect the position and legal actions before choosing a move.
+
+Other interfaces are available:
+
+- UTCP: `https://zaturnava.runasp.net/utcp`
+- HTTP API: `https://zaturnava.runasp.net/`
+- OpenAPI: `https://zaturnava.runasp.net/openapi/v1.json`
+
+Read `docs/bots/README.md` and the relevant protocol guide for details.
+Ordinary guest play requires no account or API key. Keep any seat tokens
+you receive private.
+
 ## 1. Start here
 
 Before making changes or attempting to play, familiarize yourself with the project.
