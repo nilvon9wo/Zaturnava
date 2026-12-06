@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/Solution Items/">
+    <File Path="AGENTS.md" />
+    <File Path="llms.txt" />
     <File Path="README.md" />
     <File Path="Zaturnava.slnLaunch" />
   </Folder>
-  <Project Path="docs/docs.msbuildproj" Type="13b669be-bb05-4ddf-9536-439f39a36129" />
+  <Folder Name="/src/" />
   <Folder Name="/src/Apis/">
     <Project Path="src/Apis/Zaturnava.Client/Zaturnava.Client.csproj" />
     <Project Path="src/Apis/Zaturnava.Contracts/Zaturnava.Contracts.csproj" />
@@ -15,13 +17,14 @@
   </Folder>
   <Folder Name="/src/Bots/">
     <Project Path="src/Bots/Zaturnava.BotRunner/Zaturnava.BotRunner.csproj" />
-    <Project Path="src/Bots/Zaturnava.Bots/Zaturnava.Bots.csproj" />
     <Project Path="src/Bots/Zaturnava.Bots.FairyStockfish/Zaturnava.Bots.FairyStockfish.csproj" />
+    <Project Path="src/Bots/Zaturnava.Bots/Zaturnava.Bots.csproj" />
   </Folder>
   <Folder Name="/src/Engine/">
     <Project Path="src/Engine/Zaturnava.Engine/Zaturnava.Engine.csproj" />
     <Project Path="src/Engine/Zaturnava.Topology.SquareGrid/Zaturnava.Topology.SquareGrid.csproj" />
   </Folder>
+  <Folder Name="/src/Games/" />
   <Folder Name="/src/Games/Chaturaji2027/">
     <Project Path="src/Games/Chaturaji2027/Zaturnava.Games.Chaturaji2027/Zaturnava.Games.Chaturaji2027.csproj" />
   </Folder>
@@ -38,9 +41,9 @@
     <Project Path="src/Hosts/Zaturnava.Web/Zaturnava.Web.csproj" />
   </Folder>
   <Folder Name="/src/Persistence/">
-    <Project Path="src/Persistence/Zaturnava.Persistence.EfCore/Zaturnava.Persistence.EfCore.csproj" />
     <Project Path="src/Persistence/Zaturnava.Persistence.EfCore.Sqlite/Zaturnava.Persistence.EfCore.Sqlite.csproj" />
     <Project Path="src/Persistence/Zaturnava.Persistence.EfCore.SqlServer/Zaturnava.Persistence.EfCore.SqlServer.csproj" />
+    <Project Path="src/Persistence/Zaturnava.Persistence.EfCore/Zaturnava.Persistence.EfCore.csproj" />
     <Project Path="src/Persistence/Zaturnava.Persistence.InMemory/Zaturnava.Persistence.InMemory.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -57,13 +60,14 @@
   </Folder>
   <Folder Name="/tests/Bots/">
     <Project Path="tests/Bots/Zaturnava.BotRunner.Test/Zaturnava.BotRunner.Test.csproj" />
-    <Project Path="tests/Bots/Zaturnava.Bots.Test/Zaturnava.Bots.Test.csproj" />
     <Project Path="tests/Bots/Zaturnava.Bots.FairyStockfish.Test/Zaturnava.Bots.FairyStockfish.Test.csproj" />
+    <Project Path="tests/Bots/Zaturnava.Bots.Test/Zaturnava.Bots.Test.csproj" />
   </Folder>
   <Folder Name="/tests/Engine/">
     <Project Path="tests/Engine/Zaturnava.Engine.Test/Zaturnava.Engine.Test.csproj" />
     <Project Path="tests/Engine/Zaturnava.Topology.SquareGrid.Test/Zaturnava.Topology.SquareGrid.Test.csproj" />
   </Folder>
+  <Folder Name="/tests/Games/" />
   <Folder Name="/tests/Games/Chaturaji2027/">
     <Project Path="tests/Games/Chaturaji2027/Zaturnava.Games.Chaturaji2027.Test/Zaturnava.Games.Chaturaji2027.Test.csproj" />
   </Folder>
@@ -80,9 +84,10 @@
     <Project Path="tests/Hosts/Zaturnava.Web.Test/Zaturnava.Web.Test.csproj" />
   </Folder>
   <Folder Name="/tests/Persistence/">
-    <Project Path="tests/Persistence/Zaturnava.Persistence.EfCore.Test/Zaturnava.Persistence.EfCore.Test.csproj" />
     <Project Path="tests/Persistence/Zaturnava.Persistence.EfCore.Sqlite.Test/Zaturnava.Persistence.EfCore.Sqlite.Test.csproj" />
     <Project Path="tests/Persistence/Zaturnava.Persistence.EfCore.SqlServer.Test/Zaturnava.Persistence.EfCore.SqlServer.Test.csproj" />
+    <Project Path="tests/Persistence/Zaturnava.Persistence.EfCore.Test/Zaturnava.Persistence.EfCore.Test.csproj" />
     <Project Path="tests/Persistence/Zaturnava.Persistence.InMemory.Test/Zaturnava.Persistence.InMemory.Test.csproj" />
   </Folder>
+  <Project Path="docs/docs.msbuildproj" Type="13b669be-bb05-4ddf-9536-439f39a36129" />
 </Solution>
