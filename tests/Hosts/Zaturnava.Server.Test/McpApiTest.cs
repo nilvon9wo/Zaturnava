@@ -24,6 +24,31 @@ public sealed class McpApiTest(ZaturnavaServer server) : IClassFixture<Zaturnava
     }
 
     [Fact]
+    public async Task ListTools_WhenConnected_DescribesEveryArgument()
+    {
+        // Arrange
+        await using McpClient client = await this.Connected();
+
+        // Act
+        IList<McpClientTool> tools = await client.ListToolsAsync(cancellationToken: this._cancellation);
+
+        // Assert - every argument has a useful description
+        foreach (McpClientTool tool in tools)
+        {
+            JsonElement properties = tool.JsonSchema.GetProperty("properties");
+
+            foreach (JsonProperty property in properties.EnumerateObject())
+            {
+                Assert.True(
+                    property.Value.TryGetProperty("description", out JsonElement description)
+                        && !string.IsNullOrWhiteSpace(description.GetString()),
+                    $"{tool.Name}.{property.Name} must have a non-empty description."
+                );
+            }
+        }
+    }
+
+    [Fact]
     public async Task CallTool_WhenAskedForTheCatalog_AnswersWithThisServersCatalog()
     {
         // Arrange

@@ -59,16 +59,15 @@ public sealed class GameTools(IGameServing games)
         + "speak at the table; as a guest, you may only read what is said."
     )]
     public Task<SeatClaimedDto> ClaimSeat(
-        string gameId,
+        [Description("The ID of the game, returned by create_game or list_games.")] string gameId,
         [Description("The seat's number, from 0.")] int seat,
         [Description(
             "A nickname to be shown by at the table, as \"Nickname (AI guest)\", or, played for a person, as "
                 + "\"Nickname (Name's AI)\", telling their AIs apart; at most 20 characters."
         )]
         string? nickname,
-        [Description("The player token of the person you play for, if they gave you one; else leave it out.")]
-        string? playerToken,
-        CancellationToken cancellationToken
+        [Description("The player token of the person you play for, if they gave you one; else leave it out.")] string? playerToken = null,
+        CancellationToken cancellationToken = default
     ) =>
         Explained(() =>
             this._games.Claim(gameId, seat, playerToken, new ClaimSeatRequest(nickname, IsAi: true), cancellationToken)
@@ -86,7 +85,7 @@ public sealed class GameTools(IGameServing games)
         + "(isDraftHiddenFromAllies)."
     )]
     public Task<GameViewDto> GetGame(
-        string gameId,
+        [Description("The ID of the game, returned by create_game or list_games.")] string gameId,
         [Description("The token claim_seat returned, or null to see the game as anyone does.")]
             string? token = null,
         CancellationToken cancellationToken = default
@@ -99,7 +98,10 @@ public sealed class GameTools(IGameServing games)
         + "(the dice rolled among them), and how it ended (null while it goes on): the winners, the kind of "
         + "ending, and why."
     )]
-    public Task<GameHistoryDto> GameHistory(string gameId, CancellationToken cancellationToken) =>
+    public Task<GameHistoryDto> GameHistory(
+            [Description("The ID of the game, returned by create_game or list_games.")] string gameId,
+            CancellationToken cancellationToken
+        ) =>
         Explained(() => this._games.History(gameId, cancellationToken));
 
     [McpServerTool(Name = "advance_game")]
@@ -108,7 +110,7 @@ public sealed class GameTools(IGameServing games)
         + "get_game); bots only play when someone advances the game. Returns the game after it."
     )]
     public Task<GameViewDto> AdvanceGame(
-        string gameId,
+        [Description("The ID of the game, returned by create_game or list_games.")] string gameId,
         [Description("The game's version, as get_game gave it.")] int version,
         [Description("The token claim_seat returned, or null to see the game after it as anyone does.")]
             string? token = null,
@@ -122,7 +124,7 @@ public sealed class GameTools(IGameServing games)
         + "arguments of one of get_game's legalActions. Returns the game after it."
     )]
     public Task<GameViewDto> SubmitAction(
-        string gameId,
+        [Description("The ID of the game, returned by create_game or list_games.")] string gameId,
         [Description("The token claim_seat returned.")] string token,
         [Description("The action's kind, as in legalActions.")] string kind,
         [Description("The action's arguments, as in legalActions.")] Dictionary<string, string> arguments,
@@ -143,7 +145,7 @@ public sealed class GameTools(IGameServing games)
         + "whole table, and, with your token, what your team said to itself."
     )]
     public Task<ImmutableList<ChatMessageDto>> ReadChat(
-        string gameId,
+        [Description("The ID of the game, returned by create_game or list_games.")] string gameId,
         [Description("The token claim_seat returned, or null to read only what was said to the table.")]
             string? token,
         [Description("The number of the last message already read; 0 for everything.")] int after,
@@ -157,7 +159,7 @@ public sealed class GameTools(IGameServing games)
         + "alone. At most 500 characters."
     )]
     public Task<ChatMessageDto> Say(
-        string gameId,
+        [Description("The ID of the game, returned by create_game or list_games.")] string gameId,
         [Description("The token claim_seat returned.")] string token,
         [Description("Whom to say it to: \"table\" or \"team\".")] string channel,
         [Description("What to say.")] string text,
