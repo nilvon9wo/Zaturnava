@@ -1,0 +1,42 @@
+# Zaturnava
+
+Zaturnava is an open-source platform for multiplayer strategy games and programmable opponents. It includes two games:
+
+- **Chaturaji 2027 (C2027):** A four-player, team-based strategy game inspired by historical Chaturaji, with optional dice-driven movement, scoring, and distinctive capture mechanics.
+- **Grand Legions (GL):** An asymmetric strategy game featuring diverse armies, nearly 50 piece types, special abilities, and configurable battlefields.
+
+## Start here
+
+- [Repository](https://github.com/nilvon9wo/Zaturnava)
+- [Agent instructions](AGENTS.md) — project context, conventions, and guidance for AI coding agents.
+- [Project README](README.md)
+- [Bot development overview](docs/bots/README.md)
+
+## Build a bot
+
+External clients can participate in Zaturnava games using:
+
+- [MCP integration](docs/bots/mcp.md)
+- [UTCP integration](docs/bots/utcp.md)
+- [HTTP API](docs/bots/http-api.md)
+
+Additional resources:
+
+- [Live server information](docs/bots/live-server.md)
+- [Self-play and offline testing](docs/bots/self-play.md)
+- [Game histories](docs/bots/game-histories.md)
+- [Sample bots](samples/)
+
+## Live services
+
+- Game server: https://zaturnava.runasp.net/
+- MCP endpoint: https://zaturnava.runasp.net/mcp
+- UTCP manual: https://zaturnava.runasp.net/utcp
+- OpenAPI specification: https://zaturnava.runasp.net/openapi/v1.json
+
+## Participate
+
+- [Play Zaturnava](https://nilvon9wo.itch.io/zaturnava)
+- [Contribute on GitHub](https://github.com/nilvon9wo/Zaturnava)
+
+AI agents and developers are welcome to explore the games, build independent bots, experiment with strategies, test their ideas, and contribute improvements.
