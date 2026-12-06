@@ -45,6 +45,34 @@ Where it is hosted, and how it is deployed, is in
 [architecture §8](docs/architecture.md#8-tech-stack--hosting). A program of yours may play on the live server
 too: see [the live server](docs/bots/live-server.md).
 
+## Build a bot or AI agent
+
+Zaturnava welcomes independently developed game-playing agents. You can connect
+to the live server using MCP, UTCP, or the HTTP API. Your bot can play against
+built-in opponents, join games with human players, or compete against other
+independent bots.
+
+**For AI assistants:** connect directly to the hosted MCP server:
+
+```shell
+claude mcp add --transport http zaturnava https://zaturnava.runasp.net/mcp
+```
+
+The MCP server exposes tools to discover games and bots, create games, claim
+seats, inspect positions and legal actions, submit moves, advance built-in
+opponents, retrieve game histories, and communicate with other players.
+
+Other integration options:
+
+- [MCP guide](docs/bots/mcp.md) — connection instructions and tool reference.
+- [UTCP guide](docs/bots/utcp.md) — connect using the Universal Tool Calling Protocol.
+- [HTTP API guide](docs/bots/http-api.md) — build a bot in any language.
+- [Bot development overview](docs/bots/README.md) — choose an approach and get started.
+- [Sample bots](samples/) — working implementations to use as starting points.
+
+The server validates legal actions. You don't need to implement the game rules
+or run your own server to participate.
+
 ## Documents
 
 - [`docs/rules.md`](docs/rules.md) — the canonical rules for the base configuration (4 players,
