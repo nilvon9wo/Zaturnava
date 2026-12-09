@@ -25,17 +25,18 @@ public sealed class BotRatingsTest
     {
         // Arrange - her medium and large ratings, shipped 2026-11-05 before she had networks, were Sage's play under
         // her name (the user, 2026-12-06: "why is she rated for all sizes if she only plays the small size?")
-        string networks = string.Join(",", ValueNetworks.Learned.Keys.Order(StringComparer.Ordinal));
+        // (a network shipped by the overnight run is rated only once its tournament has played it)
+        ImmutableHashSet<string> networks = [.. ValueNetworks.Learned.Keys];
 
         // Act
-        string rated = string.Join(
+        string elsewhere = string.Join(
             ",",
-            BotRatings.Rated.Where(ruleset => ruleset.Value.ContainsKey("athena"))
+            BotRatings.Rated.Where(ruleset => ruleset.Value.ContainsKey("athena") && !networks.Contains(ruleset.Key))
                 .Select(ruleset => ruleset.Key)
                 .Order(StringComparer.Ordinal)
         );
 
         // Assert
-        Assert.Equal(networks, rated);
+        Assert.Equal(string.Empty, elsewhere);
     }
 }

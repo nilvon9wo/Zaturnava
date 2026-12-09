@@ -1434,7 +1434,7 @@ public sealed class LobbyTest : IDisposable
         // Arrange - asked 2026-11-19
         this._page.Server.TerrainAxes = Rivers;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
-        IReadOnlyList<AngleSharp.Dom.IElement> axes = lobby.FindAll("select.terrain-axis");
+        IReadOnlyList<IElement> axes = lobby.FindAll("select.terrain-axis");
         axes[0].Change(rivers);
         lobby.FindAll("select.terrain-axis")[1].Change(course);
 
@@ -2029,7 +2029,7 @@ public sealed class LobbyTest : IDisposable
         IRenderedComponent<Lobby> lobby = this.ByStrength();
 
         // Assert
-        AngleSharp.Dom.IElement box = lobby.Find("input.draft-budget");
+        IElement box = lobby.Find("input.draft-budget");
         Assert.Equal(("75", "600"), (box.GetAttribute("value"), box.GetAttribute("max")));
     }
 

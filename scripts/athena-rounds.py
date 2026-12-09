@@ -14,13 +14,17 @@ Each round:
 3. tells how she did: won, lost and drawn (a game that reached --max-steps going to the team with more
    points), and her share, a draw counting half. Each round is a line of rounds.jsonl; the network with the
    best share so far is copied to best.json. A share of at least 55% over 400 games is the bar for calling
-   her stronger than Sage.
+   her stronger than Sage: a round of fewer games that meets it plays on to 400, to confirm it;
+4. with --ship, a network that meets the bar, and beats the one these rounds last shipped (shipped.json), is
+   shipped (scripts/ship-network.py) for the next build, and the overnight run told to rebuild its runner
+   (artifacts/overnight/control), so that its tournament rates her by it. A network shipped by hand, with no
+   shipped.json here, is left for a person to replace.
 
 Usage: athena-rounds.py RUNNER [--rounds 1] [--games 200] [--epochs 4] [--lambda 0.8] [--rate 0.1]
                                [--hidden 32] [--view summed|board] [--seed games.jsonl,more-*.jsonl]
                                [--seed-games N]
                                [--max-steps 2000] [--jobs N]
-                               [--ruleset chaturaji-2027] [--folder artifacts/athena]
+                               [--ruleset chaturaji-2027] [--folder artifacts/athena] [--ship]
 """
 
 import argparse
@@ -35,8 +39,12 @@ import time
 from concurrent.futures import ThreadPoolExecutor, wait
 
 rate_bots = importlib.import_module("rate-bots")
+ship_network = importlib.import_module("ship-network")
 
 BAR = 0.55
+# The games a share must hold to meet the bar: a round of fewer that meets it plays on to so many (confirming it).
+BAR_GAMES = 400
+CONTROL = os.path.join("artifacts", "overnight", "control")
 HEARTBEAT = 30
 SIDES = ((("athena", "sage", "athena", "sage"), (0, 2)), (("sage", "athena", "sage", "athena"), (1, 3)))
 CHATURAJI = "chaturaji-2027"
@@ -159,6 +167,49 @@ def played(parts):
     return count
 
 
+def confirmed(runner, folder, number, network, options, won, lost, drawn):
+    """
+    The round's wins, losses and draws, played on to BAR_GAMES if its share meets the bar on fewer: the overnight
+    run's rounds play 200 games each, which alone could never meet it (the user, 2026-12-09: train every size).
+    """
+    games = won + lost + drawn
+    if (won + drawn / 2) / max(1, games) < BAR or games >= BAR_GAMES:
+        return won, lost, drawn
+    more = argparse.Namespace(**vars(options))
+    more.games = -(-(BAR_GAMES - games) // len(SIDES))
+    print(f"round {number}: {games} games meet the bar so far; playing on to {BAR_GAMES} to confirm", flush=True)
+    also_won, also_lost, also_drawn = measure(runner, folder, f"{number}-confirm", network, more)
+    return won + also_won, lost + also_lost, drawn + also_drawn
+
+
+def shipped_share(folder):
+    """The share of the network these rounds last shipped (shipped.json), or nothing."""
+    path = os.path.join(folder, "shipped.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as record:
+        return json.load(record)["share"]
+
+
+def shipped(folder, ruleset, number, network, share):
+    """
+    Ships the network if it meets the bar and beats the one these rounds last shipped; a network already shipped by
+    hand, with no record here, is left for a person to replace. On shipping, asks the overnight run to rebuild the
+    bot runner (its control file), so that its tournament rates Athena by the new network. Whether it shipped.
+    """
+    before = shipped_share(folder)
+    by_hand = os.path.exists(os.path.join(ship_network.NETWORKS, ruleset + ".json")) and before is None
+    if by_hand or (before is not None and share <= before):
+        return False
+    ship_network.ship(network)
+    with open(os.path.join(folder, "shipped.json"), "w", encoding="utf-8", newline="\n") as record:
+        json.dump({"round": number, "share": round(share, 4)}, record)
+    if os.path.isdir(os.path.dirname(CONTROL)):
+        with open(CONTROL, "w", encoding="utf-8", newline="\n") as control:
+            control.write("restart\n")
+    return True
+
+
 def best_share(folder):
     """The best share any round so far has had, or nothing."""
     path = os.path.join(folder, "rounds.jsonl")
@@ -184,6 +235,8 @@ def main():
     parser.add_argument("--jobs", type=int, default=os.cpu_count())
     parser.add_argument("--ruleset", default=CHATURAJI)
     parser.add_argument("--folder")
+    parser.add_argument("--ship", action="store_true",
+                        help="ship a network that meets the bar and beats the one last shipped (shipped.json)")
     options = parser.parse_args()
     options.folder = options.folder or folder_for(options.ruleset)
     os.makedirs(options.folder, exist_ok=True)
@@ -193,6 +246,7 @@ def main():
         print(f"round {number}: Athena learns from the games played so far", flush=True)
         network = learn(runner, options.folder, number, options)
         won, lost, drawn = measure(runner, options.folder, number, network, options)
+        won, lost, drawn = confirmed(runner, options.folder, number, network, options, won, lost, drawn)
         share = (won + drawn / 2) / max(1, won + lost + drawn)
         best = best_share(options.folder)
         record = {"round": number, "won": won, "lost": lost, "drawn": drawn, "share": round(share, 4),
@@ -201,8 +255,11 @@ def main():
             log.write(json.dumps(record) + "\n")
         if best is None or share > best:
             shutil.copyfile(network, os.path.join(options.folder, "best.json"))
-        verdict = "meets the bar" if share >= BAR and won + lost + drawn >= 400 else "below the bar"
+        meets = share >= BAR and won + lost + drawn >= BAR_GAMES
+        verdict = "meets the bar" if meets else "below the bar"
         print(f"round {number}: won {won}, lost {lost}, drawn {drawn}; share {share:.1%}, {verdict}", flush=True)
+        if meets and options.ship and shipped(options.folder, options.ruleset, number, network, share):
+            print(f"round {number}: shipped, for the next build", flush=True)
 
 
 if __name__ == "__main__":
