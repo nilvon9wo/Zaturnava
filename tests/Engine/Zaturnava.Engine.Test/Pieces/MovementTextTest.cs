@@ -25,6 +25,12 @@ public sealed class MovementTextTest
             .Add("leaper-3-2", MovementRule.Leap(DirectionSets.Leaper(3, 2), 1))
             .Add("leaper-2-2", MovementRule.Leap(DirectionSets.Leaper(2, 2), 1))
             .Add("leaper-3-0", MovementRule.Leap(DirectionSets.Leaper(3, 0), 1))
+            .Add("leaper-3-2-lame", MovementRule.Leap(DirectionSets.Leaper(3, 2), 1).Lame())
+            .Add("leaper-2-2-lame", MovementRule.Leap(DirectionSets.Leaper(2, 2), 1).Lame())
+            .Add("leaper-3-3-lame", MovementRule.Leap(DirectionSets.Leaper(3, 3), 1).Lame())
+            .Add("leaper-3-0-lame", MovementRule.Leap(DirectionSets.Leaper(3, 0), 1).Lame())
+            .Add("leaper-4-1-lame", MovementRule.Leap(DirectionSets.Leaper(4, 1), 1).Lame())
+            .Add("leap-diagonal-2-lame", MovementRule.Leap(DirectionSets.Diagonal, 2).Lame())
             .Add("leap-diagonal-2", MovementRule.Leap(DirectionSets.Diagonal, 2))
             .Add("hop-just-beyond", MovementRule.Hop(DirectionSets.Any, 1))
             .Add("hop-any-beyond", MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue))
@@ -44,8 +50,29 @@ public sealed class MovementTextTest
     [InlineData("leap-knight", "Leaps as a Knight: two cells one way and one square to it, over anything between")]
     [InlineData(
         "leap-knight-lame",
-        "Leaps as a Knight: two cells one way and one square to it, unless a piece blocks the way"
+        "Leaps as a Knight: two cells one way and one square to it, going first one cell straight along the longer "
+            + "side, then diagonally, unless a piece stands on a cell it passes"
     )]
+    [InlineData(
+        "leaper-3-2-lame",
+        "Leaps 3 cells one way and 2 square to it, going first one cell straight along the longer side, then "
+            + "diagonally, unless a piece stands on a cell it passes"
+    )]
+    [InlineData(
+        "leaper-4-1-lame",
+        "Leaps 4 cells one way and 1 square to it, going first 3 cells straight along the longer side, then "
+            + "diagonally, unless a piece stands on a cell it passes"
+    )]
+    [InlineData(
+        "leaper-2-2-lame",
+        "Leaps exactly 2 cells diagonally, unless a piece stands on the cell diagonally between"
+    )]
+    [InlineData(
+        "leaper-3-3-lame",
+        "Leaps exactly 3 cells diagonally, unless a piece stands on a cell diagonally between"
+    )]
+    [InlineData("leaper-3-0-lame", "Leaps exactly 3 cells orthogonally, unless a piece stands on a cell between")]
+    [InlineData("leap-diagonal-2-lame", "Leaps exactly 2 cells diagonally, unless a piece blocks the way")]
     [InlineData(
         "leap-forward-knight",
         "Leaps as a Knight, but only forward: two cells straight forward and one to either side, over anything between"

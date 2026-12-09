@@ -14,6 +14,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
   was counted a mercenary, narrowing the stated rule ("Every Shogi piece is a mercenary", specification §6.5).
   *Done* (2026-12-09): a piece of a mercenary kind is one, however it became that kind; one that started as one, or
   was promoted from one, still is; pinned in `MercenariesTest`.
+- **The Elephant's block** (report 5502b44c, 2026-12-09; game 47f80efe, large, action 155: "Wasn't that elephant
+  supposed to be blocked?"). Replayed: Red's Janggi Elephant leapt from (10, 0) to (8, 3), passing (10, 1) and
+  (9, 2), both empty; the pieces about it, on (10, 2), (9, 1), (9, 0) and (8, 2), stood beside its way, not on it, so
+  the move was legal. The card said only "unless a piece blocks the way". *Done* (2026-12-09): it now names the way: a
+  lame leap goes first straight along the longer side as far as it is longer, then diagonally, blocked by a piece on
+  any cell it passes ("the cell diagonally between", for the Xiangqi Elephant); pinned in `MovementTextTest`.
 - **Outside bots' own identities and standings** (the user, 2026-12-09, high priority: an outside bot registered
   once, known by that identity, its results kept under it, apart on the leaderboard from people and our own bots, with
   a confirmed filter on by default; confirmed after at least 20 of its last 50 rated games against trusted players,
