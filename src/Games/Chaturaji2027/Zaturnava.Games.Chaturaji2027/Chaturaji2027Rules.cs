@@ -518,6 +518,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     private Transition Played(GameState given, GameAction action, bool isKnownLegal)
     {
+        if (GameEnd.BeforePlay(given, this._variant) is { } over)
+        {
+            return over;
+        }
+
         GameState state = given.TurnStart?.TurnNumber == given.TurnNumber
             ? given
             : given with { TurnStart = new TurnStart(given.TurnNumber, GameEnd.KeyOf(given), given.IdlePasses) };

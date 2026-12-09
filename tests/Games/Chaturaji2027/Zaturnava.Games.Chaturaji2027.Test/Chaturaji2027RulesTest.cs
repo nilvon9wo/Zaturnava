@@ -1355,6 +1355,128 @@ public sealed class Chaturaji2027RulesTest
         );
     }
 
+    [Fact]
+    public void Apply_WhenTheArmiesStartWithOnlyRajas_EndsTheGameInADrawBeforeAnyoneRollsOrMoves()
+    {
+        // Arrange - every piece dealt a leader (the user's report of 2026-12-05: drawn only after Black's first move,
+        // which even took a leader); the seats about to roll for who goes first
+        GameState state = this._rules.CreateInitialState() with
+        {
+            Position = Position.Empty
+                .Place(Grid.CellAt(3, 0), Piece(1, Chaturaji2027Pieces.Raja, Black))
+                .Place(Grid.CellAt(0, 4), Piece(2, Chaturaji2027Pieces.Raja, Red)),
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new DiceAction(Black, [6]));
+
+        // Assert
+        Assert.Equal(
+            (true, "only Rajas are left, an honourable peace", 0),
+            (
+                transition.State.Outcome?.IsDraw,
+                transition.State.Outcome?.Reason,
+                transition.Events.OfType<RollOffRolled>().Count()
+            )
+        );
+    }
+
+    [Fact]
+    public void Apply_WhenAGameDrawnBeforeItsFirstRollIsRolledFor_IsIllegal()
+    {
+        // Arrange - only Rajas dealt, the game drawn at the first roll for who goes first
+        GameState state = this._rules.CreateInitialState() with
+        {
+            Position = Position.Empty.Place(Grid.CellAt(3, 0), Piece(1, Chaturaji2027Pieces.Raja, Black)),
+        };
+        GameState drawn = this._rules.Apply(state, new DiceAction(Black, [6])).State;
+
+        // Act
+        Exception? thrown = Record.Exception(() => this._rules.Apply(drawn, new DiceAction(Black, [6])));
+
+        // Assert
+        _ = Assert.IsType<IllegalActionException>(thrown);
+    }
+
+    [Fact]
+    public void Apply_WhenNothingIsOnTheBoardYet_RollsForWhoGoesFirstAsEver()
+    {
+        // Arrange
+        GameState state = this._rules.CreateInitialState() with { Position = Position.Empty };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new DiceAction(Black, [6]));
+
+        // Assert - not drawn for want of anything but leaders
+        Assert.Equal(
+            (new RollOffRolled(Black, 6), false),
+            (
+                Assert.Single(transition.Events.OfType<RollOffRolled>()),
+                transition.State.Outcome?.Ending == Chaturaji2027Endings.OnlyRajasLeft
+            )
+        );
+    }
+
+    [Fact]
+    public void Apply_WhenAGameWithoutDiceHasBegunWithOnlyRajas_EndsItOnlyAfterTheMove()
+    {
+        // Arrange - Black's Raja and Red's, the first turn begun
+        GameState opened = this._rules.WithoutDice(this._rules.CreateInitialState());
+        GameState state = opened with
+        {
+            Position = Position.Empty
+                .Place(Grid.CellAt(3, 0), Piece(1, Chaturaji2027Pieces.Raja, Black))
+                .Place(Grid.CellAt(0, 4), Piece(2, Chaturaji2027Pieces.Raja, Red)),
+            TurnStart = new TurnStart(opened.TurnNumber, 0, 0),
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, Grid.CellAt(3, 0), Grid.CellAt(3, 1)));
+
+        // Assert - the Raja moved, then the game ended
+        Assert.Equal(
+            (true, true),
+            (
+                transition.State.Outcome?.IsDraw,
+                transition.State.Position.Occupants.ContainsKey(Grid.CellAt(3, 1))
+            )
+        );
+    }
+
+    [Fact]
+    public void Apply_WhenAGameWithoutDiceStartsWithOnlyLeadersOfSeveralKinds_EndsItInADrawSayingSoBeforeAnyMove()
+    {
+        // Arrange - Elephants leaders too; Black's Elephant and Red's Raja, the game opened without dice
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Leaders = [Chaturaji2027Pieces.Raja, Chaturaji2027Pieces.Elephant],
+            }
+        );
+        GameState state = rules.WithoutDice(rules.CreateInitialState()) with
+        {
+            Position = Position.Empty
+                .Place(Grid.CellAt(3, 0), Piece(1, Chaturaji2027Pieces.Elephant, Black))
+                .Place(Grid.CellAt(0, 4), Piece(2, Chaturaji2027Pieces.Raja, Red)),
+        };
+
+        // Act
+        Transition transition = rules.Apply(state, new MoveAction(Black, Grid.CellAt(3, 0), Grid.CellAt(3, 1)));
+
+        // Assert - the Elephant has not moved
+        Assert.Equal(
+            (true, "only leaders are left, an honourable peace", true),
+            (
+                transition.State.Outcome?.IsDraw,
+                transition.State.Outcome?.Reason,
+                transition.State.Position.Occupants.ContainsKey(Grid.CellAt(3, 0))
+            )
+        );
+    }
+
     [Theory]
     [InlineData(3, "0,2")]
     [InlineData(0, "")]

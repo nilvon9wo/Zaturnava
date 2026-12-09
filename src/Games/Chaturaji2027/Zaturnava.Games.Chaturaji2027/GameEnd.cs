@@ -19,6 +19,12 @@ internal static class GameEnd
     public const string OneTeamLeft = "only one team has pieces left";
     public const string OnlyRajasLeft = "only Rajas are left, an honourable peace";
 
+    /// <summary>
+    /// As <see cref="OnlyRajasLeft"/>, in a game of several kinds of leader (the user's report of 2026-12-05: every
+    /// piece dealt a leader, and the reason named only Rajas).
+    /// </summary>
+    public const string OnlyLeadersLeft = "only leaders are left, an honourable peace";
+
     public const string RetiredAndLevel =
         "a team has only retired Rajas left, and at least as many points as its enemies: a draw";
 
@@ -31,6 +37,21 @@ internal static class GameEnd
     /// How many rounds before the game would end for want of a capture its players are warned (Proposed).
     /// </summary>
     public static readonly ImmutableList<int> QuietWarnings = [10, 1];
+
+    /// <summary>
+    /// The game ended before its first action, if its armies, as dealt or drafted, leave nothing to play for, as only
+    /// leaders (the user's report of 2026-12-05: drawn only after Black's first move, which even took a leader);
+    /// otherwise null. Asked only before the game opens (its seats still rolling for who goes first, or, without dice,
+    /// no turn begun yet), and of a board with pieces on it.
+    /// </summary>
+    public static Transition? BeforePlay(GameState state, Chaturaji2027Variant variant) =>
+        (state.Outcome, state.Position.Occupants.IsEmpty, state.RollOff.IsEmpty, state.AreDiceOff, state.TurnStart)
+        switch
+        {
+            (not null, _, _, _, _) or (_, true, _, _, _) => null,
+            (_, _, false, _, _) or (_, _, _, true, null) => AfterMove(new Transition(state, []), variant),
+            _ => null,
+        };
 
     /// <summary>
     /// The ended game, if the board leaves nothing to play for; otherwise null. A team whose only pieces left are
@@ -52,7 +73,11 @@ internal static class GameEnd
         GameOutcome? outcome = (teams.Count, pieces.All(piece => variant.Leaders.Contains(piece.Kind)), retired) switch
         {
             (1, _, _) => new GameOutcome(TeamOf(state, teams[0]), Chaturaji2027Endings.OneTeamLeft, OneTeamLeft),
-            (_, true, _) => new GameOutcome([], Chaturaji2027Endings.OnlyRajasLeft, OnlyRajasLeft),
+            (_, true, _) => new GameOutcome(
+                [],
+                Chaturaji2027Endings.OnlyRajasLeft,
+                variant.Leaders.Count == 1 ? OnlyRajasLeft : OnlyLeadersLeft
+            ),
             (_, _, { } team) => OnlyRetiredLeft(state, team),
             _ => state.IsLostWithoutLeaders ? LeadersLost(state, variant) : null,
         };
