@@ -380,3 +380,23 @@ resharper_not_accessed_positional_property_global_highlighting = none
 # by hand, in the tool's own style: no analyzer or inspection holds them to ours.
 [**/Migrations/*.cs]
 generated_code = true
+
+# Source generators' output, as Microsoft.AspNetCore.OpenApi's
+# OpenApiXmlCommentSupport.generated.cs: not ours to change. The Hyperlinq
+# analyzer (an IDE extension; HLQ001 to HLQ013) reports on generated code too,
+# so its rules are turned off here by name.
+[*.generated.cs]
+generated_code = true
+dotnet_diagnostic.HLQ001.severity = none
+dotnet_diagnostic.HLQ002.severity = none
+dotnet_diagnostic.HLQ003.severity = none
+dotnet_diagnostic.HLQ004.severity = none
+dotnet_diagnostic.HLQ005.severity = none
+dotnet_diagnostic.HLQ006.severity = none
+dotnet_diagnostic.HLQ007.severity = none
+dotnet_diagnostic.HLQ008.severity = none
+dotnet_diagnostic.HLQ009.severity = none
+dotnet_diagnostic.HLQ010.severity = none
+dotnet_diagnostic.HLQ011.severity = none
+dotnet_diagnostic.HLQ012.severity = none
+dotnet_diagnostic.HLQ013.severity = none
