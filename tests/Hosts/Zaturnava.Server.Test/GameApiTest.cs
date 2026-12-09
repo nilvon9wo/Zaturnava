@@ -89,8 +89,8 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         CatalogDto catalog = await this._client.Catalog(this._cancellation);
 
         // Assert - each game of a size of its own, each grade, as the lobby offers them: as many as a four-seat game's
-        // other seats (the last gap, Grand Legions large's hard bots, closed 2026-12-10; a gap is a defect to fix, never
-        // one to pin: the user, 2026-12-04, "the correct solution is to fix the gap!")
+        // other seats (the last gap, Grand Legions large's hard bots, closed 2026-12-10; a gap is a defect to fix,
+        // never one to pin: the user, 2026-12-04, "the correct solution is to fix the gap!")
         Assert.Empty(ShortagesOf(catalog));
     }
 
