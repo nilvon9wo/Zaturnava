@@ -14,26 +14,32 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     /// The games whose bots fall short, known, to be fixed (docs/backlog.md): Grand Legions medium and large offer Sage
     /// alone as hard, as Tactician, Pythia and Metis are not yet rated there and Athena does not play them.
     /// </summary>
-    private static readonly ImmutableList<string> GapsStillOpen = ["grand-legions-large: 1 Hard"];
+    private static readonly ImmutableList<string> GapsStillOpen = [];
 
     /// <summary>
     /// The bots whose built grade their rating at a game does not bear out, known, to be fixed (docs/backlog.md):
     /// the overnight run's Grand Legions medium ratings of 2026-12-05. The user, that day: Desdemona, Palamedes and
     /// Ragnar, each held to one army's pieces, need a kingdom and budget of some critical mass, and the strategies
-    /// to use them; Pythia and Metis do better on larger boards, where luck counts for less. Strike each off as it
-    /// is fixed.
+    /// to use them; Pythia and Metis do better on larger boards, where luck counts for less. And the large board's,
+    /// rated 2026-12-10 from the overnight tournament's pairs so far: Yi Sun-sin (3116) sets the hard mark at 2916,
+    /// which Metis (2911), Sun Tzu, Naresuan, Musashi and Philidor fall short of. Strike each off as it is fixed.
     /// </summary>
     private static readonly ImmutableList<string> GradesNotYetBorneOut =
     [
         "desdemona at grand-legions-medium: built hard, rated medium",
         "epimetheus at grand-legions-medium: built easy, rated medium",
+        "metis at grand-legions-large: built hard, rated medium",
         "metis at grand-legions-medium: built hard, rated medium",
+        "musashi at grand-legions-large: built hard, rated medium",
         "musashi at grand-legions-medium: built hard, rated medium",
+        "naresuan at grand-legions-large: built hard, rated medium",
         "oberon at grand-legions-medium: built hard, rated medium",
         "palamedes at grand-legions-medium: built hard, rated medium",
+        "philidor at grand-legions-large: built hard, rated medium",
         "philidor at grand-legions-medium: built hard, rated medium",
         "pythia at grand-legions-medium: built hard, rated medium",
         "ragnar at grand-legions-medium: built hard, rated medium",
+        "sun-tzu at grand-legions-large: built hard, rated medium",
         "sun-tzu at grand-legions-medium: built hard, rated medium",
         "yi-sun-sin at grand-legions-medium: built hard, rated medium",
     ];
@@ -165,10 +171,12 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         );
         ImmutableList<string> unmet =
         [
-            .. from bot in catalog.Bots
-            from graded in bot.Grades
-            where bot.Grade != BotGrades.Medium && bot.Grade != graded.Value
-            select $"{bot.Id} at {graded.Key}: built {bot.Grade}, rated {graded.Value}",
+            .. (
+                from bot in catalog.Bots
+                from graded in bot.Grades
+                where bot.Grade != BotGrades.Medium && bot.Grade != graded.Value
+                select $"{bot.Id} at {graded.Key}: built {bot.Grade}, rated {graded.Value}"
+            ).Order(StringComparer.Ordinal), // a bot's grades come in no set order
         ];
         // the whole list in the message, which xUnit cuts short in a comparison of collections
         Assert.True(unmet.SequenceEqual(GradesNotYetBorneOut), string.Join("; ", unmet));
