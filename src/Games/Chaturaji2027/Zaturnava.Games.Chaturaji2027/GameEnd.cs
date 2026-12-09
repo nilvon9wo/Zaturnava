@@ -45,11 +45,13 @@ internal static class GameEnd
     /// no turn begun yet), and of a board with pieces on it.
     /// </summary>
     public static Transition? BeforePlay(GameState state, Chaturaji2027Variant variant) =>
-        state.Outcome is null
-        && !state.Position.Occupants.IsEmpty
-        && (!state.RollOff.IsEmpty || (state.AreDiceOff && state.TurnStart is null))
-            ? AfterMove(new Transition(state, []), variant)
-            : null;
+        (state.Outcome, state.Position.Occupants.IsEmpty, state.RollOff.IsEmpty, state.AreDiceOff, state.TurnStart)
+        switch
+        {
+            (not null, _, _, _, _) or (_, true, _, _, _) => null,
+            (_, _, false, _, _) or (_, _, _, true, null) => AfterMove(new Transition(state, []), variant),
+            _ => null,
+        };
 
     /// <summary>
     /// The ended game, if the board leaves nothing to play for; otherwise null. A team whose only pieces left are
