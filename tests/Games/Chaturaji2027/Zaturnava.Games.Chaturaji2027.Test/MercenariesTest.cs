@@ -53,9 +53,11 @@ public sealed class MercenariesTest
     [InlineData("held by another", false)]
     [InlineData("a leader", true)]
     [InlineData("a piece that started as no mercenary", false)]
+    [InlineData("promoted into a mercenary's kind", true)]
     [InlineData("hired before, for 4", true)]
     [InlineData("hired before, for 4, with 4 points", false)]
     [InlineData("in a game that started as the rules set it", true)]
+    [InlineData("promoted out of a mercenary's kind, in a game that started as the rules set it", true)]
     public void LegalActions_WhenAMercenaryIsHeldSo_OffersHiringItOnlyToItsHolderWithThePoints(string how, bool mayHire)
     {
         // Arrange
@@ -63,6 +65,10 @@ public sealed class MercenariesTest
         {
             "a leader" => YellowRaja,
             "a piece that started as no mercenary" => GreenElephant,
+            "promoted out of a mercenary's kind, in a game that started as the rules set it" => YellowHorse with
+            {
+                Kind = Chaturaji2027Pieces.Elephant,
+            },
             _ => YellowHorse,
         };
         GameState start = BlackToMove(how switch
@@ -80,7 +86,18 @@ public sealed class MercenariesTest
                 "hired before, for 4, with 4 points" => 4,
                 _ => 10,
             }),
-            Start = how == "in a game that started as the rules set it" ? null : start.Start,
+            // a Horse now that started as an Elephant (the user's report c3c17a8a, 2026-12-05: a Noble promoted to a
+            // Silver General in the field, taken, was not offered for hire; "Every Shogi piece is a mercenary")
+            Start = how switch
+            {
+                "in a game that started as the rules set it"
+                    or "promoted out of a mercenary's kind, in a game that started as the rules set it" => null,
+                "promoted into a mercenary's kind" => start.Start!.Place(
+                    Grid.CellAt(1, 7),
+                    YellowHorse with { Kind = Chaturaji2027Pieces.Elephant }
+                ),
+                _ => start.Start,
+            },
             Prisoners = [new Prisoner(prisoner, how == "held by another" ? Green : Black)],
             MercenaryCosts = how.StartsWith("hired before", StringComparison.Ordinal)
                 ? ImmutableDictionary<PieceId, int>.Empty.Add(YellowHorse.Id, 4)
