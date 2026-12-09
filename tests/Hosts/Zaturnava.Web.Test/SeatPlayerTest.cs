@@ -344,6 +344,24 @@ public sealed class SeatPlayerTest : IDisposable
         string.Join(' ', text.Split((char[])[' ', '\n'], StringSplitOptions.RemoveEmptyEntries));
 
     [Fact]
+    public void OpenBot_WhileTheCatalogIsOnItsWay_SaysItIsLoadingNeverThatTheBotIsGone()
+    {
+        // Arrange - the user's report of 2026-12-09: Midas, playing at the table, "no longer offered" while the
+        // server was slow to answer
+        IRenderedComponent<SeatPlayer> bot = this.RenderedBot("gone");
+        this._page.Server.HeldCatalog = new TaskCompletionSource<CatalogDto>();
+
+        // Act
+        bot.Find("button.bot-profile").Click();
+
+        // Assert
+        Assert.Equal(
+            ("Loading…", 0),
+            (bot.Find("[role=dialog] .loading").TextContent, bot.FindAll("[role=dialog] [role=alert]").Count)
+        );
+    }
+
+    [Fact]
     public void OpenBot_WhenTheBotIsNoLongerOffered_SaysSo()
     {
         // Arrange

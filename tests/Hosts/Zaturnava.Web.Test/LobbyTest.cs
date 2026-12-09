@@ -1600,6 +1600,32 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void ReportBug_WhenSendIsClickedAgainWhileItIsOnItsWay_SendsItOnce()
+    {
+        // Arrange - the user's reports of 2026-12-05 and 2026-12-09, each kept five and thirteen times over
+        this.SignInAsAdaAtYellow();
+        TaskCompletionSource arriving = new();
+        this._page.Server.ReportArriving = arriving.Task;
+        IRenderedComponent<Lobby> lobby = this.RenderAsIs();
+        lobby.Find("footer button.report-bug").Click();
+        lobby.Find("textarea.bug-description").Change("Midas is still offered.");
+        lobby.Find("button.send-report").Click();
+        (bool isDisabled, string label) = (
+            lobby.Find("button.send-report").HasAttribute("disabled"),
+            lobby.Find("button.send-report").TextContent.Trim()
+        );
+
+        // Act
+        lobby.Find("button.send-report").Click();
+        arriving.SetResult();
+
+        // Assert - one kept, the button saying it was on its way meanwhile
+        lobby.WaitForAssertion(() =>
+            Assert.Equal((true, "Sending…", 1), (isDisabled, label, this._page.Server.Reported.Count))
+        );
+    }
+
+    [Fact]
     public void ReportBug_WhenSentFromTheLobby_KeepsWhatThePlayerSaysOfNoGame()
     {
         // Arrange - the user's report of 2026-11-29, #441: "there is no report functionality in the lobby"

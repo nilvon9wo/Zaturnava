@@ -11,19 +11,8 @@ asked here instead (the ones that change play reviewed by the designer 2026-11-2
 Anything to be built is in the [backlog](backlog.md) or the [roadmap](grand/roadmap.md), and anything left to
 playtesting is marked so where it is written.
 
-## Old editions and the games already played (2026-12-04)
+## Outside bots' confirmed ratings (2026-12-09)
 
-The designer: "Why are tests connected to editions? There is no need to maintain old editions." Every game's first
-action names the edition it was dealt in (0 to 16 so far), and replaying a game re-deals its armies from its seed by
-that edition's rules. The leaderboard's recount of every past game (#505) replays them too. Removing the old
-editions' code would make any game dealt before edition 16 replay with today's rules and dealing: different armies,
-and moves that may then be illegal, so the game fails to load or recounts wrongly. The designer's own recent games
-(0b62c823, 670d48b8) are edition 16, so they are safe.
-
-Which is wanted?
-
-1. Remove the old editions anyway; games dealt before edition 16 are dropped (or left to fail), as no one needs them.
-2. Remove them after a migration that stores each old game's dealt armies in its first action, so it no longer needs
-   the old dealing code; its moves are still replayed by today's rules, which may still refuse a few.
-3. Keep the old editions' code. The tests stop naming editions: a quick game is dealt in the current one unless it
-   says otherwise.
+The designer: an outside bot's rating is confirmed once "X(?) number of recent(?) rated games" are against trusted
+players (our own bots, and people with at least four sign-ins). How many games, and how recent: within a span of
+time, or the last so many of its games? Until answered, *Proposed*: 20 of its last 50 rated games.
