@@ -11,12 +11,6 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     private const int GameQueryMax = 100;
 
     /// <summary>
-    /// The games whose bots fall short, known, to be fixed (docs/backlog.md): Grand Legions medium and large offer Sage
-    /// alone as hard, as Tactician, Pythia and Metis are not yet rated there and Athena does not play them.
-    /// </summary>
-    private static readonly ImmutableList<string> GapsStillOpen = [];
-
-    /// <summary>
     /// The bots whose built grade their rating at a game does not bear out, known, to be fixed (docs/backlog.md):
     /// the overnight run's Grand Legions medium ratings of 2026-12-05. The user, that day: Desdemona, Palamedes and
     /// Ragnar, each held to one army's pieces, need a kingdom and budget of some critical mass, and the strategies
@@ -84,7 +78,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Fact]
-    public async Task Catalog_WhenAsked_OffersThreeBotsOfEachGradeAtEveryGameNotYetKnownToFallShort()
+    public async Task Catalog_WhenAsked_OffersThreeBotsOfEachGradeAtEveryGame()
     {
         // Arrange - the bots the server ships with, each offered at the grade its rating bears out, those not rated as
         // medium (the user's report of 2026-12-04, e5e84868: a custom game asked for three hard bots seated Midas;
@@ -95,8 +89,9 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         CatalogDto catalog = await this._client.Catalog(this._cancellation);
 
         // Assert - each game of a size of its own, each grade, as the lobby offers them: as many as a four-seat game's
-        // other seats; but for the gaps still open (GapsStillOpen)
-        Assert.Empty(ShortagesOf(catalog).Except(GapsStillOpen, StringComparer.Ordinal));
+        // other seats (the last gap, Grand Legions large's hard bots, closed 2026-12-10; a gap is a defect to fix, never
+        // one to pin: the user, 2026-12-04, "the correct solution is to fix the gap!")
+        Assert.Empty(ShortagesOf(catalog));
     }
 
     [Fact]
@@ -120,19 +115,6 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
                 )
                 .Select(bot => bot.Id)
         );
-    }
-
-    [Fact]
-    public async Task Catalog_WhenAsked_StillLacksTheBotsOfTheGapsOpenWhichAreDefectsToFix()
-    {
-        // Arrange - not a state to keep, but defects (the user, 2026-12-04: "the correct solution is to fix the
-        // gap!"): docs/backlog.md has them; once one is fixed, this fails, and the gap is struck off GapsStillOpen
-
-        // Act
-        CatalogDto catalog = await this._client.Catalog(this._cancellation);
-
-        // Assert
-        Assert.Equal(GapsStillOpen, ShortagesOf(catalog).Intersect(GapsStillOpen, StringComparer.Ordinal));
     }
 
     /// <summary>

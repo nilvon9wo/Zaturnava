@@ -8,6 +8,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-09
 
+- **Three hard bots at every size** (the user, 2026-12-04: "the correct solution is to fix the gap!"). Medium closed
+  by the overnight run's ratings (#518: Sage, Tactician, Naresuan). *Done* (2026-12-10): large closed by ratings from
+  that run's large tournament so far, not waiting for it to end (`rate-bots.py --from-pairs`): Yi Sun-sin 3116,
+  Oberon 3023 and Sage hard there. Bots that had only lost so far, to the strong bots played first (Desdemona,
+  Palamedes, Ragnar, Epimetheus, Narcissus), are not yet rated there. `GameApiTest` now asks for no gap at all.
 - **A captured Silver General cannot be hired** (report c3c17a8a, 2026-12-05; game 01083099, medium, action 439:
   the user took Red's Silver General, which should be a mercenary, but could not hire it). Replayed: that Silver
   General had started as a Noble, made one by Red's field promotion, and only a piece that *started* as a Shogi piece
