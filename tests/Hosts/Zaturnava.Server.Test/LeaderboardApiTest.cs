@@ -110,6 +110,36 @@ public sealed class LeaderboardApiTest(QuickStandingServer server) : IClassFixtu
     }
 
     [Fact]
+    public async Task Leaderboard_WhenOutsideBotsStand_ListsThemAfterPeopleWithTheirOwnersAndWhetherConfirmed()
+    {
+        // Arrange - Dee, and her bots: Tock, confirmed, above her; Tick, not yet (the user, 2026-12-09)
+        IPlayerPersisting players = this._server.Services.GetRequiredService<IPlayerPersisting>();
+        Player dee = new(new PlayerId("leaderboard-dee"), "Leaderboard Dee", []);
+        Player tock = new(new PlayerId("leaderboard-tock"), "Tock", []) { Owner = dee.Id };
+        Player tick = new(new PlayerId("leaderboard-tick"), "Tick", []) { Owner = dee.Id };
+        await players.Add(dee, this._cancellation);
+        await players.Add(tock, this._cancellation);
+        await players.Add(tick, this._cancellation);
+        await players.Keep(
+            [
+                new Standing(dee.Id, "outside") { Elo = 1500, Won = 1 },
+                new Standing(tock.Id, "outside") { Elo = 1700, Won = 1, RecentTrusted = (1UL << 20) - 1, Recent = 20 },
+                new Standing(tick.Id, "outside") { Elo = 1600, Won = 1 },
+            ],
+            this._cancellation
+        );
+
+        // Act
+        ImmutableList<StandingDto> leaders = await this._client.Leaderboard("outside", this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            "Leaderboard Dee - True, Tock Leaderboard Dee True, Tick Leaderboard Dee False",
+            string.Join(", ", leaders.Select(leader => $"{leader.Name} {leader.Owner ?? "-"} {leader.IsConfirmed}"))
+        );
+    }
+
+    [Fact]
     public async Task Leaderboard_WhenNoOneHasPlayedTheGame_ListsNoOne()
     {
         // Arrange - nothing beyond the server

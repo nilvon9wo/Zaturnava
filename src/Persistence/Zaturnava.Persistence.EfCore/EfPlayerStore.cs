@@ -47,6 +47,29 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
         return ToPlayer(player);
     }
 
+    public async Task<ImmutableDictionary<PlayerId, Player>> ByIds(
+        [Required] ImmutableList<PlayerId> players,
+        CancellationToken cancellationToken
+    )
+    {
+        List<string> ids = [.. players.Select(player => player.Value).Distinct(StringComparer.Ordinal)];
+        List<PlayerEntity> known = await this._context.Players
+            .AsNoTracking()
+            .Where(entity => ids.Contains(entity.Id))
+            .ToListAsync(cancellationToken);
+        return known.Select(ToPlayer).OfType<Player>().ToImmutableDictionary(player => player.Id);
+    }
+
+    public async Task<ImmutableList<Player>> BotsOf(PlayerId owner, CancellationToken cancellationToken)
+    {
+        List<PlayerEntity> bots = await this._context.Players
+            .AsNoTracking()
+            .Where(entity => entity.OwnerId == owner.Value)
+            .OrderBy(entity => entity.Name)
+            .ToListAsync(cancellationToken);
+        return [.. bots.Select(ToPlayer).OfType<Player>()];
+    }
+
     public async Task<ImmutableDictionary<PlayerId, string>> Names(
         [Required] ImmutableList<PlayerId> players,
         CancellationToken cancellationToken
@@ -96,7 +119,9 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
         _ = await this._context.Players
             .Where(entity => entity.Id == player.Value)
             .ExecuteUpdateAsync(
-                setters => setters.SetProperty(entity => entity.LastSignedIn, time.UtcDateTime),
+                setters => setters
+                    .SetProperty(entity => entity.LastSignedIn, time.UtcDateTime)
+                    .SetProperty(entity => entity.SignIns, entity => entity.SignIns + 1),
                 cancellationToken
             );
 
@@ -107,6 +132,7 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
             {
                 Id = player.Id.Value,
                 Name = player.Name,
+                OwnerId = player.Owner?.Value,
                 Logins =
                 [
                     .. player.Logins.Select(login =>
@@ -260,6 +286,7 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
                 (standing.RatedStreak.Wins, standing.RatedStreak.OpponentElo);
             (kept.PeopleStreak, kept.PeopleStreakOpponentElo) =
                 (standing.PeopleStreak.Wins, standing.PeopleStreak.OpponentElo);
+            (kept.RecentTrusted, kept.Recent) = (unchecked((long)standing.RecentTrusted), standing.Recent);
         }
 
         _ = await this._context.SaveChangesAsync(cancellationToken);
@@ -362,6 +389,8 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
             WinningStreak = new Streak(entity.Streak, entity.StreakOpponentElo),
             RatedStreak = new Streak(entity.RatedStreak, entity.RatedStreakOpponentElo),
             PeopleStreak = new Streak(entity.PeopleStreak, entity.PeopleStreakOpponentElo),
+            RecentTrusted = unchecked((ulong)entity.RecentTrusted),
+            Recent = entity.Recent,
         };
 
     private static Player? ToPlayer(PlayerEntity? entity) =>
@@ -376,6 +405,8 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
                 Preferences = PreferencesOf(entity.Preferences),
                 Description = entity.Description ?? string.Empty,
                 Shown = ShownOf(entity.Shown),
+                Owner = entity.OwnerId is { } owner ? new PlayerId(owner) : null,
+                SignIns = entity.SignIns,
             };
 
     /// <summary>The services shown, kept as JSON; none, if none were.</summary>

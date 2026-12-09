@@ -284,13 +284,22 @@ namespace Net.NowhereAtAll.Zaturnava.Persistence.EfCore.Sqlite.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OwnerId")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Preferences")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Shown")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("SignIns")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("Players");
                 });
@@ -387,6 +396,12 @@ namespace Net.NowhereAtAll.Zaturnava.Persistence.EfCore.Sqlite.Migrations
 
                     b.Property<double>("RatedStreakOpponentElo")
                         .HasColumnType("REAL");
+
+                    b.Property<int>("Recent")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("RecentTrusted")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Streak")
                         .HasColumnType("INTEGER");

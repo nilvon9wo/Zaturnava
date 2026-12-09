@@ -210,6 +210,31 @@ public interface IGameServing
     /// </summary>
     Task<string?> AiToken([Required] string token, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The outside bots the player <paramref name="token"/> stands for has registered, by name
+    /// (<see cref="OutsideBotDto"/>); none, if it stands for no one.
+    /// </summary>
+    Task<ImmutableList<OutsideBotDto>?> MyBots([Required] string token, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Registers an outside bot, by <paramref name="name"/>, for the player <paramref name="token"/> stands for, with
+    /// its token; none, if it stands for no one. Refused, if someone goes by the name, or the player has the most.
+    /// </summary>
+    Task<OutsideBotDto?> RegisterBot(
+        [Required] string token,
+        [Required] string name,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Another token for the player's outside bot <paramref name="botId"/>; none, if <paramref name="token"/> stands
+    /// for no one, or the bot is not theirs.
+    /// </summary>
+    Task<string?> BotToken([Required] string token, [Required] string botId, CancellationToken cancellationToken);
+
+    /// <summary>Forgets the player's outside bot; whether there was one of theirs to forget.</summary>
+    Task<bool> RemoveBot([Required] string token, [Required] string botId, CancellationToken cancellationToken);
+
     /// <summary>The player's profile, as anyone may see it; none, if no such player is known.</summary>
     Task<ProfileDto?> Profile([Required] string playerId, CancellationToken cancellationToken);
 

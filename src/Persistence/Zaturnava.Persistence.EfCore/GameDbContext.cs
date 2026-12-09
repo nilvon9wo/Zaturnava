@@ -101,6 +101,9 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
         _ = player.Property(entity => entity.Name).HasMaxLength(PlayerService.MaximumNameLength);
         _ = player.Property(entity => entity.Description).HasMaxLength(PlayerService.MaximumDescriptionLength);
         _ = player.HasMany(entity => entity.Logins).WithOne().HasForeignKey(login => login.PlayerId);
+        // an outside bot is its owner's: their bots are listed for them
+        _ = player.Property(entity => entity.OwnerId).HasMaxLength(IdLength);
+        _ = player.HasIndex(entity => entity.OwnerId);
     }
 
     private static void MapLogin(EntityTypeBuilder<LoginEntity> login)

@@ -44,4 +44,10 @@ public sealed class StandingEntity
     public int PeopleStreak { get; set; }
 
     public double PeopleStreakOpponentElo { get; set; }
+
+    /// <summary>Of the last rated games, newest in the lowest bit, which were against trusted players alone.</summary>
+    public long RecentTrusted { get; set; }
+
+    /// <summary>How many rated games <see cref="RecentTrusted"/> tells of, at most 50.</summary>
+    public int Recent { get; set; }
 }

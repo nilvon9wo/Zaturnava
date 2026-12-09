@@ -231,6 +231,18 @@ public sealed class GameRoutesTest
     }
 
     [Fact]
+    public void MyBotToken_WhenGivenABotsId_RoutesUnderThePlayersBot()
+    {
+        // Arrange - nothing beyond the id
+
+        // Act
+        (string bot, string token) = (GameRoutes.MyBot("b 1"), GameRoutes.MyBotToken("b 1"));
+
+        // Assert
+        Assert.Equal(("api/players/me/bots/b%201", "api/players/me/bots/b%201/token"), (bot, token));
+    }
+
+    [Fact]
     public void Profile_WhenGivenAPlayersId_RoutesUnderThePlayers()
     {
         // Arrange - nothing beyond the id

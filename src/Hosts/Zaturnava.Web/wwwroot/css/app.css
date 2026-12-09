@@ -1379,6 +1379,13 @@ button.report-bug {
 .profile-dialog label.description { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .profile-dialog textarea.description { font: inherit; resize: vertical; }
 .public-profile .player-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.outside-bots h3 { margin: 16px 0 4px; font-size: 1em; }
+.outside-bots table.outside-bot-list { width: 100%; border-collapse: collapse; }
+.outside-bots table.outside-bot-list th { text-align: left; font-weight: 400; padding: 2px 8px 2px 0; }
+.outside-bots table.outside-bot-list td { text-align: right; padding: 2px 0; }
+.outside-bots label.bot-name { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.outside-bots input.bot-name { flex: 1; }
+.outside-bots code { overflow-wrap: anywhere; }
 /* Every table of a profile alike (the user's report of 2026-12-03: "the formatting is all over the place"): the full
    width, its caption on the left, headings muted, figures on the right, each row's name on the left; each game a
    heading of its own; a bot's facts, each by its label. */

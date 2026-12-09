@@ -216,6 +216,30 @@ internal sealed class StubGameServer : IGameServing
     public Task<string?> AiToken([Required] string token, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The tools sign no one in.");
 
+    public Task<ImmutableList<OutsideBotDto>?> MyBots([Required] string token, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The tools register no bots.");
+
+    public Task<OutsideBotDto?> RegisterBot(
+        [Required] string token,
+        [Required] string name,
+        CancellationToken cancellationToken
+    ) =>
+        throw new NotSupportedException("The tools register no bots.");
+
+    public Task<string?> BotToken(
+        [Required] string token,
+        [Required] string botId,
+        CancellationToken cancellationToken
+    ) =>
+        throw new NotSupportedException("The tools register no bots.");
+
+    public Task<bool> RemoveBot(
+        [Required] string token,
+        [Required] string botId,
+        CancellationToken cancellationToken
+    ) =>
+        throw new NotSupportedException("The tools register no bots.");
+
     public Task<ProfileDto?> Profile([Required] string playerId, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The tools show no profiles.");
 

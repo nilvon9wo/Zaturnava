@@ -23,5 +23,11 @@ public sealed class PlayerEntity
     /// <summary>The services their profile shows anyone, as a JSON array; null for none chosen.</summary>
     public string? Shown { get; set; }
 
+    /// <summary>For an outside bot, the id of the player who registered it; null for a person.</summary>
+    public string? OwnerId { get; set; }
+
+    /// <summary>How many times the player has signed in, since this was kept.</summary>
+    public int SignIns { get; set; }
+
     public List<LoginEntity> Logins { get; set; } = [];
 }

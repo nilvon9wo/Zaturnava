@@ -178,7 +178,8 @@ internal static class GameEndpoints
 
     /// <summary>
     /// The players standing highest at the game, each in their place, their Elo rounded: as last read, if within a
-    /// minute, with the games abandoned as last counted in the background (<see cref="StandingCache"/>).
+    /// minute, with the games abandoned as last counted in the background (<see cref="StandingCache"/>). People and
+    /// outside bots are each placed among their own kind, people first.
     /// </summary>
     private static Task<ImmutableList<StandingDto>> Leaderboard(
         string game,
@@ -188,11 +189,16 @@ internal static class GameEndpoints
     ) =>
         cache.Of(
             "people/" + game,
-            async () => (ImmutableList<StandingDto>)
+            async () =>
+            {
+                ImmutableList<Leader> leaders =
+                    await standings.Leaders(game, cache.AbandonedAt(game), cancellationToken);
+                return (ImmutableList<StandingDto>)
                 [
-                    .. (await standings.Leaders(game, cache.AbandonedAt(game), cancellationToken))
-                        .Select(ToStandingDto),
-                ]
+                    .. leaders.Where(leader => leader.Owner is null).Select(ToStandingDto),
+                    .. leaders.Where(leader => leader.Owner is not null).Select(ToStandingDto),
+                ];
+            }
         );
 
     /// <summary>The server's bots standing highest at the game, each in its place: as last counted, if fresh.</summary>
@@ -260,6 +266,8 @@ internal static class GameEndpoints
             Streak = ToStreakDto(leader.Standing.WinningStreak),
             RatedStreak = ToStreakDto(leader.Standing.RatedStreak),
             PeopleStreak = ToStreakDto(leader.Standing.PeopleStreak),
+            Owner = leader.Owner,
+            IsConfirmed = leader.Owner is null || leader.Standing.IsConfirmed,
         };
 
     /// <summary>A winning streak, the mean opposing Elo rounded.</summary>
@@ -466,7 +474,9 @@ internal static class GameEndpoints
             new SeatId(seat),
             claimant,
             claim?.Nickname,
-            claim?.IsAi == true || PlayerService.IsAiToken(SeatToken.OrNull(request)),
+            claim?.IsAi == true
+            || PlayerService.IsAiToken(SeatToken.OrNull(request))
+            || PlayerService.IsBotToken(SeatToken.OrNull(request)),
             cancellationToken
         );
         return new SeatClaimedDto(token);

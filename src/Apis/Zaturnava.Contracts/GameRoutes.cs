@@ -43,6 +43,18 @@ public static class GameRoutes
     public const string AiToken = Me + "/ai-token";
 
     /// <summary>
+    /// The outside bots a player registered (<see cref="OutsideBotDto"/>); posted to
+    /// (<see cref="RegisterBotRequest"/>), one more.
+    /// </summary>
+    public const string MyBots = Me + "/bots";
+
+    /// <summary>A player's outside bot; deleted, it is forgotten, its standings with it.</summary>
+    public static string MyBot([Required] string botId) => $"{MyBots}/{Uri.EscapeDataString(botId)}";
+
+    /// <summary>Where a player asks for another token for their outside bot (<see cref="OutsideBotDto"/>).</summary>
+    public static string MyBotToken([Required] string botId) => $"{MyBot(botId)}/token";
+
+    /// <summary>
     /// The games waiting for the bearer of a player's token to decide, at a seat they play themselves, the one that
     /// changed earliest first (<see cref="AwaitedGameDto"/>).
     /// </summary>

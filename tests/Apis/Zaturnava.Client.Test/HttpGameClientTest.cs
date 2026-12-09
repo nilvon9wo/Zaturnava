@@ -664,6 +664,75 @@ public sealed class HttpGameClientTest
         );
     }
 
+    [Fact]
+    public async Task MyBots_WhenAnswered_AreTheBots()
+    {
+        // Arrange
+        StubServer server = new(HttpStatusCode.OK, """[{"id":"b","name":"Deep"}]""");
+
+        // Act
+        ImmutableList<OutsideBotDto>? bots = await Client(server).MyBots("secret", this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            ("GET", "/api/players/me/bots", "Bearer secret", "Deep"),
+            (server.Method, server.Path, server.Authorization, bots?.Single().Name)
+        );
+    }
+
+    [Fact]
+    public async Task RegisterBot_WhenAnswered_IsTheBotWithItsToken()
+    {
+        // Arrange
+        StubServer server = new(HttpStatusCode.OK, """{"id":"b","name":"Deep","token":"bot-1"}""");
+
+        // Act
+        OutsideBotDto? bot = await Client(server).RegisterBot("secret", "Deep", this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            ("POST", "/api/players/me/bots", "Bearer secret", "bot-1"),
+            (server.Method, server.Path, server.Authorization, bot?.Token)
+        );
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{"id":"b 1","name":"","token":"bot-2"}""", "bot-2")]
+    [InlineData(HttpStatusCode.Unauthorized, "", null)]
+    public async Task BotToken_WhenAnswered_IsTheTokenIfTheBotIsTheirs(
+        HttpStatusCode status,
+        string body,
+        string? expected
+    )
+    {
+        // Arrange
+        StubServer server = new(status, body);
+
+        // Act
+        string? token = await Client(server).BotToken("secret", "b 1", this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            ("POST", "/api/players/me/bots/b%201/token", expected),
+            (server.Method, server.Path, token)
+        );
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent, true)]
+    [InlineData(HttpStatusCode.Unauthorized, false)]
+    public async Task RemoveBot_WhenAnswered_IsWhetherItWasTheirs(HttpStatusCode status, bool expected)
+    {
+        // Arrange
+        StubServer server = new(status, string.Empty);
+
+        // Act
+        bool removed = await Client(server).RemoveBot("secret", "b", this._cancellation);
+
+        // Assert
+        Assert.Equal(("DELETE", "/api/players/me/bots/b", expected), (server.Method, server.Path, removed));
+    }
+
     [Theory]
     [InlineData(
         HttpStatusCode.OK,

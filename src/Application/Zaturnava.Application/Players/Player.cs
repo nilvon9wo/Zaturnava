@@ -26,6 +26,22 @@ public sealed record Player(PlayerId Id, string Name, ImmutableList<Login> Login
     /// </summary>
     public ImmutableSortedSet<string> Shown { get; init; } = NoneShown;
 
+    /// <summary>
+    /// For an outside bot, the player who registered it, and controls it (<see cref="PlayerService.RegisterBot"/>):
+    /// it has an identity of its own, its results kept under it, apart from people's and the server's bots'
+    /// (the user, 2026-12-09); null for a person.
+    /// </summary>
+    public PlayerId? Owner { get; init; }
+
+    /// <summary>Whether this is an outside bot (<see cref="Owner"/>), not a person.</summary>
+    public bool IsBot => this.Owner is not null;
+
+    /// <summary>
+    /// How many times they have signed in, since this was kept: a person with at least
+    /// <see cref="StandingService.TrustedSignIns"/> is trusted to confirm an outside bot's rating.
+    /// </summary>
+    public int SignIns { get; init; }
+
     /// <summary>The services their profile shows anyone: those they chose to that they still sign in with.</summary>
     public ImmutableList<string> ShownServices =>
         [.. this.Logins.Select(login => login.Provider).Distinct().Where(this.Shown.Contains)];

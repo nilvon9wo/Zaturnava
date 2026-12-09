@@ -1026,6 +1026,127 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
         Assert.Equal(Refusal.Forbidden, refused.Refusal);
     }
 
+    [Fact]
+    public async Task RegisterBot_WhenItClaimsASeat_TheSeatIsTheBotsUnderItsOwnName()
+    {
+        // Arrange - the user, 2026-12-09: outside bots with "independent identities"
+        HttpGameClient client = server.GameClient();
+        string token = TokenOf(await this.Done("GitHub|90|Ivy", SigningInServer.Page));
+        OutsideBotDto bot = await client.RegisterBot(token, "Ivy Engine", this._cancellation)
+            ?? throw new InvalidOperationException();
+        GameCreatedDto created = await client.Create(
+            new CreateGameRequest(ZaturnavaServer.Chaturaji2027, ZaturnavaServer.OneOpenSeat),
+            this._cancellation
+        );
+
+        // Act
+        _ = await client.Claim(created.GameId, 0, bot.Token, null, this._cancellation);
+
+        // Assert
+        SeatDto seat = (await client.Get(created.GameId, this._cancellation)).Seats[0];
+        Assert.Equal(
+            (true, bot.Id, "Ivy Engine (Ivy's bot)", "Ivy Engine"),
+            (
+                seat.IsAi,
+                seat.PlayerId,
+                seat.Player,
+                string.Join(",", (await client.MyBots(token, this._cancellation) ?? []).Select(mine => mine.Name))
+            )
+        );
+    }
+
+    [Fact]
+    public async Task RegisterBot_WhenAnOwnersBotsPlayOneGameAtOnce_EachHoldsItsOwnSeat()
+    {
+        // Arrange - the user, 2026-12-09: the same person may run several bots in one game at once
+        HttpGameClient client = server.GameClient();
+        string token = TokenOf(await this.Done("GitHub|92|Kai", SigningInServer.Page));
+        OutsideBotDto first = await client.RegisterBot(token, "Kai One", this._cancellation)
+            ?? throw new InvalidOperationException();
+        OutsideBotDto second = await client.RegisterBot(token, "Kai Two", this._cancellation)
+            ?? throw new InvalidOperationException();
+        GameCreatedDto created = await client.Create(
+            new CreateGameRequest(ZaturnavaServer.Chaturaji2027, [null, ZaturnavaServer.Random, null, null]),
+            this._cancellation
+        );
+
+        // Act
+        _ = await Task.WhenAll(
+            client.Claim(created.GameId, 0, first.Token, null, this._cancellation),
+            client.Claim(created.GameId, 2, second.Token, null, this._cancellation)
+        );
+        GameViewDto[] views = await Task.WhenAll(
+            client.Get(created.GameId, first.Token, this._cancellation),
+            client.Get(created.GameId, second.Token, this._cancellation)
+        );
+
+        // Assert
+        Assert.Equal(
+            (first.Id, second.Id, views[0].Version),
+            (views[0].Seats[0].PlayerId, views[1].Seats[2].PlayerId, views[1].Version)
+        );
+    }
+
+    [Fact]
+    public async Task BotToken_WhenTheOwnerAsks_IssuesAnotherAndRemoveBotForgetsIt()
+    {
+        // Arrange
+        HttpGameClient client = server.GameClient();
+        string token = TokenOf(await this.Done("GitHub|91|Jun", SigningInServer.Page));
+        OutsideBotDto bot = await client.RegisterBot(token, "Jun Engine", this._cancellation)
+            ?? throw new InvalidOperationException();
+
+        // Act
+        string? issued = await client.BotToken(token, bot.Id, this._cancellation);
+        bool removed = await client.RemoveBot(token, bot.Id, this._cancellation);
+        string? afterwards = await client.BotToken(token, bot.Id, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (true, true, null, 0),
+            (
+                PlayerService.IsBotToken(issued),
+                removed,
+                afterwards,
+                (await client.MyBots(token, this._cancellation))?.Count
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("GET", GameRoutes.MyBots)]
+    [InlineData("POST", GameRoutes.MyBots)]
+    [InlineData("POST", GameRoutes.MyBots + "/any/token")]
+    [InlineData("DELETE", GameRoutes.MyBots + "/any")]
+    public async Task MyBots_WhenNoTokenIsSent_IsRefusedAsUnauthorized(string method, string route)
+    {
+        // Arrange - nothing beyond the server
+
+        // Act
+        using HttpResponseMessage response =
+            await this.Send(new HttpMethod(method), route, null, method == "POST" ? new RegisterBotRequest("X") : null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MyBots_WhenTheTokenStandsForNoOne_IsNoneAndRegistersNone()
+    {
+        // Arrange
+        HttpGameClient client = server.GameClient();
+
+        // Act
+        (ImmutableList<OutsideBotDto>? bots, OutsideBotDto? registered, bool removed) = (
+            await client.MyBots("nobody", this._cancellation),
+            await client.RegisterBot("nobody", "Nobody's", this._cancellation),
+            await client.RemoveBot("nobody", "any", this._cancellation)
+        );
+
+        // Assert
+        Assert.Equal((null, null, false), (bots, registered, removed));
+    }
+
     private async Task<HttpResponseMessage> Send(
         HttpMethod method,
         string route,

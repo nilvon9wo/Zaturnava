@@ -289,13 +289,22 @@ namespace Net.NowhereAtAll.Zaturnava.Persistence.EfCore.SqlServer.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<string>("OwnerId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("Preferences")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Shown")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("SignIns")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("Players");
                 });
@@ -392,6 +401,12 @@ namespace Net.NowhereAtAll.Zaturnava.Persistence.EfCore.SqlServer.Migrations
 
                     b.Property<double>("RatedStreakOpponentElo")
                         .HasColumnType("float");
+
+                    b.Property<int>("Recent")
+                        .HasColumnType("int");
+
+                    b.Property<long>("RecentTrusted")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("Streak")
                         .HasColumnType("int");

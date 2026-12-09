@@ -524,6 +524,41 @@ public sealed class LeaderboardTest : IDisposable
         );
     }
 
+    [Fact]
+    public void ChooseBoard_WhenOutsideBotsAreChosen_ShowsOnlyTheConfirmedUntilAskedForEveryOne()
+    {
+        // Arrange - Deep, Ada's bot, confirmed; Blue, Bea's, not yet (the user, 2026-12-09: outside bots
+        // "distinguished from humans and from our own bots", with "a confirmed/unconfirmed filter, on by default")
+        this._page.Server.Leaderboards = this._page.Server.Leaderboards.Add(
+            "chaturaji-2027",
+            [
+                new StandingDto(1, "Ada", 1700, 30, 4, 1, 0) { PlayerId = "ada" },
+                new StandingDto(1, "Deep", 1650, 9, 3, 1, 0) { PlayerId = "deep", Owner = "Ada" },
+                new StandingDto(2, "Blue", 1600, 9, 3, 1, 0) { PlayerId = "blue", Owner = "Bea", IsConfirmed = false },
+            ]
+        );
+        IRenderedComponent<Leaderboard> board = this.Render();
+
+        // Act
+        board.Find("select.leaderboard-board").Change("everyone");
+        string everyone = Names(board);
+        string kinds = string.Join(",", board.FindAll(".everyone td.kind span").Select(kind => kind.TextContent));
+        board.Find("select.leaderboard-board").Change("outside");
+        string confirmed = Names(board);
+        board.Find("input.confirmed-only").Change(false);
+        string all = Names(board);
+        int unconfirmed = board.FindAll("td.rating-unconfirmed").Count;
+        board.Find("select.leaderboard-board").Change("everyone");
+        string blue = board.FindAll(".everyone td.kind span")[^1].GetAttribute("aria-label") ?? string.Empty;
+        board.Find("select.leaderboard-board").Change("players");
+
+        // Assert
+        Assert.Equal(
+            ("Ada,Deep", "🧑,🔌", "Deep", "Deep,Blue", 1, "Outside bot, Bea's", "Ada"),
+            (everyone, kinds, confirmed, all, unconfirmed, blue, Names(board))
+        );
+    }
+
     /// <summary>
     /// An icon as it is drawn: a plain algorithm's robot tinted, by its class; the AI's as drawn (the user,
     /// 2026-11-20).

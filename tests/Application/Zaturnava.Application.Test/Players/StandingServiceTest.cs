@@ -75,6 +75,158 @@ public sealed class StandingServiceTest
         Assert.Equal(elo, standings[Bea].Elo, 9);
     }
 
+    [Fact]
+    public async Task RateFinished_WhenAnOutsideBotBeatsTheServersBots_RatesItUnderItsOwnNameAgainstTrustedPlayers()
+    {
+        // Arrange - Ada's outside bot, Deep, with one of the server's bots, beats two more (the user, 2026-12-09: an
+        // outside bot's results kept under its own identity)
+        PlayerId deep = new("deep");
+        await this._players.Add(new Player(deep, "Deep", []) { Owner = Ada }, this._cancellation);
+        await this._games.Add(
+            Record(
+                "g",
+                new HumanSeat("deep", deep, IsAi: true),
+                new BotSeat(FirstChoiceBot.BotId),
+                new BotSeat("gone"),
+                new BotSeat(FirstChoiceBot.BotId)
+            ),
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), null);
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert
+        Standing standing =
+            (await this._players.Standings(EndedRules.RulesetId, [deep, Ada], this._cancellation)).Values.Single();
+        Assert.Equal(
+            (deep, 1, true, 1UL, 1),
+            (standing.Player, standing.Won, standing.Elo > Standing.FirstElo, standing.RecentTrusted, standing.Recent)
+        );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RateFinished_WhenAnOutsideBotPlaysItsOwnerOrTheirOtherBot_CountsTheGameButNeverRatesIt(
+        bool isOwnerSeated
+    )
+    {
+        // Arrange - Deep, Ada's bot, against Ada herself or her other bot, Blue (the user, 2026-12-09: "Games against
+        // the owner, or bots the owner controls, are never rated")
+        PlayerId deep = new("deep");
+        PlayerId blue = new("blue");
+        await this._players.Add(new Player(deep, "Deep", []) { Owner = Ada }, this._cancellation);
+        await this._players.Add(new Player(blue, "Blue", []) { Owner = Ada }, this._cancellation);
+        await this._games.Add(
+            Record(
+                "g",
+                new HumanSeat("deep", deep, IsAi: true),
+                isOwnerSeated ? new HumanSeat("ada", Ada) : new HumanSeat("blue", blue, IsAi: true),
+                new BotSeat(FirstChoiceBot.BotId),
+                new BotSeat(FirstChoiceBot.BotId)
+            ),
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), null);
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert
+        Standing standing =
+            (await this._players.Standings(EndedRules.RulesetId, [deep], this._cancellation))[deep];
+        Assert.Equal((1, Standing.FirstElo, 0), (standing.Won, standing.Elo, standing.Recent));
+    }
+
+    [Fact]
+    public async Task RateFinished_WhenAnOwnersBotsPlayTogetherAgainstOthers_RatesThem()
+    {
+        // Arrange - Deep and Blue, both Ada's, allies against two of the server's bots (the user, 2026-12-09: unrated
+        // only if players on opposite sides may be controlled by the same person or bot)
+        PlayerId deep = new("deep");
+        PlayerId blue = new("blue");
+        await this._players.Add(new Player(deep, "Deep", []) { Owner = Ada }, this._cancellation);
+        await this._players.Add(new Player(blue, "Blue", []) { Owner = Ada }, this._cancellation);
+        await this._games.Add(
+            Record(
+                "g",
+                new HumanSeat("deep", deep, IsAi: true),
+                new BotSeat(FirstChoiceBot.BotId),
+                new HumanSeat("blue", blue, IsAi: true),
+                new BotSeat(FirstChoiceBot.BotId)
+            ),
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), null);
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert
+        ImmutableDictionary<PlayerId, Standing> standings =
+            await this._players.Standings(EndedRules.RulesetId, [deep, blue], this._cancellation);
+        Assert.Equal((true, true), (standings[deep].Elo > Standing.FirstElo, standings[blue].Elo > Standing.FirstElo));
+    }
+
+    [Theory]
+    [InlineData(3, 0UL)]
+    [InlineData(4, 1UL)]
+    public async Task RateFinished_WhenAnOutsideBotPlaysAPerson_TrustsThemOnlyOnceTheyHaveSignedInFourTimes(
+        int signIns,
+        ulong trusted
+    )
+    {
+        // Arrange - Deep, Bea's bot, against Ada and one of the server's bots (Stated, 2026-12-09: trusted players are
+        // the server's bots and people with at least four sign-ins)
+        PlayerId deep = new("deep");
+        await this._players.Add(new Player(deep, "Deep", []) { Owner = Bea }, this._cancellation);
+        await this._players.Add(new Player(Ada, "Ada", []) { SignIns = signIns }, this._cancellation);
+        await this._games.Add(
+            Record(
+                "g",
+                new HumanSeat("deep", deep, IsAi: true),
+                new HumanSeat("ada", Ada),
+                new BotSeat(FirstChoiceBot.BotId),
+                new BotSeat(FirstChoiceBot.BotId)
+            ),
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), null);
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert
+        Standing standing =
+            (await this._players.Standings(EndedRules.RulesetId, [deep], this._cancellation))[deep];
+        Assert.Equal((trusted, 1), (standing.RecentTrusted, standing.Recent));
+    }
+
+    [Fact]
+    public async Task Leaders_WhenAnOutsideBotIsRated_ListsItWithItsOwnersName()
+    {
+        // Arrange
+        PlayerId deep = new("deep");
+        await this._players.Add(new Player(Ada, "Ada", []), this._cancellation);
+        await this._players.Add(new Player(deep, "Deep", []) { Owner = Ada }, this._cancellation);
+        await this._players.Keep(
+            [new Standing(deep, "chaturaji-2027") { Won = 1 }, new Standing(Ada, "chaturaji-2027")],
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), null);
+
+        // Act
+        ImmutableList<Leader> leaders = await service.Leaders("chaturaji-2027", null, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            "Ada , Deep Ada",
+            string.Join(", ", leaders.Select(leader => $"{leader.Name} {leader.Owner}").Order(StringComparer.Ordinal))
+        );
+    }
+
     [Theory]
     [InlineData(0, 9, 0, 18)]
     [InlineData(1, 9, 1, 17)]
@@ -331,17 +483,16 @@ public sealed class StandingServiceTest
     [InlineData("two AIs of Ada's")]
     public async Task RateFinished_WhenTheGameMayNotCountTowardElo_CountsTheWinButLeavesTheirEloAsItWas(string why)
     {
-        // Arrange - Ada, at Black, wins
+        // Arrange - Ada, at Black, wins; anyone of hers sits on the other side, at Yellow
         SeatController other = why switch
         {
             "a guest" => new HumanSeat("guest"),
-            "Ada and her AI" => new HumanSeat("hal", Ada, IsAi: true),
+            "Ada and her AI" or "two AIs of Ada's" => new HumanSeat("hal", Ada, IsAi: true),
             _ => new BotSeat(FirstChoiceBot.BotId),
         };
         bool areAis = why == "two AIs of Ada's";
         SeatController ada = areAis ? new HumanSeat("ada", Ada, IsAi: true) : new HumanSeat("ada", Ada);
-        SeatController third = areAis ? new HumanSeat("hal", Ada, IsAi: true) : new BotSeat("gone");
-        GameRecord game = Record("g", ada, other, third, new BotSeat("gone")) with
+        GameRecord game = Record("g", ada, other, new BotSeat("gone"), new BotSeat("gone")) with
         {
             HasChangedHands = why == "changed hands",
         };
@@ -358,6 +509,30 @@ public sealed class StandingServiceTest
             (Standing.FirstElo, areAis ? 0 : 1),
             (standing.Elo, standing.Won)
         );
+    }
+
+    [Fact]
+    public async Task RateFinished_WhenAPlayersAiIsTheirAlly_RatesThem()
+    {
+        // Arrange - Ada, at Black, and her AI, at Green, her ally, beat two bots (the user, 2026-12-09)
+        await this._games.Add(
+            Record(
+                "g",
+                new HumanSeat("ada", Ada),
+                new BotSeat(FirstChoiceBot.BotId),
+                new HumanSeat("hal", Ada, IsAi: true),
+                new BotSeat(FirstChoiceBot.BotId)
+            ),
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), 1500);
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert
+        Standing standing = (await this._players.Standings(EndedRules.RulesetId, [Ada], this._cancellation))[Ada];
+        Assert.True(standing.Elo > Standing.FirstElo);
     }
 
     [Theory]
@@ -409,6 +584,8 @@ public sealed class StandingServiceTest
                 Won = 3 + won,
                 Lost = lost,
                 Drawn = drawn,
+                // one rated game, against a bot no longer offered and Bea's AI: not trusted players alone
+                Recent = 1,
             })],
             standings
         );

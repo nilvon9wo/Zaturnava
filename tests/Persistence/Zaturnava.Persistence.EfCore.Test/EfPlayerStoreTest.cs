@@ -440,6 +440,53 @@ public sealed class EfPlayerStoreTest : IDisposable
         Assert.Equal([KeyValuePair.Create(Ada.Id, time)], signedIn);
     }
 
+    [Fact]
+    public async Task ByIdsAndBotsOf_WhenAPlayerRegisteredBots_ReadBackTheKnownAndTheirBotsByName()
+    {
+        // Arrange - Ada, signed in twice, and her bots, Zed and Deep (the user's request of 2026-12-09)
+        Player zed = new(new PlayerId("zed"), "Zed", []) { Owner = Ada.Id };
+        Player deep = new(new PlayerId("deep"), "Deep", []) { Owner = Ada.Id };
+        await this._store.Add(Ada, this._cancellation);
+        await this._store.Add(zed, this._cancellation);
+        await this._store.Add(deep, this._cancellation);
+        await this._store.MarkSignedIn(Ada.Id, DateTimeOffset.UnixEpoch, this._cancellation);
+        await this._store.MarkSignedIn(Ada.Id, DateTimeOffset.UnixEpoch, this._cancellation);
+        EfPlayerStore store = new(this._database.NewContext());
+
+        // Act
+        ImmutableDictionary<PlayerId, Player> known =
+            await store.ByIds([Ada.Id, zed.Id, new PlayerId("gone"), Ada.Id], this._cancellation);
+        ImmutableList<Player> bots = await store.BotsOf(Ada.Id, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (2, 2, Ada.Id, "Deep,Zed", 0),
+            (
+                known.Count,
+                known[Ada.Id].SignIns,
+                known[zed.Id].Owner,
+                string.Join(",", bots.Select(bot => bot.Name)),
+                (await store.BotsOf(zed.Id, this._cancellation)).Count
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Standings_WhenAnOutsideBotsRecentGamesWereKept_ReadsThemBackEvenTheOldest()
+    {
+        // Arrange - fifty rated games, every one against trusted players, the oldest in the top bit kept
+        Standing kept = new(Ada.Id, "chess") { RecentTrusted = (1UL << Standing.RecentGames) - 1, Recent = 50 };
+        await this._store.Add(Ada, this._cancellation);
+        await this._store.Keep([kept], this._cancellation);
+
+        // Act
+        Standing read = (await new EfPlayerStore(this._database.NewContext())
+            .Standings("chess", [Ada.Id], this._cancellation))[Ada.Id];
+
+        // Assert
+        Assert.Equal((kept.RecentTrusted, 50, true), (read.RecentTrusted, read.Recent, read.IsConfirmed));
+    }
+
     /// <summary>"ada Ada GitHub:1234 Google:abcd": the player, their logins in order of provider.</summary>
     private static string? Described(Player? player) =>
         player is null
