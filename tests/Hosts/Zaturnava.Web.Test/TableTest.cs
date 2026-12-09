@@ -3459,31 +3459,28 @@ public sealed class TableTest : IDisposable
         Assert.Equal("piece seat-0", table.Find("svg.board .preview g").GetAttribute("class"));
     }
 
-    [Theory]
-    [InlineData(false, 0)]
-    [InlineData(true, 2)]
-    public void Click_WhenThePiecePickedUpCanBeBlocked_MarksEachSquareThatWouldBlockItOnTheBoard(
-        bool isPicked,
-        int expected
-    )
+    [Fact]
+    public void Click_WhenAPieceThatMayNotMoveCanBeBlocked_MarksEachSquareThatWouldBlockItTillItsCardIsPutAway()
     {
-        // Arrange - Black's Raja, told blocked by pieces on cells 1 and 2, and on a cell the board does not have (the
-        // user, 2026-12-09: a faint barricade on each, while it is picked up)
+        // Arrange - Yellow's Elephant on cell 3, which Black may not move, told blocked by pieces on cells 1 and 2,
+        // and on a cell the board does not have (the user, 2026-12-09: a faint barricade on each once it is clicked
+        // on, as its card is shown, whether or not it may move)
         GameViewDto view = FakeGameServer.SeatZeroToMove;
         this._page.Server.View = view with
         {
-            Pieces = [view.Pieces[0] with { Blockers = [1, 2, 999] }, .. view.Pieces.Skip(1)],
+            Pieces = [.. view.Pieces, new PieceDto(9, "elephant", "Elephant", 1, 3) { Blockers = [1, 2, 999] }],
         };
         IRenderedComponent<Table> table = this.Render(SeatZero);
+        int before = table.FindAll("svg.board g.blocker").Count;
 
         // Act
-        if (isPicked)
-        {
-            table.Find($"svg.board rect[data-cell='{view.Pieces[0].Cell}']").Click();
-        }
+        table.Find("svg.board rect[data-cell='3']").Click();
+        int clicked = table.FindAll("svg.board g.blocker").Count;
+        table.Find(".piece-card .close").Click();
+        int putAway = table.FindAll("svg.board g.blocker").Count;
 
         // Assert
-        Assert.Equal(expected, table.FindAll("svg.board g.blocker").Count);
+        Assert.Equal((0, 2, 0), (before, clicked, putAway));
     }
 
     [Theory]

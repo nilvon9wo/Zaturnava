@@ -89,8 +89,8 @@
         }
         @foreach (int blocker in this.Blockers)
         {
-            @* a barricade, faint, on each square a piece on which would block the piece picked up's leap (the user,
-               2026-12-09) *@
+            @* a barricade, faint, on each square a piece on which would block the leap of the piece clicked on (the
+               user, 2026-12-09) *@
             CellDto cell = this._cells[blocker];
             double x = cell.X;
             double y = BoardFrame.ScreenY(cell.Y);
@@ -270,15 +270,19 @@
         };
 
     /// <summary>
-    /// The squares a piece on which would block the leaps of the piece picked up, none being placed (the user,
-    /// 2026-12-09); none, with nothing picked up.
+    /// The piece last clicked on, whose card is told of, whether or not it may move; none, once put away.
+    /// </summary>
+    [Parameter]
+    public int? Inspected { get; set; }
+
+    /// <summary>
+    /// The squares a piece on which would block the leaps of the piece clicked on, as its card is shown, whether or
+    /// not it may move (the user, 2026-12-09); none, with none clicked on.
     /// </summary>
     private ImmutableList<int> Blockers =>
-        (this.Selection.Choice, this.Selection.Selected) switch
-        {
-            (null, { } from) => [.. this._pieces[from].Blockers.Where(this._cells.ContainsKey)],
-            _ => [],
-        };
+        this.View.Pieces.Find(piece => piece.Id == this.Inspected) is { } inspected
+            ? [.. inspected.Blockers.Where(this._cells.ContainsKey)]
+            : [];
 
     /// <summary>A barricade's drawing, about the origin, moved to its square, small, and kept upright.</summary>
     private static string BarricadeAt(BoardTurn turn, double x, double y) =>

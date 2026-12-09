@@ -10,8 +10,9 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 - **Show which squares would block a piece's leap** (the user, 2026-12-09, after report 5502b44c: "some way to show
   on the board when a piece (such as an elephant, for example) is selected squares could/would be blocking squares
-  when they are occupied... not too noisy or confusing"; a barricade suggested as the symbol). *Done* (2026-12-09):
-  while a piece is picked up, each square a piece on which would block one of its lame leaps (a Xiangqi Horse's, an
+  when they are occupied... not too noisy or confusing"; a barricade suggested as the symbol; and: not only for a
+  piece picked up to move, but for any piece clicked on, as its card is shown). *Done* (2026-12-09): once a piece is
+  clicked on, whether or not it may move, until its card is put away or another is clicked, each square a piece on which would block one of its lame leaps (a Xiangqi Horse's, an
   Elephant's) shows a faint orange-and-white barricade, whether a piece stands there now or not, and only on the way
   to squares on the board (`MoveGenerator.BlockersFrom`, `IRulesApplying.BlockersAt`, `PieceDto.Blockers`); a piece
   whose leaps are freed by a lift shows none.
