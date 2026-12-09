@@ -497,7 +497,7 @@ public sealed class LobbyTest : IDisposable
         // Act - the large size, where Oberon is not offered, then the small again
         lobby.Find("select.size").Change("grand-legions-large");
         (string? pickThere, string warned, int tabWarnings) = (
-            lobby.FindAll("select.pick").FirstOrDefault()?.GetAttribute("value"),
+            lobby.FindAll("select.pick") is [var first, ..] ? first.GetAttribute("value") : null,
             lobby.Find(".pick-warning .set-aside").TextContent.Trim(),
             lobby.FindAll("button.setup-tab .tab-warning").Count
         );
