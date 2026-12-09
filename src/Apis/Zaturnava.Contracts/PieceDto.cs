@@ -30,4 +30,11 @@ public sealed record PieceDto(int Id, string Kind, string Name, int Owner, int C
     /// piece with none, or a server that draws nothing.
     /// </summary>
     public MoveDiagramDto? LiftedDiagram { get; init; }
+
+    /// <summary>
+    /// The cells a piece standing on one would block its leaps through (a Xiangqi Horse's, an Elephant's), whether one
+    /// stands there now or not, for the board to mark while it is picked up; none, for a piece nothing blocks so.
+    /// </summary>
+    // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
+    public ImmutableList<int> Blockers { get; init; } = [];
 }

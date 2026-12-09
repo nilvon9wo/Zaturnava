@@ -404,6 +404,34 @@ public sealed class GrandLegionsRulesTest
         Assert.Equal([new FaceOffAction(new SeatId(0), general, king)], chances);
     }
 
+    [Theory]
+    [InlineData("janggi-elephant", 12)]
+    [InlineData("xiangqi-elephant", 4)]
+    [InlineData("xiangqi-horse", 4)]
+    [InlineData("rook", 0)]
+    public void BlockersAt_WhenALeaperStandsInMidBoard_GivesEveryCellItsLeapsPass(string kind, int count)
+    {
+        // Arrange - one piece alone in the middle of the large board (the user's report 5502b44c, 2026-12-09: a Janggi
+        // Elephant thought blocked by pieces beside its way, not on it): a Janggi Elephant passes one cell straight
+        // each way and one diagonally to each side of it; a Xiangqi Elephant, the cell diagonally between; a Xiangqi
+        // Horse, the cell straight next to it each way; a Rook nothing of the kind
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Large);
+        int side = (int)Math.Sqrt(rules.Topology.Cells.Count);
+        CellId middle = new((side / 2 * side) + (side / 2));
+        GameState state = rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            Position = Position.Empty.Place(middle, new Piece(new PieceId(1), new PieceKindId(kind), new SeatId(0))),
+        };
+
+        // Act
+        ImmutableList<CellId> blockers = rules.BlockersAt(state, middle);
+
+        // Assert
+        Assert.Equal(count, blockers.Count);
+    }
+
     [Fact]
     public void LegalActions_WhenAnInfantryPieceNotAPawnStandsOnTheFarEdge_OffersItsPromotion()
     {
@@ -427,6 +455,34 @@ public sealed class GrandLegionsRulesTest
 
         // Assert
         Assert.Contains(new PromoteAction(new SeatId(0), edge, rook.Id), actions);
+    }
+
+    [Fact]
+    public void Apply_WhenAShogiPawnIsPromotedIntoAHeldQueen_TheQueenIsAMercenary()
+    {
+        // Arrange - Black's Shogi Pawn, a mercenary by its kind, never hired, on the far edge; a Yellow Queen held
+        // (the user, 2026-12-09: a mercenary promoted into a kind that is not one is still one)
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = (int)Math.Sqrt(rules.Topology.Cells.Count);
+        CellId edge = new(((side - 1) * side) + 2);
+        Piece queen = new(new PieceId(2), GrandLegionsPieces.Queen, new SeatId(1));
+        GameState state = rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = new SeatId(0),
+            Position = Position.Empty
+                .Place(edge, new Piece(new PieceId(1), GrandLegionsPieces.ShogiPawn, new SeatId(0))),
+            Prisoners = [new Prisoner(queen, new SeatId(0))],
+            Edition = QuickArmy.PalacesAnywhereEdition,
+        };
+
+        // Act
+        GameState promoted = rules.Apply(state, new PromoteAction(new SeatId(0), edge, queen.Id)).State;
+
+        // Assert
+        Piece now = promoted.Position.PieceAt(edge)!;
+        Assert.Equal((GrandLegionsPieces.Queen, true), (now.Kind, rules.IsMercenary(promoted, now)));
     }
 
     [Fact]

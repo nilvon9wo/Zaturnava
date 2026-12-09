@@ -64,6 +64,32 @@ public sealed class MoveGenerator(ICellNavigating topology, ImmutableDictionary<
         ];
     }
 
+    /// <summary>
+    /// The cells a piece standing on one would block the piece on <paramref name="from"/>'s lame leaps through, on
+    /// their way to a cell on the board, whether a piece stands there now or not (the user, 2026-12-09: shown on the
+    /// board while the piece is picked up, as a Janggi Elephant was thought blocked by pieces beside its way). It moves
+    /// as its kind does, or as <paramref name="movement"/> says, where a restriction of its is bought off.
+    /// </summary>
+    /// <exception cref="ArgumentException">No piece stands on <paramref name="from"/>.</exception>
+    public ImmutableList<CellId> BlockersFrom(
+        [Required] Position position,
+        CellId from,
+        [Required] Seat ownerSeat,
+        ImmutableList<MovementRule>? movement = null
+    )
+    {
+        Piece piece = PieceOn(position, from);
+        Reach reach = new(this._topology, position, from, ownerSeat);
+        return
+        [
+            .. (movement ?? this._pieceKinds[piece.Kind].Movement)
+                .Where(rule => rule.IsLame)
+                .SelectMany(reach.BlockersFor)
+                .Distinct()
+                .OrderBy(cell => cell.Value),
+        ];
+    }
+
     private static Piece PieceOn(Position position, CellId from) =>
         position.PieceAt(from) ?? throw new ArgumentException($"No piece on {from}.", nameof(from));
 }
@@ -173,6 +199,23 @@ file sealed record Reach(ICellNavigating Topology, Position Position, CellId Fro
                     : (CellId?)null
             )
             .OfType<CellId>();
+
+    /// <summary>
+    /// The cells the rule's lame leaps pass, each step's from where it starts, along each way that lands on the board.
+    /// </summary>
+    public IEnumerable<CellId> BlockersFor(MovementRule rule) =>
+        this.Topology
+            .Resolve(rule.Directions, this.OwnerSeat.Forward)
+            .SelectMany(direction =>
+            {
+                ImmutableList<CellId> ray = this.Ray(this.From, direction, rule.MaximumDistance);
+                return ((IEnumerable<CellId>)[this.From, .. ray])
+                    .Take(ray.Count)
+                    .SelectMany(start => this.Topology.WaypointsOf(direction)
+                        .Select(offset => this.Topology.Step(start, offset))
+                        .OfType<CellId>()
+                    );
+            });
 
     private IEnumerable<CellId> CellsAlong(MovementRule rule, Direction direction)
     {
