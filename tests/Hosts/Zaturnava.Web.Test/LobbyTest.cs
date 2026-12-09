@@ -15,6 +15,22 @@ public sealed class LobbyTest : IDisposable
         Sized("grand-legions", "Grand Legions", "large"),
     ];
 
+    /// <summary>Oberon and Titania, rated medium at Grand Legions' small size alone; Puck, at its large alone.</summary>
+    private static readonly ImmutableList<BotDto> Fairies =
+    [
+        .. new[]
+            {
+                (Id: "oberon", Name: "Oberon", Size: "small"),
+                (Id: "titania", Name: "Titania", Size: "small"),
+                (Id: "puck", Name: "Puck", Size: "large"),
+            }
+            .Select(fairy => new BotDto(fairy.Id, fairy.Name, "Fairy.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add($"grand-legions-{fairy.Size}", 1500),
+                Grades = ImmutableDictionary<string, string>.Empty.Add($"grand-legions-{fairy.Size}", BotGrades.Medium),
+            }),
+    ];
+
     private static readonly ImmutableList<RulesetDto> PreviewSizes =
         [.. GrandSizes.Select(ruleset => ruleset with { IsPreview = true })];
 
@@ -437,6 +453,93 @@ public sealed class LobbyTest : IDisposable
                 lobby.FindAll(".strength-error").Count,
                 lobby.FindAll("button.setup-tab .tab-error").Count,
                 lobby.Find("button.create").HasAttribute("disabled")
+            )
+        );
+    }
+
+    [Fact]
+    public void ByStrength_WhenAnotherSeatLeavesABotFreeForTheSeatInError_GivesItThatStrengthAndClearsTheError()
+    {
+        // Arrange - Red in error, asked for hard, as above, both hard bots at Yellow and Green (the user's report
+        // 0ca5f34e of 2026-12-05: a warning, once shown, sometimes stayed after the value was fixed)
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,2,2,2;,,,");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act - Green set to medium, leaving a hard bot free
+        lobby.FindAll("select.strength")[0].Change("1");
+
+        // Assert - Red hard, as asked, and no error left
+        Assert.Equal(
+            ("1|2|2", 0, 0, false),
+            (
+                string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value"))),
+                lobby.FindAll(".strength-error").Count,
+                lobby.FindAll("button.setup-tab .tab-error").Count,
+                lobby.Find("button.create").HasAttribute("disabled")
+            )
+        );
+    }
+
+    [Fact]
+    public void Change_WhenAnotherSizeDoesNotOfferTheBotChosen_SetsItAsideWarnedOfAndChoosesItAgainBack()
+    {
+        // Arrange - the user's report 0ca5f34e of 2026-12-05: switching sizes back and forth, the bots sometimes
+        // changed without warning; Oberon and Titania rated at the small size only, Puck at the large only, bots
+        // unrated left out; Oberon chosen for a seat
+        this._page.Server.MoreRulesets = [.. GrandSizes.Select(ruleset => ruleset with { IsDealt = true })];
+        this._page.Server.MoreBots = Fairies;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.game").Change("grand-legions");
+        lobby.Find("select.unconfirmed").Change(nameof(UnconfirmedBots.LeftOut));
+        lobby.Find("select.pick").Change("oberon");
+
+        // Act - the large size, where Oberon is not offered, then the small again
+        lobby.Find("select.size").Change("grand-legions-large");
+        (string? pickThere, string warned, int tabWarnings) = (
+            lobby.FindAll("select.pick").FirstOrDefault()?.GetAttribute("value"),
+            lobby.Find(".pick-warning .set-aside").TextContent.Trim(),
+            lobby.FindAll("button.setup-tab .tab-warning").Count
+        );
+        lobby.Find("select.size").Change("grand-legions-small");
+
+        // Assert - any bot there, warned of, by the seat and on its tab; Oberon chosen again back, the warning gone
+        Assert.Equal(
+            (string.Empty, "Oberon not here", 1, "oberon", 0),
+            (
+                pickThere ?? string.Empty,
+                warned,
+                tabWarnings,
+                lobby.Find("select.pick").GetAttribute("value"),
+                lobby.FindAll(".pick-warning").Count
+            )
+        );
+    }
+
+    [Fact]
+    public void Change_WhenTheSeatWithABotSetAsideIsGivenAStrength_ForgetsIt()
+    {
+        // Arrange - Oberon set aside for the first seat at the large size, as above, after going back and forth
+        this._page.Server.MoreRulesets = [.. GrandSizes.Select(ruleset => ruleset with { IsDealt = true })];
+        this._page.Server.MoreBots = Fairies;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.game").Change("grand-legions");
+        lobby.Find("select.unconfirmed").Change(nameof(UnconfirmedBots.LeftOut));
+        lobby.Find("select.pick").Change("oberon");
+        lobby.Find("select.size").Change("grand-legions-large");
+        lobby.Find("select.size").Change("grand-legions-small");
+        lobby.Find("select.size").Change("grand-legions-large");
+
+        // Act - the first seat chosen for a person by the player, then the small size again
+        lobby.FindAll("select.strength")[0].Change("-1");
+        lobby.Find("select.size").Change("grand-legions-small");
+
+        // Assert - nothing set aside any more, nor Oberon chosen again
+        Assert.Equal(
+            (0, false),
+            (
+                lobby.FindAll(".pick-warning").Count,
+                lobby.FindAll("select.pick").Any(pick => pick.GetAttribute("value") == "oberon")
             )
         );
     }

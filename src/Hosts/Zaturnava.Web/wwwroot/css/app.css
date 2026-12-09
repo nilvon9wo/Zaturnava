@@ -432,6 +432,9 @@ html { scrollbar-gutter: stable; }
 .setup-tabs .tab-error,
 /* A bot chosen for a seat now rated at another strength: warned of, amber as the budget's warning, never undone. */
 .strength-warning { display: inline-flex; align-items: center; gap: 4px; color: #b26a00; font-weight: 600; }
+
+/* A bot chosen for a seat that this size does not offer: set aside, warned of alike, chosen again where offered. */
+.pick-warning { display: inline-flex; align-items: center; gap: 4px; color: #b26a00; font-weight: 600; }
 .strength-error .error-icon { color: var(--danger); font-weight: 700; margin-left: 4px; }
 .strength-error {
     display: inline-flex;
