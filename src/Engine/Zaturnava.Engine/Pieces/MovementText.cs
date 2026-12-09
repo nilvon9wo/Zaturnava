@@ -19,7 +19,7 @@ public static class MovementText
             _ when rule.IsJumping => $"Jumps {DirectionOf(rule.Directions)} over a piece next to it, taking it, to the "
                 + "empty cell just beyond; and on from there, as often as it can, or stops",
             (true, _) => HopOf(rule, nameOf),
-            (_, true) => LeapOf(rule) + (rule.IsLame ? ", unless a piece blocks the way" : OverAnything),
+            (_, true) => LeapOf(rule) + (rule.IsLame ? BlockingOf(rule) : OverAnything),
             _ => SlideOf(rule),
         };
 
@@ -53,6 +53,27 @@ public static class MovementText
             (_, ({ } first, { } second)) => $"Leaps {first} cells one way and {second} square to it",
             _ => $"Leaps exactly {rule.MinimumDistance} cells {DirectionOf(rule.Directions)}",
         };
+
+    /// <summary>
+    /// Which cells a lame leap passes, a piece on any of which blocks it, as <c>WaypointsOf</c> of the board says:
+    /// straight along the longer side as far as it is longer, then diagonally (the user's report 5502b44c, 2026-12-09:
+    /// a Janggi Elephant with pieces all about its way, though none on it, thought blocked).
+    /// </summary>
+    private static string BlockingOf(MovementRule rule) =>
+        (rule.Directions.Name.Contains("knight", StringComparison.Ordinal) ? (2, 1) : LeaperOf(rule.Directions)) switch
+        {
+            (int first, int second) when Math.Min(first, second) == 0 =>
+                ", unless a piece stands on a cell between",
+            (int first, int second) when first == second =>
+                $", unless a piece stands on {(first == 2 ? "the cell" : "a cell")} diagonally between",
+            (int first, int second) =>
+                $", going first {CellsOf(Math.Abs(first - second))} straight along the longer side, then "
+                + "diagonally, unless a piece stands on a cell it passes",
+            _ => ", unless a piece blocks the way",
+        };
+
+    private static string CellsOf(int count) =>
+        count == 1 ? "one cell" : string.Create(CultureInfo.InvariantCulture, $"{count} cells");
 
     /// <summary>"One cell diagonally", "Any distance in any direction, up to the first piece in the way".</summary>
     private static string SlideOf(MovementRule rule) =>
