@@ -43,8 +43,8 @@ internal static class SignInEndpoints
         _ = routes.MapPost(GameRoutes.AiToken, AiToken);
         _ = routes.MapGet(GameRoutes.MyBots, MyBots);
         _ = routes.MapPost(GameRoutes.MyBots, RegisterBot);
-        _ = routes.MapPost(GameRoutes.MyBotToken("{botId}"), BotToken);
-        _ = routes.MapDelete(GameRoutes.MyBot("{botId}"), RemoveBot);
+        _ = routes.MapPost(GameRoutes.MyBots + "/{botId}/token", BotToken);
+        _ = routes.MapDelete(GameRoutes.MyBots + "/{botId}", RemoveBot);
         _ = routes.MapGet(GameRoutes.Players + "/{playerId}", Profile);
         _ = routes.MapPost(GameRoutes.Aliases, TakeAlias);
         _ = routes.MapGet(GameRoutes.MyAlias, MyAlias);

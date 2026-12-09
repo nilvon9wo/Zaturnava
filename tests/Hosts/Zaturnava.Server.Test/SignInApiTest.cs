@@ -1045,12 +1045,12 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
         // Assert
         SeatDto seat = (await client.Get(created.GameId, this._cancellation)).Seats[0];
         Assert.Equal(
-            (true, bot.Id, "Ivy Engine (Ivy's bot)", ["Ivy Engine"]),
+            (true, bot.Id, "Ivy Engine (Ivy's bot)", "Ivy Engine"),
             (
                 seat.IsAi,
                 seat.PlayerId,
                 seat.Player,
-                (await client.MyBots(token, this._cancellation))?.Select(mine => mine.Name)
+                string.Join(",", (await client.MyBots(token, this._cancellation) ?? []).Select(mine => mine.Name))
             )
         );
     }
