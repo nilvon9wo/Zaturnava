@@ -37,22 +37,25 @@ internal sealed class Mercenaries(
     private readonly Position _initial = initial;
     private readonly ThroneControl _control = control;
 
-    /// <summary>Whether the piece is a mercenary: it started as one, or became one by a mercenary promotion.</summary>
+    /// <summary>
+    /// Whether the piece is a mercenary: it is of a mercenary kind now, however it became one ("Every Shogi piece is a
+    /// mercenary": the user's report c3c17a8a, 2026-12-05, a Noble promoted to a Silver General in the field, taken and
+    /// not offered for hire); or it started as one, or was promoted from one.
+    /// </summary>
     public bool IsMercenary(GameState state, Piece piece) =>
-        state.Edition >= Edition && (state.MercenaryCosts.ContainsKey(piece.Id) || this.StartedAsOne(state, piece));
+        state.Edition >= Edition
+        && (this._kinds.Contains(piece.Kind)
+            || state.MercenaryCosts.ContainsKey(piece.Id)
+            || this.StartedAsOne(state, piece));
 
     /// <summary>
-    /// Whether the piece started as a mercenary kind; one that started nowhere, as a scenario may add (no game dealt
-    /// has any), is judged as it is; so is every piece while the armies are drafted, which start as they are drafted,
-    /// not as the rules set them (the user's report of 2026-11-29: pieces drafted marked as mercenaries at random, by
-    /// the ruleset's own start's pieces of the same ids).
+    /// Whether the piece started as a mercenary kind; none while the armies are drafted, which start as they are
+    /// drafted, not as the rules set them (the user's report of 2026-11-29: pieces drafted marked as mercenaries at
+    /// random, by the ruleset's own start's pieces of the same ids).
     /// </summary>
-    private bool StartedAsOne(GameState state, Piece piece)
-    {
-        Position start = state.Start ?? (state.Draft is null ? this._initial : Position.Empty);
-        Piece started = start.Occupants.Values.FirstOrDefault(begun => begun.Id == piece.Id) ?? piece;
-        return this._kinds.Contains(started.Kind);
-    }
+    private bool StartedAsOne(GameState state, Piece piece) =>
+        (state.Start ?? (state.Draft is null ? this._initial : Position.Empty)).Occupants.Values
+        .Any(begun => begun.Id == piece.Id && this._kinds.Contains(begun.Kind));
 
     /// <summary>What hiring the mercenary costs now: 110% of what it cost last, rounded up.</summary>
     public int CostOf(GameState state, Piece piece) => ((this.LastCostOf(state, piece) * 11) + 9) / 10;

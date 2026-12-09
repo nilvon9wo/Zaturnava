@@ -8,6 +8,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-09
 
+- **A captured Silver General cannot be hired** (report c3c17a8a, 2026-12-05; game 01083099, medium, action 439:
+  the user took Red's Silver General, which should be a mercenary, but could not hire it). Replayed: that Silver
+  General had started as a Noble, made one by Red's field promotion, and only a piece that *started* as a Shogi piece
+  was counted a mercenary, narrowing the stated rule ("Every Shogi piece is a mercenary", specification §6.5).
+  *Done* (2026-12-09): a piece of a mercenary kind is one, however it became that kind; one that started as one, or
+  was promoted from one, still is; pinned in `MercenariesTest`.
 - **Outside bots' own identities and standings** (the user, 2026-12-09, high priority: an outside bot registered
   once, known by that identity, its results kept under it, apart on the leaderboard from people and our own bots, with
   a confirmed filter on by default; confirmed after at least 20 of its last 50 rated games against trusted players,
