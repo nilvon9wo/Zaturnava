@@ -36,6 +36,12 @@ public sealed class StandingService(
     /// <summary>How far one game may move a rating (Proposed).</summary>
     public const double K = 32;
 
+    /// <summary>
+    /// How many times a person must have signed in to be trusted to confirm an outside bot's rating
+    /// (<see cref="Standing.IsConfirmed"/>), as the server's own bots are (Stated, 2026-12-09).
+    /// </summary>
+    public const int TrustedSignIns = 4;
+
     /// <summary>The most games counted at a time; any more, the next time.</summary>
     public const int MostRatedAtOnce = 50;
 
@@ -93,16 +99,23 @@ public sealed class StandingService(
     )
     {
         ImmutableList<Standing> leaders = await this._players.Leaders(game, MostLeaders, cancellationToken);
-        ImmutableDictionary<PlayerId, string> names =
-            await this._players.Names([.. leaders.Select(standing => standing.Player)], cancellationToken);
+        ImmutableDictionary<PlayerId, Player> known =
+            await this._players.ByIds([.. leaders.Select(standing => standing.Player)], cancellationToken);
+        ImmutableDictionary<PlayerId, string> owners = await this._players.Names(
+            [.. known.Values.Select(player => player.Owner).OfType<PlayerId>()],
+            cancellationToken
+        );
         return
         [
             .. leaders
-                .Where(standing => names.ContainsKey(standing.Player))
+                .Where(standing => known.ContainsKey(standing.Player))
                 .Select(standing =>
-                    new Leader(names[standing.Player], standing)
+                    new Leader(known[standing.Player].Name, standing)
                     {
                         Abandoned = abandoned?.GetValueOrDefault(standing.Player),
+                        Owner = known[standing.Player].Owner is { } owner
+                            ? owners.GetValueOrDefault(owner, PlayerService.Deleted)
+                            : null,
                     }
                 ),
         ];
@@ -271,8 +284,12 @@ public sealed class StandingService(
     )
     {
         GameState state = snapshot.State;
+        ImmutableDictionary<PlayerId, Player> known = await this._players.ByIds(
+            [.. snapshot.Record.Controllers.OfType<HumanSeat>().Select(seat => seat.Claimant).OfType<PlayerId>()],
+            cancellationToken
+        );
         ImmutableDictionary<SeatId, PlayerId> rated = state.Seats
-            .Select(seat => (seat.Id, Player: RatedPlayer(snapshot.Record.Controllers[seat.Id.Value])))
+            .Select(seat => (seat.Id, Player: RatedPlayer(snapshot.Record.Controllers[seat.Id.Value], known)))
             .Where(entry => entry.Player is not null)
             .DistinctBy(entry => entry.Player)
             .ToImmutableDictionary(entry => entry.Id, entry => entry.Player!.Value);
@@ -288,14 +305,14 @@ public sealed class StandingService(
                 team => team.Key,
                 team => team.Average(seat => this.RatingOf(snapshot, before, seat.Id))
             );
-        bool isRated = CountsTowardElo(snapshot.Record);
+        bool isRated = CountsTowardElo(snapshot, known);
         ImmutableList<Standing> after =
         [
             .. before.Select(entry =>
             {
                 Standing counted = After(snapshot, outcome, teams, entry.Key, entry.Value, isRated);
                 return isRated
-                    ? counted with
+                    ? counted.RatedAgainst(IsAgainstOnly(snapshot, entry.Key, seat => IsTrusted(seat, known))) with
                     {
                         Glicko = this.GlickoAfter(snapshot, outcome, before, entry.Key),
                         TrueSkill = this.TrueSkillAfter(snapshot, outcome, before, entry.Key),
@@ -375,20 +392,48 @@ public sealed class StandingService(
     /// <summary>
     /// Whether the game counts toward its players' Elo (Stated): only if its players stayed the same throughout, no
     /// seat changing hands once it began (<see cref="GameRecord.HasChangedHands"/>); no seat was a guest's, whose
-    /// rating no one knows; and no player had several seats, their own and their AIs', however many, as one side could
-    /// then play badly to raise the other. Every other count stands, whether or not it does (Proposed).
+    /// rating no one knows; and no player controlled seats on opposite sides, their own, their AIs' or their outside
+    /// bots' (<see cref="Player.Owner"/>), as one side could then play badly to raise the other: an outside bot's games
+    /// against its owner, or another of their bots, are never rated (the user, 2026-12-09). Allied seats one player
+    /// controls, as their bots playing together, do not stop it. Every other count stands, whether or not it does.
     /// </summary>
-    private static bool CountsTowardElo(GameRecord record) =>
-        !record.HasChangedHands
-        && !record.Controllers.Any(controller => controller.IsGuest)
-        && record.Controllers
-            .OfType<HumanSeat>()
-            .GroupBy(seat => seat.Claimant)
-            .All(seats => seats.Count() == 1);
+    private static bool CountsTowardElo(GameSnapshot snapshot, ImmutableDictionary<PlayerId, Player> known) =>
+        !snapshot.Record.HasChangedHands
+        && !snapshot.Record.Controllers.Any(controller => controller.IsGuest)
+        && snapshot.State.Seats
+            .Select(seat => (seat.Id, Controller: snapshot.Record.Controllers[seat.Id.Value]))
+            .Where(seat => seat.Controller is HumanSeat)
+            .GroupBy(seat => ControllerOf((HumanSeat)seat.Controller, known))
+            .All(seats => seats.All(one => seats.All(other => snapshot.State.Teams.AreAllied(one.Id, other.Id))));
 
-    /// <summary>The player whose standing a seat counts in: a signed-in player's, unless their AI played it.</summary>
-    private static PlayerId? RatedPlayer(SeatController seat) =>
-        seat is HumanSeat { Claimant: { } player, IsAi: false } ? player : null;
+    /// <summary>Who controls a seat a player claimed (no guest's): an outside bot's owner, else that player.</summary>
+    private static PlayerId? ControllerOf(HumanSeat seat, ImmutableDictionary<PlayerId, Player> known) =>
+        known.GetValueOrDefault(seat.Claimant.GetValueOrDefault())?.Owner ?? seat.Claimant;
+
+    /// <summary>
+    /// The player whose standing a seat counts in: a signed-in player's, unless their AI played it; or an outside
+    /// bot's, which plays as itself (<see cref="PlayerService.RegisterBot"/>).
+    /// </summary>
+    private static PlayerId? RatedPlayer(SeatController seat, ImmutableDictionary<PlayerId, Player> known) =>
+        seat switch
+        {
+            HumanSeat { Claimant: { } player, IsAi: false } => player,
+            HumanSeat { Claimant: { } bot, IsAi: true } when known.GetValueOrDefault(bot)?.IsBot == true => bot,
+            _ => null,
+        };
+
+    /// <summary>
+    /// Whether a seat's player is trusted to confirm an outside bot's rating (Stated, 2026-12-09): one of the server's
+    /// own bots, or a person, playing themselves, who has signed in at least <see cref="TrustedSignIns"/> times.
+    /// </summary>
+    private static bool IsTrusted(SeatController seat, ImmutableDictionary<PlayerId, Player> known) =>
+        seat switch
+        {
+            BotSeat => true,
+            HumanSeat { Claimant: { } player, IsAi: false } =>
+                known.GetValueOrDefault(player) is { IsBot: false, SignIns: >= TrustedSignIns },
+            _ => false,
+        };
 
     /// <summary>A seat's rating: its player's, a bot's at the ruleset, or else the first.</summary>
     private double RatingOf(GameSnapshot snapshot, ImmutableDictionary<SeatId, Standing> rated, SeatId seat) =>

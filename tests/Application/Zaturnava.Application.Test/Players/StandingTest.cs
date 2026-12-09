@@ -7,6 +7,32 @@ public sealed class StandingTest
     private static readonly PlayerId Ada = PlayerId.New();
     private static readonly PlayerId Bea = PlayerId.New();
 
+    [Theory]
+    [InlineData(19, 0, false)]
+    [InlineData(20, 0, true)]
+    [InlineData(20, 30, true)]
+    [InlineData(20, 31, false)]
+    public void IsConfirmed_WhenTrustedGamesAreFollowedByOthers_CountsOnlyTheLastFifty(
+        int trusted,
+        int others,
+        bool isConfirmed
+    )
+    {
+        // Arrange - at least 20 of the last 50 rated games against trusted players alone (Stated, 2026-12-09)
+        Standing standing = new(Ada, "chess");
+
+        // Act
+        Standing after = Enumerable.Repeat(true, trusted)
+            .Concat(Enumerable.Repeat(false, others))
+            .Aggregate(standing, (so, isTrusted) => so.RatedAgainst(isTrusted));
+
+        // Assert
+        Assert.Equal(
+            (isConfirmed, Math.Min(Standing.RecentGames, trusted + others)),
+            (after.IsConfirmed, after.Recent)
+        );
+    }
+
     [Fact]
     public void Merged_WhenBothHavePlayed_WeighsEachRatingByItsGamesAndAddsTheRestUp()
     {

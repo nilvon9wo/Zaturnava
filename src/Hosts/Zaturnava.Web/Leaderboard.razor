@@ -6,7 +6,9 @@
    its header clicked (again, the other way), and shows ten at a time, page by page. Of the game the lobby has chosen,
    at every size. Each name opens the player's, or the bot's, profile. Everyone's board says whether each is a person
    or a bot in a column of its own (Stated, 2026-11-19: not in the name's). The board chosen, and how it is sorted, are
-   remembered (Stated, the same day). *@
+   remembered (Stated, the same day). Outside bots, programs people registered to play as themselves, stand apart from
+   people and from the server's bots, under an icon of their own, on their own board or everyone's; those whose rating
+   is not yet confirmed are left out unless asked for (the user's request of 2026-12-09). *@
 @inject IGameServing Games
 @inject Browser Browser
 @inject LobbyMemory Memory
@@ -29,8 +31,21 @@
                 @* People, not players: a bot plays too (the user's word of 2026-11-20). *@
                 <option value="@PlayersBoard">People</option>
                 <option value="@BotsBoard">Bots</option>
+                @* Programs people registered, playing as themselves (the user's request of 2026-12-09). *@
+                <option value="@OutsideBoard">Outside bots</option>
             </select>
         </label>
+        @if (this._board is EveryoneBoard or OutsideBoard)
+        {
+            @* On by default (the user, 2026-12-09: "A confirmed/unconfirmed filter, on by default"). *@
+            <label class="choice confirmed-only" title="@ConfirmedOnlyTitle">
+                <input type="checkbox"
+                       class="confirmed-only"
+                       checked="@this._confirmedOnly"
+                       @onchange="this.ChooseConfirmedOnly" />
+                <span class="choice-name">Confirmed only</span>
+            </label>
+        }
         @if (this.HasSeveralSizes)
         {
             <label class="choice">
@@ -94,7 +109,7 @@
                             {
                                 <td class="kind">
                                     <span role="img"
-                                          class="@(row.BotId is not null && !row.UsesAi ? "mechanical" : null)"
+                                          class="@ClassOf(row)"
                                           aria-label="@KindOf(row)"
                                           title="@KindOf(row)">@IconOf(row)</span>
                                 </td>
@@ -144,7 +159,7 @@
             @* How sure each bot's rating is, by its colour, and the key to the colours, shown, never only on hovering
                (the user, 2026-12-04: "indicate in the leaderboard when a rating is speculative ... Maybe color code
                it and put a key somewhere"). *@
-            @if (this._board != PlayersBoard)
+            @if (this._board is BotsBoard or EveryoneBoard)
             {
                 <dl class="rating-key">
                     <dt class="@Confirmed.Class">1500</dt>
@@ -153,6 +168,18 @@
                     <dd>@UnconfirmedKey</dd>
                     <dt class="@Unrated.Class"><span class="unknown">?</span></dt>
                     <dd>@UnratedKey</dd>
+                    @if (!this._confirmedOnly)
+                    {
+                        <dt class="@OutsideUnconfirmed.Class">1500</dt>
+                        <dd>@OutsideUnconfirmedKey</dd>
+                    }
+                </dl>
+            }
+            else if (this._board == OutsideBoard && !this._confirmedOnly)
+            {
+                <dl class="rating-key">
+                    <dt class="@OutsideUnconfirmed.Class">1500</dt>
+                    <dd>@OutsideUnconfirmedKey</dd>
                 </dl>
             }
         }
@@ -202,6 +229,13 @@
     private const string PlayersBoard = "players";
     private const string BotsBoard = "bots";
     private const string EveryoneBoard = "everyone";
+    private const string OutsideBoard = "outside";
+
+    private const string ConfirmedOnlyTitle =
+        "Only outside bots whose rating is confirmed: at least 20 of their last 50 rated games against trusted players";
+
+    /// <summary>Whether outside bots with ratings unconfirmed are left out: so, until the player says otherwise.</summary>
+    private bool _confirmedOnly = true;
 
     /// <summary>The name the board chosen, whose standings it shows, is remembered by.</summary>
     private const string BoardChoice = "board";
@@ -251,6 +285,7 @@
         {
             PlayersBoard => $"People signed in, by {this.SystemName}, from the games they finished.",
             BotsBoard => $"The server's bots, by {this.SystemName}, from games between the bots.",
+            OutsideBoard => $"People's own bots, playing as themselves, by {this.SystemName}.",
             _ => $"People and bots, by {this.SystemName}.",
         })
         + (this.HasSeveralSizes && this.SizeChosen is null ? " Each size's column is its Elo." : string.Empty);
@@ -291,6 +326,23 @@
 
     /// <summary>A bot not rated at a size.</summary>
     private static readonly Mark Unrated = new("rating-unknown", UnratedKey);
+
+    private const string OutsideUnconfirmedKey =
+        "Unconfirmed outside bot: fewer than 20 of its last 50 rated games were against trusted players";
+
+    /// <summary>An outside bot's rating unconfirmed, in amber, as a server bot's is.</summary>
+    private static readonly Mark OutsideUnconfirmed = new("rating-unconfirmed", OutsideUnconfirmedKey);
+
+    private static readonly Board Outside = new(
+        "outside-leaders",
+        "Bot",
+        "No outside bot has finished a game of it yet.",
+        "Programs people registered to play as themselves, each under its own name, its owner's beside it. Each "
+            + "counts as a person does, from the games it finished; a game against its owner, or another of their "
+            + "bots or AIs on the other side, is never rated. A rating is confirmed once at least 20 of its last 50 "
+            + "rated games were against trusted players alone: the server's bots, and people who have signed in at "
+            + "least four times."
+    );
 
     private static readonly Board Players = new(
         string.Empty,
@@ -431,11 +483,11 @@
     [
         new(this.RatingColumn, this.RatingCell),
         .. this.HasSeveralSizes && this.SizeChosen is null ? this._sizes.Select(this.SizeField) : [],
-        .. this._board == PlayersBoard ? PersonFields : [],
+        .. this._board is PlayersBoard or OutsideBoard ? PersonFields : [],
         .. RecordFields,
         .. this._board switch
         {
-            PlayersBoard => PersonTailFields,
+            PlayersBoard or OutsideBoard => PersonTailFields,
             BotsBoard => BotTailFields,
             _ => [],
         },
@@ -450,6 +502,7 @@
             {
                 BotsBoard => Bots,
                 PlayersBoard => Players,
+                OutsideBoard => Outside,
                 _ => Everyone,
             };
             return board with
@@ -465,7 +518,7 @@
     /// </summary>
     private Cell RatingCell(Entry row) =>
         row.Person is { } person
-            ? new(this.RatingOf(person))
+            ? new(this.RatingOf(person), Mark: person.IsConfirmed ? null : OutsideUnconfirmed)
             : new(
                 this.RatingOf(row.Bot!),
                 Mark: this.SizeChosen is { } size ? this.AtSize(row.BotId, size).Mark : this.GameWideMark(row.BotId)
@@ -575,7 +628,9 @@
             return;
         }
 
-        this._board = view[BoardChoice] is BotsBoard or PlayersBoard ? view[BoardChoice]! : EveryoneBoard;
+        this._board = view[BoardChoice] is BotsBoard or PlayersBoard or OutsideBoard
+            ? view[BoardChoice]!
+            : EveryoneBoard;
         this._sizeId = view[SizeChoice] ?? string.Empty;
         this._sortKey = view.Sort;
         int sort = this.Columns.All.FindIndex(column => column.Key == view.Sort);
@@ -603,6 +658,13 @@
     {
         this._board = $"{change.Value}";
         await this.Resorted();
+    }
+
+    /// <summary>Outside bots unconfirmed left out, or shown, from the first page.</summary>
+    private void ChooseConfirmedOnly(ChangeEventArgs change)
+    {
+        this._confirmedOnly = Equals(change.Value, true);
+        this._page = 0;
     }
 
     /// <summary>The games at the size chosen alone, or at all sizes, by the first column, from the first page.</summary>
@@ -663,19 +725,27 @@
     /// 2026-11-19).
     /// </summary>
     private static string KindOf(Row row) =>
-        (row.BotId, row.UsesAi) switch
+        (row.Owner, row.BotId, row.UsesAi) switch
         {
-            (null, _) => "Person",
-            (_, false) => "Bot, a plain algorithm",
+            ({ } owner, _, _) => $"Outside bot, {owner}'s",
+            (_, null, _) => "Person",
+            (_, _, false) => "Bot, a plain algorithm",
             _ => "Bot, an AI",
         };
 
     /// <summary>
     /// A row's kind as an icon: 🧑 a person, 🤖 a bot; a bot by an AI the robot as drawn, as Claude's own is
     /// elsewhere, and a plain algorithm the same robot tinted apart by its class (the user's report of 2026-11-20: a
-    /// brain was a blob, unlike the other icons; then, the untinted robot better the AI's).
+    /// brain was a blob, unlike the other icons; then, the untinted robot better the AI's); 🔌 an outside bot, plugged
+    /// in from elsewhere (the user, 2026-12-09: "distinguished from humans and from our own bots").
     /// </summary>
-    private static string IconOf(Row row) => row.BotId is null ? "🧑" : "🤖";
+    private static string IconOf(Row row) =>
+        row.Owner is not null ? "🔌"
+        : row.BotId is null ? "🧑"
+        : "🤖";
+
+    /// <summary>The class tinting a plain algorithm's robot apart from an AI's.</summary>
+    private static string? ClassOf(Row row) => row.BotId is not null && !row.UsesAi ? "mechanical" : null;
 
     /// <summary>
     /// The game's people and bots, both asked for at once: a board or a rating chosen is then shown from them at once,
@@ -739,9 +809,9 @@
             ImmutableList<Field> fields = this.Fields;
             IEnumerable<Entry> entries =
             [
-                .. this._board == BotsBoard
-                    ? []
-                    : people.Select(person => new Entry(person.Name) { PlayerId = person.PlayerId, Person = person }),
+                .. people.Where(this.IsShown).Select(person =>
+                    new Entry(person.Name) { PlayerId = person.PlayerId, Person = person, Owner = person.Owner }
+                ),
                 .. this._board == PlayersBoard
                     ? []
                     : bots.Select(bot => new Entry(bot.Name) { BotId = bot.BotId, UsesAi = bot.UsesAi, Bot = bot }),
@@ -753,6 +823,7 @@
                     ImmutableList<Cell> cells = [.. fields.Select(figure => figure.Of(entry))];
                     return new Row(entry.Name, [.. cells.Select(cell => cell.Value)])
                     {
+                        Owner = entry.Owner,
                         PlayerId = entry.PlayerId,
                         BotId = entry.BotId,
                         UsesAi = entry.UsesAi,
@@ -763,6 +834,15 @@
             ];
         }
     }
+
+    /// <summary>
+    /// Whether the board chosen shows a standing of the server's leaderboard of people: a person's, on people's board or
+    /// everyone's; an outside bot's, on outside bots' or everyone's, if confirmed or the player asked for every one.
+    /// </summary>
+    private bool IsShown(StandingDto standing) =>
+        standing.Owner is null
+            ? this._board is PlayersBoard or EveryoneBoard
+            : (this._board is OutsideBoard or EveryoneBoard) && (standing.IsConfirmed || !this._confirmedOnly);
 
     /// <summary>A column a board may be sorted by: its class, header and what it means, if the header says too little.</summary>
     private sealed record Column(string Key, string Header, string? Title);
@@ -788,6 +868,9 @@
     /// <summary>Whom a row is of: a person, with their standing, or a bot, with its.</summary>
     private sealed record Entry(string Name)
     {
+        /// <summary>For an outside bot, the name of the player who registered it.</summary>
+        public string? Owner { get; init; }
+
         public string? PlayerId { get; init; }
 
         public string? BotId { get; init; }
@@ -809,6 +892,9 @@
 
     private sealed record Row(string Name, ImmutableList<double> Values)
     {
+        /// <summary>For an outside bot, the name of the player who registered it.</summary>
+        public string? Owner { get; init; }
+
         public string? PlayerId { get; init; }
 
         public string? BotId { get; init; }

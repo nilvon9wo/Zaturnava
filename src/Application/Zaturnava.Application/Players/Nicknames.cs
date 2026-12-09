@@ -41,6 +41,12 @@ public static class Nicknames
             (true, { } own) => $"{own} ({name}'s {Ai})",
         };
 
+    /// <summary>What marks a seat an outside bot plays (<see cref="PlayerService.RegisterBot"/>).</summary>
+    public const string Bot = "bot";
+
+    /// <summary>An outside bot, by its own name and its owner's: "Deep Blue (Ada's bot)".</summary>
+    public static string OfBot(string name, string owner) => $"{name} ({owner}'s {Bot})";
+
     private static string? Cut(string nickname) =>
         nickname.Length == 0 ? null : nickname[..Math.Min(nickname.Length, MaximumLength)].TrimEnd();
 }

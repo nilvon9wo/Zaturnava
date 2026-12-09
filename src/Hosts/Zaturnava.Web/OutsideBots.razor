@@ -1,0 +1,106 @@
+@* A signed-in player's outside bots, in their profile (the user's request of 2026-12-09): programs of theirs that play
+   as themselves, by a name of their own, their results kept under it and shown on the leaderboard apart from
+   people's. The player registers one by name, and is shown its token once; may ask another for any of them, shown
+   once too; and may forget one, asked first, here, since its standings go with it. *@
+@inject IGameServing Games
+
+<section class="outside-bots" aria-labelledby="outside-bots-title">
+    <h3 id="outside-bots-title">Your bots</h3>
+    <p>A program of yours may play as itself, with its own name and rating, under a token of its own. Its games
+        against you, or your other bots, on the other side, are never rated.</p>
+    @if (!this._bots.IsEmpty)
+    {
+        <table class="outside-bot-list">
+            <tbody>
+                @foreach (OutsideBotDto bot in this._bots)
+                {
+                    <tr>
+                        <th scope="row">@bot.Name</th>
+                        <td>
+                            <button class="bot-token" @onclick="() => this.IssueToken(bot)">New token</button>
+                            <button class="remove-bot" @onclick="() => this._removing = bot">Remove</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (this._removing is { } removing)
+    {
+        <p class="confirm-removal" role="alertdialog" aria-label="Remove @removing.Name?">
+            Remove @removing.Name? Its standings are forgotten with it. This cannot be undone.
+            <button class="remove-confirmed" @onclick="() => this.Remove(removing)">Remove it</button>
+            <button class="remove-cancelled" @onclick="() => this._removing = null">Keep it</button>
+        </p>
+    }
+    <label class="bot-name">
+        A new bot's name
+        <input class="bot-name"
+               maxlength="@RenameRequest.MaximumNameLength"
+               @bind="this._name"
+               @bind:event="oninput" />
+        <button class="register-bot"
+                disabled="@string.IsNullOrWhiteSpace(this._name)"
+                @onclick="this.Register">Register</button>
+    </label>
+    @if (this._issued is var (name, token))
+    {
+        <p class="bot-token">@name's token, shown only this once: <code>@token</code></p>
+    }
+    @if (this._notice is { } notice)
+    {
+        <p class="notice" role="alert">@notice</p>
+    }
+</section>
+
+@code {
+    /// <summary>The token of the player whose bots these are.</summary>
+    [Parameter, EditorRequired]
+    public string Token { get; set; } = string.Empty;
+
+    private ImmutableList<OutsideBotDto> _bots = [];
+    private string _name = string.Empty;
+
+    /// <summary>The bot, and its token, last issued: shown once, until the profile closes.</summary>
+    private (string Name, string Token)? _issued;
+
+    /// <summary>The bot the player asked to remove, until they confirm or think better of it.</summary>
+    private OutsideBotDto? _removing;
+
+    private string? _notice;
+
+    protected override async Task OnInitializedAsync() =>
+        this._notice = await Requests.Attempt(this.List);
+
+    private async Task List() =>
+        this._bots = await this.Games.MyBots(this.Token, CancellationToken.None) ?? [];
+
+    private async Task Register() =>
+        this._notice = await Requests.Attempt(async () =>
+        {
+            if (await this.Games.RegisterBot(this.Token, this._name.Trim(), CancellationToken.None) is { } bot)
+            {
+                this._issued = (bot.Name, bot.Token ?? string.Empty);
+                this._name = string.Empty;
+                await this.List();
+            }
+        });
+
+    private async Task IssueToken(OutsideBotDto bot) =>
+        this._notice = await Requests.Attempt(async () =>
+            this._issued = await this.Games.BotToken(this.Token, bot.Id, CancellationToken.None) is { } token
+                ? (bot.Name, token)
+                : null
+        );
+
+    private async Task Remove(OutsideBotDto bot)
+    {
+        this._removing = null;
+        this._issued = null;
+        this._notice = await Requests.Attempt(async () =>
+        {
+            _ = await this.Games.RemoveBot(this.Token, bot.Id, CancellationToken.None);
+            await this.List();
+        });
+    }
+}

@@ -516,6 +516,54 @@ internal sealed class FakeGameServer : IGameServing
     public Task<string?> AiToken([Required] string token, CancellationToken cancellationToken) =>
         this.SignedIn(() => this.Players.ContainsKey(token) ? "ai-" + token : null);
 
+    /// <summary>The outside bots of every player signed in: none, unless a test sets or registers some.</summary>
+    public ImmutableList<OutsideBotDto> OutsideBots { get; set; } = [];
+
+    public Task<ImmutableList<OutsideBotDto>?> MyBots([Required] string token, CancellationToken cancellationToken) =>
+        this.SignedIn(() => this.Players.ContainsKey(token) ? this.OutsideBots : null);
+
+    public Task<OutsideBotDto?> RegisterBot(
+        [Required] string token,
+        [Required] string name,
+        CancellationToken cancellationToken
+    ) =>
+        this.SignedIn(() =>
+        {
+            if (!this.Players.ContainsKey(token))
+            {
+                return null;
+            }
+
+            OutsideBotDto bot = new($"bot{this.OutsideBots.Count}", name);
+            this.OutsideBots = this.OutsideBots.Add(bot);
+            return bot with { Token = $"bot-{name}" };
+        });
+
+    public Task<string?> BotToken(
+        [Required] string token,
+        [Required] string botId,
+        CancellationToken cancellationToken
+    ) =>
+        this.SignedIn(() =>
+            this.Players.ContainsKey(token) && this.OutsideBots.Any(bot => bot.Id == botId)
+                ? $"bot-again-{botId}"
+                : null
+        );
+
+    public Task<bool> RemoveBot(
+        [Required] string token,
+        [Required] string botId,
+        CancellationToken cancellationToken
+    ) =>
+        this.SignedIn(() =>
+        {
+            int before = this.OutsideBots.Count;
+            this.OutsideBots = this.Players.ContainsKey(token)
+                ? this.OutsideBots.RemoveAll(bot => bot.Id == botId)
+                : this.OutsideBots;
+            return this.OutsideBots.Count < before;
+        });
+
     /// <summary>The profiles anyone may see, by player id: none, unless a test sets some.</summary>
     public ImmutableDictionary<string, ProfileDto> Profiles { get; set; } = [];
 

@@ -41,6 +41,10 @@ internal static class SignInEndpoints
         _ = routes.MapPost(GameRoutes.LinkCode, LinkCode);
         _ = routes.MapDelete(GameRoutes.Logins + "/{provider}", Unlink);
         _ = routes.MapPost(GameRoutes.AiToken, AiToken);
+        _ = routes.MapGet(GameRoutes.MyBots, MyBots);
+        _ = routes.MapPost(GameRoutes.MyBots, RegisterBot);
+        _ = routes.MapPost(GameRoutes.MyBotToken("{botId}"), BotToken);
+        _ = routes.MapDelete(GameRoutes.MyBot("{botId}"), RemoveBot);
         _ = routes.MapGet(GameRoutes.Players + "/{playerId}", Profile);
         _ = routes.MapPost(GameRoutes.Aliases, TakeAlias);
         _ = routes.MapGet(GameRoutes.MyAlias, MyAlias);
@@ -254,6 +258,57 @@ internal static class SignInEndpoints
     ) =>
         SeatToken.OrNull(request) is { } token && await players.AiToken(token, cancellationToken) is { } issued
             ? TypedResults.Ok(new AiTokenDto(issued))
+            : TypedResults.Unauthorized();
+
+    /// <summary>The outside bots the player the token stands for has registered, by name.</summary>
+    private static async Task<Results<Ok<ImmutableList<OutsideBotDto>>, UnauthorizedHttpResult>> MyBots(
+        HttpRequest request,
+        PlayerService players,
+        CancellationToken cancellationToken
+    ) =>
+        SeatToken.OrNull(request) is { } token && await players.Find(token, cancellationToken) is not null
+            ? TypedResults.Ok<ImmutableList<OutsideBotDto>>(
+                [
+                    .. (await players.Bots(token, cancellationToken)).Select(bot =>
+                        new OutsideBotDto(bot.Id.Value, bot.Name)
+                    ),
+                ]
+            )
+            : TypedResults.Unauthorized();
+
+    /// <summary>Registers an outside bot for the player the token stands for, and gives its token.</summary>
+    private static async Task<Results<Ok<OutsideBotDto>, UnauthorizedHttpResult>> RegisterBot(
+        RegisterBotRequest registering,
+        HttpRequest request,
+        PlayerService players,
+        CancellationToken cancellationToken
+    ) =>
+        SeatToken.OrNull(request) is { } token
+        && await players.RegisterBot(token, registering.Name, cancellationToken) is { } bot
+            ? TypedResults.Ok(new OutsideBotDto(bot.Player.Id.Value, bot.Player.Name) { Token = bot.Token })
+            : TypedResults.Unauthorized();
+
+    /// <summary>Another token for the player's outside bot; refused, if it is not theirs.</summary>
+    private static async Task<Results<Ok<OutsideBotDto>, UnauthorizedHttpResult>> BotToken(
+        string botId,
+        HttpRequest request,
+        PlayerService players,
+        CancellationToken cancellationToken
+    ) =>
+        SeatToken.OrNull(request) is { } token
+        && await players.BotToken(token, new PlayerId(botId), cancellationToken) is { } issued
+            ? TypedResults.Ok(new OutsideBotDto(botId, string.Empty) { Token = issued })
+            : TypedResults.Unauthorized();
+
+    /// <summary>Forgets the player's outside bot; refused, if it is not theirs.</summary>
+    private static async Task<Results<NoContent, UnauthorizedHttpResult>> RemoveBot(
+        string botId,
+        HttpRequest request,
+        PlayerService players,
+        CancellationToken cancellationToken
+    ) =>
+        SeatToken.OrNull(request) is { } token && await players.RemoveBot(token, new PlayerId(botId), cancellationToken)
+            ? TypedResults.NoContent()
             : TypedResults.Unauthorized();
 
     /// <summary>The player as anyone may see them: their name, description and the services they show.</summary>

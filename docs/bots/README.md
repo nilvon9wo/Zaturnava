@@ -18,6 +18,9 @@ as many games as you like, without a server at all.
 To seat your AI in a game you set up yourself, choose **Custom** in the lobby and, for its seat, **Your own
 AI**: the seat stays open, and while any seat is open the table shows the game's id. Your AI takes the seat
 with that id and an AI token, made under **New AI token** in your profile (see [the HTTP API](http-api.md)).
+An AI token plays as you. For your program to play as itself, with its own name and rating on the leaderboard,
+register it as an outside bot under **Your bots** in your profile, and claim seats with its token (see
+[outside bots](http-api.md#outside-bots)).
 
 Whichever way you connect, your AI sees exactly what a person sees and may do exactly what a person
 may: the server tells it which actions are legal, and refuses any other. Nothing it does needs a key

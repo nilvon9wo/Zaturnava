@@ -19,6 +19,15 @@ public interface IPlayerPersisting
     /// <summary>The player whose session the token's hash is, if any.</summary>
     Task<Player?> BySession([Required] string tokenHash, CancellationToken cancellationToken);
 
+    /// <summary>Each of <paramref name="players"/> still known, without logins; one forgotten is left out.</summary>
+    Task<ImmutableDictionary<PlayerId, Player>> ByIds(
+        [Required] ImmutableList<PlayerId> players,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>The outside bots <paramref name="owner"/> registered (<see cref="Player.Owner"/>), by name.</summary>
+    Task<ImmutableList<Player>> BotsOf(PlayerId owner, CancellationToken cancellationToken);
+
     /// <summary>The name of each of <paramref name="players"/> still known; one forgotten is left out.</summary>
     Task<ImmutableDictionary<PlayerId, string>> Names(
         [Required] ImmutableList<PlayerId> players,
@@ -39,10 +48,12 @@ public interface IPlayerPersisting
         CancellationToken cancellationToken
     );
 
-    /// <summary>Keeps that the player signed in at <paramref name="time"/>.</summary>
+    /// <summary>
+    /// Keeps that the player signed in at <paramref name="time"/>, once more (<see cref="Player.SignIns"/>).
+    /// </summary>
     Task MarkSignedIn(PlayerId player, DateTimeOffset time, CancellationToken cancellationToken);
 
-    /// <summary>Keeps a new player, with their logins.</summary>
+    /// <summary>Keeps a new player, with their logins, or a new outside bot, with its owner.</summary>
     Task Add([Required] Player player, CancellationToken cancellationToken);
 
     /// <summary>Names the player anew.</summary>

@@ -263,6 +263,46 @@ public sealed class HttpGameClient(HttpClient http) : IGameServing
         (await this.IfSomeone<AiTokenDto>(HttpMethod.Post, GameRoutes.AiToken, null, token, cancellationToken))
             ?.Token;
 
+    public Task<ImmutableList<OutsideBotDto>?> MyBots([Required] string token, CancellationToken cancellationToken) =>
+        this.IfSomeone<ImmutableList<OutsideBotDto>>(HttpMethod.Get, GameRoutes.MyBots, null, token, cancellationToken);
+
+    public Task<OutsideBotDto?> RegisterBot(
+        [Required] string token,
+        [Required] string name,
+        CancellationToken cancellationToken
+    ) =>
+        this.IfSomeone<OutsideBotDto>(
+            HttpMethod.Post,
+            GameRoutes.MyBots,
+            new RegisterBotRequest(name),
+            token,
+            cancellationToken
+        );
+
+    public async Task<string?> BotToken(
+        [Required] string token,
+        [Required] string botId,
+        CancellationToken cancellationToken
+    ) =>
+        (await this.IfSomeone<OutsideBotDto>(
+            HttpMethod.Post,
+            GameRoutes.MyBotToken(botId),
+            null,
+            token,
+            cancellationToken
+        ))?.Token;
+
+    public async Task<bool> RemoveBot(
+        [Required] string token,
+        [Required] string botId,
+        CancellationToken cancellationToken
+    )
+    {
+        using HttpResponseMessage response =
+            await this.Exchange(HttpMethod.Delete, GameRoutes.MyBot(botId), null, token, cancellationToken);
+        return await StoodForSomeone(response, cancellationToken);
+    }
+
     public async Task<ProfileDto?> Profile([Required] string playerId, CancellationToken cancellationToken)
     {
         using HttpResponseMessage response =

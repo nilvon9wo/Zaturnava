@@ -10,8 +10,9 @@ namespace Net.NowhereAtAll.Zaturnava.Application.Players;
 /// Signing in, which is optional: a provider vouches for a login, and the player whose login it is (made the first
 /// time, named as the provider names them) gets a token, as a seat's is made (<see cref="SeatTokens"/>), to show
 /// from then on. Only its hash is kept. A player may sign in with several services (<see cref="Link"/>), name
-/// themselves as they please (<see cref="Rename"/>), and give an AI a token of its own to play for them
-/// (<see cref="AiToken"/>), which may do nothing to their account. When each last signed in is kept.
+/// themselves as they please (<see cref="Rename"/>), give an AI a token of its own to play for them
+/// (<see cref="AiToken"/>), which may do nothing to their account, and register outside bots, each playing as itself
+/// (<see cref="RegisterBot"/>). When each last signed in is kept, and how often.
 /// </summary>
 public sealed class PlayerService(
     IPlayerPersisting store,
@@ -26,6 +27,12 @@ public sealed class PlayerService(
 
     /// <summary>How an AI's token begins: it is part of what is hashed, so it cannot be taken off.</summary>
     public const string AiTokenPrefix = "ai-";
+
+    /// <summary>How an outside bot's token begins (<see cref="RegisterBot"/>), as an AI's does.</summary>
+    public const string BotTokenPrefix = "bot-";
+
+    /// <summary>The most outside bots one player may register (Proposed).</summary>
+    public const int MostBots = 10;
 
     /// <summary>A new player's name, when the provider gives none.</summary>
     public const string Unnamed = "Player";
@@ -149,6 +156,100 @@ public sealed class PlayerService(
     /// <summary>Whether the token is an AI's (<see cref="AiToken"/>), whether or not it stands for anyone.</summary>
     public static bool IsAiToken(string? token) =>
         token?.StartsWith(AiTokenPrefix, StringComparison.Ordinal) == true;
+
+    /// <summary>
+    /// Whether the token is an outside bot's (<see cref="RegisterBot"/>), whether or not it stands for anyone: what
+    /// it claims, it claims as an AI, under its own name.
+    /// </summary>
+    public static bool IsBotToken(string? token) =>
+        token?.StartsWith(BotTokenPrefix, StringComparison.Ordinal) == true;
+
+    /// <summary>
+    /// Registers an outside bot for the player the token stands for (none, if it stands for no one), by
+    /// <paramref name="name"/>, as a player's is made (<see cref="Rename"/>), and gives it a token of its own: it plays
+    /// as itself, its results kept under its name, shown apart from people's and the server's bots' (the user,
+    /// 2026-12-09). Its token may play and talk, but change no account. Its games against its owner, or another of
+    /// their bots, are never rated (<see cref="StandingService"/>).
+    /// </summary>
+    /// <exception cref="AiTokenRefusedException">The token is an AI's, or a bot's.</exception>
+    /// <exception cref="BotNameMissingException">The name has nothing in it.</exception>
+    /// <exception cref="NameTakenException">Someone else goes by the name.</exception>
+    /// <exception cref="TooManyBotsException">The player has <see cref="MostBots"/> already.</exception>
+    public async Task<SignedIn?> RegisterBot(
+        [Required] string token,
+        string? name,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await this.Owner(token, cancellationToken) is not { } owner)
+        {
+            return null;
+        }
+
+        string named = NameOf(name) ?? throw new BotNameMissingException();
+        if (await this.IsTaken(named, null, cancellationToken))
+        {
+            throw new NameTakenException(named);
+        }
+
+        if ((await this._store.BotsOf(owner.Id, cancellationToken)).Count >= MostBots)
+        {
+            throw new TooManyBotsException();
+        }
+
+        Player bot = await this.Add(new Player(PlayerId.New(), named, []) { Owner = owner.Id }, cancellationToken);
+        return new SignedIn(bot, await this.BotSession(bot, cancellationToken));
+    }
+
+    /// <summary>
+    /// The outside bots the player the token stands for has registered, by name; none, if it stands for no one.
+    /// </summary>
+    /// <exception cref="AiTokenRefusedException">The token is an AI's, or a bot's.</exception>
+    public async Task<ImmutableList<Player>> Bots([Required] string token, CancellationToken cancellationToken) =>
+        await this.Owner(token, cancellationToken) is { } owner
+            ? await this._store.BotsOf(owner.Id, cancellationToken)
+            : [];
+
+    /// <summary>
+    /// A new token for the player's outside bot <paramref name="bot"/>, as when it was registered, every token it had
+    /// before still good until signed out with; none, if the token stands for no one, or the bot is not theirs.
+    /// </summary>
+    /// <exception cref="AiTokenRefusedException">The token is an AI's, or a bot's.</exception>
+    public async Task<string?> BotToken(
+        [Required] string token,
+        PlayerId bot,
+        CancellationToken cancellationToken
+    ) =>
+        await this.Owner(token, cancellationToken) is { } owner
+        && await this._store.ById(bot, cancellationToken) is { } known
+        && known.Owner == owner.Id
+            ? await this.BotSession(known, cancellationToken)
+            : null;
+
+    /// <summary>
+    /// Forgets the player's outside bot <paramref name="bot"/>, its standings with it; whether there was one of theirs
+    /// to forget.
+    /// </summary>
+    /// <exception cref="AiTokenRefusedException">The token is an AI's, or a bot's.</exception>
+    public async Task<bool> RemoveBot([Required] string token, PlayerId bot, CancellationToken cancellationToken)
+    {
+        if (await this.Owner(token, cancellationToken) is not { } owner
+            || await this._store.ById(bot, cancellationToken) is not { } known
+            || known.Owner != owner.Id)
+        {
+            return false;
+        }
+
+        await this._store.Remove(bot, cancellationToken);
+        return true;
+    }
+
+    private async Task<string> BotSession(Player bot, CancellationToken cancellationToken)
+    {
+        string issued = BotTokenPrefix + SeatTokens.Issue();
+        await this._store.AddSession(bot.Id, SeatTokens.Hash(issued), cancellationToken);
+        return issued;
+    }
 
     /// <summary>
     /// A new token for an AI to play for the player the token stands for (none, if it stands for no one): what it
@@ -347,9 +448,9 @@ public sealed class PlayerService(
     /// <summary>
     /// What to call whoever holds each person's seat: their name, if they were signed in when they claimed it;
     /// <see cref="Deleted"/> if they have since deleted their account; if not signed in, their nickname as a guest
-    /// (<see cref="Nicknames.Shown"/>). A seat an AI plays says so: "Ada (AI)", "Sage (Ada's AI)", "Bot (AI guest)".
-    /// Bots' and open
-    /// seats are left out.
+    /// (<see cref="Nicknames.Shown"/>). A seat an AI plays says so: "Ada (AI)", "Sage (Ada's AI)", "Bot (AI guest)";
+    /// an outside bot, by its own name and its owner's: "Deep Blue (Ada's bot)". The server's bots' and open seats
+    /// are left out.
     /// </summary>
     public async Task<ImmutableDictionary<HumanSeat, string>> NamesOf(
         [Required] IEnumerable<SeatController> seats,
@@ -357,13 +458,21 @@ public sealed class PlayerService(
     )
     {
         ImmutableList<HumanSeat> people = [.. seats.OfType<HumanSeat>().Distinct()];
-        ImmutableDictionary<PlayerId, string> names =
-            await this._store.Names([.. people.Select(seat => seat.Claimant).OfType<PlayerId>()], cancellationToken);
+        ImmutableDictionary<PlayerId, Player> known =
+            await this._store.ByIds([.. people.Select(seat => seat.Claimant).OfType<PlayerId>()], cancellationToken);
+        ImmutableDictionary<PlayerId, string> owners = await this._store.Names(
+            [.. known.Values.Select(player => player.Owner).OfType<PlayerId>()],
+            cancellationToken
+        );
         return people.ToImmutableDictionary(
             seat => seat,
-            seat => seat.Claimant is { } claimant
-                ? Nicknames.Labelled(names.GetValueOrDefault(claimant, Deleted), seat.IsAi, seat.Nickname)
-                : Nicknames.Shown(seat.Nickname, seat.IsAi)
+            seat => (seat.Claimant, seat.Claimant is { } claimant ? known.GetValueOrDefault(claimant) : null) switch
+            {
+                (_, { Owner: { } owner } bot) => Nicknames.OfBot(bot.Name, owners.GetValueOrDefault(owner, Deleted)),
+                (_, { } player) => Nicknames.Labelled(player.Name, seat.IsAi, seat.Nickname),
+                ({ }, null) => Nicknames.Labelled(Deleted, seat.IsAi, seat.Nickname),
+                (null, _) => Nicknames.Shown(seat.Nickname, seat.IsAi),
+            }
         );
     }
 
@@ -383,6 +492,12 @@ public sealed class PlayerService(
             return false;
         }
 
+        // their outside bots with them: no one would control them any more
+        foreach (Player bot in await this._store.BotsOf(player.Id, cancellationToken))
+        {
+            await this._store.Remove(bot.Id, cancellationToken);
+        }
+
         await this._store.Remove(player.Id, cancellationToken);
         return true;
     }
@@ -398,9 +513,11 @@ public sealed class PlayerService(
         name.Length == 0 ? null : name[..Math.Min(name.Length, MaximumNameLength)].TrimEnd();
 
     /// <summary>The player the token stands for, if it may change their account.</summary>
-    /// <exception cref="AiTokenRefusedException">The token is an AI's.</exception>
+    /// <exception cref="AiTokenRefusedException">The token is an AI's, or an outside bot's.</exception>
     private Task<Player?> Owner(string token, CancellationToken cancellationToken) =>
-        IsAiToken(token) ? throw new AiTokenRefusedException() : this.Find(token, cancellationToken);
+        IsAiToken(token) || IsBotToken(token)
+            ? throw new AiTokenRefusedException()
+            : this.Find(token, cancellationToken);
 
     private async Task<Player> Add(Player player, CancellationToken cancellationToken)
     {

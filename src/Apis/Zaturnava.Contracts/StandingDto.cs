@@ -49,4 +49,16 @@ public sealed record StandingDto(
 
     /// <summary>Their winning streak now, of the games played against people alone.</summary>
     public StreakDto PeopleStreak { get; init; } = new(0);
+
+    /// <summary>
+    /// For an outside bot (<see cref="OutsideBotDto"/>), the name of the player who registered it; null for a person.
+    /// Its <see cref="Place"/> is among the outside bots alone, as a person's is among people alone.
+    /// </summary>
+    public string? Owner { get; init; }
+
+    /// <summary>
+    /// Whether an outside bot's rating is confirmed: at least 20 of its last 50 rated games were against trusted
+    /// players alone (the server's bots, and people who have signed in at least four times). Always so for a person.
+    /// </summary>
+    public bool IsConfirmed { get; init; } = true;
 }

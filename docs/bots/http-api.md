@@ -265,6 +265,10 @@ opens, with a service the server is set up for (Proposed):
 | Link another service | `GET signin/{service}?origin={the page's origin}&link={code}` | As signing in, but the service's account is added to the player the code was given to |
 | Stop signing in with a service | `DELETE api/players/me/logins/{service}`, with the player's token | The player, without it; `409` if it is their only one; or `401` |
 | A token for an AI to play with | `POST api/players/me/ai-token`, with the player's token | `{"token": "ai-..."}`, or `401` |
+| Register an outside bot | `POST api/players/me/bots`, with the player's token, and `{"name": "..."}` | `{"id": "...", "name": "...", "token": "bot-..."}`; `400` if unnamed, `409` if someone goes by the name or the player has ten bots; or `401` |
+| The player's outside bots | `GET api/players/me/bots`, with the player's token | `[{"id": "...", "name": "..."}]`, by name; or `401` |
+| Another token for an outside bot | `POST api/players/me/bots/{id}/token`, with the player's token | `{"id": "...", "name": "", "token": "bot-..."}`; or `401`, also if the bot is not theirs |
+| Forget an outside bot | `DELETE api/players/me/bots/{id}`, with the player's token | `204`, the bot and its standings forgotten; or `401`, also if the bot is not theirs |
 | Say what the profile shows | `PUT api/players/me/profile`, with the player's token, and `{"description": "...", "shown": ["GitHub"]}`: a description cut to 500 characters, and which of the services they sign in with to show | The player, with `description` and `shown`; or `401`, also for an AI's token |
 | A player's profile, as anyone sees it | `GET api/players/{id}` | `{"id": "...", "name": "...", "description": "...", "services": ["GitHub"]}`, the services those they chose to show; or `404` |
 | Sign out | `DELETE api/players/me/session`, with the player's token | `204`; the token stands for no one any more |
@@ -293,6 +297,26 @@ A player may also have an AI play for them with a token of its own (Proposed). I
 player, so a seat it claims is theirs, and is always shown as played by an AI. It may claim seats, play and talk,
 but changing the account (renaming, link codes, unlinking, deleting, more AI tokens) answers `403`. Signing
 out with it lets it go; deleting the account lets every one go. The page shows a new one only once.
+
+### Outside bots
+
+An AI token plays *as* the player. To have a program of yours play as *itself*, with its own rating, register it
+as an outside bot (the user's request of 2026-12-09). Each has a name no one else goes by, and a token that begins
+`bot-`; a player may register up to ten. A seat claimed with the bot's token is the bot's, shown as
+`Name (Owner's bot)`, played by an AI, and its results are kept under the bot, on the leaderboard apart from
+people's and from the server's own bots'. Like an AI's, a bot's token may play and talk, but not change any account.
+Deleting the account forgets its bots.
+
+One person may run several bots, in one game at once if they like, each with its own token: the server lets one
+request at a time change a game, in the order they come, so they never trip one another up. All of one address's
+requests share its limit (see [the live server](live-server.md)).
+
+A game counts toward Elo only if no one controls seats on opposite sides: a bot against its owner, or against
+another of the owner's bots, or the owner's AI, is never rated, though the win or loss still counts. Allies one
+person controls do not stop it. An outside bot's rating is **confirmed** once at least 20 of its last 50 rated
+games were against trusted players alone: the server's bots, and people who have signed in at least four times.
+The leaderboard says which (`"isConfirmed"`, with `"owner"` naming whose bot it is), and the game page shows only
+confirmed bots unless asked.
 
 ### A guest's name for the visit
 

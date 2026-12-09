@@ -47,6 +47,39 @@ public sealed record Standing(PlayerId Player, string Game)
     /// <summary>How many games of it they finished.</summary>
     public int Played => this.Won + this.Lost + this.Drawn;
 
+    /// <summary>How many of the last rated games <see cref="RecentTrusted"/> tells of (Stated, 2026-12-09).</summary>
+    public const int RecentGames = 50;
+
+    /// <summary>
+    /// How many of the last <see cref="RecentGames"/> rated games must have been against trusted players alone for an
+    /// outside bot's rating to be confirmed (Stated, 2026-12-09: "That seems reasonable to me; we can revisit it later
+    /// if we find it being abused").
+    /// </summary>
+    public const int ConfirmingGames = 20;
+
+    /// <summary>
+    /// Of their last rated games, at most <see cref="RecentGames"/> (<see cref="Recent"/>), newest in the lowest bit,
+    /// which were against trusted players alone (<see cref="StandingService"/>).
+    /// </summary>
+    public ulong RecentTrusted { get; init; }
+
+    /// <summary>How many rated games <see cref="RecentTrusted"/> tells of.</summary>
+    public int Recent { get; init; }
+
+    /// <summary>
+    /// Whether their rating is confirmed: at least <see cref="ConfirmingGames"/> of their last
+    /// <see cref="RecentGames"/> rated games were against trusted players alone. Asked of outside bots.
+    /// </summary>
+    public bool IsConfirmed => System.Numerics.BitOperations.PopCount(this.RecentTrusted) >= ConfirmingGames;
+
+    /// <summary>Where they stand, another rated game told of: against trusted players alone, or not.</summary>
+    public Standing RatedAgainst(bool isTrusted) =>
+        this with
+        {
+            RecentTrusted = ((this.RecentTrusted << 1) | (isTrusted ? 1UL : 0UL)) & ((1UL << RecentGames) - 1),
+            Recent = Math.Min(RecentGames, this.Recent + 1),
+        };
+
     /// <summary>
     /// Where they stand with <paramref name="other"/>'s games too, as one player (Proposed): games, experience and
     /// points added up, and the ratings averaged, each weighed by the games behind it, the surer deviation of the two

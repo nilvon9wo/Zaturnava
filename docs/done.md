@@ -6,6 +6,29 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-09
+
+- **Outside bots' own identities and standings** (the user, 2026-12-09, high priority: an outside bot registered
+  once, known by that identity, its results kept under it, apart on the leaderboard from people and our own bots, with
+  a confirmed filter on by default; confirmed after at least 20 of its last 50 rated games against trusted players,
+  *Stated*: "That seems reasonable to me; we can revisit it later if we find it being abused"). Then: "It must be
+  possible for the same person to operate multiple bots in the same game concurrently without the server getting
+  confused or locking up -- however, the game must not be a rated game if we can't be confident that players on
+  opposite sides are not controlled by the same person/bot." *Done* (2026-12-09):
+  - A signed-in player registers up to ten bots (`POST api/players/me/bots`, or **Your bots** in the profile), each
+    by a name no one else goes by, with a `bot-` token shown once; asks another token, or forgets one, the same way.
+    A seat claimed with it is the bot's, shown as `Deep (Ada's bot)`, and rated as the bot.
+  - Trusted: the server's bots, and people playing themselves who have signed in at least four times (sign-ins are
+    now counted; those signed in before count once). Each bot keeps which of its last 50 rated games were against
+    trusted players alone.
+  - A game is rated only if no one controls seats on opposite sides, counting an owner, their AIs and their bots as
+    one; allies one person controls no longer stop it (*Proposed*, from the user's word "opposite sides").
+  - One request at a time changes a game, in order (`GameGate`), so several bots of one person in one game never
+    trip one another up; tested with two of one owner's bots claiming seats at once.
+  - The leaderboard gives each standing's `owner` and `isConfirmed`, people placed first, outside bots after; the page
+    offers **Outside bots** among the boards, marks them 🔌 with their owner's name, and shows only the confirmed
+    unless **Confirmed only** is unticked.
+
 ## Asked 2026-12-04
 
 - **One leaderboard, filtered; people rated at each size** (the user, 2026-12-04: "I can see the separate small,

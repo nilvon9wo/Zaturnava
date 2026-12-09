@@ -27,6 +27,27 @@ public sealed class InMemoryPlayerStore : IPlayerPersisting
                 : null
         );
 
+    public Task<ImmutableDictionary<PlayerId, Player>> ByIds(
+        [Required] ImmutableList<PlayerId> players,
+        CancellationToken cancellationToken
+    ) =>
+        Task.FromResult(
+            players
+                .Distinct()
+                .Select(this._players.GetValueOrDefault)
+                .OfType<Player>()
+                .ToImmutableDictionary(player => player.Id)
+        );
+
+    public Task<ImmutableList<Player>> BotsOf(PlayerId owner, CancellationToken cancellationToken) =>
+        Task.FromResult<ImmutableList<Player>>(
+            [
+                .. this._players.Values
+                    .Where(player => player.Owner == owner)
+                    .OrderBy(player => player.Name, StringComparer.Ordinal),
+            ]
+        );
+
     public Task<ImmutableDictionary<PlayerId, string>> Names(
         [Required] ImmutableList<PlayerId> players,
         CancellationToken cancellationToken
@@ -60,7 +81,7 @@ public sealed class InMemoryPlayerStore : IPlayerPersisting
     public Task MarkSignedIn(PlayerId player, DateTimeOffset time, CancellationToken cancellationToken)
     {
         this._signedIn[player] = time;
-        return Task.CompletedTask;
+        return this.Change(player, known => known with { SignIns = known.SignIns + 1 });
     }
 
     public Task Add([Required] Player player, CancellationToken cancellationToken)

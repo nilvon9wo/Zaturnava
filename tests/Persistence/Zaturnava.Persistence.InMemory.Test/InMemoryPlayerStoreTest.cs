@@ -216,6 +216,30 @@ public sealed class InMemoryPlayerStoreTest
     }
 
     [Fact]
+    public async Task ByIdsAndBotsOf_WhenAPlayerRegisteredBots_ReadBackTheKnownAndTheirBotsByName()
+    {
+        // Arrange - Ada, signed in twice, and her bots, Zed and Deep (the user's request of 2026-12-09)
+        Player zed = new(new PlayerId("zed"), "Zed", []) { Owner = Ada.Id };
+        Player deep = new(new PlayerId("deep"), "Deep", []) { Owner = Ada.Id };
+        await this._store.Add(Ada, this._cancellation);
+        await this._store.Add(zed, this._cancellation);
+        await this._store.Add(deep, this._cancellation);
+        await this._store.MarkSignedIn(Ada.Id, DateTimeOffset.UnixEpoch, this._cancellation);
+        await this._store.MarkSignedIn(Ada.Id, DateTimeOffset.UnixEpoch, this._cancellation);
+
+        // Act
+        ImmutableDictionary<PlayerId, Player> known =
+            await this._store.ByIds([Ada.Id, zed.Id, new PlayerId("gone"), Ada.Id], this._cancellation);
+        ImmutableList<Player> bots = await this._store.BotsOf(Ada.Id, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (2, 2, Ada.Id, "Deep,Zed"),
+            (known.Count, known[Ada.Id].SignIns, known[zed.Id].Owner, string.Join(",", bots.Select(bot => bot.Name)))
+        );
+    }
+
+    [Fact]
     public async Task Remove_WhenThePlayerSignedIn_ForgetsWhen()
     {
         // Arrange

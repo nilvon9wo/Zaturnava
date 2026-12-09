@@ -988,6 +988,227 @@ public sealed class PlayerServiceTest
     }
 
     [Fact]
+    public async Task RegisterBot_WhenAPlayerNamesOne_GivesItAnIdentityOfItsOwnAndAToken()
+    {
+        // Arrange - the user, 2026-12-09: outside bots "independent identities ... persistently registered"
+        SignedIn ada = await this._service.SignIn(Login, "Ada", this._cancellation);
+
+        // Act
+        SignedIn? bot = await this._service.RegisterBot(ada.Token, "  Deep  ", this._cancellation);
+
+        // Assert - its token stands for it, and it is listed as Ada's
+        Assert.Equal(
+            ("Deep", ada.Player.Id, true, bot?.Player.Id, "Deep"),
+            (
+                bot?.Player.Name,
+                bot?.Player.Owner,
+                PlayerService.IsBotToken(bot?.Token),
+                (await this._service.Find(bot!.Token, this._cancellation))?.Id,
+                (await this._service.Bots(ada.Token, this._cancellation)).Single().Name
+            )
+        );
+    }
+
+    [Fact]
+    public async Task RegisterBot_WhenTheTokenStandsForNoOne_RegistersNone()
+    {
+        // Arrange - nothing beyond the empty store
+
+        // Act
+        SignedIn? bot = await this._service.RegisterBot("not a token", "Deep", this._cancellation);
+
+        // Assert
+        Assert.Equal((null, 0), (bot, (await this._service.Bots("not a token", this._cancellation)).Count));
+    }
+
+    [Theory]
+    [InlineData("Ada", "taken")]
+    [InlineData(" ", "missing")]
+    [InlineData("Deep", "too many")]
+    public async Task RegisterBot_WhenTheNameIsTakenOrMissingOrThePlayerHasTheMost_IsRefused(
+        string name,
+        string refusal
+    )
+    {
+        // Arrange
+        SignedIn ada = await this._service.SignIn(Login, "Ada", this._cancellation);
+        for (int bot = 0; refusal == "too many" && bot < PlayerService.MostBots; bot++)
+        {
+            _ = await this._service.RegisterBot(ada.Token, $"Bot {bot}", this._cancellation);
+        }
+
+        // Act
+        GameRequestException refused = await Assert.ThrowsAnyAsync<GameRequestException>(() =>
+            this._service.RegisterBot(ada.Token, name, this._cancellation)
+        );
+
+        // Assert
+        Assert.Equal(
+            refusal switch
+            {
+                "taken" => (typeof(NameTakenException), GameRequestFailure.Conflict),
+                "missing" => (typeof(BotNameMissingException), GameRequestFailure.Invalid),
+                _ => (typeof(TooManyBotsException), GameRequestFailure.Conflict),
+            },
+            (refused.GetType(), refused.Failure)
+        );
+    }
+
+    [Fact]
+    public async Task BotToken_WhenTheOwnerAsks_GivesTheirBotAnotherTokenButNoOneElsesBot()
+    {
+        // Arrange
+        SignedIn ada = await this._service.SignIn(Login, "Ada", this._cancellation);
+        SignedIn bea = await this._service.SignIn(Other, "Bea", this._cancellation);
+        SignedIn deep = await this._service.RegisterBot(ada.Token, "Deep", this._cancellation)
+            ?? throw new InvalidOperationException();
+
+        // Act
+        string? issued = await this._service.BotToken(ada.Token, deep.Player.Id, this._cancellation);
+        string? stolen = await this._service.BotToken(bea.Token, deep.Player.Id, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (deep.Player.Id, null),
+            ((await this._service.Find(issued!, this._cancellation))?.Id, stolen)
+        );
+    }
+
+    [Fact]
+    public async Task RemoveBot_WhenTheOwnerAsks_ForgetsTheirBotButNoOneElsesBot()
+    {
+        // Arrange
+        SignedIn ada = await this._service.SignIn(Login, "Ada", this._cancellation);
+        SignedIn bea = await this._service.SignIn(Other, "Bea", this._cancellation);
+        SignedIn deep = await this._service.RegisterBot(ada.Token, "Deep", this._cancellation)
+            ?? throw new InvalidOperationException();
+
+        // Act
+        bool byBea = await this._service.RemoveBot(bea.Token, deep.Player.Id, this._cancellation);
+        bool byAda = await this._service.RemoveBot(ada.Token, deep.Player.Id, this._cancellation);
+        bool again = await this._service.RemoveBot(ada.Token, deep.Player.Id, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (false, true, false, 0),
+            (byBea, byAda, again, (await this._service.Bots(ada.Token, this._cancellation)).Count)
+        );
+    }
+
+    [Theory]
+    [InlineData("no one")]
+    [InlineData("no bot")]
+    [InlineData("a person")]
+    public async Task BotTokenOrRemoveBot_WhenTheTokenStandsForNoOneOrTheBotIsUnknown_DoesNothing(string unknown)
+    {
+        // Arrange - a person is no bot, even to their own token
+        SignedIn ada = await this._service.SignIn(Login, "Ada", this._cancellation);
+        SignedIn deep = await this._service.RegisterBot(ada.Token, "Deep", this._cancellation)
+            ?? throw new InvalidOperationException();
+        (string token, PlayerId bot) = unknown switch
+        {
+            "no one" => ("not a token", deep.Player.Id),
+            "no bot" => (ada.Token, new PlayerId("unknown")),
+            _ => (ada.Token, ada.Player.Id),
+        };
+
+        // Act
+        string? issued = await this._service.BotToken(token, bot, this._cancellation);
+        bool removed = await this._service.RemoveBot(token, bot, this._cancellation);
+
+        // Assert
+        Assert.Equal((null, false), (issued, removed));
+    }
+
+    [Fact]
+    public async Task Delete_WhenThePlayerHasBots_ForgetsThemToo()
+    {
+        // Arrange
+        SignedIn ada = await this._service.SignIn(Login, "Ada", this._cancellation);
+        SignedIn deep = await this._service.RegisterBot(ada.Token, "Deep", this._cancellation)
+            ?? throw new InvalidOperationException();
+
+        // Act
+        _ = await this._service.Delete(ada.Token, this._cancellation);
+
+        // Assert
+        Assert.Null(await this._store.ById(deep.Player.Id, this._cancellation));
+    }
+
+    [Theory]
+    [InlineData("register")]
+    [InlineData("bots")]
+    [InlineData("bot token")]
+    [InlineData("remove bot")]
+    [InlineData("rename")]
+    public async Task Changing_WhenTheTokenIsABots_IsForbidden(string change)
+    {
+        // Arrange
+        SignedIn ada = await this._service.SignIn(Login, "Ada", this._cancellation);
+        SignedIn deep = await this._service.RegisterBot(ada.Token, "Deep", this._cancellation)
+            ?? throw new InvalidOperationException();
+
+        // Act
+        AiTokenRefusedException refused = await Assert.ThrowsAsync<AiTokenRefusedException>(() =>
+            change switch
+            {
+                "register" => this._service.RegisterBot(deep.Token, "Blue", this._cancellation),
+                "bots" => this._service.Bots(deep.Token, this._cancellation),
+                "bot token" => this._service.BotToken(deep.Token, deep.Player.Id, this._cancellation),
+                "remove bot" => this._service.RemoveBot(deep.Token, deep.Player.Id, this._cancellation),
+                _ => this._service.Rename(deep.Token, "Blue", this._cancellation),
+            }
+        );
+
+        // Assert
+        Assert.Equal(GameRequestFailure.Forbidden, refused.Failure);
+    }
+
+    [Fact]
+    public async Task NamesOf_WhenAnOutsideBotHoldsASeat_NamesItByItsOwnNameAndItsOwners()
+    {
+        // Arrange
+        SignedIn ada = await this._service.SignIn(Login, "Ada", this._cancellation);
+        SignedIn deep = await this._service.RegisterBot(ada.Token, "Deep", this._cancellation)
+            ?? throw new InvalidOperationException();
+        HumanSeat seat = new("A", deep.Player.Id, IsAi: true);
+
+        // Act
+        ImmutableDictionary<HumanSeat, string> names = await this._service.NamesOf([seat], this._cancellation);
+
+        // Assert
+        Assert.Equal("Deep (Ada's bot)", names[seat]);
+    }
+
+    [Fact]
+    public async Task SignIn_WhenAgain_CountsEachTime()
+    {
+        // Arrange
+        _ = await this._service.SignIn(Login, "Ada", this._cancellation);
+
+        // Act
+        SignedIn again = await this._service.SignIn(Login, "Ada", this._cancellation);
+
+        // Assert
+        Assert.Equal(2, (await this._store.ById(again.Player.Id, this._cancellation))?.SignIns);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("ai-anything", false)]
+    [InlineData("bot-anything", true)]
+    public void IsBotToken_WhenGivenAToken_SaysWhetherItBeginsAsABotsDoes(string? token, bool expected)
+    {
+        // Arrange - nothing
+
+        // Act
+        bool isBot = PlayerService.IsBotToken(token);
+
+        // Assert
+        Assert.Equal(expected, isBot);
+    }
+
+    [Fact]
     public void New_WhenTwoAreMade_AreDifferent()
     {
         // Arrange - nothing
