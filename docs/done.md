@@ -8,6 +8,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-09
 
+- **Show which squares would block a piece's leap** (the user, 2026-12-09, after report 5502b44c: "some way to show
+  on the board when a piece (such as an elephant, for example) is selected squares could/would be blocking squares
+  when they are occupied... not too noisy or confusing"; a barricade suggested as the symbol). *Done* (2026-12-09):
+  while a piece is picked up, each square a piece on which would block one of its lame leaps (a Xiangqi Horse's, an
+  Elephant's) shows a faint orange-and-white barricade, whether a piece stands there now or not, and only on the way
+  to squares on the board (`MoveGenerator.BlockersFrom`, `IRulesApplying.BlockersAt`, `PieceDto.Blockers`); a piece
+  whose leaps are freed by a lift shows none.
+- **A mercenary promoted into a kind that is not one stays one** (the user, 2026-12-09: a Shogi Pawn promoted into a
+  captured Queen is still a mercenary). Already so (`Mercenaries.Promoted`); now pinned by a test on Grand Legions'
+  own pieces.
 - **A captured Silver General cannot be hired** (report c3c17a8a, 2026-12-05; game 01083099, medium, action 439:
   the user took Red's Silver General, which should be a mercenary, but could not hire it). Replayed: that Silver
   General had started as a Noble, made one by Red's field promotion, and only a piece that *started* as a Shogi piece

@@ -260,6 +260,48 @@ public sealed class MoveGeneratorTest
         Assert.Equal([0], Targets(moves));
     }
 
+    [Theory]
+    [InlineData("horse", 2, "1,3")]
+    [InlineData("horse", 0, "1")]
+    [InlineData("stepper", 2, "")]
+    public void BlockersFrom_WhenAPieceStands_GivesTheCellsItsLameLeapsPassToCellsOnTheBoard(
+        string kind,
+        int at,
+        string expected
+    )
+    {
+        // Arrange - a Horse leaping two either way passes the cell between; from the end, one way leaves the board, so
+        // nothing on its way counts (the user, 2026-12-09: the board marks them while the piece is picked up); a
+        // Stepper no other blocks so; a piece of the enemy's on the leg, as any other, blocks
+        Position position = Position.Empty
+            .Place(new CellId(at), Friend(new PieceKindId(kind)))
+            .Place(new CellId(3), Enemy(Stepper));
+
+        // Act
+        ImmutableList<CellId> blockers = this._generator.BlockersFrom(position, new CellId(at), MySeat);
+
+        // Assert
+        Assert.Equal(expected, string.Join(',', blockers.Select(cell => cell.Value)));
+    }
+
+    [Fact]
+    public void BlockersFrom_WhenTheMovementGivenLeapsOverAnything_GivesNone()
+    {
+        // Arrange - the Horse with its restriction bought off, leaping as a Leaper does
+        Position position = Position.Empty.Place(new CellId(2), Friend(Horse));
+
+        // Act
+        ImmutableList<CellId> blockers = this._generator.BlockersFrom(
+            position,
+            new CellId(2),
+            MySeat,
+            [MovementRule.Leap(LineTopology.Twos, 1)]
+        );
+
+        // Assert
+        Assert.Empty(blockers);
+    }
+
     [Fact]
     public void MovesFrom_WhenAHopperHasAPieceToHop_ReachesEveryCellBeyondItUpToAndTakingTheNext()
     {

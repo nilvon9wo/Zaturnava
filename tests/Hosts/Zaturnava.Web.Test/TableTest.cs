@@ -3460,6 +3460,33 @@ public sealed class TableTest : IDisposable
     }
 
     [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 2)]
+    public void Click_WhenThePiecePickedUpCanBeBlocked_MarksEachSquareThatWouldBlockItOnTheBoard(
+        bool isPicked,
+        int expected
+    )
+    {
+        // Arrange - Black's Raja, told blocked by pieces on cells 1 and 2, and on a cell the board does not have (the
+        // user, 2026-12-09: a faint barricade on each, while it is picked up)
+        GameViewDto view = FakeGameServer.SeatZeroToMove;
+        this._page.Server.View = view with
+        {
+            Pieces = [view.Pieces[0] with { Blockers = [1, 2, 999] }, .. view.Pieces.Skip(1)],
+        };
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Act
+        if (isPicked)
+        {
+            table.Find($"svg.board rect[data-cell='{view.Pieces[0].Cell}']").Click();
+        }
+
+        // Assert
+        Assert.Equal(expected, table.FindAll("svg.board g.blocker").Count);
+    }
+
+    [Theory]
     [InlineData(2, "Raja,Elephant")]
     [InlineData(1, "Raja")]
     public void Hover_WhenTheMoveTakesAnotherPieceAlong_ShowsThatPieceWhereItLandsToo(int from, string expected)

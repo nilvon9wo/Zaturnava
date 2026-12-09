@@ -369,6 +369,13 @@ public interface IRulesApplying
     MoveDiagram? LiftedDiagramAt([Required] GameState state, CellId cell) => null;
 
     /// <summary>
+    /// The cells a piece standing on one would block the piece on <paramref name="cell"/>'s leaps through, as the
+    /// Xiangqi Horse's and the Elephants' are, whether one stands there now or not, for the board to mark while it is
+    /// picked up (the user, 2026-12-09); none, for a piece no other blocks so, or where the ruleset does not say.
+    /// </summary>
+    ImmutableList<CellId> BlockersAt([Required] GameState state, CellId cell) => [];
+
+    /// <summary>
     /// Whether <paramref name="piece"/> is a mercenary, which whoever holds it prisoner may hire: by its kind, or as
     /// what a mercenary was promoted into, whatever its kind now (the user's report of 2026-11-20); never, where the
     /// ruleset has none.
