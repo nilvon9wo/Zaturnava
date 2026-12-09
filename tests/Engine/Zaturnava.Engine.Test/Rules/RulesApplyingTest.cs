@@ -137,6 +137,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void BlockersAt_WhenTheRulesetSaysNoOther_AreNone()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        ImmutableList<CellId> blockers = BlockersAt(rules, OneSizeRules.State, new CellId(0));
+
+        // Assert
+        Assert.Empty(blockers);
+    }
+
+    [Fact]
     public void LinesOfAndTerrainOf_WhenTheRulesetSaysNoOther_AreNone()
     {
         // Arrange
@@ -523,6 +536,10 @@ public sealed class RulesApplyingTest
     private static MoveDiagram? LiftedDiagramAt<TRules>(TRules rules, GameState state, CellId cell)
         where TRules : IRulesApplying =>
         rules.LiftedDiagramAt(state, cell);
+
+    private static ImmutableList<CellId> BlockersAt<TRules>(TRules rules, GameState state, CellId cell)
+        where TRules : IRulesApplying =>
+        rules.BlockersAt(state, cell);
 
     private static (int Lines, string? Terrain) BoardOf<TRules>(TRules rules, GameState state)
         where TRules : IRulesApplying =>

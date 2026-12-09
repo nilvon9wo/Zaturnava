@@ -1355,6 +1355,23 @@ public sealed class Chaturaji2027RulesTest
         );
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BlockersAt_WhenAPieceNothingBlocksSoOrNoneStands_GivesNone(bool hasPiece)
+    {
+        // Arrange - a Horse here leaps over anything; or an empty cell
+        GameState state = hasPiece
+            ? this.StateWith((Grid.CellAt(3, 3), Piece(1, Chaturaji2027Pieces.Horse, Black)))
+            : this.StateWith();
+
+        // Act
+        ImmutableList<CellId> blockers = this._rules.BlockersAt(state, Grid.CellAt(3, 3));
+
+        // Assert
+        Assert.Empty(blockers);
+    }
+
     [Fact]
     public void Apply_WhenTheArmiesStartWithOnlyRajas_EndsTheGameInADrawBeforeAnyoneRollsOrMoves()
     {

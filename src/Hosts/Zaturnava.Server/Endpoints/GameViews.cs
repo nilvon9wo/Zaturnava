@@ -151,6 +151,7 @@ internal static class GameViews
                 {
                     Diagram = snapshot.Rules.DiagramAt(shown, entry.Key) is { } standing ? DiagramOf(standing) : null,
                     IsMercenary = snapshot.Rules.IsMercenary(shown, entry.Value),
+                    Blockers = [.. snapshot.Rules.BlockersAt(shown, entry.Key).Select(cell => cell.Value)],
                     LiftedDiagram = snapshot.Rules.LiftedDiagramAt(shown, entry.Key) is { } lifted
                         ? DiagramOf(lifted)
                         : null,
