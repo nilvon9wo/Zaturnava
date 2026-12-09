@@ -66,7 +66,10 @@ public sealed class GameTools(IGameServing games)
                 + "\"Nickname (Name's AI)\", telling their AIs apart; at most 20 characters."
         )]
         string? nickname,
-        [Description("The player token of the person you play for, if they gave you one; else leave it out.")]
+        [Description(
+            "The player token of the person you play for, if they gave you one; or, to play as an outside bot they "
+                + "registered (rated apart from people), that bot's token, starting \"bot-\"; else leave it out."
+        )]
         string? playerToken = null,
         CancellationToken cancellationToken = default
     ) =>
