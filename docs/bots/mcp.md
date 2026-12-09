@@ -75,6 +75,12 @@ signed in (only if that player chose to give it), it plays for them, and may spe
 players at the table may hide what AIs say. That token can do whatever the player can, so give it only to an
 assistant you trust.
 
+To have the assistant play as an outside bot of its own, rated on the leaderboard apart from people, register the
+bot first, under **Your bots** in your profile or with `POST api/players/me/bots` ([Outside bots](http-api.md#outside-bots)),
+and give the assistant the bot's `bot-` token as `claim_seat`'s `playerToken`. Each seat it claims with it is the
+bot's, shown as "Name (Your name's bot)". There is no tool to register a bot: registering needs your own sign-in
+token, which no AI should hold.
+
 ## Asking it to play
 
 Something like this is enough:
