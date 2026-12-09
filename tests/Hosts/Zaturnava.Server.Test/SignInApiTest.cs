@@ -1113,6 +1113,23 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
         );
     }
 
+    [Theory]
+    [InlineData("GET", GameRoutes.MyBots)]
+    [InlineData("POST", GameRoutes.MyBots)]
+    [InlineData("POST", GameRoutes.MyBots + "/any/token")]
+    [InlineData("DELETE", GameRoutes.MyBots + "/any")]
+    public async Task MyBots_WhenNoTokenIsSent_IsRefusedAsUnauthorized(string method, string route)
+    {
+        // Arrange - nothing beyond the server
+
+        // Act
+        using HttpResponseMessage response =
+            await this.Send(new HttpMethod(method), route, null, method == "POST" ? new RegisterBotRequest("X") : null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact]
     public async Task MyBots_WhenTheTokenStandsForNoOne_IsNoneAndRegistersNone()
     {
