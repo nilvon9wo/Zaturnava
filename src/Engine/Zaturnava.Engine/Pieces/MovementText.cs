@@ -62,11 +62,11 @@ public static class MovementText
     private static string BlockingOf(MovementRule rule) =>
         (rule.Directions.Name.Contains("knight", StringComparison.Ordinal) ? (2, 1) : LeaperOf(rule.Directions)) switch
         {
-            (int first, int second) when Math.Min(first, second) == 0 =>
+            ({ } first, { } second) when Math.Min(first, second) == 0 =>
                 ", unless a piece stands on a cell between",
-            (int first, int second) when first == second =>
+            ({ } first, { } second) when first == second =>
                 $", unless a piece stands on {(first == 2 ? "the cell" : "a cell")} diagonally between",
-            (int first, int second) =>
+            ({ } first, { } second) =>
                 $", going first {CellsOf(Math.Abs(first - second))} straight along the longer side, then "
                 + "diagonally, unless a piece stands on a cell it passes",
             _ => ", unless a piece blocks the way",
