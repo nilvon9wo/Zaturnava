@@ -20,6 +20,7 @@ internal sealed class PageContext : BunitContext
         _ = this.Services.AddSingleton(new ServerAddress(ServerUri));
         TimeSpan interval = pollInterval ?? Timeout.InfiniteTimeSpan;
         _ = this.Services.AddSingleton(new TableSettings(interval, interval, interval));
+        _ = this.Services.AddSingleton(new LobbySettings(interval));
         _ = this.Services.AddSingleton(TimeProvider.System);
     }
 

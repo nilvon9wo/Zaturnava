@@ -16,7 +16,8 @@ public sealed class WebServicesTest
         IConfiguration configuration = Configuration(
             (WebServices.ServerUrlKey, "https://zaturnava.example/"),
             (WebServices.PollSecondsKey, "5"),
-            (WebServices.BotPaceSecondsKey, "1.5")
+            (WebServices.BotPaceSecondsKey, "1.5"),
+            (WebServices.LobbyRefreshSecondsKey, "60")
         );
 
         // Act
@@ -28,11 +29,13 @@ public sealed class WebServicesTest
             (
                 "https://zaturnava.example/",
                 new TableSettings(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(1)),
+                new LobbySettings(TimeSpan.FromSeconds(60)),
                 typeof(HttpGameClient)
             ),
             (
                 services.GetRequiredService<HttpClient>().BaseAddress?.ToString(),
                 services.GetRequiredService<TableSettings>(),
+                services.GetRequiredService<LobbySettings>(),
                 services.GetRequiredService<IGameServing>().GetType()
             )
         );
@@ -48,12 +51,17 @@ public sealed class WebServicesTest
         using ServiceProvider services =
             new ServiceCollection().AddZaturnavaWeb(configuration, Page).BuildServiceProvider();
 
-        // Assert
+        // Assert - the lobby's list, every 30 seconds
         Assert.Equal(
-            (Page, new TableSettings(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(1))),
+            (
+                Page,
+                new TableSettings(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(1)),
+                new LobbySettings(TimeSpan.FromSeconds(30))
+            ),
             (
                 services.GetRequiredService<HttpClient>().BaseAddress?.ToString(),
-                services.GetRequiredService<TableSettings>()
+                services.GetRequiredService<TableSettings>(),
+                services.GetRequiredService<LobbySettings>()
             )
         );
     }

@@ -23,7 +23,9 @@
    no game to join, closed by its cross, and dragged where the player likes (Stated, 2026-11-19). The games list is
    sorted by any of its headings, and filtered and sorted as the player last left it. *@
 @using System.Globalization
+@implements IDisposable
 @inject IGameServing Games
+@inject LobbySettings Settings
 @inject Browser Browser
 @inject TimeProvider Clock
 @inject NavigationManager Navigation
@@ -1090,7 +1092,32 @@
     [Parameter]
     public EventCallback<string?> OnGameChosen { get; set; }
 
-    protected override async Task OnInitializedAsync() => this._problem = await Requests.Attempt(this.Load);
+    protected override async Task OnInitializedAsync()
+    {
+        this._problem = await Requests.Attempt(this.Load);
+        // once listed: a lobby with no catalog has nothing to list again
+        _ = this._catalog is not null
+            && this._refresh.Change(this.Settings.RefreshInterval, this.Settings.RefreshInterval);
+    }
+
+    public void Dispose() => this._refresh.Dispose();
+
+    /// <summary>Lists the games again, every <see cref="LobbySettings.RefreshInterval"/>.</summary>
+    private readonly Timer _refresh;
+
+    public Lobby() => this._refresh = new Timer(this.Tick);
+
+    private void Tick(object? state) => _ = this.InvokeAsync(this.Relist);
+
+    /// <summary>
+    /// The games, and those waiting for the player's move, listed again, as the player last filtered them; a server
+    /// that does not answer leaves them as they were, for the next look, rather than telling the player each time.
+    /// </summary>
+    private async Task Relist()
+    {
+        _ = await Requests.Attempt(() => Task.WhenAll(this.ListGames(), this.FindAwaited()));
+        this.StateHasChanged();
+    }
 
     /// <summary>The game chosen to set up, at its size (<see cref="Choose"/> chose one before anything asks).</summary>
     private RulesetDto Ruleset(CatalogDto catalog) =>

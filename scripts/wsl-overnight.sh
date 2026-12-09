@@ -20,8 +20,10 @@
 # Each tournament holds the bots already shipped at their shipped ratings and ships what it measures of the others
 # (scripts/rate-bots.py --hold-shipped --ship, M4): into src/Bots/Zaturnava.Bots/Ratings/<ruleset>.json, each
 # measurement kept in docs/bots/rating-history.jsonl, for whoever commits them next; that commit, deployed, is how
-# they reach the live site. With --no-ship, nothing leaves artifacts/. Athena's networks stay in
-# artifacts/overnight/athena/<ruleset>/ until shipped (scripts/ship-network.py).
+# they reach the live site. Athena's networks, learned in artifacts/overnight/athena/<ruleset>/, are shipped the
+# same way, into src/Bots/Zaturnava.Bots/Networks, once one meets the bar against Sage over 400 games and beats the
+# one shipped before (scripts/athena-rounds.py --ship); the bot runner is then rebuilt, so that the tournament rates
+# her by it. With --no-ship, nothing leaves artifacts/.
 #
 # Each cycle, for each ruleset in turn: rounds of Athena's learning (scripts/athena-rounds.py, kept in
 # artifacts/overnight/athena/<ruleset>/, so that each run goes on from the last), then an Elo tournament of every
@@ -32,8 +34,11 @@
 # It can be steered from elsewhere, from another terminal or by Claude, through the control file
 # artifacts/overnight/control, read every few seconds while a step runs and before each starts:
 #     pause      stop the step going (as Ctrl+C would) and wait; it goes on where it stopped once the file says run
-#     restart    stop the step going, rebuild the bot runner from the code checked out now, and go on as started
+#     restart    stop the step going and start this script again, read anew from disk, with the same options: it
+#                rebuilds the bot runner from the code checked out now and goes on where it stopped
 #     run        (or no file) go on
+# To change this script under a run: pause, wait for "paused" (the loop it is in was read whole before it began, so
+# the file can change under it), change it, then restart.
 #
 # It does not give up on a broken checkout (the user, 2026-12-04: "handle failures and eventually restart if/as/when
 # the solution is restored to a valid state"). If the bot runner will not build, it waits, and builds again once
@@ -205,12 +210,17 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
             else
                 say "cycle $cycle, $ruleset: Athena learns ($rounds rounds of $games games)"
                 if watched python3 -u scripts/athena-rounds.py "$runner" --ruleset "$ruleset" --rounds "$rounds" \
-                    --games "$games" --folder "artifacts/overnight/athena/$ruleset"; then
+                    --games "$games" --folder "artifacts/overnight/athena/$ruleset" ${ship[@]:+--ship}; then
                     [ "$interrupted" -eq 0 ] && succeeded=1
                 else
                     say "ERROR: Athena's rounds failed; going on"
                 fi
                 [ "$interrupted" -eq 1 ] && continue
+                # a network shipped: the runner rebuilt with it, for the tournament to rate her by it
+                if [ -e artifacts/overnight/rebuild ]; then
+                    rm -f artifacts/overnight/rebuild
+                    build
+                fi
             fi
             say "cycle $cycle, $ruleset: Elo tournament ($games games)"
             if watched python3 -u scripts/rate-bots.py "$runner" --ruleset "$ruleset" --games "$games" \

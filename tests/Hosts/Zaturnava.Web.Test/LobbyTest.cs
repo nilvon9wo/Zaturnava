@@ -46,6 +46,26 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenTheGamesChangeWhileTheLobbyIsOpen_ListsThemAgainOfItself()
+    {
+        // Arrange - the user's report of 2026-12-09 (14a3f0dc): a game long over still listed as Green's move
+        _ = this._page.Services.AddSingleton(new LobbySettings(TimeSpan.FromMilliseconds(20)));
+        IRenderedComponent<Lobby> lobby = this.Render();
+        string before = lobby.Find(".games-table tbody tr").GetAttribute("data-game")!;
+
+        // Act
+        this._page.Server.Games = [this._page.Server.Games[0] with { Id = "since" }];
+
+        // Assert
+        lobby.WaitForAssertion(() =>
+            Assert.Equal(
+                (FakeGameServer.GameId, "since"),
+                (before, lobby.Find(".games-table tbody tr").GetAttribute("data-game"))
+            )
+        );
+    }
+
+    [Fact]
     public void Render_WhenShown_TellsThatCustomIsTheWayToPlayOtherPeople()
     {
         // Arrange - nothing beyond the server's catalog and games

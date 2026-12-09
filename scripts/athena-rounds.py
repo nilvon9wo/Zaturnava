@@ -17,7 +17,7 @@ Each round:
    her stronger than Sage: a round of fewer games that meets it plays on to 400, to confirm it;
 4. with --ship, a network that meets the bar, and beats the one these rounds last shipped (shipped.json), is
    shipped (scripts/ship-network.py) for the next build, and the overnight run told to rebuild its runner
-   (artifacts/overnight/control), so that its tournament rates her by it. A network shipped by hand, with no
+   (artifacts/overnight/rebuild), so that its tournament rates her by it. A network shipped by hand, with no
    shipped.json here, is left for a person to replace.
 
 Usage: athena-rounds.py RUNNER [--rounds 1] [--games 200] [--epochs 4] [--lambda 0.8] [--rate 0.1]
@@ -44,7 +44,8 @@ ship_network = importlib.import_module("ship-network")
 BAR = 0.55
 # The games a share must hold to meet the bar: a round of fewer that meets it plays on to so many (confirming it).
 BAR_GAMES = 400
-CONTROL = os.path.join("artifacts", "overnight", "control")
+# Left for the overnight run, once a network is shipped: it rebuilds its bot runner before its next step.
+REBUILD = os.path.join("artifacts", "overnight", "rebuild")
 HEARTBEAT = 30
 SIDES = ((("athena", "sage", "athena", "sage"), (0, 2)), (("sage", "athena", "sage", "athena"), (1, 3)))
 CHATURAJI = "chaturaji-2027"
@@ -195,7 +196,7 @@ def shipped(folder, ruleset, number, network, share):
     """
     Ships the network if it meets the bar and beats the one these rounds last shipped; a network already shipped by
     hand, with no record here, is left for a person to replace. On shipping, asks the overnight run to rebuild the
-    bot runner (its control file), so that its tournament rates Athena by the new network. Whether it shipped.
+    bot runner (REBUILD), so that its tournament rates Athena by the new network. Whether it shipped.
     """
     before = shipped_share(folder)
     by_hand = os.path.exists(os.path.join(ship_network.NETWORKS, ruleset + ".json")) and before is None
@@ -204,9 +205,8 @@ def shipped(folder, ruleset, number, network, share):
     ship_network.ship(network)
     with open(os.path.join(folder, "shipped.json"), "w", encoding="utf-8", newline="\n") as record:
         json.dump({"round": number, "share": round(share, 4)}, record)
-    if os.path.isdir(os.path.dirname(CONTROL)):
-        with open(CONTROL, "w", encoding="utf-8", newline="\n") as control:
-            control.write("restart\n")
+    if os.path.isdir(os.path.dirname(REBUILD)):
+        open(REBUILD, "w", encoding="utf-8").close()
     return True
 
 
