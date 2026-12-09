@@ -155,7 +155,8 @@ public sealed class QuickArmyTest
             Enumerable.Range(0, 200)
                 .Sum(seed => QuickArmy.Pick(QuickGame.Large with { Edition = edition }, new(seed))
                     .Where(piece => piece.Class != Leader)
-                    .Max(piece => piece.Value)
+                    .Select(piece => piece.Value)
+                    .Max()
                 );
 
         // Act

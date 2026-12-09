@@ -5,8 +5,8 @@ namespace Net.NowhereAtAll.Zaturnava.Web;
 
 /// <summary>
 /// What the page is wired to: which game server (wwwroot/appsettings*.json, so the server can move
-/// without rebuilding the page), how often a table looks for other players' moves, and how fast bots
-/// play.
+/// without rebuilding the page), how often a table looks for other players' moves, how fast bots
+/// play, and how often the lobby lists the games again.
 /// </summary>
 internal static class WebServices
 {
@@ -15,6 +15,8 @@ internal static class WebServices
     public const string BotPaceSecondsKey = "Table:BotPaceSeconds";
     public const double DefaultPollSeconds = 2;
     public const double DefaultBotPaceSeconds = 0.9;
+    public const string LobbyRefreshSecondsKey = "Lobby:RefreshSeconds";
+    public const double DefaultLobbyRefreshSeconds = 30;
 
     private static readonly TimeSpan CountdownStep = TimeSpan.FromSeconds(1);
 
@@ -42,6 +44,11 @@ internal static class WebServices
                     TimeSpan.FromSeconds(configuration.GetValue(PollSecondsKey, DefaultPollSeconds)),
                     TimeSpan.FromSeconds(configuration.GetValue(BotPaceSecondsKey, DefaultBotPaceSeconds)),
                     CountdownStep
+                )
+            )
+            .AddSingleton(
+                new LobbySettings(
+                    TimeSpan.FromSeconds(configuration.GetValue(LobbyRefreshSecondsKey, DefaultLobbyRefreshSeconds))
                 )
             );
 }

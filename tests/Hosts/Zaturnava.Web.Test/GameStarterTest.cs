@@ -166,7 +166,7 @@ public sealed class GameStarterTest
 
     [Theory]
     [InlineData("AsMedium", "Easy:random|Medium:midas,oberon|Hard:oracle", "Hard bot (Elo 1400)")]
-    [InlineData("ByRating", "Easy:random|Medium:midas|Hard:oracle,oberon", "Hard bot (Elo 1400)")]
+    [InlineData("ByRating", "Easy:random|Medium:midas|Hard:oracle,oberon", "Hard bot (Elo 1400–1500)")]
     [InlineData("LeftOut", "Easy:random|Medium:midas|Hard:oracle", "Hard bot (Elo 1400)")]
     public void Strengths_WhenABotsRatingIsUnconfirmed_OffersItAsMediumByItsRatingOrNotAsChosen(
         string unconfirmed,

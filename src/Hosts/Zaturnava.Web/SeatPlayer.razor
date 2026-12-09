@@ -227,7 +227,14 @@ else
             else
             {
                 <h2 id="public-profile-title">@this.Text</h2>
-                <p class="problem" role="alert">@(this._problem ?? this.Gone)</p>
+                @if (this._isLoading)
+                {
+                    <p class="loading" role="status">Loading…</p>
+                }
+                else
+                {
+                    <p class="problem" role="alert">@(this._problem ?? this.Gone)</p>
+                }
             }
         </div>
     </div>
@@ -279,9 +286,16 @@ else
 
     private string Gone => this.BotId is null ? GonePlayer : GoneBot;
 
+    /// <summary>
+    /// Whether the profile is still on its way: said so, never that the player is gone (the user's report of
+    /// 2026-12-09: Midas, playing at the table, "no longer offered" while the server was slow to answer).
+    /// </summary>
+    private bool _isLoading;
+
     private async Task Open(string playerId)
     {
         this._isOpen = true;
+        this._isLoading = true;
         this._profile = null;
         this._standing = null;
         this._elsewhere = [];
@@ -295,6 +309,7 @@ else
             this._bySize = this._sizes.Count < 2 ? [] : await this.BySize(playerId);
             this._elsewhere = await this.Elsewhere(playerId);
         });
+        this._isLoading = false;
     }
 
     /// <summary>How the player stands at each size of the game, from its own leaderboard; none, where not played.</summary>
@@ -367,6 +382,7 @@ else
     private async Task OpenBot(string botId)
     {
         this._isOpen = true;
+        this._isLoading = true;
         this._bot = null;
         this._botStanding = null;
         this._problem = await Requests.Attempt(async () =>
@@ -378,6 +394,7 @@ else
             this._botStanding = (await this.AtGame(this.Games.BotLeaderboard))
                 .FirstOrDefault(standing => standing.BotId == botId);
         });
+        this._isLoading = false;
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +41,26 @@ public sealed class LobbyTest : IDisposable
                 lobby.FindAll("select.strength").Count,
                 lobby.Find("button.join").GetAttribute("aria-label"),
                 lobby.Find(".games-table tbody tr").GetAttribute("data-game")
+            )
+        );
+    }
+
+    [Fact]
+    public void Render_WhenTheGamesChangeWhileTheLobbyIsOpen_ListsThemAgainOfItself()
+    {
+        // Arrange - the user's report of 2026-12-06 (14a3f0dc): a game long over still listed as Green's move
+        _ = this._page.Services.AddSingleton(new LobbySettings(TimeSpan.FromMilliseconds(20)));
+        IRenderedComponent<Lobby> lobby = this.Render();
+        string before = lobby.Find(".games-table tbody tr").GetAttribute("data-game")!;
+
+        // Act
+        this._page.Server.Games = [this._page.Server.Games[0] with { Id = "since" }];
+
+        // Assert
+        lobby.WaitForAssertion(() =>
+            Assert.Equal(
+                (FakeGameServer.GameId, "since"),
+                (before, lobby.Find(".games-table tbody tr").GetAttribute("data-game"))
             )
         );
     }
@@ -580,6 +601,59 @@ public sealed class LobbyTest : IDisposable
             "Random",
             string.Join("|", lobby.FindAll(".only-bot").Select(only => only.TextContent)),
             StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void Resize_WhenUnconfirmedBotsAreByTheirRatingOnABoardNearestTheLarge_OffersTheLargesHardBotsAsHard()
+    {
+        // Arrange - the user, 2026-12-05: a custom 26 by 18 board, kingdoms 18 by 6, unconfirmed bots "By their
+        // rating": Sage alone hard, though Tactician, unconfirmed, is rated hard at the large size
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        this._page.Server.MoreRulesets =
+        [
+            new RulesetDto("chaturaji-2027-large", "Large", 4)
+            {
+                Game = "chaturaji-2027",
+                Size = "large",
+                Board = new BoardSizeDto(12, 12, 6, 3),
+            },
+        ];
+        this._page.Server.MoreBots =
+        [
+            new BotDto("sage", "Sage", "Weighs.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027-large", 2929),
+                Grades = ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027-large", BotGrades.Hard),
+            },
+            new BotDto("tactician", "Tactician", "Calculates.", UsesAi: false)
+            {
+                Ratings = ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027-large", 2935),
+                Unconfirmed = ["chaturaji-2027-large"],
+                Grades = ImmutableDictionary<string, string>.Empty.Add("chaturaji-2027-large", BotGrades.Hard),
+            },
+        ];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.unconfirmed").Change(nameof(UnconfirmedBots.ByRating));
+
+        // Act
+        lobby.Find("table.board-size input.board-width").Change("26");
+        lobby.Find("table.board-size input.board-height").Change("18");
+        lobby.Find("table.board-size input.kingdom-width").Change("18");
+        lobby.Find("table.board-size input.kingdom-depth").Change("6");
+        IElement hard = lobby.FindAll("select.strength")[1].QuerySelectorAll("option")
+            .Single(option => option.TextContent.Contains("Hard", StringComparison.Ordinal));
+        lobby.FindAll("select.strength")[1].Change(hard.GetAttribute("value"));
+
+        // Assert - both offered as hard
+        Assert.Equal(
+            "Any of them|Sage|Tactician",
+            string.Join(
+                "|",
+                lobby.FindAll("select.pick")[0]
+                    .QuerySelectorAll("option")
+                    .Select(option => option.TextContent.Split(" (")[0].Trim())
+            )
         );
     }
 
@@ -1380,7 +1454,7 @@ public sealed class LobbyTest : IDisposable
         // Arrange - asked 2026-11-19
         this._page.Server.TerrainAxes = Rivers;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
-        IReadOnlyList<AngleSharp.Dom.IElement> axes = lobby.FindAll("select.terrain-axis");
+        IReadOnlyList<IElement> axes = lobby.FindAll("select.terrain-axis");
         axes[0].Change(rivers);
         lobby.FindAll("select.terrain-axis")[1].Change(course);
 
@@ -1543,6 +1617,32 @@ public sealed class LobbyTest : IDisposable
 
         // Assert
         Assert.Equal(offered, lobby.FindAll("footer button.report-bug").Count);
+    }
+
+    [Fact]
+    public void ReportBug_WhenSendIsClickedAgainWhileItIsOnItsWay_SendsItOnce()
+    {
+        // Arrange - the user's reports of 2026-12-05 and 2026-12-09, each kept five and thirteen times over
+        this.SignInAsAdaAtYellow();
+        TaskCompletionSource arriving = new();
+        this._page.Server.ReportArriving = arriving.Task;
+        IRenderedComponent<Lobby> lobby = this.RenderAsIs();
+        lobby.Find("footer button.report-bug").Click();
+        lobby.Find("textarea.bug-description").Change("Midas is still offered.");
+        lobby.Find("button.send-report").Click();
+        (bool isDisabled, string label) = (
+            lobby.Find("button.send-report").HasAttribute("disabled"),
+            lobby.Find("button.send-report").TextContent.Trim()
+        );
+
+        // Act
+        lobby.Find("button.send-report").Click();
+        arriving.SetResult();
+
+        // Assert - one kept, the button saying it was on its way meanwhile
+        lobby.WaitForAssertion(() =>
+            Assert.Equal((true, "Sending…", 1), (isDisabled, label, this._page.Server.Reported.Count))
+        );
     }
 
     [Fact]
@@ -1949,7 +2049,7 @@ public sealed class LobbyTest : IDisposable
         IRenderedComponent<Lobby> lobby = this.ByStrength();
 
         // Assert
-        AngleSharp.Dom.IElement box = lobby.Find("input.draft-budget");
+        IElement box = lobby.Find("input.draft-budget");
         Assert.Equal(("75", "600"), (box.GetAttribute("value"), box.GetAttribute("max")));
     }
 

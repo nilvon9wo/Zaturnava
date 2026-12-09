@@ -409,12 +409,25 @@ internal sealed class FakeGameServer : IGameServing
     /// <summary>
     /// Keeps the bug report, numbered, for a token standing for a player; none, for one standing for no one.
     /// </summary>
-    public Task<BugReportedDto?> ReportBug(
+    public async Task<BugReportedDto?> ReportBug(
         [Required] string gameId,
         [Required] string token,
         [Required] ReportBugRequest request,
         CancellationToken cancellationToken
-    ) =>
+    )
+    {
+        if (this.ReportArriving is { } arriving)
+        {
+            await arriving;
+        }
+
+        return await this.Kept(gameId, token, request);
+    }
+
+    /// <summary>What a bug report waits for before it is kept: none, unless a test holds it on its way.</summary>
+    public Task? ReportArriving { get; set; }
+
+    private Task<BugReportedDto?> Kept(string gameId, string token, ReportBugRequest request) =>
         this.SignedIn<BugReportedDto?>(() =>
         {
             if (!this.Players.ContainsKey(token))

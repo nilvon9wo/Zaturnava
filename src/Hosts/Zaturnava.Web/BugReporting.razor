@@ -25,7 +25,9 @@
                 <p class="problem" role="alert">@unsent</p>
             }
             <div class="actions">
-                <button class="action primary send-report" @onclick="this.Send">Send</button>
+                <button class="action primary send-report" disabled="@this._isSending" @onclick="this.Send">
+                    @(this._isSending ? "Sending…" : "Send")
+                </button>
             </div>
         }
     </div>
@@ -57,9 +59,21 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    /// <summary>Sends the report; if the sign-in has lapsed, says so.</summary>
+    /// <summary>
+    /// Whether a report is on its way: Send then says so and takes no more clicks, so that one report is sent once (the
+    /// user's reports of 2026-12-05 and 2026-12-09 reached the server five and thirteen times over).
+    /// </summary>
+    private bool _isSending;
+
+    /// <summary>Sends the report, once, however often clicked meanwhile; if the sign-in has lapsed, says so.</summary>
     private async Task Send()
     {
+        if (this._isSending)
+        {
+            return;
+        }
+
+        this._isSending = true;
         ReportBugRequest request = this.Seen(new ReportBugRequest(this._text));
         BugReportedDto? reported = null;
         this._problem = await Requests.Attempt(async () =>
@@ -67,5 +81,6 @@
         );
         this._problem ??= reported is null ? "Your sign-in has lapsed: sign in again to report this." : null;
         this._reported = reported?.Id;
+        this._isSending = false;
     }
 }
