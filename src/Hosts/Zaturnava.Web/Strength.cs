@@ -16,15 +16,19 @@ internal sealed record Strength(string Name, string RulesetId, ImmutableList<Bot
     public RatingSystem System { get; init; }
 
     /// <summary>
-    /// "Easy bot (Elo 1000-1730)", or by another system ("TrueSkill 12.3-24.6"), the confirmed ratings of its bots;
-    /// one rating alone, if they share it; none, if none of its bots has a confirmed rating at the ruleset ("Medium
-    /// bot").
+    /// "Easy bot (Elo 1000-1730)", or by another system ("TrueSkill 12.3-24.6"), the ratings of every bot it offers,
+    /// confirmed or not, lowest to highest; one rating alone, if they share it; none, if none of its bots is rated at
+    /// the ruleset ("Medium bot"). Unconfirmed ones too, so that the label never hides the bots it offers (the user,
+    /// 2026-12-06: by their rating, "Hard bot (Elo 2929)" read as Sage alone, though seven hard bots were offered).
     /// </summary>
     public string Label
     {
         get
         {
-            ImmutableList<BotDto> rated = [.. this.Bots.Where(bot => bot.IsConfirmedAt(this.RulesetId))];
+            ImmutableList<BotDto> rated =
+            [
+                .. this.Bots.Where(bot => bot.Ratings.ContainsKey(this.RulesetId)).OrderBy(this.RatingOf),
+            ];
             (string lowest, string highest) = rated.IsEmpty
                 ? (string.Empty, string.Empty)
                 : (this.Shown(rated[0]), this.Shown(rated[^1]));

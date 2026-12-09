@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -629,7 +630,9 @@ public sealed class LobbyTest : IDisposable
             "Any of them|Sage|Tactician",
             string.Join(
                 "|",
-                lobby.FindAll("select.pick")[0].QuerySelectorAll("option").Select(option => option.TextContent.Trim())
+                lobby.FindAll("select.pick")[0]
+                    .QuerySelectorAll("option")
+                    .Select(option => option.TextContent.Split(" (")[0].Trim())
             )
         );
     }
