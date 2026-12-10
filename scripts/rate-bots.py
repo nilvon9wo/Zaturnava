@@ -21,9 +21,14 @@ fitted afresh though shipped, to measure them again. With --ship as well, those 
 the server ships (src/Bots/Zaturnava.Bots/Ratings/<ruleset>.json), for the next deploy to rate them so live, and the
 measurement is kept, beside every one before it, in docs/bots/rating-history.jsonl (M4, M5).
 
+With --from-pairs, a tournament's <out>.pairs.json, no game is played: the bots are rated from the pairs it has
+finished so far, while it goes on (the user, 2026-12-10: "don't hold up work for hours or even days waiting for the
+tournament to finish"); RUNNER is then not needed, and nothing is written beside that tournament.
+
 Usage: rate-bots.py RUNNER [--bots argus,echo,...] [--games 50] [--max-steps 2000]
                            [--ruleset chaturaji-2027] [--out ratings.json] [--jobs N]
                            [--bot-assembly MyBots.dll] [--hold-shipped [--free morpheus,...] [--ship]]
+       rate-bots.py --from-pairs <out>.pairs.json --hold-shipped [--free morpheus,...] [--ship]
 """
 
 import argparse
@@ -297,9 +302,45 @@ def fit_around(bots, record, held):
     return {bot: round(ANCHOR_RATING + SCALE * math.log(strength[bot])) for bot in free}
 
 
+def both_ways(bot, record):
+    """Whether the bot has won some games and lost some, draws counting half each way, over the pairs so far."""
+    won = lost = 0.0
+    for (a, b), (wins, losses, drawn, _) in record.items():
+        if bot in (a, b):
+            won += (wins if bot == a else losses) + drawn / 2
+            lost += (losses if bot == a else wins) + drawn / 2
+    return won > 0 and lost > 0
+
+
+def rate_from_pairs(options):
+    """The bots rated from the pairs a tournament has finished so far (its <out>.pairs.json), none played: at the
+    ruleset and games its settings name; printed, and shipped with --ship, as a whole tournament's are."""
+    with open(options.from_pairs, encoding="utf-8") as kept:
+        content = json.load(kept)
+    ruleset, games, _ = content["settings"].split("/")
+    record = {tuple(key.split("|")): tuple(result) for key, result in content["pairs"].items()}
+    bots = sorted({bot for pair in record for bot in pair})
+    if ANCHOR not in bots:
+        sys.exit(f"The pairs must include {ANCHOR}, whose rating anchors the others.")
+    freed = set(options.free.split(",")) if options.free else set()
+    held = {bot: rating for bot, rating in shipped(ruleset).items() if bot not in freed} \
+        if options.hold_shipped else {}
+    fitted = fit_around(bots, record, held) if held else fit(bots, record)
+    # only a bot that has both won and lost so far is measured: one that only lost, to the strong bots played first,
+    # has a rating the fit's prior sets, not its games
+    ratings = {bot: rating for bot, rating in fitted.items() if both_ways(bot, record)}
+    for (a, b), (won, lost, drawn, _) in sorted(record.items()):
+        print(f"{a} vs {b}: won {won}, lost {lost}, drawn {drawn}", file=sys.stderr)
+    print(f"not yet measured: {', '.join(sorted(set(fitted) - set(ratings))) or 'none'}", file=sys.stderr)
+    if options.ship:
+        ship(ruleset, ratings, record, int(games))
+    print(json.dumps(dict(sorted(ratings.items(), key=lambda rating: rating[1])), indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Rate the bots, by Elo, from games between each pair.")
-    parser.add_argument("runner")
+    parser.add_argument("runner", nargs="?")
+    parser.add_argument("--from-pairs")
     parser.add_argument("--bots")
     parser.add_argument("--games", type=int, default=50)
     parser.add_argument("--max-steps", type=int, default=2000)
@@ -313,7 +354,12 @@ def main():
     options = parser.parse_args()
     if options.ship and not options.hold_shipped:
         sys.exit("--ship needs --hold-shipped, so that the bots already shipped keep the scale the server rates on.")
-    runner = [options.runner] + (["--bot-assembly", options.bot_assembly] if options.bot_assembly else [])
+    if options.from_pairs:
+        rate_from_pairs(options)
+        return
+    if not options.runner:
+        sys.exit("A RUNNER is needed to play the games, unless --from-pairs rates from those played already.")
+    runner =[options.runner] + (["--bot-assembly", options.bot_assembly] if options.bot_assembly else [])
     bots = options.bots.split(",") if options.bots else known(runner, options.ruleset)
     if ANCHOR not in bots:
         sys.exit(f"The bots must include {ANCHOR}, whose rating anchors the others.")

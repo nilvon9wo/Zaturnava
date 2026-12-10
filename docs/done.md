@@ -16,6 +16,22 @@ only in part, what is left is in the backlog, and its history here. The playtest
   chooses that seat's strength or bot, or takes the seat. And a seat in error, no bot left at its strength, was asked
   again only when chosen itself: freeing a bot by choosing another seat's strength left the error showing, and the
   game unstartable; now every seat in error is asked again whenever a strength is chosen.
+- **Three hard bots at every size** (the user, 2026-12-04: "the correct solution is to fix the gap!"). Medium closed
+  by the overnight run's ratings (#518: Sage, Tactician, Naresuan). *Done* (2026-12-10): large closed by ratings from
+  that run's large tournament so far, not waiting for it to end (`rate-bots.py --from-pairs`): Yi Sun-sin 3116,
+  Oberon 3023 and Sage hard there. Bots that had only lost so far, to the strong bots played first (Desdemona,
+  Palamedes, Ragnar, Epimetheus, Narcissus), are not yet rated there. `GameApiTest` now asks for no gap at all.
+- **Show which squares would block a piece's leap** (the user, 2026-12-09, after report 5502b44c: "some way to show
+  on the board when a piece (such as an elephant, for example) is selected squares could/would be blocking squares
+  when they are occupied... not too noisy or confusing"; a barricade suggested as the symbol; and: not only for a
+  piece picked up to move, but for any piece clicked on, as its card is shown). *Done* (2026-12-09): once a piece is
+  clicked on, whether or not it may move, until its card is put away or another is clicked, each square a piece on which would block one of its lame leaps (a Xiangqi Horse's, an
+  Elephant's) shows a faint orange-and-white barricade, whether a piece stands there now or not, and only on the way
+  to squares on the board (`MoveGenerator.BlockersFrom`, `IRulesApplying.BlockersAt`, `PieceDto.Blockers`); a piece
+  whose leaps are freed by a lift shows none.
+- **A mercenary promoted into a kind that is not one stays one** (the user, 2026-12-09: a Shogi Pawn promoted into a
+  captured Queen is still a mercenary). Already so (`Mercenaries.Promoted`); now pinned by a test on Grand Legions'
+  own pieces.
 - **A captured Silver General cannot be hired** (report c3c17a8a, 2026-12-05; game 01083099, medium, action 439:
   the user took Red's Silver General, which should be a mercenary, but could not hire it). Replayed: that Silver
   General had started as a Noble, made one by Red's field promotion, and only a piece that *started* as a Shogi piece
