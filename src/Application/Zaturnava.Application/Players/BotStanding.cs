@@ -32,10 +32,10 @@ public sealed record BotStanding(string BotId, string Game)
     /// </summary>
     public double Drift { get; init; }
 
-    /// <summary>How many games have moved <see cref="Drift"/> since its rating was last <see cref="DriftFrom"/>.</summary>
+    /// <summary>How many games have moved <see cref="Drift"/> since it was rated <see cref="DriftFrom"/>.</summary>
     public int DriftGames { get; init; }
 
-    /// <summary>The rating <see cref="Drift"/> drifts from: its rating at this size as those games were played.</summary>
+    /// <summary>The rating <see cref="Drift"/> drifts from: its rating at this size as those games went.</summary>
     public int DriftFrom { get; init; }
 
     /// <summary>
