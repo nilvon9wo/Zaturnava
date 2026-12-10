@@ -15,7 +15,11 @@ public sealed class BotRatingsTest
 
         // Assert
         Assert.Equal(
-            ("argus,athena,echo,icarus,midas,morpheus,phaethon,random,sage,solomon,tactician,tantalus", 1000),
+            (
+                "argus,athena,croesus,echo,epimetheus,icarus,midas,morpheus,narcissus,phaethon,pythia,random,sage,"
+                    + "solomon,tactician,tantalus",
+                1000
+            ),
             (string.Join(",", rated.Keys.Order(StringComparer.Ordinal)), rated[RandomBot.BotId])
         );
     }

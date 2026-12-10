@@ -135,14 +135,14 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     public async Task Catalog_WhenAsked_OffersAsHardAtChaturaji2027OnlyBotsRatedHardThere()
     {
         // Arrange - the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be
-        // tested as hard and rated as hard"; the shipped ratings rate Athena, Sage and Tactician there
+        // tested as hard and rated as hard"; the shipped ratings rate Athena, Pythia, Sage and Tactician there
 
         // Act
         CatalogDto catalog = await this._client.Catalog(this._cancellation);
 
         // Assert - and no bot built hard or easy rated otherwise, but for the defects known
         Assert.Equal(
-            "athena,sage,tactician",
+            "athena,pythia,sage,tactician",
             string.Join(
                 ",",
                 catalog.Bots
