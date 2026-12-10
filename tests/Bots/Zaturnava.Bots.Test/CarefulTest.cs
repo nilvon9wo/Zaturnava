@@ -447,7 +447,8 @@ public sealed class CarefulTest
         // the ally's, or of the bot's own, which the enemy would command once on the throne; the bot's Pawn beside the
         // Raja, attacking it, perhaps; a Pawn of the enemy's on the throne, perhaps (the user, 2026-12-10: "The raja
         // needs to be taken _before_ it takes the throne"; "a throne is at grave risk of being captured when the raja
-        // is just two steps away -- four steps away if the opponent's ally is on the opponent's throne"; report 07acb743)
+        // is just two steps away -- four steps away if the opponent's ally is on the opponent's throne"; report
+        // 07acb743)
         DecisionRequest request = LineRules.Request(
             [new PassAction(Mine)],
             [
