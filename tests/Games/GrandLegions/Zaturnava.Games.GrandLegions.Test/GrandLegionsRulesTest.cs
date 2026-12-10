@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -405,31 +406,43 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("janggi-elephant", 12)]
-    [InlineData("xiangqi-elephant", 4)]
-    [InlineData("xiangqi-horse", 4)]
-    [InlineData("rook", 0)]
-    public void BlockersAt_WhenALeaperStandsInMidBoard_GivesEveryCellItsLeapsPass(string kind, int count)
+    [InlineData("janggi-elephant", false, "0|0")]
+    [InlineData("janggi-elephant", true, "1|2")]
+    [InlineData("xiangqi-elephant", true, "0|0")]
+    [InlineData("xiangqi-horse", true, "1|2")]
+    [InlineData("rook", true, "0|0")]
+    public void BlockadesAt_WhenALeaperStandsInMidBoard_GivesThePieceInItsWayAndWhereItCannotGo(
+        string kind,
+        bool isBeside,
+        string expected
+    )
     {
-        // Arrange - one piece alone in the middle of the large board (the user's report 5502b44c, 2026-12-09: a Janggi
-        // Elephant thought blocked by pieces beside its way, not on it): a Janggi Elephant passes one cell straight
-        // each way and one diagonally to each side of it; a Xiangqi Elephant, the cell diagonally between; a Xiangqi
-        // Horse, the cell straight next to it each way; a Rook nothing of the kind
+        // Arrange - one piece in the middle of the large board, alone or with another straight beside it (the user,
+        // 2026-12-10: an Elephant that "can clearly jump" shown "surrounded by blockades"; "indicate which piece is
+        // blocking and where the elephant can't go"): a Janggi Elephant's two leaps that way pass it, so it blocks
+        // them; a Xiangqi Elephant passes only the cells diagonally between; a Xiangqi Horse's two leaps that way pass
+        // it too; a Rook is blocked by nothing of the kind
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Large);
         int side = (int)Math.Sqrt(rules.Topology.Cells.Count);
         CellId middle = new((side / 2 * side) + (side / 2));
+        Position alone = Position.Empty.Place(middle, new Piece(new PieceId(1), new PieceKindId(kind), new SeatId(0)));
         GameState state = rules.CreateInitialState() with
         {
             RollOff = [],
             AwaitedDice = null,
-            Position = Position.Empty.Place(middle, new Piece(new PieceId(1), new PieceKindId(kind), new SeatId(0))),
+            Position = isBeside
+                ? alone.Place(
+                    new CellId(middle.Value + 1),
+                    new Piece(new PieceId(2), new PieceKindId("rook"), new SeatId(1))
+                )
+                : alone,
         };
 
         // Act
-        ImmutableList<CellId> blockers = rules.BlockersAt(state, middle);
+        Blockades blockades = rules.BlockadesAt(state, middle);
 
         // Assert
-        Assert.Equal(count, blockers.Count);
+        Assert.Equal(expected, $"{blockades.Blockers.Count}|{blockades.Blocked.Count}");
     }
 
     [Fact]

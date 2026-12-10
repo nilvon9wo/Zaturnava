@@ -1358,7 +1358,7 @@ public sealed class Chaturaji2027RulesTest
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void BlockersAt_WhenAPieceNothingBlocksSoOrNoneStands_GivesNone(bool hasPiece)
+    public void BlockadesAt_WhenAPieceNothingBlocksSoOrNoneStands_GivesNone(bool hasPiece)
     {
         // Arrange - a Horse here leaps over anything; or an empty cell
         GameState state = hasPiece
@@ -1366,10 +1366,10 @@ public sealed class Chaturaji2027RulesTest
             : this.StateWith();
 
         // Act
-        ImmutableList<CellId> blockers = this._rules.BlockersAt(state, Grid.CellAt(3, 3));
+        Blockades blockades = this._rules.BlockadesAt(state, Grid.CellAt(3, 3));
 
         // Assert
-        Assert.Empty(blockers);
+        Assert.Equal((0, 0), (blockades.Blockers.Count, blockades.Blocked.Count));
     }
 
     [Fact]

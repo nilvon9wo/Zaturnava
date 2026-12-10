@@ -369,11 +369,12 @@ public interface IRulesApplying
     MoveDiagram? LiftedDiagramAt([Required] GameState state, CellId cell) => null;
 
     /// <summary>
-    /// The cells a piece standing on one would block the piece on <paramref name="cell"/>'s leaps through, as the
-    /// Xiangqi Horse's and the Elephants' are, whether one stands there now or not, for the board to mark while it is
-    /// picked up (the user, 2026-12-09); none, for a piece no other blocks so, or where the ruleset does not say.
+    /// What blocks the leaps of the piece on <paramref name="cell"/> now, as the Xiangqi Horse's and the Elephants'
+    /// may be: the pieces in their way, and where they cannot go for them, for the board to mark while it is picked
+    /// up (the user, 2026-12-09 and 2026-12-10); nothing, for a piece no other blocks so, or where the ruleset does
+    /// not say.
     /// </summary>
-    ImmutableList<CellId> BlockersAt([Required] GameState state, CellId cell) => [];
+    Blockades BlockadesAt([Required] GameState state, CellId cell) => Blockades.None;
 
     /// <summary>
     /// Whether <paramref name="piece"/> is a mercenary, which whoever holds it prisoner may hire: by its kind, or as

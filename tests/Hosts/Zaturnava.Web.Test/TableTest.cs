@@ -3460,27 +3460,33 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
-    public void Click_WhenAPieceThatMayNotMoveCanBeBlocked_MarksEachSquareThatWouldBlockItTillItsCardIsPutAway()
+    public void Click_WhenAPieceThatMayNotMoveIsBlocked_MarksItsBlockersAndWhereItCannotGoTillItsCardIsPutAway()
     {
         // Arrange - Yellow's Elephant on cell 3, which Black may not move, told blocked by pieces on cells 1 and 2,
-        // and on a cell the board does not have (the user, 2026-12-09: a faint barricade on each once it is clicked
-        // on, as its card is shown, whether or not it may move)
+        // and on a cell the board does not have, so that it cannot go to 0 (the user, 2026-12-09: a barricade once it
+        // is clicked on, as its card is shown, whether or not it may move; 2026-12-10: "indicate which piece is
+        // blocking and where the elephant can't go", each marked differently)
         GameViewDto view = FakeGameServer.SeatZeroToMove;
         this._page.Server.View = view with
         {
-            Pieces = [.. view.Pieces, new PieceDto(9, "elephant", "Elephant", 1, 3) { Blockers = [1, 2, 999] }],
+            Pieces =
+            [
+                .. view.Pieces,
+                new PieceDto(9, "elephant", "Elephant", 1, 3) { Blockers = [1, 2, 999], Blocked = [0] },
+            ],
         };
         IRenderedComponent<Table> table = this.Render(SeatZero);
-        int before = table.FindAll("svg.board g.blocker").Count;
+        (int, int) Marks() => (table.FindAll("svg.board g.blocker").Count, table.FindAll("svg.board g.blocked").Count);
+        (int, int) before = Marks();
 
         // Act
         table.Find("svg.board rect[data-cell='3']").Click();
-        int clicked = table.FindAll("svg.board g.blocker").Count;
+        (int, int) clicked = Marks();
         table.Find(".piece-card .close").Click();
-        int putAway = table.FindAll("svg.board g.blocker").Count;
+        (int, int) putAway = Marks();
 
         // Assert
-        Assert.Equal((0, 2, 0), (before, clicked, putAway));
+        Assert.Equal(((0, 0), (2, 1), (0, 0)), (before, clicked, putAway));
     }
 
     [Theory]

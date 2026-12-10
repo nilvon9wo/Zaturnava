@@ -87,19 +87,29 @@
                 }
             </g>
         }
-        @foreach (int blocker in this.Blockers)
+        @foreach (int blocker in this.Inspecting(piece => piece.Blockers))
         {
-            @* a barricade, faint, on each square a piece on which would block the leap of the piece clicked on (the
-               user, 2026-12-09) *@
+            @* a barricade in the corner of each piece that blocks a leap of the piece clicked on (the user, 2026-12-09;
+               2026-12-10: "indicate which piece is blocking and where the elephant can't go") *@
             CellDto cell = this._cells[blocker];
-            double x = cell.X;
-            double y = BoardFrame.ScreenY(cell.Y);
-            <g class="blocker" pointer-events="none" transform="@BarricadeAt(this.Turn, x, y)">
-                <title>A piece here would block this piece's leap</title>
-                <rect class="barricade-leg" x="-0.75" y="-0.55" width="0.16" height="1.3" />
-                <rect class="barricade-leg" x="0.59" y="-0.55" width="0.16" height="1.3" />
-                <rect class="barricade-bar" x="-1" y="-0.6" width="2" height="0.36" />
-                <rect class="barricade-bar" x="-1" y="0.1" width="2" height="0.36" />
+            <g class="blocker" pointer-events="none" transform="@MarkAt(this.Turn, cell)">
+                <title>This piece blocks the leap of the piece picked up</title>
+                <g transform="translate(0.95 -1.05)">
+                    <rect class="barricade-leg" x="-0.75" y="-0.55" width="0.16" height="1.3" />
+                    <rect class="barricade-leg" x="0.59" y="-0.55" width="0.16" height="1.3" />
+                    <rect class="barricade-bar" x="-1" y="-0.6" width="2" height="0.36" />
+                    <rect class="barricade-bar" x="-1" y="0.1" width="2" height="0.36" />
+                </g>
+            </g>
+        }
+        @foreach (int blocked in this.Inspecting(piece => piece.Blocked))
+        {
+            @* a no-entry sign on each square a leap of the piece clicked on cannot reach for a piece in its way *@
+            CellDto cell = this._cells[blocked];
+            <g class="blocked" pointer-events="none" transform="@MarkAt(this.Turn, cell)">
+                <title>The piece picked up cannot leap here: a piece blocks its way</title>
+                <circle class="no-entry" r="0.9" />
+                <rect class="no-entry-bar" x="-0.6" y="-0.17" width="1.2" height="0.34" />
             </g>
         }
         @foreach (int target in this.Targets)
@@ -276,17 +286,18 @@
     public int? Inspected { get; set; }
 
     /// <summary>
-    /// The squares a piece on which would block the leaps of the piece clicked on, as its card is shown, whether or
-    /// not it may move (the user, 2026-12-09); none, with none clicked on.
+    /// The squares <paramref name="of"/> picks of the piece clicked on, as its card is shown, whether or not it may
+    /// move (the user, 2026-12-09): the pieces blocking its leaps, or where those leaps cannot go; none, with none
+    /// clicked on.
     /// </summary>
-    private ImmutableList<int> Blockers =>
+    private ImmutableList<int> Inspecting(Func<PieceDto, ImmutableList<int>> of) =>
         this.View.Pieces.Find(piece => piece.Id == this.Inspected) is { } inspected
-            ? [.. inspected.Blockers.Where(this._cells.ContainsKey)]
+            ? [.. of(inspected).Where(this._cells.ContainsKey)]
             : [];
 
-    /// <summary>A barricade's drawing, about the origin, moved to its square, small, and kept upright.</summary>
-    private static string BarricadeAt(BoardTurn turn, double x, double y) =>
-        $"{ShapeTransform(turn, x, y)} scale(0.3)";
+    /// <summary>A blockade's drawing, about the origin, moved to its square, small, and kept upright.</summary>
+    private static string MarkAt(BoardTurn turn, CellDto cell) =>
+        $"{ShapeTransform(turn, cell.X, BoardFrame.ScreenY(cell.Y))} scale(0.3)";
 
     protected override void OnParametersSet()
     {
