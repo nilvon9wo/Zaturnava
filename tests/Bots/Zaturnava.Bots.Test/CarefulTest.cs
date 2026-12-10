@@ -496,7 +496,7 @@ public sealed class CarefulTest
         );
         request = request with
         {
-            Rules = new LineRules([.. request.LegalActions]) { Thrones = ImmutableDictionary<SeatId, CellId>.Empty },
+            Rules = new LineRules([.. request.LegalActions]) { Thrones = [] },
         };
 
         // Act
