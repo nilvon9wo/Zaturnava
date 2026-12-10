@@ -8,6 +8,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-09
 
+- **A huge custom game fails to start** (report d4421c07, the user, 2026-12-05: custom 26x26, kingdoms 20x4, budget
+  99999, held to the most, 6240; Play waits long, then "TypeError: Failed to fetch"). Measured: no bot moves as a
+  game is created (`MaximumBotSteps` is 0); the time was the deal, some 7 seconds for that board (one army, 1.2),
+  and a game is dealt twice as it is created (once to keep what was dealt, once to start from it), more on the
+  host's slower processor. Raising an army's pieces to spend its budget took over 3,600 steps, each rebuilding every
+  rise as immutable lists, weighing each change on a copy of the army, and trying every swap of two pieces with
+  every other (some 64 million). *Done* (2026-12-10): a loop over plain arrays, each class's pieces sorted out once,
+  each change weighed from the army's class counts, and pairs found by their gains, sorted; the deal now takes 1.4
+  seconds (all quick games' armies, of six seeds, 4.6 seconds from 15.8), and deals every army exactly as before
+  (compared whole, and pinned in `QuickArmyTest`).
 - **Choices when switching sizes** (report 0ca5f34e, the user, 2026-12-05: switching sizes back and forth, the bots
   sometimes change without warning; and a warning, once shown, sometimes stays after the value is fixed). Partly
   fixed before (a seat's bot kept across sizes, #531). *Done* (2026-12-10): a bot chosen for a seat that a size does

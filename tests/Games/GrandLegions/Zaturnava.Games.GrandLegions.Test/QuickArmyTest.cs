@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using System.Security.Cryptography;
+using System.Text;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
@@ -609,6 +611,41 @@ public sealed class QuickArmyTest
         Assert.Equal(
             (hasPalaces ? 4 : 0, distinct, true),
             (dealt.Count, dealt.Distinct().Count(), dealt.All(PalaceSquares.Centres(game.Kingdom).Contains))
+        );
+    }
+
+    [Fact]
+    public void Pick_WhenAHugeArmyIsDealtUpToTheMostItsBoardAllows_DealsAsItDidBeforeDealingWasMadeQuick()
+    {
+        // Arrange - the user's report d4421c07 (2026-12-05): a custom game of 26 x 26, kingdoms 20 x 4, its budget
+        // held to the most (6240), failed to start, its deal taking so long ("TypeError: Failed to fetch"); dealing
+        // was made some five times quicker, and must deal every army as it did before, so that each seed's game is
+        // the same; the armies of such a game, at that budget and less, of any family and of the Shogi pieces only
+        QuickGame huge = QuickGame.CustomOf(new BoardSize(26, 26, 20, 4))! with
+        {
+            Edition = QuickArmy.PalacesAnywhereEdition,
+        };
+        int most = GrandLegionsRules.RulesOf(huge).DraftBudgetLimit!.Value;
+
+        // Act
+        string dealt = string.Join(
+            ';',
+            new[] { most, 2000, 900 }.SelectMany(budget => Enumerable.Range(0, 2).SelectMany(seed =>
+                new[] { null, "Shogi" }.Select(family =>
+                    string.Join(
+                        ',',
+                        QuickArmy.Pick(huge with { Budget = budget }, new Random(seed), family)
+                            .Select(piece => piece.Id.Value)
+                    )
+                )
+            ))
+        );
+
+        // Assert - as the code before dealt them, fingerprinted (the same as it dealt every quick game's armies too, of
+        // seeds 0 to 5, and those of budgets 6240, 2000 and 900 above, compared whole when it was made quick)
+        Assert.Equal(
+            (6240, "FDD039C066A67F0C"),
+            (most, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(dealt)))[..16])
         );
     }
 
