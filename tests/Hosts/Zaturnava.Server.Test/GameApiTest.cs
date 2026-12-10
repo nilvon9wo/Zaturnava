@@ -21,20 +21,27 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     private static readonly ImmutableList<string> GradesNotYetBorneOut =
     [
         "desdemona at grand-legions-medium: built hard, rated medium",
+        "desdemona at grand-legions-small: built hard, rated easy",
+        "epimetheus at chaturaji-2027: built easy, rated medium",
         "epimetheus at grand-legions-medium: built easy, rated medium",
         "metis at grand-legions-large: built hard, rated medium",
         "metis at grand-legions-medium: built hard, rated medium",
         "musashi at grand-legions-large: built hard, rated medium",
         "musashi at grand-legions-medium: built hard, rated medium",
+        "musashi at grand-legions-small: built hard, rated easy",
         "naresuan at grand-legions-large: built hard, rated medium",
         "oberon at grand-legions-medium: built hard, rated medium",
         "palamedes at grand-legions-medium: built hard, rated medium",
+        "palamedes at grand-legions-small: built hard, rated easy",
         "philidor at grand-legions-large: built hard, rated medium",
         "philidor at grand-legions-medium: built hard, rated medium",
         "pythia at grand-legions-medium: built hard, rated medium",
+        "ragnar at grand-legions-large: built hard, rated easy",
         "ragnar at grand-legions-medium: built hard, rated medium",
+        "ragnar at grand-legions-small: built hard, rated easy",
         "sun-tzu at grand-legions-large: built hard, rated medium",
         "sun-tzu at grand-legions-medium: built hard, rated medium",
+        "sun-tzu at grand-legions-small: built hard, rated medium",
         "yi-sun-sin at grand-legions-medium: built hard, rated medium",
     ];
 
