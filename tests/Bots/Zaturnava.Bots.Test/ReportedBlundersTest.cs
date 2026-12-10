@@ -334,7 +334,7 @@ public sealed class ReportedBlundersTest
         // Elephant from 35, beside her Raja on 43, to 32, where Red's Elephant, on 23, took it with its next turn's
         // two moves ("from where her king was defending it to somewhere it was defenseless and useless")
         SeatId green = new(2);
-        MoveAction blunder = new(green, new CellId(35), new CellId(32));
+        GameAction blunder = new MoveAction(green, new CellId(35), new CellId(32));
         (IRulesApplying rules, GameState state) = Replayed("ffd8fbd2.json", green, 35, 32);
         DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
 
@@ -342,7 +342,7 @@ public sealed class ReportedBlundersTest
         GameAction action = await new PythiaBot(new Random(1)).Decide(request, this._cancellation);
 
         // Assert
-        Assert.NotEqual<GameAction>(blunder, action);
+        Assert.NotEqual(blunder, action);
     }
 
     /// <summary>The user's Chaturaji game of 2026-12-04 (cc0c5f71), just before Green let the Boat escape.</summary>
