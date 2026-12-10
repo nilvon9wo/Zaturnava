@@ -273,7 +273,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             for (int steps = this._forced; steps < MostForced && at.Outcome is null && at.AwaitedDice is null; steps++)
             {
                 ImmutableList<GameAction> legal = this._request.Rules.LegalActions(at);
-                if (legal.Count != 1 || !IsPlay(legal[0]))
+                if (legal.Count != 1)
                 {
                     break;
                 }
