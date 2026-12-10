@@ -1,14 +1,27 @@
 {
+  "desdemona": 707,
+  "ragnar": 846,
+  "palamedes": 900,
   "phaethon": 947,
   "morpheus": 968,
   "random": 1000,
   "tantalus": 1056,
   "echo": 1241,
+  "narcissus": 1330,
   "icarus": 1395,
+  "epimetheus": 1523,
+  "musashi": 1552,
   "solomon": 1667,
   "midas": 1689,
+  "croesus": 1746,
+  "sun-tzu": 1862,
   "argus": 1966,
+  "pythia": 1966,
   "athena": 1968,
+  "yi-sun-sin": 1992,
   "tactician": 2000,
-  "sage": 2027
+  "sage": 2027,
+  "naresuan": 2071,
+  "philidor": 2082,
+  "oberon": 2148
 }
