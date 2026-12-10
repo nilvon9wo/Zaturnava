@@ -15,7 +15,7 @@ public sealed class LobbyTest : IDisposable
         Sized("grand-legions", "Grand Legions", "large"),
     ];
 
-    /// <summary>Oberon and Titania, rated medium at Grand Legions' small size alone; Puck, at its large alone.</summary>
+    /// <summary>Oberon and Titania, rated medium at Grand Legions' small size only; Puck, at its large only.</summary>
     private static readonly ImmutableList<BotDto> Fairies =
     [
         .. new[]
