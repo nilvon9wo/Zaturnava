@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-10
 
+- **Report 6d3133cf** (game 6a109bb7, Chaturaji 2027, 2026-12-06; Green, Athena, the user's ally): "yellow just
+  forked the rooks and green is stupid enough to move the pawn?!?! it should have moved the green rook". Replayed
+  (2026-12-10): Yellow's Horse on 44 attacked Green's Elephant on 61 and the user's on 29; Green rolled 5 and 2,
+  which moved neither Elephant, and nothing of Green's or the user's reached 44. Of the moves the dice allowed,
+  Athena's Pawn from 38 to 30 left the least to be taken (`Careful.Exposure` 4; every other move, or passing, 5 or
+  more). Not a blunder; no test pinned.
+
 - **Reports 02581a96 and 3788f725** (game ffd8fbd2, Chaturaji 2027, 2026-12-06; Green, Pythia, the user's ally).
   Replayed (2026-12-10):
   - 02581a96: "she keeps moving my horse to where it is useless". Four times Green moved the user's Horse from 50,
