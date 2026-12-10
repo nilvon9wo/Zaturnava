@@ -19,7 +19,9 @@ namespace Net.NowhereAtAll.Zaturnava.BotRunner.Test;
 /// seated both ways, with the same dice, and the pairs of games are counted too. With <c>starts</c>, a file of games
 /// played before (as <c>artifacts/blunders/histories.json</c>), the games start where those came down to
 /// <c>pieces</c> pieces (<see cref="Starts"/>): for ways of ending a game, each game spent where they show. With
-/// <c>teams</c>, each team of two allies plays <c>against</c> (Sage, unless named) in both enemy seats.
+/// <c>teams</c>, each team of two allies plays <c>against</c> (Sage, unless named) in both enemy seats. A game that
+/// fails leaves its whole fault, and the self-play arguments that play it again, its seed too, in
+/// <c>artifacts/arena/failure.txt</c>.
 /// With no request, or one of fewer than two bots and no teams, it is skipped, as on CI.
 /// </summary>
 public sealed class ArenaRun
@@ -242,7 +244,23 @@ public sealed class ArenaRun
                 { } assembly => ["--bot-assembly", Path.Combine(Root(), assembly)],
             },
         ];
-        _ = await SelfPlayCommand.Run(args, output, TextWriter.Null, TestContext.Current.CancellationToken);
+        try
+        {
+            _ = await SelfPlayCommand.Run(args, output, TextWriter.Null, TestContext.Current.CancellationToken);
+        }
+        catch (InvalidOperationException fault)
+        {
+            // the whole fault, every frame, and how to play the game again, kept where the test runner's report cannot
+            // cut it short (the arena failed 2026-12-05 and again 2026-12-10, each time with only "Sequence contains
+            // no matching element", and no word of where)
+            await File.WriteAllTextAsync(
+                Path.Combine(Root(), "artifacts", "arena", "failure.txt"),
+                $"self-play {string.Join(' ', args)}\n\n{fault}",
+                TestContext.Current.CancellationToken
+            );
+            throw;
+        }
+
         return
         [
             .. output.ToString()
