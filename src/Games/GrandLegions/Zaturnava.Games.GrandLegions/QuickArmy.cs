@@ -519,7 +519,7 @@ public static class QuickArmy
             {
                 if (left > FewLeft && Paired(eligible, [.. held], left, aim, random) is { } paired)
                 {
-                    held = [.. paired];
+                    paired.CopyTo(held); // as many pieces, two swapped
                     raised.Clear();
                     continue;
                 }
