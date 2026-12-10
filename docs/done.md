@@ -8,6 +8,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-09
 
+- **Three hard bots at every size** (the user, 2026-12-04: "the correct solution is to fix the gap!"). Medium closed
+  by the overnight run's ratings (#518: Sage, Tactician, Naresuan). *Done* (2026-12-10): large closed by ratings from
+  that run's large tournament so far, not waiting for it to end (`rate-bots.py --from-pairs`): Yi Sun-sin 3116,
+  Oberon 3023 and Sage hard there. Bots that had only lost so far, to the strong bots played first (Desdemona,
+  Palamedes, Ragnar, Epimetheus, Narcissus), are not yet rated there. `GameApiTest` now asks for no gap at all.
 - **Show which squares would block a piece's leap** (the user, 2026-12-09, after report 5502b44c: "some way to show
   on the board when a piece (such as an elephant, for example) is selected squares could/would be blocking squares
   when they are occupied... not too noisy or confusing"; a barricade suggested as the symbol; and: not only for a
