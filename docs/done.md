@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-09
 
+- **Choices when switching sizes** (report 0ca5f34e, the user, 2026-12-05: switching sizes back and forth, the bots
+  sometimes change without warning; and a warning, once shown, sometimes stays after the value is fixed). Partly
+  fixed before (a seat's bot kept across sizes, #531). *Done* (2026-12-10): a bot chosen for a seat that a size does
+  not offer was cleared to "Any of them", unsaid, and not chosen again back at a size that does; now it is set aside,
+  an amber ⚠ by the seat ("Oberon not here") and on the Seats tab, and chosen again where offered, until the player
+  chooses that seat's strength or bot, or takes the seat. And a seat in error, no bot left at its strength, was asked
+  again only when chosen itself: freeing a bot by choosing another seat's strength left the error showing, and the
+  game unstartable; now every seat in error is asked again whenever a strength is chosen.
 - **Three hard bots at every size** (the user, 2026-12-04: "the correct solution is to fix the gap!"). Medium closed
   by the overnight run's ratings (#518: Sage, Tactician, Naresuan). *Done* (2026-12-10): large closed by ratings from
   that run's large tournament so far, not waiting for it to end (`rate-bots.py --from-pairs`): Yi Sun-sin 3116,
