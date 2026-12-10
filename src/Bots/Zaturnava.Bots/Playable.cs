@@ -170,13 +170,16 @@ internal static class Playable
     /// 2026-12-04: Sage, Green, let the user's Boat escape into a corner where it had nowhere to go but to be taken,
     /// and Yellow, on the user's throne, moved it where it was; "Generally speaking it is probably stupid to help an
     /// ally's piece other than a raja escape while the allied throne is occupied"; Green's own Boat, which Yellow
-    /// could not move, could have escaped instead).
+    /// could not move, could have escaped instead). The piece may be a prisoner, or one that fled the board, held by no
+    /// one, which comes back as a prisoner escapes (the arena of 2026-12-05 and 2026-12-10, crashed mid-game with
+    /// "Sequence contains no matching element": only prisoners were looked among).
     /// </summary>
     private static bool FreesForTheOccupier(DecisionRequest request, GameAction action)
     {
         GameState state = request.State;
         return action is EscapeAction escape
-            && state.Prisoners.First(held => held.Piece.Id == escape.Piece).Piece is var piece
+            && state.Prisoners.Select(held => held.Piece).Concat(state.Fled).First(held => held.Id == escape.Piece)
+                is var piece
             && piece.Owner != request.Seat
             && state.Teams.AreAllied(piece.Owner, request.Seat)
             && !request.Rules.IsLeader(piece.Kind)

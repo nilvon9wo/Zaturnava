@@ -65,6 +65,35 @@ public sealed class PlayableTest
         Assert.Equal([Pass, Horse, Elephant], playable);
     }
 
+    [Fact]
+    public void Of_WhenAPieceThatFledMayComeBack_WeighsItsEscapeWithoutFailing()
+    {
+        // Arrange - the arena of 2026-12-05 and 2026-12-10 crashed mid-game, restless Sage against Tactician, with
+        // "Sequence contains no matching element": a thinking bot looked for the escaping piece among the prisoners
+        // only, and a piece that fled the board, held by no one, escapes too; Black's Horse 20 fled, its only escape
+        DecisionRequest escaping = Ransoms.Escaping();
+        Piece horse = escaping.State.Prisoners.Single(held => held.Piece.Id == new PieceId(20)).Piece;
+        GameState fled = escaping.State with { Prisoners = [], Fled = [horse] };
+        EscapeAction escape = new(Black, new PieceId(20), new CellId(7));
+        DecisionRequest request = escaping with
+        {
+            State = fled,
+            Rules = new ScoringRules(escaping.LegalActions.ToImmutableDictionary(action => action, _ => 0))
+            {
+                Results = ImmutableDictionary<GameAction, GameState>.Empty.Add(
+                    escape,
+                    fled with { Fled = [], Position = fled.Position.Place(new CellId(7), horse) }
+                ),
+            },
+        };
+
+        // Act
+        Exception? thrown = Record.Exception(() => Playable.Of(request));
+
+        // Assert
+        Assert.Null(thrown);
+    }
+
     /// <summary>
     /// Black's turn, its Pawn on cell 7 promotable, Yellow's Pawn on cell 8: a Horse there attacks it, if
     /// <paramref name="attacks"/>; nothing else attacks anything.

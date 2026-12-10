@@ -26,6 +26,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
   chooses that seat's strength or bot, or takes the seat. And a seat in error, no bot left at its strength, was asked
   again only when chosen itself: freeing a bot by choosing another seat's strength left the error showing, and the
   game unstartable; now every seat in error is asked again whenever a strength is chosen.
+- **The arena crashed mid-game** (twice on 2026-12-05, again on 2026-12-10, each time with only "Sequence contains no
+  matching element", from `SelfPlayCommand.Run`: Athena, Sage, the restless Sage and Tactician, then the restless Sage
+  against Tactician, at medium; perhaps in live play too). Found by reading every `First` that could find nothing: a
+  thinking bot (Sage, Tactician and those built on them) kept back the escape of an ally's piece freed for an enemy
+  on its throne (`Playable.FreesForTheOccupier`), looking for the escaping piece among the prisoners only; a piece
+  that fled the board, held by no one, escapes too, and so the bot failed to decide. *Done* (2026-12-10): it looks
+  among the pieces that fled too; pinned in `PlayableTest`. And the arena keeps a failed game's whole fault, with the
+  seed to play it again, in `artifacts/arena/failure.txt`. Not yet seen again: the arena of that night, played
+  again, did not fail (its seeds are drawn at random).
 - **Three hard bots at every size** (the user, 2026-12-04: "the correct solution is to fix the gap!"). Medium closed
   by the overnight run's ratings (#518: Sage, Tactician, Naresuan). *Done* (2026-12-10): large closed by ratings from
   that run's large tournament so far, not waiting for it to end (`rate-bots.py --from-pairs`): Yi Sun-sin 3116,
