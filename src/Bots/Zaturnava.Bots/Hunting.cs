@@ -56,6 +56,13 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool ThronesByStake { get; init; }
 
     /// <summary>
+    /// Whether an enemy leader that could reach the bot's own throne before it is stopped counts against it, by the
+    /// army it would take (<see cref="Careful.ThroneGuard"/>; report 07acb743, 2026-12-05: Pythia's Raja wandered off,
+    /// and Red took its throne and its army). Unset, only an enemy leader one move from it counts, by its own worth.
+    /// </summary>
+    public bool GuardsThrone { get; init; }
+
+    /// <summary>
     /// What each step between a hunted piece and the team's nearest piece counts against the team, by the piece's
     /// share, in an endgame (<see cref="Endgame.Pressure"/>): so that closing in pays before any attack lands, where a
     /// piece far off otherwise gains nothing by drawing nearer and wanders (X3, playtest 2026-11-15: meandering on a

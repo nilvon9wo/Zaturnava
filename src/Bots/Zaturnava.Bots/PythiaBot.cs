@@ -53,6 +53,12 @@ public sealed class PythiaBot(
     /// </summary>
     public double Hand { get; init; } = Foresight.DefaultHand;
 
+    /// <summary>
+    /// Whether it counts an enemy leader in reach of its throne against itself
+    /// (<see cref="NetworkValuing.GuardsThrone"/>): not, unless set, as a challenger may.
+    /// </summary>
+    public bool GuardsThrone { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Pythia",
@@ -108,6 +114,9 @@ public sealed class PythiaBot(
         this._networks.TryGetValue(rules.Id, out ValueNetworkData? data)
             && PositionEncoder.Fitting(rules, data.Inputs) is { } encoder
             ? new NetworkValuing(encoder, ValueNetwork.From(data), WeightsFor(rules))
+            {
+                GuardsThrone = this.GuardsThrone,
+            }
             : null;
 
     private static SageWeights WeightsFor(IRulesApplying rules) =>

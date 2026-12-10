@@ -42,6 +42,28 @@ public sealed class HuntingTest
     }
 
     [Fact]
+    public void ValueOf_WhenGuardingTheThrone_JudgesAnEnemyLeaderInReachOfTheBotsThroneWorse()
+    {
+        // Arrange - the bot's empty throne on 0, the enemy's Raja two steps from it, on 2; the bot's Raja on 5, its
+        // Horse on 7, neither attacking it (report 07acb743)
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(LineRules.Seat)],
+            (2, LineRules.Raja, LineRules.Enemy),
+            (5, LineRules.Raja, LineRules.Seat),
+            (7, LineRules.Horse, LineRules.Seat)
+        );
+        SageWeights blind = SageWeights.Default;
+        SageWeights guarding = SageWeights.Default with { Hunting = Hunting.OfLeaders with { GuardsThrone = true } };
+
+        // Act
+        double unseen = Appraisal.ValueOf(request, request.State, blind);
+        double foreseen = Appraisal.ValueOf(request, request.State, guarding);
+
+        // Assert
+        Assert.True(foreseen < unseen, $"{foreseen} should be below {unseen}");
+    }
+
+    [Fact]
     public void ValueOf_WhenForksAreForeseen_JudgesAPositionAnEnemyCouldForkWorse()
     {
         // Arrange - our Elephants on 2 and 3, which the enemy's long-reaching Horse on 7 could fork from 5
