@@ -303,6 +303,48 @@ public sealed class ReportedBlundersTest
         Assert.Equal((true, false), (whenFree, whenOccupied));
     }
 
+    [Fact]
+    public async Task Pythia_GuardingHerThrone_WhenAnAllysHorseGuardsItFromAnEnemyLeaderTwoStepsOff_LeavesItThere()
+    {
+        // Arrange - the user's report 02581a96 of 2026-12-06 (game ffd8fbd2, Chaturaji 2027): Green, Pythia, the
+        // user's ally, moved the user's Horse from 50, where it guarded Green's throne on 60, with Red's Raja on 62,
+        // two steps off; "I'm trying to guard her throne and she keeps moving my horse to where it is useless". The
+        // first time; Pythia without the guard still does (2026-12-10)
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "ffd8fbd2.json",
+            (rules, _, action) => action.Kind == "move"
+                && rules.Parse(action) == new MoveAction(green, new CellId(50), new CellId(44)),
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(1)) { GuardsThrone = true }
+            .Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(new CellId(50), Assert.IsType<MoveAction>(action).From);
+    }
+
+    [Fact]
+    public async Task Pythia_WhenAnAllysElephantStandsGuardedByHerRaja_LeavesItThere()
+    {
+        // Arrange - the user's report 3788f725 of 2026-12-06 (game ffd8fbd2): Green, Pythia, moved the user's
+        // Elephant from 35, beside her Raja on 43, to 32, where Red's Elephant, on 23, took it with its next turn's
+        // two moves ("from where her king was defending it to somewhere it was defenseless and useless")
+        SeatId green = new(2);
+        MoveAction blunder = new(green, new CellId(35), new CellId(32));
+        (IRulesApplying rules, GameState state) = Replayed("ffd8fbd2.json", green, 35, 32);
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(1)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual<GameAction>(blunder, action);
+    }
+
     /// <summary>The user's Chaturaji game of 2026-12-04 (cc0c5f71), just before Green let the Boat escape.</summary>
     private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");

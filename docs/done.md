@@ -8,6 +8,26 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-10
 
+- **Reports 02581a96 and 3788f725** (game ffd8fbd2, Chaturaji 2027, 2026-12-06; Green, Pythia, the user's ally).
+  Replayed (2026-12-10):
+  - 02581a96: "she keeps moving my horse to where it is useless". Four times Green moved the user's Horse from 50,
+    where it guarded Green's throne on 60, to 44. The first time, Red's Raja stood on 62, two steps from the throne:
+    Pythia still moves the Horse; with the throne guard of #592 (`GuardsThrone`), she leaves it and brings her own
+    Raja back instead. The last time, Red's Raja stood on 54, and the Horse on 44 attacked it: with the guard too,
+    she moves it so, a defence as good. Pinned with the guard on
+    (`ReportedBlundersTest.Pythia_GuardingHerThrone_...`); Pythia without it waits on the throne-guard arena.
+  - 3788f725: Green moved the user's Elephant from 35, beside her Raja, to 32, where Red's Elephant took it with
+    its two moves the next turn. Pythia now moves a Pawn instead; pinned
+    (`ReportedBlundersTest.Pythia_WhenAnAllysElephantStandsGuardedByHerRaja_LeavesItThere`).
+
+- **Report c38f8283** (game 6c8f9b37, Chaturaji 2027, 2026-12-06: "Why ... did green just move my rook into danger
+  instead of doing something useful!?"). Replayed (2026-12-10): Green, Sage, rolled 5 and 3 and moved the user's
+  Elephant from 12 to 15 (Sage still does, with two seeds of three). It was in no danger there: nothing of Yellow's
+  reached 15 (Red had no pieces left), and the user took Yellow's Raja with it two turns later. What the move did
+  cost was elsewhere: on 12 the Elephant guarded Green's own Pawn on 52, down the file, from Yellow's Pawn on 59
+  (`Careful.Exposure` 3 against 1 for passing, all of it that Pawn). Sage judged that worth its plan; Yellow did not
+  take. Not the blunder reported; no test pinned.
+
 - **The board's barricades show what blocks, and where a piece cannot go** (the user, 2026-12-10: an Elephant that
   "can clearly jump" shown "surrounded by blockades"; "They should indicate which piece is blocking and where the
   elephant can't go. Maybe make them somehow different"). The barricades of 2026-12-09 marked every square a piece
