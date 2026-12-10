@@ -8,6 +8,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-10
 
+- **Report c57fc533** (game 89859fd0, Chaturaji 2027, 2026-12-09: "green has control of two rooks! Why ... isn't
+  he using either to kick yellow off my throne!"). Replayed (2026-12-10): with Yellow's Raja on the user's throne
+  (3), the user's Elephant on 48 was Yellow's to command, not Green's; Green, Athena, had one Elephant, on 63, and
+  dice of 5 and 4 that moved it once and a Pawn once, and no move of it reached 3. Athena moved it to 7, onto the
+  back row, threatening the throne; Yellow's Raja left it the next turn. Not a blunder; no test pinned.
+
 - **Report 4f1e4731** (game 42373bb6, Chaturaji 2027, 2026-12-08: "Why ... did Athena just remove the protection
   from my boat?"). Replayed (2026-12-10): Green, Athena, with 5 and 2, could only move her Pawn from 45 to 37,
   pass, or hand over. The Pawn on 45 guarded the user's Boat on 36 from Red's Horse; but passing left as much
