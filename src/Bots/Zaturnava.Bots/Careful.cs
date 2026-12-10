@@ -244,18 +244,25 @@ internal static class Careful
 
     /// <summary>
     /// When each seat moves next, from the state's: first, the seat whose turn it is (or whose decision the game
-    /// waits on), unless it is of the bot's team, which has had its turn, and so moves last; then each after it, in
-    /// the order they sit (Proposed: the turn goes round the seats in their order, as every ruleset so far has it).
+    /// waits on), unless the bot itself is playing it, a turn of its team that has been had, so that it moves last;
+    /// then each after it, in the order they sit (Proposed: the turn goes round the seats in their order, as every
+    /// ruleset so far has it). An ally about to play its own turn moves first (the user's report 970541ce, 2026-12-05:
+    /// Tactician, looking ahead to a position with the user to move, counted a Rook of Red's next to the user's
+    /// Minister as free to take it, as though the user had moved already, and gave its Dragon Horse away to block
+    /// that Rook; the user would have taken the Rook).
     /// </summary>
     private static ImmutableDictionary<SeatId, int> TurnsOf(DecisionRequest request, GameState state)
     {
         SeatId? now = state.ActingFor ?? state.DecidingSeat;
         int count = state.Seats.Count;
         int at = state.Seats.FindIndex(seat => seat.Id == now);
+        bool isHad = state.DecidingSeat == request.Seat;
         return state.Seats
-            .Select((seat, index) => (seat.Id, Turn: seat.Id == now && state.Teams.AreAllied(seat.Id, request.Seat)
-                ? count
-                : (index - at + count) % count
+            .Select((seat, index) => (seat.Id, Turn: seat.Id == now
+                && isHad
+                && state.Teams.AreAllied(seat.Id, request.Seat)
+                    ? count
+                    : (index - at + count) % count
             ))
             .ToImmutableDictionary(seat => seat.Id, seat => seat.Turn);
     }

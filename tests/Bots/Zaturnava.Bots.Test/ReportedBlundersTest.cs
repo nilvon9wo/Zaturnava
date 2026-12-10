@@ -345,6 +345,29 @@ public sealed class ReportedBlundersTest
         Assert.NotEqual(blunder, action);
     }
 
+    [Fact]
+    public async Task Tactician_WhenAnAllyWouldTakeTheRookThreateningIt_KeepsItsDragonHorseOutOfReach()
+    {
+        // Arrange - the user's report 970541ce of 2026-12-05 (game 01083099, Grand Legions): Green, Tactician, moved
+        // its Dragon Horse from 41 to 27, where Red's Rook on 35 took it ("Why ... did green just suicide his dragon
+        // horse"): looking ahead to the user about to move, it counted that Rook free to take the user's pieces first,
+        // and drew it off with the Dragon Horse
+        SeatId green = new(2);
+        GameAction blunder = new MoveAction(green, new CellId(41), new CellId(27));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "01083099.json",
+            (rules, _, action) => action.Kind == "move" && rules.Parse(action) == blunder,
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new TacticianBot(new Random(1)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(blunder, action);
+    }
+
     /// <summary>The user's Chaturaji game of 2026-12-04 (cc0c5f71), just before Green let the Boat escape.</summary>
     private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");

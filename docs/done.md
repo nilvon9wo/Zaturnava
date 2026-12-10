@@ -8,6 +8,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-10
 
+- **Report 970541ce** (game 01083099, Grand Legions medium, 2026-12-05: "Why ... did green just suicide his dragon
+  horse!?!?!"). Replayed (2026-12-10): Green, Tactician, moved its Dragon Horse from 41 to 27, between Red's Rook on
+  35 and the user's Minister on 11; the Rook took the Horse. Passing, Red's Rook takes the Minister with the last move
+  of Red's turn, and the user takes the Rook back. Tactician's look ahead ended on that capture and judged it as it
+  stood, two faults together: Red, with only a pass left, still counted about to strike (`Tactics` now judges a
+  position past the steps its seats can only take, up to `MostForced`); and the user, to move next, counted as having
+  moved already (`Careful.TurnsOf` put a seat of the bot's team last even when it was an ally about to play its own
+  turn; now only the bot's own turn, had, goes last). With both, Tactician no longer plays 41 to 27; pinned
+  (`ReportedBlundersTest.Tactician_WhenAnAllyWouldTakeTheRookThreateningIt_KeepsItsDragonHorseOutOfReach`).
+
 - **Report c57fc533** (game 89859fd0, Chaturaji 2027, 2026-12-09: "green has control of two rooks! Why ... isn't
   he using either to kick yellow off my throne!"). Replayed (2026-12-10): with Yellow's Raja on the user's throne
   (3), the user's Elephant on 48 was Yellow's to command, not Green's; Green, Athena, had one Elephant, on 63, and

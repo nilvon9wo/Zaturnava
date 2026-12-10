@@ -243,7 +243,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             if (depth == 0)
             {
                 this.IsCut = true;
-                return this.Judge(state);
+                return this.Leaf(state);
             }
 
             SeatId seat = state.DecidingSeat.GetValueOrDefault(); // a game not over waits on someone
@@ -257,6 +257,31 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
                     )
                 )
                 : this.Decided(state, seat, depth, alpha, beta);
+        }
+
+        /// <summary>
+        /// What the state is worth to the bot where the look ends: judged past any steps its seats can only take
+        /// (passing at the end of a turn, say), up to <see cref="MostForced"/> in all, so that a piece moved with
+        /// nothing left to move it again is not counted about to strike (the user's report 970541ce, 2026-12-05:
+        /// Tactician, Green, looked ahead to Red's Rook taking the user's Minister with the last move of Red's turn,
+        /// and counted it free to take again, though the user moved next; so it gave its Dragon Horse away to block the
+        /// Rook, which the user would have taken back).
+        /// </summary>
+        private double Leaf(GameState state)
+        {
+            GameState at = state;
+            for (int steps = this._forced; steps < MostForced && at.Outcome is null && at.AwaitedDice is null; steps++)
+            {
+                ImmutableList<GameAction> legal = this._request.Rules.LegalActions(at);
+                if (legal.Count != 1 || !IsPlay(legal[0]))
+                {
+                    break;
+                }
+
+                at = this.Apply(at, legal[0]);
+            }
+
+            return this.Judge(at);
         }
 
         /// <summary>
@@ -298,7 +323,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             ImmutableList<(GameState After, double Worth)> judged =
             [
                 .. next
-                    .Select(after => (After: after, Worth: this.Judge(after)))
+                    .Select(after => (After: after, Worth: this.Leaf(after)))
                     .OrderBy(step => isBots ? -step.Worth : step.Worth),
             ];
             return depth == 1
