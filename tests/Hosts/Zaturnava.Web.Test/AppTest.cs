@@ -291,25 +291,30 @@ public sealed class AppTest : IDisposable
     }
 
     [Fact]
-    public void CardsButton_WhenClickedAtATable_HidesThePieceCardsUntilClickedAgain()
+    public void CardsButton_WhenClickedAtATable_StepsThroughHintsThenOffThenOnAgain()
     {
-        // Arrange - a piece clicked on, its card open
+        // Arrange - a piece clicked on, its card open (the user, 2026-12-10: hints a third step of the cards switch,
+        // the cards on with them)
         IRenderedComponent<App> app = this._page.Render<App>();
         Play(app);
         app.Find("svg.board rect[data-cell='0']").Click();
         int before = app.FindAll(".piece-card").Count;
+        (string Label, int Cards) Shown() =>
+            (app.Find("button.cards").TextContent.Trim(), app.FindAll(".piece-card").Count);
 
         // Act
         app.Find("button.cards").Click();
-        (string Label, int Cards) off =
-            (app.Find("button.cards").TextContent.Trim(), app.FindAll(".piece-card").Count);
+        (string Label, int Cards) hints = Shown();
+        app.Find("button.cards").Click();
+        (string Label, int Cards) off = Shown();
         app.Find("button.cards").Click();
 
         // Assert
         Assert.Equal(
-            (1, ("Cards: off", 0), "Cards: on", 1, "off,on"),
+            (1, ("Cards + hints", 1), ("Cards: off", 0), "Cards: on", 1, "hints,off,on"),
             (
                 before,
+                hints,
                 off,
                 app.Find("button.cards").TextContent.Trim(),
                 app.FindAll(".piece-card").Count,

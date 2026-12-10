@@ -3459,34 +3459,49 @@ public sealed class TableTest : IDisposable
         Assert.Equal("piece seat-0", table.Find("svg.board .preview g").GetAttribute("class"));
     }
 
-    [Fact]
-    public void Click_WhenAPieceThatMayNotMoveIsBlocked_MarksItsBlockersAndWhereItCannotGoTillItsCardIsPutAway()
+    [Theory]
+    [InlineData(true, 2, 1, 1)]
+    [InlineData(false, 0, 0, 0)]
+    public void Click_WhenAPieceThatMayNotMoveIsBlocked_MarksItsReachBlockersAndWhereItCannotGoWithHintsTillPutAway(
+        bool areHintsShown,
+        int blockers,
+        int blocked,
+        int reachable
+    )
     {
         // Arrange - Yellow's Elephant on cell 3, which Black may not move, told blocked by pieces on cells 1 and 2,
-        // and on a cell the board does not have, so that it cannot go to 0 (the user, 2026-12-09: a barricade once it
-        // is clicked on, as its card is shown, whether or not it may move; 2026-12-10: "indicate which piece is
-        // blocking and where the elephant can't go", each marked differently)
+        // and on a cell the board does not have, so that it cannot go to 0, and able to go to 2 (the user, 2026-12-09:
+        // a barricade once it is clicked on, as its card is shown, whether or not it may move; 2026-12-10: "indicate
+        // which piece is blocking and where the elephant can't go", each marked differently; then green circles
+        // where it can go, all of them only with hints on, "training wheels")
         GameViewDto view = FakeGameServer.SeatZeroToMove;
         this._page.Server.View = view with
         {
             Pieces =
             [
                 .. view.Pieces,
-                new PieceDto(9, "elephant", "Elephant", 1, 3) { Blockers = [1, 2, 999], Blocked = [0] },
+                new PieceDto(9, "elephant", "Elephant", 1, 3) { Blockers = [1, 2, 999], Blocked = [0], Reach = [2] },
             ],
         };
-        IRenderedComponent<Table> table = this.Render(SeatZero);
-        (int, int) Marks() => (table.FindAll("svg.board g.blocker").Count, table.FindAll("svg.board g.blocked").Count);
-        (int, int) before = Marks();
+        IRenderedComponent<Table> table = this._page.Render<Table>(parameters =>
+            parameters.Add(x => x.Seating, SeatZero).Add(x => x.AreHintsShown, areHintsShown)
+        );
+        (int, int, int) Marks() =>
+        (
+            table.FindAll("svg.board g.blocker").Count,
+            table.FindAll("svg.board g.blocked").Count,
+            table.FindAll("svg.board circle.reachable").Count
+        );
+        (int, int, int) before = Marks();
 
         // Act
         table.Find("svg.board rect[data-cell='3']").Click();
-        (int, int) clicked = Marks();
+        (int, int, int) clicked = Marks();
         table.Find(".piece-card .close").Click();
-        (int, int) putAway = Marks();
+        (int, int, int) putAway = Marks();
 
         // Assert
-        Assert.Equal(((0, 0), (2, 1), (0, 0)), (before, clicked, putAway));
+        Assert.Equal(((0, 0, 0), (blockers, blocked, reachable), (0, 0, 0)), (before, clicked, putAway));
     }
 
     [Theory]

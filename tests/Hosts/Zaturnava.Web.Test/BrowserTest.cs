@@ -337,29 +337,32 @@ public sealed class BrowserTest : IDisposable
     }
 
     [Theory]
-    [InlineData("off", false)]
-    [InlineData(null, true)]
-    public async Task AreCardsShown_WhenRead_AreShownUnlessTurnedOff(string? remembered, bool expected)
+    [InlineData("off", "Off")]
+    [InlineData("hints", "Hints")]
+    [InlineData("on", "On")]
+    [InlineData(null, "On")]
+    public async Task Cards_WhenRead_AreOnUnlessTurnedOffOrHintsAreOn(string? remembered, string expected)
     {
         // Arrange
         _ = this._context.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.cards").SetResult(remembered);
 
         // Act
-        bool areShown = await this._browser.AreCardsShown();
+        CardMode cards = await this._browser.Cards();
 
         // Assert
-        Assert.Equal(expected, areShown);
+        Assert.Equal(expected, $"{cards}");
     }
 
     [Theory]
-    [InlineData(true, "on")]
-    [InlineData(false, "off")]
-    public async Task SetCards_WhenSet_RemembersIt(bool isShown, string expected)
+    [InlineData("On", "on")]
+    [InlineData("Off", "off")]
+    [InlineData("Hints", "hints")]
+    public async Task SetCards_WhenSet_RemembersIt(string mode, string expected)
     {
         // Arrange - nothing beyond the browser
 
         // Act
-        await this._browser.SetCards(isShown);
+        await this._browser.SetCards(Enum.Parse<CardMode>(mode));
 
         // Assert
         Assert.Equal(

@@ -14,7 +14,8 @@
            Seating="seating"
            IsSoundOn="this._isSoundOn"
            IsSafetyOn="this._isSafetyOn"
-           AreCardsShown="this._areCardsShown"
+           AreCardsShown="this._cards != CardMode.Off"
+           AreHintsShown="this._cards == CardMode.Hints"
            Pieces="this._pieces"
            PageSettings="this.Settings"
            HowToPlay="this.HowToPlay"
@@ -44,7 +45,7 @@ else
     private string _theme = Browser.Dark;
     private bool _isSoundOn = true;
     private bool _isSafetyOn = true;
-    private bool _areCardsShown = true;
+    private CardMode _cards = CardMode.On;
     private bool _isGuideOpen;
     private PieceSet _pieces;
 
@@ -83,9 +84,14 @@ else
                 @if (this._seating is not null)
                 {
                     <button class="cards"
-                            title="Whether clicking a piece opens a card telling how it moves"
+                            title="What clicking a piece shows: nothing, a card telling how it moves, or the card and hints on the board - green rings where it can go, red signs where a piece blocks it, and barricades on the pieces in its way"
                             @onclick="this.SwitchCards">
-                        @(this._areCardsShown ? "Cards: on" : "Cards: off")
+                        @(this._cards switch
+                        {
+                            CardMode.Off => "Cards: off",
+                            CardMode.Hints => "Cards + hints",
+                            _ => "Cards: on",
+                        })
                     </button>
                 }
                 <button class="sound" @onclick="this.SwitchSound">@(this._isSoundOn ? "Sound: on" : "Sound: off")</button>
@@ -102,7 +108,7 @@ else
         this._theme = await this.Browser.Theme();
         this._isSoundOn = await this.Browser.IsSoundOn();
         this._isSafetyOn = await this.Browser.IsSafetyOn();
-        this._areCardsShown = await this.Browser.AreCardsShown();
+        this._cards = await this.Browser.Cards();
         this._pieces = await this.Browser.Pieces();
         await this.Browser.ShowTheme(this._theme);
     }
@@ -154,10 +160,19 @@ else
         await this.Browser.SetSafety(this._isSafetyOn);
     }
 
+    /// <summary>
+    /// The cards switch's next step: off, then on, then on with hints, then off again (the user, 2026-12-10: hints a
+    /// third step of the cards switch, so that hints always come with the cards).
+    /// </summary>
     private async Task SwitchCards()
     {
-        this._areCardsShown = !this._areCardsShown;
-        await this.Browser.SetCards(this._areCardsShown);
+        this._cards = this._cards switch
+        {
+            CardMode.Off => CardMode.On,
+            CardMode.On => CardMode.Hints,
+            _ => CardMode.Off,
+        };
+        await this.Browser.SetCards(this._cards);
     }
 
     private async Task SwitchSound()

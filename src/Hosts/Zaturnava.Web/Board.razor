@@ -87,6 +87,19 @@
                 }
             </g>
         }
+        @foreach (int reachable in this.Inspecting(piece => piece.Reach))
+        {
+            @* a green ring on each square the piece clicked on could go to, were it its army's turn (the user,
+               2026-12-10: green circles where a piece can go, beside the red where it cannot) *@
+            CellDto cell = this._cells[reachable];
+            <circle class="reachable"
+                    pointer-events="none"
+                    cx="@Svg.Number(cell.X)"
+                    cy="@Svg.Number(BoardFrame.ScreenY(cell.Y))"
+                    r="0.42">
+                <title>The piece picked up could go here</title>
+            </circle>
+        }
         @foreach (int blocker in this.Inspecting(piece => piece.Blockers))
         {
             @* a barricade in the corner of each piece that blocks a leap of the piece clicked on (the user, 2026-12-09;
@@ -286,12 +299,20 @@
     public int? Inspected { get; set; }
 
     /// <summary>
+    /// Whether the piece clicked on is shown on the board too, where it can go, where it cannot and what blocks it: only
+    /// with hints on (the user, 2026-12-10: "The blockades, red and green circles will only show when the player is in
+    /// training wheels mode").
+    /// </summary>
+    [Parameter]
+    public bool AreHintsShown { get; set; }
+
+    /// <summary>
     /// The squares <paramref name="of"/> picks of the piece clicked on, as its card is shown, whether or not it may
-    /// move (the user, 2026-12-09): the pieces blocking its leaps, or where those leaps cannot go; none, with none
-    /// clicked on.
+    /// move (the user, 2026-12-09): where it could go, the pieces blocking its leaps, or where those leaps cannot go;
+    /// none, with none clicked on, or hints off.
     /// </summary>
     private ImmutableList<int> Inspecting(Func<PieceDto, ImmutableList<int>> of) =>
-        this.View.Pieces.Find(piece => piece.Id == this.Inspected) is { } inspected
+        this.AreHintsShown && this.View.Pieces.Find(piece => piece.Id == this.Inspected) is { } inspected
             ? [.. of(inspected).Where(this._cells.ContainsKey)]
             : [];
 

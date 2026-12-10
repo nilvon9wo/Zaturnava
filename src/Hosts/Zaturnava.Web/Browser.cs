@@ -53,6 +53,7 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
     private const string OldestFirst = "oldest";
     private const string ChessPieces = "chess";
     private const string Off = "off";
+    private const string HintsShown = "hints";
 
     /// <summary>
     /// The settings a player signed in keeps with the server, by the names the browser keeps them by: how the page
@@ -134,10 +135,28 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
 
     public ValueTask SetSafety(bool isOn) => this.Save(SafetyKey, isOn ? "on" : Off);
 
-    /// <summary>Whether a piece clicked on is told of on a card: unless the player turned the cards off.</summary>
-    public async ValueTask<bool> AreCardsShown() => await this.Load(CardsKey) != Off;
+    /// <summary>
+    /// What a piece clicked on shows: its card, unless the player turned the cards off, or its card and hints on the
+    /// board, if they turned those on.
+    /// </summary>
+    public async ValueTask<CardMode> Cards() =>
+        await this.Load(CardsKey) switch
+        {
+            Off => CardMode.Off,
+            HintsShown => CardMode.Hints,
+            _ => CardMode.On,
+        };
 
-    public ValueTask SetCards(bool isShown) => this.Save(CardsKey, isShown ? "on" : Off);
+    public ValueTask SetCards(CardMode mode) =>
+        this.Save(
+            CardsKey,
+            mode switch
+            {
+                CardMode.Off => Off,
+                CardMode.Hints => HintsShown,
+                _ => "on",
+            }
+        );
 
     /// <summary>
     /// Whether a piece card opens on its captures, as the player last looked at them, rather than its moves (the

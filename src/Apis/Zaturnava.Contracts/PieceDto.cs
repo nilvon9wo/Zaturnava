@@ -41,4 +41,11 @@ public sealed record PieceDto(int Id, string Kind, string Name, int Owner, int C
     /// <summary>The cells its leaps would reach but for those pieces, marked with them.</summary>
     // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
     public ImmutableList<int> Blocked { get; init; } = [];
+
+    /// <summary>
+    /// The cells it could move to as the board stands, were it its army's turn, the dice aside: empty, or held by a
+    /// piece of another team, which it would take; none, for a piece that cannot move, or a server that says nothing.
+    /// </summary>
+    // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
+    public ImmutableList<int> Reach { get; init; } = [];
 }

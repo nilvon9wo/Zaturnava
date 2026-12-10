@@ -8,6 +8,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-10
 
+- **Hints: where a piece can go, as well as where it cannot** (the user, 2026-12-10: "it is a little confusing to
+  show where pieces are blocked and can't go, but not where they actually _can_ go"; green circles beside the red; "a
+  mode I'm thinking of as 'training wheels'"; "a third toggle on the cards switch; if training wheels are on, cards will
+  also be on"). The cards switch steps through Cards: off, Cards: on, Cards + hints (`CardMode`, kept as "hints"
+  with the other settings). Only with hints on does a piece clicked on show on the board a green ring wherever it could
+  go, were it its army's turn, the dice aside (`PieceDto.Reach`, from `IRulesApplying.MovesOf`: onto an empty cell or
+  another team's piece, never its own team's), the red no-entry signs where a piece blocks it, and the barricades on
+  the pieces in its way (#597). "Hints" for the name: short, and says what it gives; "Coach" or "Learner" would do
+  as well, if the user prefers.
+
 - **Report 970541ce** (game 01083099, Grand Legions medium, 2026-12-05: "Why ... did green just suicide his dragon
   horse!?!?!"). Replayed (2026-12-10): Green, Tactician, moved its Dragon Horse from 41 to 27, between Red's Rook on
   35 and the user's Minister on 11; the Rook took the Horse. Passing, Red's Rook takes the Minister with the last move

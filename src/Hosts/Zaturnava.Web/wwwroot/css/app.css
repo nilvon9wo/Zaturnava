@@ -705,6 +705,8 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 
 /* a piece blocking the leap of the piece picked up: a barricade in its corner (the user, 2026-12-09); a square the
    leap cannot reach for it: a no-entry sign (2026-12-10) */
+/* where the piece clicked on could go, with hints on: a green ring, the counterpart of the red no-entry sign */
+.reachable { fill: none; stroke: #2e9d4f; stroke-width: 0.07; opacity: 0.85; }
 .blocker { opacity: 0.95; }
 .blocked { opacity: 0.7; }
 .no-entry { fill: #d0312d; stroke: #ffffff; stroke-width: 0.1; }
