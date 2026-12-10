@@ -89,6 +89,31 @@ public sealed class NetworkValuingTest
     }
 
     [Fact]
+    public void ValueOf_WhenGuardingTheThroneAndAnEnemyLeaderIsInReachOfIt_IsWorseByTheArmyItWouldTake()
+    {
+        // Arrange - seat 0's empty throne on 0, the enemy's Raja two steps off, on 2; seat 0's Horse on 7, all its
+        // army, out of anyone's reach (report 07acb743)
+        ValueNetwork network = Untrained();
+        DecisionRequest request = LineRules.Request(
+            [],
+            (2, LineRules.Raja, LineRules.Enemy),
+            (7, LineRules.Horse, LineRules.Seat)
+        );
+        NetworkValuing guarding = new(new PositionEncoder(Rules), network, Unweighed) { GuardsThrone = true };
+
+        // Act
+        double guarded = guarding.ValueOf(request, request.State);
+
+        // Assert
+        Assert.Equal(
+            Valuing(network).ValueOf(request, request.State)
+                - (NetworkValuing.Wariness * request.Rules.WorthOf(LineRules.Horse)),
+            guarded,
+            1e-9
+        );
+    }
+
+    [Fact]
     public void ValueOf_WhenTheGameGoesOn_CountsSagesAppraisalALittle()
     {
         // Arrange - seat 0's lone Pawn, worth 1, weighed by its worth alone

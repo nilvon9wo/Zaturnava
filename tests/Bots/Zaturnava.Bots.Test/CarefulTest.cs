@@ -424,6 +424,92 @@ public sealed class CarefulTest
         Assert.Equal(isThreat ? request.Rules.WorthOf(LineRules.Boat) : 0, threat);
     }
 
+    [Theory]
+    [InlineData(2, false, null, false, null, 1.0)]
+    [InlineData(3, false, null, false, null, 0)]
+    [InlineData(3, true, null, false, null, 1.0)]
+    [InlineData(2, false, null, true, null, 0.5)]
+    [InlineData(3, true, "ally", false, null, 0.5)]
+    [InlineData(3, true, "mine", false, null, 1.0)]
+    [InlineData(-1, false, null, false, null, 0)]
+    [InlineData(2, false, null, false, "theirs", 0)]
+    public void ThroneGuard_WhenAnEnemyLeaderCouldReachTheBotsThroneBeforeItIsStopped_IsTheArmyItWouldTake(
+        int enemy,
+        bool movesTwice,
+        string? guard,
+        bool isAttacked,
+        string? onThrone,
+        double share
+    )
+    {
+        // Arrange - the bot's throne on 0; its Horse on 7; the enemy's Raja on enemy (none, at -1), its army moved on
+        // its ally's turns too, perhaps, so reaching four steps, not two; a Pawn on 1 guarding the throne, perhaps, of
+        // the ally's, or of the bot's own, which the enemy would command once on the throne; the bot's Pawn beside the
+        // Raja, attacking it, perhaps; a Pawn of the enemy's on the throne, perhaps (the user, 2026-12-10: "The raja
+        // needs to be taken _before_ it takes the throne"; "a throne is at grave risk of being captured when the raja
+        // is just two steps away -- four steps away if the opponent's ally is on the opponent's throne"; report 07acb743)
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            [
+                (7, LineRules.Horse, Mine),
+                .. enemy >= 0 ? [(enemy, LineRules.Raja, First)] : NoPieces,
+                .. guard switch
+                {
+                    "ally" => [(1, LineRules.Pawn, Ally)],
+                    "mine" => [(1, LineRules.Pawn, Mine)],
+                    _ => NoPieces,
+                },
+                .. isAttacked ? [(enemy + 1, LineRules.Pawn, Mine)] : NoPieces,
+                .. onThrone is not null ? [(0, LineRules.Pawn, First)] : NoPieces,
+            ]
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Movers = movesTwice
+                    ? ImmutableDictionary<SeatId, ImmutableHashSet<SeatId>>.Empty.Add(First, [First, Second])
+                    : [],
+            },
+        };
+        int stake = Careful.StakeOf(request.Rules, request.State, Mine);
+
+        // Act
+        double threat = Careful.ThroneGuard(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: true)
+        );
+
+        // Assert
+        Assert.Equal(share * stake, threat, 6);
+    }
+
+    [Fact]
+    public void ThroneGuard_WhenTheBotHasNoThrone_IsNothing()
+    {
+        // Arrange
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            (3, LineRules.Raja, Mine),
+            (1, LineRules.Raja, First)
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions]) { Thrones = ImmutableDictionary<SeatId, CellId>.Empty },
+        };
+
+        // Act
+        double threat = Careful.ThroneGuard(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: true)
+        );
+
+        // Assert
+        Assert.Equal(0, threat);
+    }
+
     [Fact]
     public void Exposure_WhenAnEnemyCouldTakeOnlyAPieceAnotherHasTaken_CountsItOnce()
     {

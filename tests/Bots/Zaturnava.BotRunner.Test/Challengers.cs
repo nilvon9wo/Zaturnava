@@ -219,6 +219,39 @@ public sealed class ClosingSage(Random random) : Challenger(
     internal static Hunting Closing => Hunting.OfLeaders with { Approach = 0.1 };
 }
 
+/// <summary>
+/// Sage, keeping its own throne defended while an enemy leader is about (<see cref="Hunting.GuardsThrone"/>; report
+/// 07acb743: Pythia's Raja wandered off, and Red took its throne and its army).
+/// </summary>
+public sealed class ThroneGuardSage(Random random) : Challenger(
+    new SageBot(random, Fallback(Guarding), Learned(Guarding)),
+    "sage-throne-guard",
+    "defending its throne"
+)
+{
+    internal static Hunting Guarding => Hunting.OfLeaders with { GuardsThrone = true };
+}
+
+/// <summary>Tactician, keeping its own throne defended as <see cref="ThroneGuardSage"/> does.</summary>
+public sealed class ThroneGuardTactician(Random random) : Challenger(
+    new TacticianBot(
+        random,
+        TacticianBot.Budget,
+        TacticianBot.Width,
+        Fallback(ThroneGuardSage.Guarding),
+        Learned(ThroneGuardSage.Guarding)
+    ),
+    "tactician-throne-guard",
+    "defending its throne"
+);
+
+/// <summary>Pythia, keeping her throne defended as <see cref="ThroneGuardSage"/> does, in her own judgement.</summary>
+public sealed class ThroneGuardPythia(Random random) : Challenger(
+    new PythiaBot(random) { GuardsThrone = true },
+    "pythia-throne-guard",
+    "defending its throne"
+);
+
 /// <summary>Tactician, closing in as <see cref="ClosingSage"/> does.</summary>
 public sealed class ClosingTactician(Random random) : Challenger(
     new TacticianBot(

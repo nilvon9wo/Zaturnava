@@ -399,6 +399,54 @@ internal static class Careful
             .Append(0)
             .Max();
 
+    /// <summary>
+    /// How many steps, as a King walks, an enemy leader may come from a throne within a turn of its army's, with the
+    /// dice: two (the user, 2026-12-10: "With dice, a throne is at grave risk of being captured when the raja is just
+    /// two steps away -- four steps away if the opponent's ally is on the opponent's throne"), so many again for each
+    /// other seat that moves its army (<see cref="IRulesApplying.MoversOf"/>).
+    /// </summary>
+    internal const int ThroneReach = 2;
+
+    /// <summary>
+    /// What the bot stands to lose to an enemy leader that could reach its own throne, not held by an enemy, before it
+    /// is stopped: sitting there, it would take control of the bot's army (<see cref="StakeOf"/>), so that much, for
+    /// the worst such leader within <see cref="ThroneReach"/> steps for each seat moving its army; half as much if the
+    /// team attacks that leader, as it may be taken first; half as much again if an ally's piece attacks the throne,
+    /// as the ally might clear it; nothing, with no enemy leader so near. The bot's own pieces attacking the throne do
+    /// not count: once the enemy holds it, they are the enemy's to move. The leader must be taken before it gets
+    /// there (the user, 2026-12-10: "The raja needs to be taken _before_ it takes the throne or the pieces with the
+    /// matching color may never get the chance to clear the throne except by luck"; the ally "may have problems getting
+    /// to it", faces risks "from how his own teammate can be moved", and loses tempo against an enemy "now moving on
+    /// three of the four player's turns per round"). <see cref="ThroneThreat"/> counts only an enemy leader one move
+    /// from it, by the leader's own worth (report 07acb743, 2026-12-05: Pythia's Raja wandered into Black's kingdom,
+    /// and Red took Green's throne, and Green's army with it).
+    /// </summary>
+    internal static double ThroneGuard(DecisionRequest request, GameState state, ILookup<CellId, Attack> ours)
+    {
+        if (!request.Rules.ThronesOf(state).TryGetValue(request.Seat, out CellId throne)
+            || (state.Position.PieceAt(throne) is { } held && !state.Teams.AreAllied(held.Owner, request.Seat)))
+        {
+            return 0;
+        }
+
+        CellLayout at = request.Rules.Topology.LayoutOf(throne);
+        double allied = ours[throne].Any(guard => guard.Attacker.Owner != request.Seat && guard.From != throne)
+            ? 0.5
+            : 1;
+        double share = state.Position.Occupants
+            .Where(occupant => request.Rules.IsLeader(occupant.Value.Kind)
+                && !state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+            )
+            .Where(occupant => request.Rules.Topology.LayoutOf(occupant.Key) is var layout
+                && Math.Max(Math.Abs(layout.X - at.X), Math.Abs(layout.Y - at.Y))
+                <= ThroneReach * request.Rules.MoversOf(state, occupant.Value.Owner).Count
+            )
+            .Select(occupant => ours[occupant.Key].Any() ? 0.5 : 1)
+            .Append(0)
+            .Max();
+        return share * allied * StakeOf(request.Rules, state, request.Seat);
+    }
+
     /// <summary>How many rounds <see cref="EscapeThreat"/> counts the chance of an escape over.</summary>
     internal const int EscapeRounds = 6;
 

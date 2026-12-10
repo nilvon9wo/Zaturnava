@@ -50,12 +50,22 @@ public sealed class NetworkValuing(PositionEncoder encoder, ValueNetwork network
     /// <summary>How much Sage's appraisal counts here, per unit of it: <see cref="Steadiness"/>, unless set.</summary>
     public double Steadied { get; init; } = Steadiness;
 
+    /// <summary>
+    /// Whether an enemy leader that could reach the bot's throne before it is stopped counts against it, as a piece an
+    /// enemy could win next does, by the army it would take (<see cref="Careful.ThroneGuard"/>; report 07acb743:
+    /// Pythia's Raja wandered off, and Red took Green's throne): not, unless set, as a challenger may.
+    /// </summary>
+    public bool GuardsThrone { get; init; }
+
     public double ValueOf([Required] DecisionRequest request, [Required] GameState state) =>
         state.Outcome is { } ended
             ? (Decided * ResultOf(request.Seat, state, ended))
                 + (MarginWeight * LeadOf(request.Seat, state) / ValueNetwork.MarginScale)
             : this.Judged(request, state)
                 - (Wariness * Careful.Exposure(request, state))
+                - (this.GuardsThrone
+                    ? Wariness * Careful.ThroneGuard(request, state, Careful.AttacksBy(request, state, isAllied: true))
+                    : 0)
                 + (Wariness * (LeadOf(request.Seat, state) - LeadOf(request.Seat, request.State)))
                 + (this.Steadied * Appraisal.ValueOf(request, state, this._weights))
                 - (Blocking * Blocked(request, state));
