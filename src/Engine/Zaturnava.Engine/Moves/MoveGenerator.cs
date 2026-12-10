@@ -65,13 +65,14 @@ public sealed class MoveGenerator(ICellNavigating topology, ImmutableDictionary<
     }
 
     /// <summary>
-    /// The cells a piece standing on one would block the piece on <paramref name="from"/>'s lame leaps through, on
-    /// their way to a cell on the board, whether a piece stands there now or not (the user, 2026-12-09: shown on the
-    /// board while the piece is picked up, as a Janggi Elephant was thought blocked by pieces beside its way). It moves
-    /// as its kind does, or as <paramref name="movement"/> says, where a restriction of its is bought off.
+    /// What blocks the lame leaps of the piece on <paramref name="from"/> now: the pieces standing in their way, and
+    /// the cells on the board those leaps would reach but for them, the first along each way (the user, 2026-12-09,
+    /// shown on the board while the piece is picked up, as a Janggi Elephant was thought blocked by pieces beside its
+    /// way; 2026-12-10, only what blocks, and where it cannot go). It moves as its kind does, or as
+    /// <paramref name="movement"/> says, where a restriction of its is bought off.
     /// </summary>
     /// <exception cref="ArgumentException">No piece stands on <paramref name="from"/>.</exception>
-    public ImmutableList<CellId> BlockersFrom(
+    public Blockades BlockadesFrom(
         [Required] Position position,
         CellId from,
         [Required] Seat ownerSeat,
@@ -80,14 +81,16 @@ public sealed class MoveGenerator(ICellNavigating topology, ImmutableDictionary<
     {
         Piece piece = PieceOn(position, from);
         Reach reach = new(this._topology, position, from, ownerSeat);
-        return
+        ImmutableList<(CellId Blocker, CellId Blocked)> blocks =
         [
             .. (movement ?? this._pieceKinds[piece.Kind].Movement)
                 .Where(rule => rule.IsLame)
-                .SelectMany(reach.BlockersFor)
-                .Distinct()
-                .OrderBy(cell => cell.Value),
+                .SelectMany(reach.BlocksFor),
         ];
+        return new(
+            [.. blocks.Select(block => block.Blocker).Distinct().OrderBy(cell => cell.Value)],
+            [.. blocks.Select(block => block.Blocked).Distinct().OrderBy(cell => cell.Value)]
+        );
     }
 
     private static Piece PieceOn(Position position, CellId from) =>
@@ -201,21 +204,32 @@ file sealed record Reach(ICellNavigating Topology, Position Position, CellId Fro
             .OfType<CellId>();
 
     /// <summary>
-    /// The cells the rule's lame leaps pass, each step's from where it starts, along each way that lands on the board.
+    /// Along each way of the rule's lame leaps that lands on the board, at the first step whose leg a piece stands
+    /// in: each such piece's cell, with the cell that step would reach, or, if it is too short to stop on, the first
+    /// beyond it that is not.
     /// </summary>
-    public IEnumerable<CellId> BlockersFor(MovementRule rule) =>
+    public IEnumerable<(CellId Blocker, CellId Blocked)> BlocksFor(MovementRule rule) =>
         this.Topology
             .Resolve(rule.Directions, this.OwnerSeat.Forward)
             .SelectMany(direction =>
             {
                 ImmutableList<CellId> ray = this.Ray(this.From, direction, rule.MaximumDistance);
-                return ((IEnumerable<CellId>)[this.From, .. ray])
-                    .Take(ray.Count)
-                    .SelectMany(start => this.Topology.WaypointsOf(direction)
-                        .Select(offset => this.Topology.Step(start, offset))
-                        .OfType<CellId>()
-                    );
+                ImmutableList<CellId> starts = [this.From, .. ray.Take(ray.Count - 1)];
+                int first = starts.FindIndex(start => !this.InLeg(start, direction).IsEmpty);
+                int stop = Math.Max(first, rule.MinimumDistance - 1);
+                return first < 0 || stop >= ray.Count
+                    ? []
+                    : this.InLeg(starts[first], direction).Select(blocker => (blocker, ray[stop]));
             });
+
+    /// <summary>The cells of the pieces standing on those a lame leap from <paramref name="start"/> passes.</summary>
+    private ImmutableList<CellId> InLeg(CellId start, Direction direction) =>
+    [
+        .. this.Topology.WaypointsOf(direction)
+            .Select(offset => this.Topology.Step(start, offset))
+            .OfType<CellId>()
+            .Where(cell => this.Position.PieceAt(cell) is not null),
+    ];
 
     private IEnumerable<CellId> CellsAlong(MovementRule rule, Direction direction)
     {

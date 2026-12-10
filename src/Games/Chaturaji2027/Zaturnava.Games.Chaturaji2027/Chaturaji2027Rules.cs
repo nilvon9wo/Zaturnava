@@ -802,10 +802,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             )
             : null;
 
-    public ImmutableList<CellId> BlockersAt([Required] GameState state, CellId cell) =>
+    public Blockades BlockadesAt([Required] GameState state, CellId cell) =>
         state.Position.PieceAt(cell) is { } piece
-            ? this._moves.BlockersFrom(state.Position, cell, state.SeatOf(piece.Owner), this.MovementOf(state, piece))
-            : [];
+            ? this._moves.BlockadesFrom(state.Position, cell, state.SeatOf(piece.Owner), this.MovementOf(state, piece))
+            : Blockades.None;
 
     public MoveDiagram? DiagramAt([Required] GameState state, CellId cell) =>
         state.Position.PieceAt(cell) is { } piece && this._variant.PalaceSteppers.Contains(piece.Kind)

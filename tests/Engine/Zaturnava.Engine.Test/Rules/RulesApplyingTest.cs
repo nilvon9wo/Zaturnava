@@ -137,16 +137,16 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
-    public void BlockersAt_WhenTheRulesetSaysNoOther_AreNone()
+    public void BlockadesAt_WhenTheRulesetSaysNoOther_AreNone()
     {
         // Arrange
         OneSizeRules rules = new();
 
         // Act
-        ImmutableList<CellId> blockers = BlockersAt(rules, OneSizeRules.State, new CellId(0));
+        Blockades blockades = BlockadesAt(rules, OneSizeRules.State, new CellId(0));
 
         // Assert
-        Assert.Empty(blockers);
+        Assert.Same(Blockades.None, blockades);
     }
 
     [Fact]
@@ -537,9 +537,9 @@ public sealed class RulesApplyingTest
         where TRules : IRulesApplying =>
         rules.LiftedDiagramAt(state, cell);
 
-    private static ImmutableList<CellId> BlockersAt<TRules>(TRules rules, GameState state, CellId cell)
+    private static Blockades BlockadesAt<TRules>(TRules rules, GameState state, CellId cell)
         where TRules : IRulesApplying =>
-        rules.BlockersAt(state, cell);
+        rules.BlockadesAt(state, cell);
 
     private static (int Lines, string? Terrain) BoardOf<TRules>(TRules rules, GameState state)
         where TRules : IRulesApplying =>

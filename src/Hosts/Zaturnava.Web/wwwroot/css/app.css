@@ -703,8 +703,12 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 .cell.origin, .cell.target { cursor: pointer; }
 .cell.selected { fill: rgba(242, 179, 61, 0.45); }
 
-/* a square a piece on which would block the leap of the piece picked up: a faint barricade (the user, 2026-12-09) */
-.blocker { opacity: 0.55; }
+/* a piece blocking the leap of the piece picked up: a barricade in its corner (the user, 2026-12-09); a square the
+   leap cannot reach for it: a no-entry sign (2026-12-10) */
+.blocker { opacity: 0.95; }
+.blocked { opacity: 0.7; }
+.no-entry { fill: #d0312d; stroke: #ffffff; stroke-width: 0.1; }
+.no-entry-bar { fill: #ffffff; }
 .barricade-leg { fill: #f4f4f4; stroke: #8a8a8a; stroke-width: 0.04; }
 .barricade-bar { fill: url(#barricade-stripes); stroke: #b85a00; stroke-width: 0.05; }
 .barricade-stripe-orange { fill: #f28c1a; }

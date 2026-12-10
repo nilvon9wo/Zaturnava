@@ -261,37 +261,44 @@ public sealed class MoveGeneratorTest
     }
 
     [Theory]
-    [InlineData("horse", 2, "1,3")]
-    [InlineData("horse", 0, "1")]
-    [InlineData("stepper", 2, "")]
-    public void BlockersFrom_WhenAPieceStands_GivesTheCellsItsLameLeapsPassToCellsOnTheBoard(
+    [InlineData("horse", 2, "3|4")]
+    [InlineData("horse", 4, "3|2")]
+    [InlineData("horse", 0, "|")]
+    [InlineData("horse", 5, "|")]
+    [InlineData("stepper", 2, "|")]
+    public void BlockadesFrom_WhenAPieceStands_GivesThePiecesInItsLameLeapsWaysAndWhereTheyCannotGo(
         string kind,
         int at,
         string expected
     )
     {
-        // Arrange - a Horse leaping two either way passes the cell between; from the end, one way leaves the board, so
-        // nothing on its way counts (the user, 2026-12-09: the board marks them while the piece is picked up); a
-        // Stepper no other blocks so; a piece of the enemy's on the leg, as any other, blocks
+        // Arrange - an enemy's piece on 3, which, as any other, blocks: a Horse leaping two either way passes the cell
+        // between, so from 2 or 4 it cannot reach the cell beyond 3; from 0, its way is clear; from 5, the leap over
+        // 3 would leave the board (the user, 2026-12-10: "indicate which piece is blocking and where the elephant
+        // can't go"); a Stepper no other blocks so
         Position position = Position.Empty
             .Place(new CellId(at), Friend(new PieceKindId(kind)))
             .Place(new CellId(3), Enemy(Stepper));
 
         // Act
-        ImmutableList<CellId> blockers = this._generator.BlockersFrom(position, new CellId(at), MySeat);
+        Blockades blockades = this._generator.BlockadesFrom(position, new CellId(at), MySeat);
 
         // Assert
-        Assert.Equal(expected, string.Join(',', blockers.Select(cell => cell.Value)));
+        Assert.Equal(
+            expected,
+            $"{string.Join(',', blockades.Blockers.Select(cell => cell.Value))}|"
+                + string.Join(',', blockades.Blocked.Select(cell => cell.Value))
+        );
     }
 
     [Fact]
-    public void BlockersFrom_WhenTheMovementGivenLeapsOverAnything_GivesNone()
+    public void BlockadesFrom_WhenTheMovementGivenLeapsOverAnything_GivesNone()
     {
-        // Arrange - the Horse with its restriction bought off, leaping as a Leaper does
-        Position position = Position.Empty.Place(new CellId(2), Friend(Horse));
+        // Arrange - the Horse with its restriction bought off, leaping as a Leaper does, a piece on its way
+        Position position = Position.Empty.Place(new CellId(2), Friend(Horse)).Place(new CellId(3), Enemy(Stepper));
 
         // Act
-        ImmutableList<CellId> blockers = this._generator.BlockersFrom(
+        Blockades blockades = this._generator.BlockadesFrom(
             position,
             new CellId(2),
             MySeat,
@@ -299,7 +306,7 @@ public sealed class MoveGeneratorTest
         );
 
         // Assert
-        Assert.Empty(blockers);
+        Assert.Equal((0, 0), (blockades.Blockers.Count, blockades.Blocked.Count));
     }
 
     [Fact]

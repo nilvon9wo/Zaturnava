@@ -7,6 +7,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -147,15 +148,19 @@ internal static class GameViews
             snapshot.State.ActingFor?.Value,
             [.. snapshot.Rules.Topology.Cells.Select(cell => CellOf(snapshot.Rules.Topology, thrones, cell))],
             [.. shown.Position.Occupants.OrderBy(entry => entry.Key.Value)
-                .Select(entry => PieceOf(snapshot.Rules, shown, entry.Key, entry.Value) with
-                {
-                    Diagram = snapshot.Rules.DiagramAt(shown, entry.Key) is { } standing ? DiagramOf(standing) : null,
-                    IsMercenary = snapshot.Rules.IsMercenary(shown, entry.Value),
-                    Blockers = [.. snapshot.Rules.BlockersAt(shown, entry.Key).Select(cell => cell.Value)],
-                    LiftedDiagram = snapshot.Rules.LiftedDiagramAt(shown, entry.Key) is { } lifted
-                        ? DiagramOf(lifted)
-                        : null,
-                })],
+                .Select(entry => BlockadedOf(
+                    PieceOf(snapshot.Rules, shown, entry.Key, entry.Value) with
+                    {
+                        Diagram = snapshot.Rules.DiagramAt(shown, entry.Key) is { } standing
+                            ? DiagramOf(standing)
+                            : null,
+                        IsMercenary = snapshot.Rules.IsMercenary(shown, entry.Value),
+                        LiftedDiagram = snapshot.Rules.LiftedDiagramAt(shown, entry.Key) is { } lifted
+                            ? DiagramOf(lifted)
+                            : null,
+                    },
+                    snapshot.Rules.BlockadesAt(shown, entry.Key)
+                ))],
             [.. snapshot.State.Seats.Select(seat => SeatOf(snapshot, bots, seat.Id, names, shown))],
             [.. legal.Select(action => ActionOf(snapshot, action))],
             [.. snapshot.State.Dice.Select(value => DieOf(snapshot, value))],
@@ -519,6 +524,14 @@ internal static class GameViews
         {
             Mark = MarkOf(rules, piece.Kind),
             Lifted = LiftedOf(state, piece),
+        };
+
+    /// <summary><paramref name="piece"/>, with what blocks its leaps now and where they cannot go for it.</summary>
+    private static PieceDto BlockadedOf(PieceDto piece, Blockades blockades) =>
+        piece with
+        {
+            Blockers = [.. blockades.Blockers.Select(cell => cell.Value)],
+            Blocked = [.. blockades.Blocked.Select(cell => cell.Value)],
         };
 
     /// <summary>The restrictions bought off for <paramref name="piece"/>, as the kind it is: "area".</summary>

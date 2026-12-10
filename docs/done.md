@@ -6,6 +6,30 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-10
+
+- **The board's barricades show what blocks, and where a piece cannot go** (the user, 2026-12-10: an Elephant that
+  "can clearly jump" shown "surrounded by blockades"; "They should indicate which piece is blocking and where the
+  elephant can't go. Maybe make them somehow different"). The barricades of 2026-12-09 marked every square a piece
+  on would block a lame leap, occupied or not: twelve round a Janggi Elephant on an open board. *Done* (2026-12-10):
+  once a piece is clicked on, a barricade sits in the corner of each piece standing in the way of one of its lame
+  leaps, and a red no-entry sign on each square those leaps cannot reach for it (the first along each way); empty
+  squares are no longer marked (`MoveGenerator.BlockadesFrom`, `IRulesApplying.BlockadesAt`, `PieceDto.Blockers`
+  and `Blocked`).
+
+- **Reports 8c6a7373 and 55d7f655** (game 6c8f9b37, Chaturaji 2027, 2026-12-06; Green, Sage, the user's ally):
+  "Why ... didn't the green rook take the red horse before it could move?!?! Instead green did NOTHING", then "Sage
+  is a useless arsehole!". Replayed (2026-12-10), Green never could:
+  - Red's Horse reached cell 1, in the row of Green's Rook on 7, on Red's turn. Yellow, commanding it, moved it to
+    16 before Green's next turn.
+  - On that turn the Rook's moves ran along 15 to 63 and 6 to 1, none to 16. Green rolled 2 and 1, which moved
+    nothing, and passed.
+  - The next time, with 1 and 5, only Green's Raja and two Pawns could move; none of them reached the Horse, then
+    on 9, which took the user's Raja on 19 and was retaken by the user's Elephant. Before rolling, nothing of
+    Green's reached 9 either.
+
+  Not a blunder of Sage's; no test pinned.
+
 ## Asked 2026-12-09
 
 - **A huge custom game fails to start** (report d4421c07, the user, 2026-12-05: custom 26x26, kingdoms 20x4, budget
