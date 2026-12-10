@@ -108,6 +108,36 @@ public sealed class BotCatalogTest
     }
 
     [Fact]
+    public void Bots_WhenAShippedBotsPlayHasDrifted_SayItsRatingThereIsUnconfirmedAndKeepIt()
+    {
+        // Arrange - the zebra shipped at chess and go, its play at chess drifted from its rating there (the user,
+        // 2026-12-10: "we need to handle the drift between rating we've confirmed locally verse how the bots are
+        // actually performing in play"); the aardvark shipped at chess
+        BotCatalog catalog = new(
+            [new NamedBot("zebra"), new NamedBot("aardvark")],
+            ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty
+                .Add("chess", ImmutableDictionary<string, int>.Empty.Add("zebra", 2600).Add("aardvark", 2500))
+                .Add("go", ImmutableDictionary<string, int>.Empty.Add("zebra", 1500))
+        );
+
+        // Act
+        catalog.Drifted(ImmutableDictionary<string, ImmutableHashSet<string>>.Empty.Add("chess", ["zebra"]));
+
+        // Assert - the aardvark, the strongest confirmed at chess, sets its hard mark
+        BotProfile aardvark = catalog.Bots[0];
+        BotProfile zebra = catalog.Bots[1];
+        Assert.Equal(
+            ("", "chess", 2600, BotGrade.Hard),
+            (
+                string.Join(",", aardvark.Unconfirmed),
+                string.Join(",", zebra.Unconfirmed),
+                zebra.Ratings["chess"],
+                aardvark.GradeAt("chess")
+            )
+        );
+    }
+
+    [Fact]
     public void Bots_WhenRated_SayHowStronglyEachPlaysEachRuleset()
     {
         // Arrange - the zebra rated at two rulesets, the aardvark at one

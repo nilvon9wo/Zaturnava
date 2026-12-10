@@ -17,6 +17,7 @@ public sealed class BotCatalog(
 {
     private readonly ImmutableDictionary<string, IBotPlaying> _bots = bots.ToImmutableDictionary(bot => bot.Profile.Id);
     private ImmutableDictionary<string, ImmutableDictionary<string, int>> _ratings = ratings;
+    private ImmutableDictionary<string, ImmutableHashSet<string>> _drifted = [];
 
     /// <summary>The bots, rated at nothing.</summary>
     public BotCatalog(ImmutableList<IBotPlaying> bots)
@@ -33,18 +34,31 @@ public sealed class BotCatalog(
         get
         {
             ImmutableDictionary<string, ImmutableDictionary<string, int>> ratings = Volatile.Read(ref this._ratings);
+            ImmutableDictionary<string, ImmutableHashSet<string>> drifted = Volatile.Read(ref this._drifted);
+            ImmutableDictionary<string, ImmutableHashSet<string>> unconfirmed = ratings.ToImmutableDictionary(
+                ruleset => ruleset.Key,
+                ruleset => this.UnconfirmedAt(ruleset.Key, ruleset.Value, drifted.GetValueOrDefault(ruleset.Key, []))
+            );
             ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded = ratings.ToImmutableDictionary(
                 ruleset => ruleset.Key,
-                ruleset => BotGrading.Graded(ruleset.Value, this.UnconfirmedAt(ruleset.Key, ruleset.Value))
+                ruleset => BotGrading.Graded(ruleset.Value, unconfirmed[ruleset.Key])
             );
             return
             [
                 .. this._bots.Values
-                    .Select(bot => this.Rated(bot.Profile, ratings, graded))
+                    .Select(bot => Rated(bot.Profile, ratings, unconfirmed, graded))
                     .OrderBy(profile => profile.Id, StringComparer.Ordinal),
             ];
         }
     }
+
+    /// <summary>
+    /// Marks as unconfirmed, by ruleset, the bots whose play in games there has drifted too far from the ratings they
+    /// shipped with (<see cref="Players.StandingService.Drifted"/>), and no others: a rating confirmed by a long run of
+    /// games between the bots stands only while the games played here bear it out.
+    /// </summary>
+    public void Drifted([Required] ImmutableDictionary<string, ImmutableHashSet<string>> drifted) =>
+        Volatile.Write(ref this._drifted, drifted);
 
     public IDeciding Find([Required] string botId) =>
         this._bots.GetValueOrDefault(botId) ?? throw new UnknownBotException(botId);
@@ -68,14 +82,23 @@ public sealed class BotCatalog(
 
     /// <summary>
     /// The bots, by id, rated at <paramref name="ruleset"/> (<paramref name="rated"/>) on the server alone, not
-    /// shipped so: unconfirmed.
+    /// shipped so, or whose play there has <paramref name="drifted"/> from their ratings: unconfirmed.
     /// </summary>
-    private ImmutableHashSet<string> UnconfirmedAt(string ruleset, ImmutableDictionary<string, int> rated) =>
-        [.. rated.Keys.Except(this.Shipped.GetValueOrDefault(ruleset, []).Keys)];
+    private ImmutableHashSet<string> UnconfirmedAt(
+        string ruleset,
+        ImmutableDictionary<string, int> rated,
+        ImmutableHashSet<string> drifted
+    ) =>
+        [
+            .. rated.Keys.Where(bot =>
+                !this.Shipped.GetValueOrDefault(ruleset, []).ContainsKey(bot) || drifted.Contains(bot)
+            ),
+        ];
 
-    private BotProfile Rated(
+    private static BotProfile Rated(
         BotProfile profile,
         ImmutableDictionary<string, ImmutableDictionary<string, int>> ratings,
+        ImmutableDictionary<string, ImmutableHashSet<string>> unconfirmed,
         ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded
     ) =>
         profile with
@@ -85,10 +108,7 @@ public sealed class BotCatalog(
                 .ToImmutableDictionary(ruleset => ruleset.Key, ruleset => ruleset.Value[profile.Id]),
             Unconfirmed =
             [
-                .. ratings
-                    .Where(ruleset => ruleset.Value.ContainsKey(profile.Id))
-                    .Select(ruleset => ruleset.Key)
-                    .Where(ruleset => !this.Shipped.GetValueOrDefault(ruleset, []).ContainsKey(profile.Id)),
+                .. unconfirmed.Where(ruleset => ruleset.Value.Contains(profile.Id)).Select(ruleset => ruleset.Key),
             ],
             Graded = graded
                 .Where(ruleset => ruleset.Value.ContainsKey(profile.Id))

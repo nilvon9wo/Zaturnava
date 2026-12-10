@@ -126,6 +126,9 @@ public sealed class EfPlayerStoreTest : IDisposable
             WonAgainstPeople = 1,
             LostAgainstPeople = 2,
             DrawnAgainstPeople = 3,
+            Drift = -87.5,
+            DriftGames = 12,
+            DriftFrom = 2600,
         };
         await new EfPlayerStore(this._database.NewContext()).KeepBots([kept], this._cancellation);
 

@@ -321,17 +321,73 @@ public sealed class StandingService(
             }),
         ];
         await this._players.Keep(after, cancellationToken);
-        await this.RateBots(game, snapshot, outcome, cancellationToken);
+        bool tells = isRated
+            && game == snapshot.Rules.Id
+            && snapshot.State.Seats.All(seat => IsTrusted(snapshot.Record.Controllers[seat.Id.Value], known));
+        await this.RateBots(game, snapshot, outcome, tells ? before : null, cancellationToken);
+    }
+
+    /// <summary>
+    /// How far, in Elo, either way, a bot's play may drift from a rating it shipped with before that rating counts as
+    /// unconfirmed again (<see cref="IsDrifted"/>), once <see cref="DriftingGames"/> games tell (Proposed, at the
+    /// user's discretion of 2026-12-10: "we need to handle the drift between rating we've confirmed locally verse how
+    /// the bots are actually performing in play... I'll allow you to decide how much drift in either direction is
+    /// acceptable"). Drift is a running Elo, moved by <see cref="K"/> as a player's is: settled, it still wanders by
+    /// about 50 Elo either way in games of bots alone, and about 75 beside an ally, whose rating it shares the team's
+    /// with; 200 is well beyond that wandering, and less than the gap between most bots next to each other in grade.
+    /// </summary>
+    public const double DriftTolerance = 200;
+
+    /// <summary>
+    /// How many games must tell of a bot's play (<see cref="DriftTolerance"/>) before its drift counts: enough that a
+    /// few lucky or unlucky games never unconfirm a rating (Proposed).
+    /// </summary>
+    public const int DriftingGames = 30;
+
+    /// <summary>Whether a bot's play, so far drifted, in so many games, unconfirms its rating.</summary>
+    public static bool IsDrifted((double Drift, int Games) drifted) =>
+        drifted.Games >= DriftingGames && Math.Abs(drifted.Drift) > DriftTolerance;
+
+    /// <summary>
+    /// The server's bots, by ruleset, whose play in the games that tell has drifted from their ratings there too far
+    /// (<see cref="IsDrifted"/>): each ruleset of a fixed size, as bots are rated by size.
+    /// </summary>
+    public async Task<ImmutableDictionary<string, ImmutableHashSet<string>>> Drifted(
+        CancellationToken cancellationToken
+    )
+    {
+        ImmutableDictionary<string, ImmutableHashSet<string>> drifted = [];
+        foreach (IRulesApplying ruleset in this._rulesets.All.Where(ruleset => ruleset.SizableBoard is null))
+        {
+            ImmutableList<BotStanding> standings =
+                await this._players.BotLeaders(ruleset.Id, MostLeaders, cancellationToken);
+            ImmutableHashSet<string> bots =
+            [
+                .. standings
+                    .Where(standing => this.BotRatingAt(standing.BotId, ruleset.Id) is { } rating
+                        && IsDrifted(standing.DriftedFrom(rating))
+                    )
+                    .Select(standing => standing.BotId),
+            ];
+            drifted = bots.IsEmpty ? drifted : drifted.Add(ruleset.Id, bots);
+        }
+
+        return drifted;
     }
 
     /// <summary>
     /// Counts the game in the standing at <paramref name="game"/> of each of the server's bots at it, once for each
-    /// seat it played (Proposed).
+    /// seat it played (Proposed); and, if it tells how they play (<paramref name="people"/>, the standings of the
+    /// people at it, then given), in how far each bot rated at its ruleset, on one side only, has drifted from that
+    /// rating (<see cref="BotStanding.Drift"/>), once. A game tells only if it counts toward Elo, is of a fixed size,
+    /// counted at that size, and every seat at it is trusted (<see cref="IsTrusted"/>): a bot's or a person's who
+    /// rates fairly, never a guest's, nor anyone's AI or outside bot, whose ratings say little.
     /// </summary>
     private async Task RateBots(
         string game,
         GameSnapshot snapshot,
         GameOutcome outcome,
+        ImmutableDictionary<SeatId, Standing>? people,
         CancellationToken cancellationToken
     )
     {
@@ -355,7 +411,61 @@ public sealed class StandingService(
                 )
             )
         );
-        await this._players.KeepBots([.. after.Values], cancellationToken);
+        ImmutableDictionary<string, BotStanding> drifted = people is null
+            ? after
+            : after.SetItems(
+                after.Values
+                    .Where(standing => this.BotRatingAt(standing.BotId, snapshot.Rules.Id) is not null
+                        && seated.Where(entry => entry.Bot == standing.BotId)
+                            .Select(entry => snapshot.State.Teams.TeamOf(entry.Seat))
+                            .Distinct()
+                            .Count() == 1
+                    )
+                    .Select(standing => KeyValuePair.Create(
+                        standing.BotId,
+                        this.Drifted(snapshot, outcome, people, standing)
+                    ))
+            );
+        await this._players.KeepBots([.. drifted.Values], cancellationToken);
+    }
+
+    /// <summary>
+    /// The bot's standing, its drift moved by the game (<see cref="BotStanding.Drift"/>): as a player's Elo moves, by
+    /// <see cref="K"/> times how far its team's result is from what the teams' ratings led to expect, its own seats
+    /// rated as it has drifted to, from its rating at the ruleset; begun anew from that rating, if it has changed.
+    /// </summary>
+    private BotStanding Drifted(
+        GameSnapshot snapshot,
+        GameOutcome outcome,
+        ImmutableDictionary<SeatId, Standing> people,
+        BotStanding standing
+    )
+    {
+        GameState state = snapshot.State;
+        int rating = this.BotRatingAt(standing.BotId, snapshot.Rules.Id)!.Value;
+        (double drift, int games) = standing.DriftedFrom(rating);
+        bool IsItsSeat(SeatId seat) =>
+            snapshot.Record.Controllers[seat.Value] is BotSeat bot && bot.BotId == standing.BotId;
+        SeatId own = state.Seats.First(seat => IsItsSeat(seat.Id)).Id;
+        ImmutableDictionary<int, double> teams = state.Seats
+            .GroupBy(seat => state.Teams.TeamOf(seat.Id))
+            .ToImmutableDictionary(
+                team => team.Key,
+                team => team.Average(seat =>
+                    IsItsSeat(seat.Id) ? rating + drift : this.RatingOf(snapshot, people, seat.Id)
+                )
+            );
+        int ours = state.Teams.TeamOf(own);
+        double expected = teams
+            .Where(team => team.Key != ours)
+            .Average(team => 1 / (1 + Math.Pow(10, (team.Value - teams[ours]) / EloSpread)));
+        double result = (double)ResultOf(state, outcome, own) / 2;
+        return standing with
+        {
+            Drift = drift + (K * (result - expected)),
+            DriftGames = games + 1,
+            DriftFrom = rating,
+        };
     }
 
     /// <summary>Where the bot at <paramref name="seat"/> stands, the game over.</summary>
@@ -518,12 +628,14 @@ public sealed class StandingService(
                 ? TrueSkill.FromElo(this.BotRatingOf(bot.BotId, snapshot.Rules.Id), TrueSkill.BotDeviation)
                 : TrueSkill.First;
 
-    private double BotRatingOf(string bot, string ruleset) =>
+    private double BotRatingOf(string bot, string ruleset) => this.BotRatingAt(bot, ruleset) ?? Standing.FirstElo;
+
+    /// <summary>The bot's rating at the ruleset, if it is rated there.</summary>
+    private int? BotRatingAt(string bot, string ruleset) =>
         this._bots.Bots
             .Where(profile => profile.Id == bot && profile.Ratings.ContainsKey(ruleset))
-            .Select(profile => (double)profile.Ratings[ruleset])
-            .DefaultIfEmpty(Standing.FirstElo)
-            .First();
+            .Select(profile => (int?)profile.Ratings[ruleset])
+            .FirstOrDefault();
 
     /// <summary>
     /// Where the player at <paramref name="seat"/> stands, the game over: their Elo as it was, unless the game
