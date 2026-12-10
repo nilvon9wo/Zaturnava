@@ -312,9 +312,10 @@
                             {
                                 <span class="tab-warning" title="The points to spend look unusual for this board">⚠</span>
                             }
-                            @if (name == SeatsTab && this.HasMovedStrength(catalog))
+                            @if (name == SeatsTab && (this.HasMovedStrength(catalog) || !this._setAside.IsEmpty))
                             {
-                                <span class="tab-warning" title="A bot chosen for a seat is now rated at another strength">⚠</span>
+                                <span class="tab-warning"
+                                      title="A bot chosen for a seat is now rated at another strength, or not offered here">⚠</span>
                             }
                             @if (name == SeatsTab && !this._unmet.IsEmpty)
                             {
@@ -359,7 +360,10 @@
                             @{ Strength? moved = this.MovedStrengthOf(seat); }
                             @if (this.StrengthOf(seat) is { } strength && (strength.Bots.Count > 1 || moved is not null))
                             {
-                                <select class="pick" aria-label="Which bot" @bind="this._picks[seat]">
+                                <select class="pick"
+                                        aria-label="Which bot"
+                                        @bind="this._picks[seat]"
+                                        @bind:after="() => this.Picked(seat)">
                                     <option value="">Any of them</option>
                                     @if (moved is not null)
                                     {
@@ -387,6 +391,16 @@
                                       title="@($"Chosen as {this.StrengthOf(seat)!.Name.ToLowerInvariant()}, but now rated {moved.Name.ToLowerInvariant()}: it still plays this seat if you start the game")">
                                     <span class="warning-icon" aria-hidden="true">⚠</span>
                                     <span class="moved-strength">Now @moved.Name.ToLowerInvariant()</span>
+                                </span>
+                            }
+                            @if (this._setAside.GetValueOrDefault(seat) is { } aside)
+                            {
+                                string named = catalog.Bots.First(bot => bot.Id == aside).Name;
+                                <span class="pick-warning"
+                                      role="status"
+                                      title="@($"{named} is not offered here: another bot of this strength plays this seat, and {named} is chosen again where offered")">
+                                    <span class="warning-icon" aria-hidden="true">⚠</span>
+                                    <span class="set-aside">@named not here</span>
                                 </span>
                             }
                             @if (this._unmet.GetValueOrDefault(seat) is { } asked)
@@ -931,6 +945,14 @@
     private List<string> _picks = [];
 
     /// <summary>
+    /// The bot chosen for each seat that the game, at its size or with its armies now, does not offer: warned of, the
+    /// seat played by any bot of its strength meanwhile, and chosen again once a size offers it (the user's report
+    /// 0ca5f34e of 2026-12-05: switching sizes back and forth, the bots sometimes changed without warning); forgotten
+    /// once the player chooses that seat's strength or bot, or takes the seat.
+    /// </summary>
+    private ImmutableDictionary<int, string> _setAside = ImmutableDictionary<int, string>.Empty;
+
+    /// <summary>
     /// A seat's level while the strength asked for it has no bot left for it (<see cref="_unmet"/>): no strength at
     /// all, until the player chooses one.
     /// </summary>
@@ -1137,6 +1159,7 @@
         {
             GameSetup kept = this.SetupNow(this._catalog!);
             ImmutableList<string?> asked = this.AskedNow();
+            ImmutableDictionary<int, string> aside = this._setAside;
             this._rulesetId = value;
             this.Prepare(this._catalog!);
             this.RestoreChoices(this._catalog!, kept);
@@ -1147,10 +1170,30 @@
             this.Reoffer(this._catalog!, asked, kept.Levels);
             // each seat's bot kept too, where this size offers it, warned of if at another strength (the user's report
             // 6fa7e010 of 2026-12-05: Desdemona chosen, then another size, "green changes to 'Any of them' without
-            // warning")
-            this._picks = [.. kept.Picks.Select((pick, seat) => this.IsKept(seat, pick) ? pick : string.Empty)];
+            // warning"); where it does not, set aside and warned of, to come back at a size that does (0ca5f34e)
+            this.KeepPicks(kept.Picks, aside);
         }
     }
+
+    /// <summary>
+    /// Each seat's bot <paramref name="wanted"/>, or else the one set <paramref name="aside"/> for it, chosen where the
+    /// game offers it now; set aside, and warned of, where it does not.
+    /// </summary>
+    private void KeepPicks(IReadOnlyList<string> wanted, ImmutableDictionary<int, string> aside)
+    {
+        ImmutableList<string> bots =
+        [
+            .. wanted.Select((pick, seat) => pick.Length > 0 ? pick : aside.GetValueOrDefault(seat, string.Empty)),
+        ];
+        this._picks = [.. bots.Select((bot, seat) => this.IsKept(seat, bot) ? bot : string.Empty)];
+        this._setAside = bots
+            .Select((bot, seat) => (Bot: bot, Seat: seat))
+            .Where(wish => wish.Bot.Length > 0 && !this.IsKept(wish.Seat, wish.Bot))
+            .ToImmutableDictionary(wish => wish.Seat, wish => wish.Bot);
+    }
+
+    /// <summary>A bot chosen for the seat by the player: none set aside for it is chosen again.</summary>
+    private void Picked(int seat) => this._setAside = this._setAside.Remove(seat);
 
     /// <summary>
     /// The game to set up, whatever its size; choosing another keeps this one's setup for coming back to it, and sets
@@ -1344,11 +1387,20 @@
         this._unmet = isMet ? this._unmet.Remove(seat) : this._unmet.SetItem(seat, asked);
     }
 
-    /// <summary>The seat's strength chosen by the player: its bot to choose again, and no error left at it.</summary>
+    /// <summary>
+    /// The seat's strength chosen by the player: its bot to choose again, none set aside for it, and no error left at
+    /// it; and each other seat in error asked again, as this one's strength may have left a bot free for it (the
+    /// user's report 0ca5f34e of 2026-12-05: a warning, once shown, sometimes stayed after the value was fixed).
+    /// </summary>
     private void Chose(int seat)
     {
         this._picks[seat] = string.Empty;
+        this._setAside = this._setAside.Remove(seat);
         this._unmet = this._unmet.Remove(seat);
+        foreach ((int other, string asked) in this._unmet)
+        {
+            this.Ask(other, asked);
+        }
     }
 
     /// <summary>
@@ -2148,6 +2200,7 @@
 
         this._strengths = this.StrengthsOf(catalog);
         this._unmet = ImmutableDictionary<int, string>.Empty;
+        this._setAside = ImmutableDictionary<int, string>.Empty;
         this._levels = [.. Enumerable.Repeat(PersonLevel, this.Ruleset(catalog).SeatCount)];
         foreach (int seat in OthersOf(this.Ruleset(catalog), this._colour).Append(this._colour))
         {
@@ -2249,7 +2302,7 @@
     private void Reoffered(CatalogDto catalog)
     {
         this.Reoffer(catalog);
-        this._picks = [.. this._picks.Select((pick, seat) => this.IsKept(seat, pick) ? pick : string.Empty)];
+        this.KeepPicks(this._picks, this._setAside);
     }
 
     /// <summary>
@@ -2348,6 +2401,7 @@
             string? asked = this._levels[left] < 0 ? null : this._strengths[this._levels[left]].Name;
             this._colour = value;
             this._picks[value] = string.Empty;
+            this._setAside = this._setAside.Remove(value);
             this._levels[value] = Math.Max(this._levels[value], PersonLevel);
             this._unmet = this._unmet.Remove(value);
             if (asked is not null)
