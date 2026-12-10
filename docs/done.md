@@ -8,6 +8,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-10
 
+- **Report 4f1e4731** (game 42373bb6, Chaturaji 2027, 2026-12-08: "Why ... did Athena just remove the protection
+  from my boat?"). Replayed (2026-12-10): Green, Athena, with 5 and 2, could only move her Pawn from 45 to 37,
+  pass, or hand over. The Pawn on 45 guarded the user's Boat on 36 from Red's Horse; but passing left as much
+  to Red, Green's Pawn on 38 among it (`Careful.Exposure` 4 each way). Athena, every seed, moves; a close call,
+  not a clear blunder; no test pinned.
+
 - **Report 6d3133cf** (game 6a109bb7, Chaturaji 2027, 2026-12-06; Green, Athena, the user's ally): "yellow just
   forked the rooks and green is stupid enough to move the pawn?!?! it should have moved the green rook". Replayed
   (2026-12-10): Yellow's Horse on 44 attacked Green's Elephant on 61 and the user's on 29; Green rolled 5 and 2,
