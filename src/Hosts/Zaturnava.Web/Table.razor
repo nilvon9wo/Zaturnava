@@ -105,6 +105,7 @@
                    LastMove="this._lastMove"
                    Pieces="this.PiecesShown"
                    Inspected="this._inspected"
+                   AreHintsShown="this.AreHintsShown"
                    PreviewAt="cell => this.PreviewOf(view, cell)"
                    OnCellClicked="this.Click" />
 
@@ -903,6 +904,13 @@
     /// <summary>Whether a piece clicked on is told of on a card: unless the player turned the cards off.</summary>
     [Parameter]
     public bool AreCardsShown { get; set; } = true;
+
+    /// <summary>
+    /// Whether the piece clicked on is shown on the board as well: where it can go, where it cannot, and what blocks it
+    /// (<see cref="CardMode.Hints"/>).
+    /// </summary>
+    [Parameter]
+    public bool AreHintsShown { get; set; }
 
     /// <summary>
     /// How the player chose to have the pieces drawn and named, the server's names being the chaturaji ones; at a

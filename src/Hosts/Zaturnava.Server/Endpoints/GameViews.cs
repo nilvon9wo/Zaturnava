@@ -131,6 +131,7 @@ internal static class GameViews
                 .Where(throne => !hidden.Contains(throne.Key))
                 .ToImmutableDictionary(throne => throne.Value, throne => throne.Key);
         SeatId? deciding = DecidingFor(snapshot, token);
+        ILookup<CellId, int> reach = ReachOf(snapshot.Rules, shown);
         ImmutableList<GameAction> legal = deciding switch
         {
             { } seat when hidden.Contains(seat) => [],
@@ -159,7 +160,8 @@ internal static class GameViews
                             ? DiagramOf(lifted)
                             : null,
                     },
-                    snapshot.Rules.BlockadesAt(shown, entry.Key)
+                    snapshot.Rules.BlockadesAt(shown, entry.Key),
+                    reach[entry.Key]
                 ))],
             [.. snapshot.State.Seats.Select(seat => SeatOf(snapshot, bots, seat.Id, names, shown))],
             [.. legal.Select(action => ActionOf(snapshot, action))],
@@ -526,13 +528,33 @@ internal static class GameViews
             Lifted = LiftedOf(state, piece),
         };
 
-    /// <summary><paramref name="piece"/>, with what blocks its leaps now and where they cannot go for it.</summary>
-    private static PieceDto BlockadedOf(PieceDto piece, Blockades blockades) =>
+    /// <summary>
+    /// <paramref name="piece"/>, with what blocks its leaps now and where they cannot go for it, and where it could go
+    /// (<paramref name="reach"/>).
+    /// </summary>
+    private static PieceDto BlockadedOf(PieceDto piece, Blockades blockades, IEnumerable<int> reach) =>
         piece with
         {
             Blockers = [.. blockades.Blockers.Select(cell => cell.Value)],
             Blocked = [.. blockades.Blocked.Select(cell => cell.Value)],
+            Reach = [.. reach],
         };
+
+    /// <summary>
+    /// Where each piece could move to as the board stands, by the cell it stands on, were it its army's turn, the dice
+    /// aside (the user, 2026-12-10: green circles where a piece can go, beside the red where it cannot): onto an empty
+    /// cell, or one held by a piece of another team.
+    /// </summary>
+    private static ILookup<CellId, int> ReachOf(IRulesApplying rules, GameState state) =>
+        state.Seats
+            .SelectMany(seat => rules.MovesOf(state, seat.Id))
+            .Where(move => state.Position.PieceAt(move.Target) is not { } there
+                || !state.Teams.AreAllied(there.Owner, move.Attacker.Owner)
+            )
+            .Select(move => (move.From, Target: move.Target.Value))
+            .Distinct()
+            .OrderBy(move => move.Target)
+            .ToLookup(move => move.From, move => move.Target);
 
     /// <summary>The restrictions bought off for <paramref name="piece"/>, as the kind it is: "area".</summary>
     private static ImmutableList<string> LiftedOf(GameState state, Piece piece) =>

@@ -100,6 +100,33 @@ public sealed class GameViewsTest
     }
 
     [Fact]
+    public void ViewOf_WhenTheGameStarts_ShowsWhereEveryArmysPiecesCouldGoNeverOntoTheirOwnTeam()
+    {
+        // Arrange - Black to move first; the user, 2026-12-10: green circles where a piece can go, for any piece
+        // clicked on, whoever's turn it is
+        GameSnapshot start = Snapshot(Rules.CreateInitialState());
+
+        // Act
+        GameViewDto view = GameViews.ViewOf(start, Bots);
+
+        // Assert - each army has pieces that could move, and none onto a piece of its own team
+        ImmutableDictionary<int, PieceDto> byCell = view.Pieces.ToImmutableDictionary(piece => piece.Cell);
+        static bool IsAllied(int seat, int other) => seat % 2 == other % 2;
+        Assert.Equal(
+            ("0,1,2,3", 0),
+            (
+                string.Join(
+                    ",",
+                    view.Pieces.Where(piece => !piece.Reach.IsEmpty).Select(piece => piece.Owner).Distinct().Order()
+                ),
+                view.Pieces.Sum(piece => piece.Reach.Count(cell =>
+                    byCell.GetValueOrDefault(cell) is { } there && IsAllied(there.Owner, piece.Owner)
+                ))
+            )
+        );
+    }
+
+    [Fact]
     public void ViewOf_WhenASeatActsForAnother_ShowsBoth()
     {
         // Arrange
