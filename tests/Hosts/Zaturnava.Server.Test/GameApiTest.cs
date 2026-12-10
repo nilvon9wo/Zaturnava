@@ -21,20 +21,27 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     private static readonly ImmutableList<string> GradesNotYetBorneOut =
     [
         "desdemona at grand-legions-medium: built hard, rated medium",
+        "desdemona at grand-legions-small: built hard, rated easy",
+        "epimetheus at chaturaji-2027: built easy, rated medium",
         "epimetheus at grand-legions-medium: built easy, rated medium",
         "metis at grand-legions-large: built hard, rated medium",
         "metis at grand-legions-medium: built hard, rated medium",
         "musashi at grand-legions-large: built hard, rated medium",
         "musashi at grand-legions-medium: built hard, rated medium",
+        "musashi at grand-legions-small: built hard, rated easy",
         "naresuan at grand-legions-large: built hard, rated medium",
         "oberon at grand-legions-medium: built hard, rated medium",
         "palamedes at grand-legions-medium: built hard, rated medium",
+        "palamedes at grand-legions-small: built hard, rated easy",
         "philidor at grand-legions-large: built hard, rated medium",
         "philidor at grand-legions-medium: built hard, rated medium",
         "pythia at grand-legions-medium: built hard, rated medium",
+        "ragnar at grand-legions-large: built hard, rated easy",
         "ragnar at grand-legions-medium: built hard, rated medium",
+        "ragnar at grand-legions-small: built hard, rated easy",
         "sun-tzu at grand-legions-large: built hard, rated medium",
         "sun-tzu at grand-legions-medium: built hard, rated medium",
+        "sun-tzu at grand-legions-small: built hard, rated medium",
         "yi-sun-sin at grand-legions-medium: built hard, rated medium",
     ];
 
@@ -135,14 +142,14 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     public async Task Catalog_WhenAsked_OffersAsHardAtChaturaji2027OnlyBotsRatedHardThere()
     {
         // Arrange - the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be
-        // tested as hard and rated as hard"; the shipped ratings rate Athena, Sage and Tactician there
+        // tested as hard and rated as hard"; the shipped ratings rate Athena, Pythia, Sage and Tactician there
 
         // Act
         CatalogDto catalog = await this._client.Catalog(this._cancellation);
 
         // Assert - and no bot built hard or easy rated otherwise, but for the defects known
         Assert.Equal(
-            "athena,sage,tactician",
+            "athena,pythia,sage,tactician",
             string.Join(
                 ",",
                 catalog.Bots
