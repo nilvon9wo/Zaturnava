@@ -539,7 +539,8 @@ public static class QuickArmy
             // those that can rise, a piece of it, and the next price up for it
             List<PieceClass> classes = [.. dearer.Select(each => held[each.At].Class).Distinct()];
             PieceClass risen = classes[random.Next(classes.Count)];
-            List<int> pieces = [.. dearer.Where(each => held[each.At].Class == risen).Select(each => each.At).Distinct()];
+            List<int> pieces =
+                [.. dearer.Where(each => held[each.At].Class == risen).Select(each => each.At).Distinct()];
             int at = pieces[random.Next(pieces.Count)];
             List<(int At, GrandPiece Piece)> steps = [.. dearer.Where(each => each.At == at)];
             int next = steps.Min(each => each.Piece.Value);
@@ -566,12 +567,15 @@ public static class QuickArmy
         {
             GrandPiece piece = held[at];
             bool isConfined = PalaceConfinement.Confined.Contains(piece.Id);
-            rises.AddRange(rungs[piece.Class]
-                .Where(rung => rung.Piece.Value > piece.Value
-                    && rung.Piece.Value - piece.Value <= left
-                    && rung.IsConfined == isConfined
-                )
-                .Select(rung => (at, rung.Piece)));
+            int index = at;
+            rises.AddRange(
+                rungs[piece.Class]
+                    .Where(rung => rung.Piece.Value > piece.Value
+                        && rung.Piece.Value - piece.Value <= left
+                        && rung.IsConfined == isConfined
+                    )
+                    .Select(rung => (index, rung.Piece))
+            );
         }
 
         return rises;
@@ -673,7 +677,7 @@ public static class QuickArmy
         return army.SetItem(at, chosen).SetItem(other, otherChosen);
     }
 
-    /// <summary>The first of the <paramref name="sorted"/> numbers at least <paramref name="least"/>; or past them.</summary>
+    /// <summary>Where the first of <paramref name="sorted"/> no less than <paramref name="least"/> is.</summary>
     private static int LowerBound(int[] sorted, int least)
     {
         int found = Array.BinarySearch(sorted, least);
