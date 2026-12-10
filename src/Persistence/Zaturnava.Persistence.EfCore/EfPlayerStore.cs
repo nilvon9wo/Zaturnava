@@ -324,6 +324,9 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
             kept.WonAgainstPeople = standing.WonAgainstPeople;
             kept.LostAgainstPeople = standing.LostAgainstPeople;
             kept.DrawnAgainstPeople = standing.DrawnAgainstPeople;
+            kept.Drift = standing.Drift;
+            kept.DriftGames = standing.DriftGames;
+            kept.DriftFrom = standing.DriftFrom;
         }
 
         _ = await this._context.SaveChangesAsync(cancellationToken);
@@ -356,6 +359,9 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
             WonAgainstPeople = entity.WonAgainstPeople,
             LostAgainstPeople = entity.LostAgainstPeople,
             DrawnAgainstPeople = entity.DrawnAgainstPeople,
+            Drift = entity.Drift,
+            DriftGames = entity.DriftGames,
+            DriftFrom = entity.DriftFrom,
         };
 
     public async Task<ImmutableList<Standing>> Leaders(

@@ -20,4 +20,10 @@ public sealed class BotStandingEntity
     public int LostAgainstPeople { get; set; }
 
     public int DrawnAgainstPeople { get; set; }
+
+    public double Drift { get; set; }
+
+    public int DriftGames { get; set; }
+
+    public int DriftFrom { get; set; }
 }

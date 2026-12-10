@@ -89,6 +89,15 @@ namespace Net.NowhereAtAll.Zaturnava.Persistence.EfCore.Sqlite.Migrations
                     b.Property<int>("DrawnAgainstPeople")
                         .HasColumnType("INTEGER");
 
+                    b.Property<double>("Drift")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("DriftFrom")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DriftGames")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Lost")
                         .HasColumnType("INTEGER");
 

@@ -24,4 +24,24 @@ public sealed record BotStanding(string BotId, string Game)
     public int LostAgainstPeople { get; init; }
 
     public int DrawnAgainstPeople { get; init; }
+
+    /// <summary>
+    /// How far, in Elo, its play in the games here that tell (<see cref="StandingService"/>) has drifted from its
+    /// rating at this size, <see cref="DriftFrom"/>: a running Elo, begun at that rating, moved by each such game as a
+    /// player's is, less the rating; nothing, until such a game, or once its rating changes.
+    /// </summary>
+    public double Drift { get; init; }
+
+    /// <summary>How many games have moved <see cref="Drift"/> since it was rated <see cref="DriftFrom"/>.</summary>
+    public int DriftGames { get; init; }
+
+    /// <summary>The rating <see cref="Drift"/> drifts from: its rating at this size as those games went.</summary>
+    public int DriftFrom { get; init; }
+
+    /// <summary>
+    /// How far its play has drifted from <paramref name="rating"/>, its rating now, and in how many games: nothing, in
+    /// none, if its rating has changed since (a new rating begins anew).
+    /// </summary>
+    public (double Drift, int Games) DriftedFrom(int rating) =>
+        this.DriftFrom == rating && this.DriftGames > 0 ? (this.Drift, this.DriftGames) : (0, 0);
 }

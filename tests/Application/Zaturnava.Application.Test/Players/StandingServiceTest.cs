@@ -951,6 +951,120 @@ public sealed class StandingServiceTest
         Assert.Equal((2, 1, 0, 1, 1700.0), (game[Ada].Won, small[Ada].Won, custom.Count, bot.Standing.Lost, bot.Elo));
     }
 
+    [Theory]
+    [InlineData(1700, 0, 0)]
+    [InlineData(1600, 100, 5)]
+    public async Task RateFinished_WhenBotsAloneFinishAGame_DriftsTheRatedBotByHowItsResultDiffersFromItsRating(
+        int driftFrom,
+        double drifted,
+        int games
+    )
+    {
+        // Arrange - the first-choice bot, rated 1700, at Black and the third seat, beats an unrated bot, taken as
+        // 1500; it drifted before, from 1700 or from 1600, a rating it no longer has
+        await this._players.KeepBots(
+            [
+                new BotStanding(FirstChoiceBot.BotId, EndedRules.RulesetId)
+                {
+                    Drift = drifted,
+                    DriftGames = games,
+                    DriftFrom = driftFrom,
+                },
+            ],
+            this._cancellation
+        );
+        await this._games.Add(
+            Record(
+                "g",
+                new BotSeat(FirstChoiceBot.BotId),
+                new BotSeat("gone"),
+                new BotSeat(FirstChoiceBot.BotId),
+                new BotSeat("gone")
+            ),
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), 1700);
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert - from 1700 as it was; from nothing, if its rating has changed since
+        double before = driftFrom == 1700 ? drifted : 0;
+        double expected = 1 / (1 + Math.Pow(10, (1500 - (1700 + before)) / 400));
+        BotStanding standing = (
+            await this._players.BotStandings(EndedRules.RulesetId, [FirstChoiceBot.BotId], this._cancellation)
+        )[FirstChoiceBot.BotId];
+        Assert.Equal(
+            ((driftFrom == 1700 ? games : 0) + 1, 1700),
+            (standing.DriftGames, standing.DriftFrom)
+        );
+        Assert.Equal(before + (StandingService.K * (1 - expected)), standing.Drift, 9);
+    }
+
+    [Fact]
+    public async Task RateFinished_WhenSomeoneNotTrustedPlaysTheBot_LeavesItsDriftAsItWas()
+    {
+        // Arrange - Ada, never signed in four times, and an unrated bot beat the first-choice bot, rated 1700
+        await this._games.Add(
+            Record(
+                "g",
+                new HumanSeat("ada", Ada),
+                new BotSeat(FirstChoiceBot.BotId),
+                new BotSeat("gone"),
+                new BotSeat(FirstChoiceBot.BotId)
+            ),
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), 1700);
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert
+        BotStanding standing = (
+            await this._players.BotStandings(EndedRules.RulesetId, [FirstChoiceBot.BotId], this._cancellation)
+        )[FirstChoiceBot.BotId];
+        Assert.Equal((2, 0.0, 0), (standing.Lost, standing.Drift, standing.DriftGames));
+    }
+
+    [Theory]
+    [InlineData(201, 30, 1700, true)]
+    [InlineData(-201, 30, 1700, true)]
+    [InlineData(200, 30, 1700, false)]
+    [InlineData(250, 29, 1700, false)]
+    [InlineData(250, 30, 1600, false)]
+    public async Task Drifted_WhenABotsPlayHasDriftedFromItsRating_NamesItOnlyIfFarEnoughInEnoughGames(
+        double drift,
+        int games,
+        int driftFrom,
+        bool isDrifted
+    )
+    {
+        // Arrange - the first-choice bot, rated 1700, its play drifted from 1700, or from 1600, a rating it no longer
+        // has (Proposed, 2026-12-10: unconfirmed once more than 200 either way, in 30 games or more)
+        await this._players.KeepBots(
+            [
+                new BotStanding(FirstChoiceBot.BotId, EndedRules.RulesetId)
+                {
+                    Drift = drift,
+                    DriftGames = games,
+                    DriftFrom = driftFrom,
+                },
+            ],
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), 1700);
+
+        // Act
+        ImmutableDictionary<string, ImmutableHashSet<string>> drifted = await service.Drifted(this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            isDrifted ? $"{EndedRules.RulesetId}: {FirstChoiceBot.BotId}" : string.Empty,
+            string.Join("; ", drifted.Select(ruleset => $"{ruleset.Key}: {string.Join(",", ruleset.Value)}"))
+        );
+    }
+
     private static GameRecord Record(string id, params SeatController[] seats) =>
         new(new GameId(id), EndedRules.RulesetId, [.. seats], [], 1)
         {

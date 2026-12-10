@@ -1,3 +1,4 @@
+using Net.NowhereAtAll.Zaturnava.Application.Bots;
 using Net.NowhereAtAll.Zaturnava.Application.Players;
 
 namespace Net.NowhereAtAll.Zaturnava.Server.Composition;
@@ -6,7 +7,8 @@ namespace Net.NowhereAtAll.Zaturnava.Server.Composition;
 /// Counts the games over in their players' standings (<see cref="StandingService.RateFinished"/>), looking every
 /// <see cref="StandingSweeper.Interval"/> while the server runs: one look at a time, the next timed from the end of
 /// the last, so that no game is counted twice; and, every <see cref="AbandonedEvery"/>, the games abandoned
-/// (<see cref="StandingService.CountAbandoned"/>), kept for the leaderboards.
+/// (<see cref="StandingService.CountAbandoned"/>), kept for the leaderboards; and, first and whenever games are
+/// counted, which bots' play has drifted from their ratings (<see cref="StandingService.Drifted"/>), so unconfirmed.
 /// </summary>
 internal sealed class StandingSweeper : IHostedService, IDisposable
 {
@@ -20,6 +22,9 @@ internal sealed class StandingSweeper : IHostedService, IDisposable
     private readonly IServiceScopeFactory _scopes;
     private readonly Interval _interval;
     private readonly Timer _timer;
+
+    // whether the bots whose play has drifted from their ratings have been looked for since the server started
+    private bool _isDriftKnown;
 
     public StandingSweeper(IServiceScopeFactory scopes, Interval interval)
     {
@@ -52,6 +57,13 @@ internal sealed class StandingSweeper : IHostedService, IDisposable
             StandingService standings = scope.ServiceProvider.GetRequiredService<StandingService>();
             StandingCache cache = scope.ServiceProvider.GetRequiredService<StandingCache>();
             int rated = await standings.RateFinished(CancellationToken.None);
+            if (rated > 0 || !this._isDriftKnown)
+            {
+                scope.ServiceProvider.GetRequiredService<BotCatalog>()
+                    .Drifted(await standings.Drifted(CancellationToken.None));
+                this._isDriftKnown = true;
+            }
+
             if (cache.AbandonedCountedAt is not { } counted
                 || scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow() - counted >= AbandonedEvery)
             {
