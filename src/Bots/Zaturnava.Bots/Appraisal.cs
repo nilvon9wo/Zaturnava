@@ -167,6 +167,7 @@ internal static class Appraisal
                     + (weights.Hunting.AlliedThrones ? Careful.AlliedThroneThreat(request, state, theirs) : 0)
                     + (weights.Hunting.Forks ? Careful.ForkThreat(request, state, theirs, ours) : 0)
                     + (weights.Hunting.Traps ? Careful.TrapThreat(request, state, theirs, ours) : 0)
+                    + (weights.Hunting.Regents ? Careful.RegentThreat(request, state, theirs, ours) : 0)
                     + (weights.Hunting.GuardsThrone ? Careful.ThroneGuard(request, state, ours) : 0)))
             + (weights.Chances
                 * (Threats(request, state, ours, theirs)

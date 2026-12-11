@@ -396,6 +396,34 @@ public sealed class ReportedBlundersTest
         Assert.Equal((true, taken), (request.LegalActions.Contains(taken), action));
     }
 
+    [Fact]
+    public void RegentThreat_WhenRedsArmyMovesAgainOnYellowsTurn_SeesItsBishopSteppingUpToTakeGreensEvangelist()
+    {
+        // Arrange - the user's game of 2026-12-11 (31b0e042, report e88fcaa5), Green's turn over: Red's Bishop on k8,
+        // Red's army moved on Yellow's turn too, may step to j9, which Green guards, then take Green's Evangelist on
+        // its throne, l11, on Yellow's turn, before Green moves again; Black, moving between, guards neither
+        (IRulesApplying rules, GameState state) = Replayed("31b0e042.json", new SeatId(3), 94, 105);
+        SeatId green = new(2);
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        double threat = Careful.RegentThreat(
+            request,
+            state,
+            Careful.AttacksBy(request, state, isAllied: false),
+            Careful.AttacksBy(request, state, isAllied: true)
+        );
+
+        // Assert - the Evangelist, less the Bishop, as Green guards l11, as likely as the dice let it move twice
+        PieceKindId bishop = new("bishop");
+        double pace = Math.Min(1, rules.MovesPerTurn(bishop));
+        Assert.Equal(
+            (rules.KeepingWorthOf(GrandLegionsPieces.Evangelist) - rules.KeepingWorthOf(bishop)) * pace * pace,
+            threat,
+            9
+        );
+    }
+
     [Theory]
     [InlineData(61, 56, 1)]
     [InlineData(61, 56, 2)]

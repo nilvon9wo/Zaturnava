@@ -111,6 +111,65 @@ public sealed class CarefulTest
     }
 
     [Theory]
+    [InlineData(true, null, "mine", 1, 4)]
+    [InlineData(true, null, "mine", 0.5, 1)]
+    [InlineData(false, null, "mine", 1, 0)]
+    [InlineData(true, "ally", "mine", 1, 0)]
+    [InlineData(true, "mine", "mine", 1, 1)]
+    [InlineData(true, null, "ally", 1, 0)]
+    public void RegentThreat_WhenAnArmyMovesOnTwoEnemyTurnsInARow_IsWhatItsPieceCouldStepUpAndTake(
+        bool movesTwice,
+        string? guard,
+        string target,
+        double pace,
+        double expected
+    )
+    {
+        // Arrange - an Elephant (4) on 1, ours or the ally's; an enemy Horse on 5, reaching 2 cells each way, its army
+        // moved by the enemy before our ally and, perhaps, by the enemy after it too, so that it may step to 3 and then
+        // take from there; a Pawn on 4, the ally's, which takes the Horse on 3 between its moves, or on 2, ours, which
+        // moves too late to, but guards the Elephant; the ally's Elephant flees on the ally's turn (the user's report
+        // e88fcaa5, 2026-12-11: Yellow, commanding Red's army, took Green's Evangelist with Red's Bishop, which Red had
+        // stepped up to j9, a cell Green guarded)
+        SeatId owner = target == "ally" ? Ally : Mine;
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            [
+                (1, LineRules.Elephant, owner),
+                (5, LineRules.Horse, First),
+                .. guard switch
+                {
+                    "ally" => [(4, LineRules.Pawn, Ally)],
+                    "mine" => [(2, LineRules.Pawn, Mine)],
+                    _ => NoPieces,
+                },
+            ]
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Pace = pace,
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 2),
+                Movers = movesTwice
+                    ? ImmutableDictionary<SeatId, ImmutableHashSet<SeatId>>.Empty.Add(First, [First, Second])
+                    : [],
+            },
+        };
+
+        // Act
+        double threat = Careful.RegentThreat(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: false),
+            Careful.AttacksBy(request, request.State, isAllied: true)
+        );
+
+        // Assert
+        Assert.Equal(expected, threat, 9);
+    }
+
+    [Theory]
     [InlineData(1, false, false, true, 1, 4d / 3)]
     [InlineData(1, true, false, true, 1, 4)]
     [InlineData(1, true, false, true, 0.5, 2)]
