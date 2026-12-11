@@ -150,8 +150,8 @@
         }
         @foreach (int blocker in this.Inspecting(piece => piece.Blockers))
         {
-            @* a palisade of stakes in the corner of each piece that blocks a leap of the piece clicked on (the user, 2026-12-09;
-               2026-12-10: "indicate which piece is blocking and where the elephant can't go") *@
+            @* a palisade of stakes in the corner of each piece that blocks a leap of the piece clicked on (the user,
+               2026-12-09; 2026-12-10: "indicate which piece is blocking and where the elephant can't go") *@
             CellDto cell = this._cells[blocker];
             <g class="blocker" pointer-events="none" transform="@MarkAt(this.Turn, cell)">
                 <title>This piece blocks the leap of the piece picked up</title>
@@ -165,9 +165,10 @@
         }
         @foreach (int blocked in this.Inspecting(piece => piece.Blocked))
         {
-            @* an ink cross, struck out as a scribe would, on each square a leap of the piece clicked on cannot reach for a
-               piece in its way: unfilled, so what stands there still shows (the user, 2026-12-12: the signs looked "too
-               concrete and too contemporary", the blocked one "too solid, obscuring the contents of the space") *@
+            @* an ink cross, struck as a scribe would, on each square a leap of the piece clicked on cannot reach for
+               a piece in its way: unfilled, so what stands there still shows (the user, 2026-12-12: the signs looked
+               "too concrete and too contemporary", the blocked one "too solid, obscuring the contents of the
+               space") *@
             CellDto cell = this._cells[blocked];
             <g class="blocked" pointer-events="none" transform="@MarkAt(this.Turn, cell)">
                 <title>The piece picked up cannot leap here: a piece blocks its way</title>
