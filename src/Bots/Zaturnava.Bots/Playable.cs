@@ -44,17 +44,66 @@ internal static class Playable
     /// (<see cref="FreesForTheOccupier"/>), nor one of no use (<see cref="EscapeUseOf"/>),
     /// unless nothing else is left (the user, of the Boat let escape into the corner in cc0c5f71, 2026-12-05:
     /// "escaping the boat was entirely useless and just gave the enemy points"; "there is nothing for it to do except
-    /// sit in a corner waiting to be taken").
+    /// sit in a corner waiting to be taken"), nor a capture that trades down (<see cref="TradesDown"/>).
     /// </summary>
     private static ImmutableList<GameAction> Kept(DecisionRequest request, ImmutableList<GameAction> playable)
     {
-        ImmutableList<GameAction> kept =
+        ImmutableList<GameAction> useful =
         [
             .. playable.Where(action => !FreesForTheOccupier(request, action)
                 && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
             ),
         ];
-        return kept.IsEmpty ? playable : kept;
+        ImmutableList<GameAction> kept = [.. useful.Where(action => !TradesDown(request, action))];
+        bool isOnlyPassing = kept.All(action => action is PassAction);
+        return (kept.IsEmpty, isOnlyPassing && kept.Count < useful.Count && PassingLoses(request, kept)) switch
+        {
+            (true, _) => playable,
+            (_, true) => useful,
+            _ => kept,
+        };
+    }
+
+    /// <summary>
+    /// Whether passing, all the bot has left but trading down, ends the game with its team not among the winners (the
+    /// user, 2026-12-11: "Passing is always a valid option!", "well, almost always... too much passing can cause the
+    /// game to end in a loosing state"): then it may trade down after all.
+    /// </summary>
+    private static bool PassingLoses(DecisionRequest request, ImmutableList<GameAction> passes) =>
+        passes.Any(pass => request.Rules.ApplyLegal(request.State, pass).State.Outcome is { } outcome
+            && !outcome.Winners.Any(winner => request.State.Teams.AreAllied(winner, request.Seat))
+        );
+
+    /// <summary>
+    /// Whether the move takes an enemy piece onto a cell an enemy attacks, the piece taking it safe where it stood, and
+    /// the exchange loses more than it wins, by what each piece is worth keeping
+    /// (<see cref="IRulesApplying.KeepingWorthOf"/>): the piece taking against the piece taken, and, if the team guards
+    /// the cell, the cheapest enemy that may take back, lost in its turn. It risks the dearer piece for the cheaper
+    /// (the user's report c09bd335, 2026-12-11: Metis took a Boat with its Elephant and a Horse with its Raja, each
+    /// where Yellow could take it back; "even if it makes sense to go for points, it doesn't make sense to trade down.
+    /// Even from a point perspective, rajas are more valuable than horses and rooks are more valuable than boats").
+    /// </summary>
+    private static bool TradesDown(DecisionRequest request, GameAction action)
+    {
+        if (action is not MoveAction move
+            || request.State.Position.PieceAt(move.To) is not { } target
+            || request.State.Teams.AreAllied(target.Owner, request.Seat)
+            || Careful.AttacksBy(request, request.State, isAllied: false).Contains(move.From))
+        {
+            return false;
+        }
+
+        Piece mover = request.State.Position.PieceAt(move.From)!; // a move starts where its piece stands
+        GameState after = request.Rules.ApplyLegal(request.State, move).State;
+        ImmutableList<Attack> retakes = [.. Careful.AttacksBy(request, after, isAllied: false)[move.To]];
+        if (after.Position.PieceAt(move.To)?.Id != mover.Id || retakes.IsEmpty)
+        {
+            return false;
+        }
+
+        bool isGuarded = Careful.AttacksBy(request, after, isAllied: true)[move.To].Any(guard => guard.From != move.To);
+        int won = request.Rules.KeepingWorthOf(target.Kind) + (isGuarded ? Careful.WorthsOf(request, retakes)[0] : 0);
+        return request.Rules.KeepingWorthOf(mover.Kind) > won;
     }
 
     /// <summary>

@@ -94,6 +94,54 @@ public sealed class PlayableTest
         Assert.Null(thrown);
     }
 
+    [Theory]
+    [InlineData("raja", "horse", 1, true, false, true, "", true, false, "pass")]
+    [InlineData("raja", "horse", 1, false, false, true, "", true, false, "pass,move")]
+    [InlineData("raja", "horse", 1, true, true, true, "", true, false, "pass,move")]
+    [InlineData("raja", "horse", 1, true, false, false, "", true, false, "pass,move")]
+    [InlineData("horse", "raja", 1, true, false, true, "", true, false, "pass,move")]
+    [InlineData("raja", "horse", 2, true, false, true, "", true, false, "pass,move")]
+    [InlineData("raja", "", 1, true, false, true, "", true, false, "pass,move")]
+    [InlineData("raja", "horse", 1, true, false, true, "lost", true, false, "pass,move")]
+    [InlineData("raja", "horse", 1, true, false, true, "won", true, false, "pass")]
+    [InlineData("raja", "horse", 1, true, false, true, "", false, false, "move")]
+    [InlineData("raja", "horse", 1, true, false, true, "", true, true, "pass")]
+    [InlineData("elephant", "horse", 1, true, false, true, "", true, true, "pass,move")]
+    public void Of_WhenACaptureWouldRiskADearerPieceForACheaper_PassesUnlessPassingLoses(
+        string mover,
+        string target,
+        int targetOwner,
+        bool isRetaken,
+        bool isAttackedAlready,
+        bool isLeftThere,
+        string passing,
+        bool mayPass,
+        bool isGuarded,
+        string expected
+    )
+    {
+        // Arrange - the user's report c09bd335 (2026-12-11): "even if it makes sense to go for points, it doesn't make
+        // sense to trade down"; "If no other moves remain, consider passing unless the piece will be lost either way.
+        // Passing is always a valid option!", "(well, almost always... too much passing can cause the game to end in
+        // a loosing state.)". Black's piece on 1 may take the piece on 2, Yellow's, or its ally Green's (a swap,
+        // leaving it there), where Yellow's Pawn on 3 may take it back; or it may stand already attacked on 1; or the
+        // taking may leave it elsewhere; or a Black piece may guard 2, to take the Pawn back in its turn: an Elephant
+        // for a Horse and a Pawn is no loss, a Raja for them is
+        DecisionRequest request = Trading(
+            new Trade(mover, target, new SeatId(targetOwner), isRetaken, isAttackedAlready, isLeftThere, passing)
+            {
+                IsGuarded = isGuarded,
+            },
+            mayPass
+        );
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.Equal(expected, string.Join(",", playable.Select(action => action is PassAction ? "pass" : "move")));
+    }
+
     /// <summary>
     /// Black's turn, its Pawn on cell 7 promotable, Yellow's Pawn on cell 8: a Horse there attacks it, if
     /// <paramref name="attacks"/>; nothing else attacks anything.
@@ -127,5 +175,82 @@ public sealed class PlayableTest
                     : [],
         };
         return new DecisionRequest(rules, state, Black, legal);
+    }
+
+    /// <summary>
+    /// Black's piece of kind <see cref="Trade.Mover"/> on cell 1, a piece of kind <see cref="Trade.Target"/> (none, if
+    /// empty) of <see cref="Trade.TargetOwner"/>'s on cell 2, Yellow's Pawn on cell 3, attacking cell 2 after the move
+    /// if <see cref="Trade.IsRetaken"/>, and cell 1 before it if <see cref="Trade.IsAttackedAlready"/>; a Black guard
+    /// attacking cell 2 if <see cref="Trade.IsGuarded"/>; Green is
+    /// Black's ally. The move lands the piece on 2, or, unless <see cref="Trade.IsLeftThere"/>, on 4; a pass ends the
+    /// game, won by Yellow if <see cref="Trade.Passing"/> is "lost", by Black if "won".
+    /// </summary>
+    private static DecisionRequest Trading(Trade trade, bool mayPass)
+    {
+        CellId from = new(1);
+        CellId to = new(2);
+        CellId pawnCell = new(3);
+        Piece moving = new(new PieceId(1), new PieceKindId(trade.Mover), Black);
+        Piece pawn = new(new PieceId(3), new PieceKindId("pawn"), Yellow);
+        Piece guard = new(new PieceId(5), new PieceKindId("pawn"), Black);
+        Position board = Position.Empty.Place(from, moving).Place(pawnCell, pawn);
+        board = trade.Target.Length == 0
+            ? board
+            : board.Place(to, new Piece(new PieceId(2), new PieceKindId(trade.Target), trade.TargetOwner));
+        GameState state = ScoringRules.State() with
+        {
+            Seats =
+            [
+                new Seat(Black, new Direction(1, 0)),
+                new Seat(Yellow, new Direction(-1, 0)),
+                new Seat(Ransoms.Green, new Direction(0, 1)),
+            ],
+            Teams = TeamGraph.FromTeams([[Black, Ransoms.Green], [Yellow]]),
+            Position = board,
+        };
+        MoveAction move = new(Black, from, to);
+        Position landed = Position.Empty.Place(pawnCell, pawn).Place(trade.IsLeftThere ? to : new CellId(4), moving);
+        GameState moved = state with
+        {
+            Position = trade.TargetOwner == Ransoms.Green
+                ? landed.Place(from, state.Position.PieceAt(to)!)
+                : landed,
+        };
+        GameState passed = state with
+        {
+            Outcome = trade.Passing switch
+            {
+                "lost" => new GameOutcome([Yellow], "points", "Yellow leads."),
+                "won" => new GameOutcome([Black], "points", "Black leads."),
+                _ => null,
+            },
+        };
+        ImmutableList<GameAction> legal = mayPass ? [Pass, move] : [move];
+        ScoringRules rules = new(legal.ToImmutableDictionary(action => action, _ => 0))
+        {
+            Results = ImmutableDictionary<GameAction, GameState>.Empty.Add(move, moved).Add(Pass, passed),
+            AttacksIn = (shown, seat) => seat == Black
+                    ? trade.IsGuarded ? [new Attack(guard, new CellId(5), to)] : []
+                : seat != Yellow ? []
+                : shown.Position.PieceAt(from) is not null
+                    ? trade.IsAttackedAlready ? [new Attack(pawn, pawnCell, from)] : []
+                    : trade.IsRetaken ? [new Attack(pawn, pawnCell, to)] : [],
+        };
+        return new DecisionRequest(rules, state, Black, legal);
+    }
+
+    /// <summary>A capture to weigh (<see cref="Trading"/>).</summary>
+    private sealed record Trade(
+        string Mover,
+        string Target,
+        SeatId TargetOwner,
+        bool IsRetaken,
+        bool IsAttackedAlready,
+        bool IsLeftThere,
+        string Passing
+    )
+    {
+        /// <summary>Whether a Black Pawn on cell 5 guards cell 2.</summary>
+        public bool IsGuarded { get; init; }
     }
 }

@@ -396,6 +396,35 @@ public sealed class ReportedBlundersTest
         Assert.Equal((true, taken), (request.LegalActions.Contains(taken), action));
     }
 
+    [Theory]
+    [InlineData(61, 56, 1)]
+    [InlineData(61, 56, 2)]
+    [InlineData(61, 56, 3)]
+    [InlineData(51, 42, 1)]
+    [InlineData(51, 42, 2)]
+    [InlineData(51, 42, 3)]
+    public async Task Metis_WhenItCouldTakeACheaperPieceWhereItIsRetaken_DoesNotTradeDown(int from, int to, int seed)
+    {
+        // Arrange - the user's report c09bd335 of 2026-12-11 (game da968722, Chaturaji 2027): Green, Metis, the user's
+        // ally, rolled 6 and 4, took Yellow's Boat on 56 with its Elephant, where Yellow's Elephant attacks it, then
+        // Yellow's Horse on 42 with its Raja, where a Yellow Pawn attacks it ("Risking an elephant for boat is an even
+        // bigger blunder than a raja for a horse!")
+        SeatId green = new(2);
+        GameAction traded = new MoveAction(green, new CellId(from), new CellId(to));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "da968722.json",
+            (rules, _, action) => action.Kind == "move" && rules.Parse(action) == traded,
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new MetisBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal((true, false), (request.LegalActions.Contains(traded), action == traded));
+    }
+
     /// <summary>The user's Chaturaji game of 2026-12-04 (cc0c5f71), just before Green let the Boat escape.</summary>
     private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");
