@@ -266,8 +266,8 @@ public sealed class MoveGeneratorTest
     [InlineData("horse", 0, "|")]
     [InlineData("horse", 5, "|")]
     [InlineData("stepper", 2, "|")]
-    [InlineData("slider", 0, "3|4")]
-    [InlineData("slider", 5, "3|2")]
+    [InlineData("slider", 0, "|")]
+    [InlineData("slider", 5, "|")]
     [InlineData("leaper", 1, "|")]
     [InlineData("cannon", 0, "|")]
     public void BlockadesFrom_WhenAPieceStands_GivesThePiecesInItsLameLeapsWaysAndWhereTheyCannotGo(
@@ -279,8 +279,8 @@ public sealed class MoveGeneratorTest
         // Arrange - an enemy's piece on 3, which, as any other, blocks: a Horse leaping two either way passes the cell
         // between, so from 2 or 4 it cannot reach the cell beyond 3; from 0, its way is clear; from 5, the leap over
         // 3 would leave the board (the user, 2026-12-10: "indicate which piece is blocking and where the elephant
-        // can't go"); a Stepper no other blocks so; a Slider is stopped by it short of the cell beyond (the user,
-        // 2026-12-11: blockades for every piece, a Chancellor's too); a Leaper or a Cannon is not
+        // can't go"); a Stepper no other blocks so; nor a Slider, a Leaper or a Cannon (the user's report 408dd4f0,
+        // 2026-12-11: blockades "should just be for pieces which jump or maybe leap")
         Position position = Position.Empty
             .Place(new CellId(at), Friend(new PieceKindId(kind)))
             .Place(new CellId(3), Enemy(Stepper));
@@ -296,38 +296,26 @@ public sealed class MoveGeneratorTest
         );
     }
 
-    [Theory]
-    [InlineData(false, 4, 5, "|")]
-    [InlineData(false, 0, 2, "2|3")]
-    [InlineData(true, 0, 2, "|")]
-    [InlineData(true, 0, -2, "2|3")]
-    public void BlockadesFrom_WhenASlideIsStopped_GivesTheStopOnlyWithinItsReach(
-        bool passesOwn,
-        int at,
-        int stopper,
-        string expected
-    )
+    [Fact]
+    public void BlockadesFrom_WhenACannonSlidesToMoveAndHopsToTake_GivesNoneForItsScreen()
     {
-        // Arrange - a Slider on 'at', stopped by a piece on 'stopper' (an enemy's, if negative): at the board's end,
-        // nothing lies beyond it; one that passes its own army's pieces is stopped by an enemy's only
-        Position position = Position.Empty
-            .Place(new CellId(at), Friend(Slider))
-            .Place(new CellId(Math.Abs(stopper)), stopper < 0 ? Enemy(Stepper) : Friend(Stepper));
+        // Arrange - the user's report a0082894 (2026-12-11): a Cannon, sliding to move and hopping to take, its screen
+        // marked a blocker, "suggests I can't jump over the very pieces I need to jump!"
+        Position position = Position.Empty.Place(new CellId(0), Friend(Slider)).Place(new CellId(2), Enemy(Stepper));
 
         // Act
         Blockades blockades = this._generator.BlockadesFrom(
             position,
-            new CellId(at),
+            new CellId(0),
             MySeat,
-            [MovementRule.Slide(DirectionSets.Orthogonal) with { PassesOwn = passesOwn }]
+            [
+                MovementRule.Slide(DirectionSets.Orthogonal).MoveOnly(),
+                MovementRule.Hop(DirectionSets.Orthogonal, 1).CaptureOnly(),
+            ]
         );
 
         // Assert
-        Assert.Equal(
-            expected,
-            $"{string.Join(',', blockades.Blockers.Select(cell => cell.Value))}|"
-                + string.Join(',', blockades.Blocked.Select(cell => cell.Value))
-        );
+        Assert.Equal((0, 0), (blockades.Blockers.Count, blockades.Blocked.Count));
     }
 
     [Fact]

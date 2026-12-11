@@ -71,7 +71,25 @@ public sealed record GrandPiece(
     /// <summary>The same piece, played in <paramref name="games"/> too (<see cref="AlsoIn"/>).</summary>
     public GrandPiece Also(params Tradition[] games) => this with { AlsoIn = [.. games] };
 
+    /// <summary>
+    /// The games it was counted a piece of till an edition, by game: so that a game dealt before replays as it was
+    /// dealt (the Evangelist, a Fairy piece too till 18). None, for most.
+    /// </summary>
+    public ImmutableDictionary<Tradition, int> AlsoInBefore { get; init; } = [];
+
+    /// <summary>The same piece, a piece of <paramref name="game"/> too before <paramref name="edition"/>.</summary>
+    public GrandPiece AlsoBefore(int edition, Tradition game) =>
+        this with { AlsoInBefore = this.AlsoInBefore.SetItem(game, edition) };
+
     /// <summary>Whether it is a piece of <paramref name="family"/>'s game: its own, or one also playing it.</summary>
     public bool IsOf(string family) =>
         this.Tradition.ToString() == family || this.AlsoIn.Any(game => game.ToString() == family);
+
+    /// <summary>
+    /// Whether it is a piece of <paramref name="family"/>'s game in a game of <paramref name="edition"/>: now, or
+    /// then (<see cref="AlsoInBefore"/>).
+    /// </summary>
+    public bool IsOf(string family, int edition) =>
+        this.IsOf(family)
+        || this.AlsoInBefore.Any(earlier => earlier.Key.ToString() == family && edition < earlier.Value);
 }

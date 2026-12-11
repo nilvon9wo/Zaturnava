@@ -739,7 +739,7 @@ public sealed class QuickArmyTest
         [
             .. families.SelectMany(family => seeds.SelectMany(seed =>
                 QuickArmy.Dealt(game, seed, budget: 121, families: [family, family, family, family])
-                    .Where(placed => !ById[placed.Kind].IsOf(family))
+                    .Where(placed => !ById[placed.Kind].IsOf(family, game.Edition))
                     .Select(placed => $"{family} {seed}: {placed.Kind.Value}")
             )),
         ];
@@ -776,6 +776,28 @@ public sealed class QuickArmyTest
     }
 
     [Theory]
+    [InlineData(GrandLegionsPieces.EvangelistOthellos, "Fairy", false)]
+    [InlineData(GrandLegionsPieces.EvangelistOthellos - 1, "Fairy", true)]
+    [InlineData(GrandLegionsPieces.EvangelistOthellos, "Othello", true)]
+    [InlineData(GrandLegionsPieces.EvangelistOthellos - 1, "Othello", true)]
+    public void OfFamily_ForTheEvangelist_IsOthellosAloneFromItsEditionAFairyPieceTooBefore(
+        int edition,
+        string family,
+        bool isDealt
+    )
+    {
+        // Arrange - the user, 2026-12-11: "I don't think the fairy bot 'purist' Oberon should include the Evangelist
+        // as its leader", "inspired by Othello, not other Fairy Chess games"; a game dealt before still deals as then
+        QuickGame game = QuickGame.Large with { Edition = edition };
+
+        // Act
+        ImmutableList<GrandPiece> pieces = QuickArmy.OfFamily(QuickArmy.Eligible(game), family, game.Edition);
+
+        // Assert
+        Assert.Equal(isDealt, pieces.Any(piece => piece.Id == GrandLegionsPieces.Evangelist));
+    }
+
+    [Theory]
     [InlineData("Makruk", "King (Western)|Noble (Makruk)|Courtier|Pawn (Makruk)|Rook (Western)|Knight (Western)", 18)]
     // a host of Men, not the two the minimum asks (the user's report of 2026-11-28: Palamedes dealt a King and two Men)
     [InlineData("Checkers", "King (Checkers)|Man", 18)]
@@ -799,7 +821,7 @@ public sealed class QuickArmyTest
         // Assert - Black's of the family only, of every kind it may have, as many as its budget buys; the others' of
         // other games too; armies alike as if no family were named
         ImmutableList<string> kinds =
-            [.. QuickArmy.OfFamily(QuickArmy.Eligible(game), family).Select(piece => piece.Name)];
+            [.. QuickArmy.OfFamily(QuickArmy.Eligible(game), family, game.Edition).Select(piece => piece.Name)];
         ImmutableList<GrandPiece> black =
             [.. dealt.Where(placed => placed.Owner == new SeatId(0)).Select(placed => ById[placed.Kind])];
         Assert.Equal(
