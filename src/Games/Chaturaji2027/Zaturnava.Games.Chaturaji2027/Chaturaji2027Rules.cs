@@ -809,10 +809,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// What the piece's moves to <paramref name="targets"/> would take or convert beyond the squares they go to: each
-    /// move made on the board as it stands, as though by the piece's own army, and the pieces it took elsewhere (jumped,
-    /// held in custody, taken in passing) and turned (converted) counted; nothing, unless a piece on the board jumps,
-    /// holds in custody or converts, so that a board of none costs nothing (the user, 2026-12-11: hints of the pieces
-    /// "which could be captured by vikings and checkers ... or converted").
+    /// move made on the board as it stands, as though by the piece's own army, and the pieces it took elsewhere
+    /// (jumped, held in custody, taken in passing) and turned (converted) counted; nothing, unless a piece on the board
+    /// jumps, holds in custody or converts, so that a board of none costs nothing (the user, 2026-12-11: hints of the
+    /// pieces "which could be captured by vikings and checkers ... or converted").
     /// </summary>
     public MoveEffects EffectsAt([Required] GameState state, CellId cell, [Required] IEnumerable<CellId> targets)
     {
@@ -851,7 +851,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         return new MoveEffects(taken, converted);
     }
 
-    /// <summary>Whether a piece on the board jumps, holds in custody or converts, taking or turning from afar.</summary>
+    /// <summary>Whether a piece on the board jumps, holds in custody or converts: takes or turns from afar.</summary>
     private bool HasDistantEffects(GameState state) =>
         state.Position.Occupants.Values.Any(piece => this._variant.Custodians.Contains(piece.Kind)
             || this._variant.Converters.Contains(piece.Kind)

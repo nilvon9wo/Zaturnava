@@ -166,17 +166,19 @@ else
     private async Task ShowGame(string? game)
     {
         this._game = game;
-        await (game is null ? ValueTask.CompletedTask : this.Browser.RememberGame(game));
-        this._hintsTipGame = this._seating is not null
-            && game is not null
-            && this._cards != CardMode.Hints
-            && !await this.Browser.IsHintsTipDismissed(game)
-                ? game
-                : null;
+        this._hintsTipGame = null;
         this._isHintsTipNeverAgain = false;
+        if (game is null)
+        {
+            return;
+        }
+
+        await this.Browser.RememberGame(game);
+        bool isDismissed = await this.Browser.IsHintsTipDismissed(game);
+        this._hintsTipGame = this._seating is not null && this._cards != CardMode.Hints && !isDismissed ? game : null;
     }
 
-    private void SetHintsTipNeverAgain(ChangeEventArgs change) => this._isHintsTipNeverAgain = change.Value is true;
+    private void SetHintsTipNeverAgain(ChangeEventArgs change) => this._isHintsTipNeverAgain = (bool)change.Value!;
 
     /// <summary>The tip put away; for good at this game, if the player ticked "Don't show this again".</summary>
     private async Task CloseHintsTip()

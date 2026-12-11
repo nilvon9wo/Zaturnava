@@ -195,7 +195,12 @@ public sealed class AppTest : IDisposable
             (
                 string.Join(",", app.FindAll(".table-nav > *").Select(part => part.ClassName)),
                 string.Join(",", app.FindAll(".table-bar .where > *").Select(part => part.ClassName)),
-                string.Join(",", app.FindAll(".table-bar .settings button").Select(button => button.ClassName))
+                string.Join(
+                    ",",
+                    app.FindAll(".table-bar .settings button")
+                        .Where(button => button.Closest(".hints-tip") is null)
+                        .Select(button => button.ClassName)
+                )
             )
         );
     }
@@ -343,7 +348,10 @@ public sealed class AppTest : IDisposable
     [Theory]
     [InlineData(true, "hidden")]
     [InlineData(false, null)]
-    public void HintsTip_WhenATableOpens_PointsToTheCardsSwitchTillClosedForGoodIfTicked(bool isNeverAgain, string? kept)
+    public void HintsTip_WhenATableOpens_PointsToTheCardsSwitchTillClosedForGoodIfTicked(
+        bool isNeverAgain,
+        string? kept
+    )
     {
         // Arrange - a Chaturaji 2027 table, hints off (the user, 2026-12-11: a pop-up with an arrow to the toggle,
         // "Click here to turn on hints.", and "Don't show this again", the games tracked separately)
@@ -399,7 +407,10 @@ public sealed class AppTest : IDisposable
         app.Find("button.cards").Click();
 
         // Assert
-        Assert.Equal(("Cards + hints", 0), (app.Find("button.cards").TextContent.Trim(), app.FindAll(".hints-tip").Count));
+        Assert.Equal(
+            ("Cards + hints", 0),
+            (app.Find("button.cards").TextContent.Trim(), app.FindAll(".hints-tip").Count)
+        );
     }
 
     [Fact]
