@@ -1372,6 +1372,25 @@ public sealed class Chaturaji2027RulesTest
         Assert.Equal((0, 0), (blockades.Blockers.Count, blockades.Blocked.Count));
     }
 
+    [Theory]
+    [InlineData("pawn", true)]
+    [InlineData("raja", false)]
+    [InlineData(null, false)]
+    public void FacingAt_WhenAPieceStands_GivesItsArmysForwardOnlyIfItsMovesDependOnIt(string? kind, bool isFacing)
+    {
+        // Arrange - a Pawn moves forward only; a Raja alike every way round; or an empty cell (the user, 2026-12-11:
+        // "a thin faint arrow showing which way it can/will go")
+        GameState state = kind is null
+            ? this.StateWith()
+            : this.StateWith((Grid.CellAt(3, 3), Piece(1, new PieceKindId(kind), Black)));
+
+        // Act
+        Direction? facing = this._rules.FacingAt(state, Grid.CellAt(3, 3));
+
+        // Assert
+        Assert.Equal(isFacing ? state.SeatOf(Black).Forward : null, facing);
+    }
+
     [Fact]
     public void Apply_WhenTheArmiesStartWithOnlyRajas_EndsTheGameInADrawBeforeAnyoneRollsOrMoves()
     {

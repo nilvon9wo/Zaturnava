@@ -444,8 +444,11 @@ commanding every piece, a ransom's point for each prisoner, 2 for a Raja) were r
 - *Proposed*: hiring lowers the hirer's score, as any spending does (§6.2), and is open only to
   the prisoner's holder, playing for themselves. A hired piece waiting to be placed can be taken by
   no one. A player with no palace places it on a free square of the 3 × 3 square about their
-  throne. A mercenary once hired goes home, if ransomed or escaping, as any piece does: to where it
-  started.
+  throne.
+- **Stated (2026-12-11).** A mercenary once hired goes home, if ransomed or escaping, to the square
+  where its hirer placed it, not where it started: an enemy's piece hired from that enemy's throne
+  must not escape back onto the throne and hand its hirer that army ("unintuitive", the user's
+  word, of a Dragon King hired from Yellow that escaped to Yellow's throne).
 
 ## 7. Upgrades and restrictions
 

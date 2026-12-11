@@ -61,6 +61,21 @@
         {
             @this.Drawn(piece, this.PieceClass(piece))
         }
+        @foreach ((PieceDto piece, FacingDto facing) in this.Facings())
+        {
+            @* a thin faint arrow across each piece whose moves depend on which way it faces, pointing that way (the
+               user, 2026-12-11: "I spent much of a game fearing a lance that I thought was targeting black's left
+               flank but really it wasn't targeting green's right flank") *@
+            CellDto cell = this._cells[piece.Cell];
+            double x = cell.X;
+            double y = BoardFrame.ScreenY(cell.Y);
+            double dx = facing.X;
+            double dy = BoardFrame.ScreenY(facing.Y);
+            <g class="@($"facing seat-{piece.Owner}")" pointer-events="none">
+                <title>This piece moves this way</title>
+                <path d="@FacingPath(x, y, dx, dy)" />
+            </g>
+        }
         @if (this.Preview is { } preview)
         {
             <g class="preview" pointer-events="none">
@@ -399,6 +414,32 @@
 
     /// <summary>The piece clicked on, if it is on the board; none, else.</summary>
     private PieceDto? InspectedPiece => this.View.Pieces.Find(piece => piece.Id == this.Inspected);
+
+    /// <summary>The pieces that face a way their moves depend on, each with that way; none, with hints off.</summary>
+    private IEnumerable<(PieceDto Piece, FacingDto Facing)> Facings() =>
+        this.AreHintsShown
+            ? this.View.Pieces
+                .Where(piece => piece.Facing is not null)
+                .Select(piece => (piece, piece.Facing!))
+            : [];
+
+    /// <summary>
+    /// An arrow through the square centred on (<paramref name="x"/>, <paramref name="y"/>), along the step
+    /// (<paramref name="dx"/>, <paramref name="dy"/>): from behind the piece to just before the square's forward edge,
+    /// with a small head.
+    /// </summary>
+    private static string FacingPath(double x, double y, double dx, double dy)
+    {
+        double length = Math.Max(Math.Sqrt((dx * dx) + (dy * dy)), double.Epsilon);
+        (double ux, double uy) = (dx / length, dy / length);
+        (double tipX, double tipY) = (x + (0.44 * ux), y + (0.44 * uy));
+        (double tailX, double tailY) = (x - (0.3 * ux), y - (0.3 * uy));
+        (double backX, double backY) = (tipX - (0.14 * ux), tipY - (0.14 * uy));
+        (double sideX, double sideY) = (-uy * 0.1, ux * 0.1);
+        return $"M {Svg.Number(tailX)} {Svg.Number(tailY)} L {Svg.Number(tipX)} {Svg.Number(tipY)} "
+            + $"M {Svg.Number(backX + sideX)} {Svg.Number(backY + sideY)} L {Svg.Number(tipX)} {Svg.Number(tipY)} "
+            + $"L {Svg.Number(backX - sideX)} {Svg.Number(backY - sideY)}";
+    }
 
     /// <summary>A blockade's drawing, about the origin, moved to its square, small, and kept upright.</summary>
     private static string MarkAt(BoardTurn turn, CellDto cell) =>

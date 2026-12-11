@@ -89,6 +89,19 @@ public sealed class LiftedMovementTest
         Assert.Equal(expected, diagram?.Moves.Count ?? -1);
     }
 
+    [Fact]
+    public void FacingAt_ForAHorseFreedToStepEveryWay_IsNone()
+    {
+        // Arrange - the Horse moving as its lift says, a step each way: alike every way round
+        GameState state = this.Horse() with { Lifts = [new Lift(Mover, Chaturaji2027Pieces.Horse, LiftKind.Movement)] };
+
+        // Act
+        Direction? facing = this._rules.FacingAt(state, D4);
+
+        // Assert
+        Assert.Null(facing);
+    }
+
     [Theory]
     [InlineData(27)]
     [InlineData(28)]

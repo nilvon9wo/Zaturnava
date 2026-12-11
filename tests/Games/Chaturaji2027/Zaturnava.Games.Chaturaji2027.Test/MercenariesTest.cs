@@ -19,6 +19,9 @@ public sealed class MercenariesTest
     /// <summary>The edition of the rules a game is dealt from with mercenaries.</summary>
     private const int MercenaryEdition = 2;
 
+    /// <summary>The edition from which a hired mercenary goes home to where it was placed.</summary>
+    private const int BilletEdition = 17;
+
     private const int HorseDie = 2;
     private const int BoatDie = 1;
 
@@ -191,11 +194,18 @@ public sealed class MercenariesTest
         );
     }
 
-    [Fact]
-    public void Apply_WhenAHiredMercenaryIsPlaced_PutsItOnTheBoardForItsHirer()
+    [Theory]
+    [InlineData(BilletEdition, 3, 1)]
+    [InlineData(BilletEdition - 1, 1, 7)]
+    public void Apply_WhenAHiredMercenaryIsPlaced_PutsItOnTheBoardForItsHirerItsHomeFromThen(
+        int edition,
+        int homeColumn,
+        int homeRow
+    )
     {
-        // Arrange
-        GameState state = Hired(BlackToMove([]));
+        // Arrange - Yellow's Horse, which started on b8, hired by Black, placed on d2: its home from then on, in a game
+        // dealt from the edition that has it so; else still b8, as the game was played
+        GameState state = Hired(BlackToMove([])) with { Edition = edition };
 
         // Act
         Transition transition = this._rules.Apply(state, new DeployAction(Black, YellowHorse.Id, Grid.CellAt(3, 1)));
@@ -203,12 +213,38 @@ public sealed class MercenariesTest
         // Assert
         Piece hired = YellowHorse with { Owner = Black };
         Assert.Equal(
-            (new PieceDeployed(hired, Grid.CellAt(3, 1)), hired, 0),
+            (new PieceDeployed(hired, Grid.CellAt(3, 1)), hired, 0, Grid.CellAt(homeColumn, homeRow)),
             (
                 transition.Events[0],
                 transition.State.Position.PieceAt(Grid.CellAt(3, 1)),
-                transition.State.Hired.Count
+                transition.State.Hired.Count,
+                this._rules.HomeOf(transition.State, YellowHorse.Id)
             )
+        );
+    }
+
+    [Fact]
+    public void LegalActions_WhenAHiredMercenaryTakenMayEscape_LandsItWhereItWasPlacedNotWhereItStarted()
+    {
+        // Arrange - Black hired Yellow's Horse, which started on b8, and placed it on d2; Yellow took it back. Black
+        // rolls doubles that move Horses (the user's word of 2026-12-11: a Dragon King hired from Yellow, taken,
+        // escaped to Yellow's throne, where it started, giving its hirer Yellow's army)
+        Piece hired = YellowHorse with { Owner = Black };
+        GameState start = BlackToMove([HorseDie, HorseDie]);
+        GameState state = start with
+        {
+            Prisoners = [new Prisoner(hired, Yellow)],
+            MercenaryCosts = ImmutableDictionary<PieceId, int>.Empty.Add(YellowHorse.Id, 4),
+            Billets = ImmutableDictionary<PieceId, CellId>.Empty.Add(YellowHorse.Id, Grid.CellAt(3, 1)),
+        };
+
+        // Act
+        ImmutableList<GameAction> actions = this._rules.LegalActions(state);
+
+        // Assert
+        Assert.Equal(
+            new EscapeAction(Black, YellowHorse.Id, Grid.CellAt(3, 1)),
+            Assert.Single(actions.OfType<EscapeAction>())
         );
     }
 

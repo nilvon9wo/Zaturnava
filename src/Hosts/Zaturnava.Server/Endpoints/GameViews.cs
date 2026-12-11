@@ -159,6 +159,11 @@ internal static class GameViews
                         LiftedDiagram = snapshot.Rules.LiftedDiagramAt(shown, entry.Key) is { } lifted
                             ? DiagramOf(lifted)
                             : null,
+                        Facing = FacingOf(
+                            snapshot.Rules.Topology,
+                            entry.Key,
+                            snapshot.Rules.FacingAt(shown, entry.Key)
+                        ),
                     },
                     snapshot.Rules.BlockadesAt(shown, entry.Key),
                     reach[entry.Key],
@@ -522,6 +527,26 @@ internal static class GameViews
         return new CellDto(cell.Value, layout.X, layout.Y, layout.Shape, throne, topology.NameOf(cell));
     }
 
+    /// <summary>
+    /// The step, in board units, from <paramref name="cell"/> to the next cell <paramref name="facing"/>; or, at the
+    /// board's edge, the step back from it, turned round; none, if it faces no way, or no cell lies either way.
+    /// </summary>
+    internal static FacingDto? FacingOf(ICellNavigating topology, CellId cell, Direction? facing)
+    {
+        if (facing is not { } way)
+        {
+            return null;
+        }
+
+        CellLayout at = topology.LayoutOf(cell);
+        FacingDto? StepTo(CellId? toward, int sign) =>
+            toward is { } other
+                ? new FacingDto(sign * (topology.LayoutOf(other).X - at.X), sign * (topology.LayoutOf(other).Y - at.Y))
+                : null;
+        return StepTo(topology.Step(cell, way), 1)
+            ?? StepTo(topology.Step(cell, new Direction(-way.First, -way.Second)), -1);
+    }
+
     private static PieceDto PieceOf(IRulesApplying rules, GameState state, CellId cell, Piece piece) =>
         new(piece.Id.Value, piece.Kind.Value, rules.NameOf(piece.Kind), piece.Owner.Value, cell.Value)
         {
@@ -568,11 +593,15 @@ internal static class GameViews
     /// Where each piece could move to as the board stands, by the cell it stands on, were it its army's turn, the dice
     /// aside (the user, 2026-12-10: green circles where a piece can go, beside the red where it cannot): wherever the
     /// rules let it, onto a piece of its own team too, where they do (rules.md §6.4: while an enemy holds that piece's
-    /// throne), which only the page's safety keeps a person from (the user, 2026-12-11).
+    /// throne), which only the page's safety keeps a person from (the user, 2026-12-11); and every cell it attacks,
+    /// whatever stands there, its own team's pieces it guards too, as a Pawn's empty diagonals (the user's report of
+    /// 2026-12-11: a Chancellor's square a10, held by the user's own piece, shown without a green circle, so thought
+    /// blocked; "The circles and blockades are not just to show where they can move now, but where they can move
+    /// period - so we know what they are (or may be) protecting").
     /// </summary>
     private static ILookup<CellId, int> ReachOf(IRulesApplying rules, GameState state) =>
         state.Seats
-            .SelectMany(seat => rules.MovesOf(state, seat.Id))
+            .SelectMany(seat => rules.MovesOf(state, seat.Id).Concat(rules.AttacksOf(state, seat.Id)))
             .Select(move => (move.From, Target: move.Target.Value))
             .Distinct()
             .OrderBy(move => move.Target)

@@ -377,6 +377,14 @@ public interface IRulesApplying
     Blockades BlockadesAt([Required] GameState state, CellId cell) => Blockades.None;
 
     /// <summary>
+    /// Which way the piece on <paramref name="cell"/> faces, if its moves depend on it, as a Pawn's or a Lance's do:
+    /// its army's forward, for the board to draw (the user, 2026-12-11: "a thin faint arrow showing which way it
+    /// can/will go"); none, for a piece that moves alike whichever way its army faces, or where the ruleset does not
+    /// say.
+    /// </summary>
+    Direction? FacingAt([Required] GameState state, CellId cell) => null;
+
+    /// <summary>
     /// What the moves of the piece on <paramref name="cell"/> to <paramref name="targets"/> would take or convert
     /// beyond the squares they go to, were it its army's turn, the dice aside, for the board to hint at while it is
     /// picked up (the user, 2026-12-11): nothing, where no move does, or the ruleset does not say.

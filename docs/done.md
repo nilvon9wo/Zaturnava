@@ -8,6 +8,26 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-11
 
+- **A hired mercenary escapes to where it was placed** (the user, 2026-12-11: a Dragon King hired from Yellow, taken,
+  escaped to Yellow's throne, where it started, giving its hirer Yellow's army, "imbalanced and unintuitive"; "the
+  square which they are first placed in when they hired should become their landing square when they escape"). The
+  game keeps where each hired mercenary was placed (`GameState.Billets`); escaping or ransomed, it goes there, not to
+  where it started (specification §6.5), in games dealt from edition 17 on; a game dealt before replays as it was
+  played (the user, the same day: "maybe it was a mistake to stop tracking versions if you need them for bug
+  investigations").
+- **Blockades for every piece** (report ed816df3: "Blockades and blockade spaces are not showing for Chancellor -- I
+  hoped you realized I was using elephant as an example -- that should work for all pieces!"). With hints on, a
+  sliding piece picked up marks the first piece on each of its lines and the first square beyond it that it cannot
+  reach: a Rook's lines, a Chancellor's, a Bishop's; leapers (a Knight) are blocked by nothing, and a Cannon's screen is
+  what it needs, not a block.
+- **Green circles on the pieces a piece guards** (the user's report of 2026-12-11: "Hints are not showing for
+  chancellor correctly. I thought a10 was blocked because it did not have a green circle! Showing where a piece can
+  move should not be dependent on safety being turned off by either player!"; and after: "it isn't clear when it can
+  take back if I take a piece it is protecting"; "not just to show where they can move now, but where they can move
+  period - so we know what they are (or may be) protecting"). A piece's green circles now take in every square it
+  attacks, whatever stands there - its own team's pieces it guards, a Pawn's empty diagonals - as well as where it
+  could move.
+
 - **Hints for special powers** (the user, 2026-12-11: hints "about various special powers including (without
   limitation) flying general, face-off, castling, en passant, etc."). With hints on, a piece clicked on badges, in the
   corner of each square, its moves by a special power, each with its own picture and a tooltip saying what it does:

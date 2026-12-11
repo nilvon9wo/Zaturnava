@@ -808,6 +808,26 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : Blockades.None;
 
     /// <summary>
+    /// Its army's forward, if its ways of moving change as that turns a quarter, as a Pawn's, a Lance's or a Shogi
+    /// Knight's do; none, for a piece that moves alike every way round.
+    /// </summary>
+    public Direction? FacingAt([Required] GameState state, CellId cell)
+    {
+        if (state.Position.PieceAt(cell) is not { } piece)
+        {
+            return null;
+        }
+
+        Direction forward = state.SeatOf(piece.Owner).Forward;
+        Direction turned = new(-forward.Second, forward.First);
+        bool isFacing = (this.MovementOf(state, piece) ?? this._variant.Kinds[piece.Kind].Movement)
+            .Any(rule => !this._grid.Resolve(rule.Directions, forward).ToHashSet()
+                .SetEquals(this._grid.Resolve(rule.Directions, turned))
+            );
+        return isFacing ? forward : null;
+    }
+
+    /// <summary>
     /// What the piece's moves to <paramref name="targets"/> would take or convert beyond the squares they go to: each
     /// move made on the board as it stands, as though by the piece's own army, and the pieces it took elsewhere
     /// (jumped, held in custody, taken in passing) and turned (converted) counted, but only where a piece on the board
