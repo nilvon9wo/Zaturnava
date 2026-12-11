@@ -149,6 +149,7 @@ Linux restore never rewrites them:
 ```shell
 wsl -d Ubuntu -- bash scripts/wsl-test.sh                       # every test project
 wsl -d Ubuntu -- bash scripts/wsl-test.sh Zaturnava.Bots.Test   # or just these
+wsl -d Ubuntu -- bash scripts/wsl-test.sh --filter "*Name" Zaturnava.Bots.Test   # or one test (coverage then fails)
 ```
 
 Play the same way; it builds to `artifacts/wsl-play/`, so that a test run never rebuilds the game
