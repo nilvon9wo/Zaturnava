@@ -72,9 +72,10 @@ public static class ScenarioStart
     /// same day); 15, since the Tafl King may leave the board on the move it reaches its far corner (the same day); 16,
     /// since it may leave at any point of its turn, using no die, as a piece is promoted (the same day); 17, since a
     /// hired mercenary goes home to where it was placed (2026-12-11; editions kept again so that games reported replay
-    /// as they were played, the user's word of the same day). A game dealt before says none, and is 0.
+    /// as they were played, the user's word of the same day); 18, since the Evangelist is Othello's alone, never dealt
+    /// to a Fairy army (the same day). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 17;
+    public const int Edition = 18;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

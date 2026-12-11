@@ -402,9 +402,10 @@ public static class QuickArmy
     /// </summary>
     public static ImmutableList<GrandPiece> OfFamily(
         [Required] ImmutableList<GrandPiece> eligible,
-        [Required] string family
+        [Required] string family,
+        int edition
     ) =>
-        [.. eligible.Where(piece => piece.IsOf(family))];
+        [.. eligible.Where(piece => piece.IsOf(family, edition))];
 
     /// <summary>
     /// What may be dealt to an army of <paramref name="family"/>'s pieces (<see cref="Dealable"/>; every game's, for no
@@ -418,7 +419,7 @@ public static class QuickArmy
     public static ImmutableList<GrandPiece> DealableOf([Required] QuickGame game, string? family) =>
         family is null
             ? Dealable(game)
-            : SmallBoards.Dealable(game, OfFamily(Eligible(game), family), keepsHemmed: true);
+            : SmallBoards.Dealable(game, OfFamily(Eligible(game), family, game.Edition), keepsHemmed: true);
 
     /// <summary>
     /// <paramref name="ofFamily"/>, with every leader of <paramref name="dealable"/> if it has none of its own: so that
