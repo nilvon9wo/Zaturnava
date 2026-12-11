@@ -375,11 +375,14 @@ internal static class Careful
 
     /// <summary>
     /// What the enemy leader worth the most, among those that could step onto the bot's throne, is
-    /// worth, if the throne is empty; nothing otherwise.
+    /// worth, if the throne is empty or held by the bot's team; nothing if an enemy holds it already. A piece of the
+    /// team sitting there does not guard it: the enemy leader takes it there, and the throne with it (the user,
+    /// 2026-12-11: "sitting on a throne does not guard a throne! A piece can be captured on a throne. And if a leader
+    /// is captured on a throne, the player who does the capture gets a bonus").
     /// </summary>
     private static int ThroneThreat(DecisionRequest request, GameState after, ILookup<CellId, Attack> threats) =>
         request.Rules.ThronesOf(after).TryGetValue(request.Seat, out CellId throne)
-        && after.Position.PieceAt(throne) is null
+        && IsOpenTo(after, throne, request.Seat)
             ? threats[throne]
                 .Where(attack => request.Rules.IsLeader(attack.Attacker.Kind))
                 .Select(attack => request.Rules.WorthOf(attack.Attacker.Kind))
@@ -388,7 +391,15 @@ internal static class Careful
             : 0;
 
     /// <summary>
-    /// What is at stake on the empty thrones of the bot's allies that an enemy leader could step onto: the most,
+    /// Whether an enemy leader could still seize the throne: it is empty, or a piece of <paramref name="seat"/>'s team
+    /// sits there, to be taken with it; not if an enemy holds it already.
+    /// </summary>
+    private static bool IsOpenTo(GameState state, CellId throne, SeatId seat) =>
+        state.Position.PieceAt(throne) is not { } held || state.Teams.AreAllied(held.Owner, seat);
+
+    /// <summary>
+    /// What is at stake on the thrones of the bot's allies that an enemy leader could step onto, empty or held by the
+    /// team (<see cref="IsOpenTo"/>): the most,
     /// among them, that its owner's pieces on the board are worth, as the enemy would take control of them; nothing,
     /// if none could (the user, 2026-11-27: "the most dangerous thing about the enemy leaders ... is their ability to
     /// take the throne and take control of opposing pieces"; and, of seizing one, "when it counts, it really can
@@ -399,7 +410,7 @@ internal static class Careful
         request.Rules.ThronesOf(after)
             .Where(throne => throne.Key != request.Seat
                 && after.Teams.AreAllied(throne.Key, request.Seat)
-                && after.Position.PieceAt(throne.Value) is null
+                && IsOpenTo(after, throne.Value, request.Seat)
                 && threats[throne.Value].Any(attack => request.Rules.IsLeader(attack.Attacker.Kind))
             )
             .Select(throne => StakeOf(request.Rules, after, throne.Key))
@@ -424,7 +435,11 @@ internal static class Careful
     /// there (the user, 2026-12-10: "The raja needs to be taken _before_ it takes the throne or the pieces with the
     /// matching color may never get the chance to clear the throne except by luck"; the ally "may have problems getting
     /// to it", faces risks "from how his own teammate can be moved", and loses tempo against an enemy "now moving on
-    /// three of the four player's turns per round"). <see cref="ThroneThreat"/> counts only an enemy leader one move
+    /// three of the four player's turns per round"). A leader is no guard, neither attacking that leader nor the
+    /// throne: too dear to risk, it guards only as a last resort, which the count leaves to the bot's search, not its
+    /// credit; nor does the bot's own leader sitting on the throne guard it (the user, 2026-12-11: "Leaders are too
+    /// expensive to use as guards since they could be captured in the attempt! Guarding is a team effort, not the
+    /// leader's effort!"). <see cref="ThroneThreat"/> counts only an enemy leader one move
     /// from it, by the leader's own worth (report 07acb743, 2026-12-05: Pythia's Raja wandered into Black's kingdom,
     /// and Red took Green's throne, and Green's army with it).
     /// </summary>
@@ -437,7 +452,11 @@ internal static class Careful
         }
 
         CellLayout at = request.Rules.Topology.LayoutOf(throne);
-        double allied = ours[throne].Any(guard => guard.Attacker.Owner != request.Seat && guard.From != throne)
+        bool IsGuard(Attack guard) => !request.Rules.IsLeader(guard.Attacker.Kind);
+        double allied = ours[throne].Any(guard => IsGuard(guard)
+                && guard.Attacker.Owner != request.Seat
+                && guard.From != throne
+            )
             ? 0.5
             : 1;
         double share = state.Position.Occupants
@@ -448,7 +467,7 @@ internal static class Careful
                 && Math.Max(Math.Abs(layout.X - at.X), Math.Abs(layout.Y - at.Y))
                 <= ThroneReach * request.Rules.MoversOf(state, occupant.Value.Owner).Count
             )
-            .Select(occupant => ours[occupant.Key].Any() ? 0.5 : 1)
+            .Select(occupant => ours[occupant.Key].Any(IsGuard) ? 0.5 : 1)
             .Append(0)
             .Max();
         return share * allied * StakeOf(request.Rules, state, request.Seat);

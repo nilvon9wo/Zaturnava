@@ -386,18 +386,19 @@ public sealed class CarefulTest
 
     [Theory]
     [InlineData(2, false, true)]
-    [InlineData(2, true, false)]
+    [InlineData(2, true, true)]
     [InlineData(3, false, false)]
     [InlineData(0, false, false)]
-    public void AlliedThroneThreat_WhenAnEnemyLeaderCouldStepOntoAnAllysEmptyThrone_IsWhatThatAllysPiecesAreWorth(
+    public void AlliedThroneThreat_WhenAnEnemyLeaderCouldStepOntoAnAllysThroneEmptyOrHeld_IsWhatThatAllysPiecesAreWorth(
         int owner,
         bool isHeld,
         bool isThreat
     )
     {
         // Arrange - a throne on 6, the ally's (2), an enemy's (3) or the bot's own (0, Exposure's to count), with the
-        // enemy's Raja on 7 beside it; empty, or held by a Pawn of the ally's; and the ally's last Boat far off, on 1,
-        // which an enemy on the throne would take control of (the user, 2026-11-27)
+        // enemy's Raja on 7 beside it; empty, or held by a Pawn of the ally's, which the Raja would take there, and the
+        // throne with it; and the ally's last Boat far off, on 1, which an enemy on the throne would take control of
+        // (the user, 2026-11-27; 2026-12-11: "sitting on a throne does not guard a throne!")
         DecisionRequest request = LineRules.Request(
             [new PassAction(Mine)],
             [
@@ -421,7 +422,8 @@ public sealed class CarefulTest
         );
 
         // Assert
-        Assert.Equal(isThreat ? request.Rules.WorthOf(LineRules.Boat) : 0, threat);
+        int stake = request.Rules.WorthOf(LineRules.Boat) + (isHeld ? request.Rules.WorthOf(LineRules.Pawn) : 0);
+        Assert.Equal(isThreat ? stake : 0, threat);
     }
 
     [Theory]
@@ -433,6 +435,8 @@ public sealed class CarefulTest
     [InlineData(3, true, "mine", false, null, 1.0)]
     [InlineData(-1, false, null, false, null, 0)]
     [InlineData(2, false, null, false, "theirs", 0)]
+    [InlineData(2, false, null, false, "mine", 1.0)]
+    [InlineData(3, true, "ally-raja", false, null, 1.0)]
     public void ThroneGuard_WhenAnEnemyLeaderCouldReachTheBotsThroneBeforeItIsStopped_IsTheArmyItWouldTake(
         int enemy,
         bool movesTwice,
@@ -448,7 +452,8 @@ public sealed class CarefulTest
         // Raja, attacking it, perhaps; a Pawn of the enemy's on the throne, perhaps (the user, 2026-12-10: "The raja
         // needs to be taken _before_ it takes the throne"; "a throne is at grave risk of being captured when the raja
         // is just two steps away -- four steps away if the opponent's ally is on the opponent's throne"; report
-        // 07acb743)
+        // 07acb743); or the ally's Raja on 1, no guard, nor the bot's Raja sitting on the throne (2026-12-11: "Leaders
+        // are too expensive to use as guards"; "sitting on a throne does not guard a throne!")
         DecisionRequest request = LineRules.Request(
             [new PassAction(Mine)],
             [
@@ -458,10 +463,16 @@ public sealed class CarefulTest
                 {
                     "ally" => [(1, LineRules.Pawn, Ally)],
                     "mine" => [(1, LineRules.Pawn, Mine)],
+                    "ally-raja" => [(1, LineRules.Raja, Ally)],
                     _ => NoPieces,
                 },
                 .. isAttacked ? [(enemy + 1, LineRules.Pawn, Mine)] : NoPieces,
-                .. onThrone is not null ? [(0, LineRules.Pawn, First)] : NoPieces,
+                .. onThrone switch
+                {
+                    "theirs" => [(0, LineRules.Pawn, First)],
+                    "mine" => [(0, LineRules.Raja, Mine)],
+                    _ => NoPieces,
+                },
             ]
         );
         request = request with
