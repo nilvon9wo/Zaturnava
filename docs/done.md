@@ -8,6 +8,17 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-11
 
+- **The Guard on a2 could not step to b1** (report 0382dcf8, game 1ca048e4, Grand Legions large: "My Guard on a2 is
+  supposed to be able to follow the diagonal lines but can't move into b1"). Replayed: no rule broken. Black's palace
+  is a1 to c3, its centre b2; a palace's diagonal lines run only corner to centre to corner (a1-b2-c3 and c1-b2-a3),
+  as the board and the Guard's card draw them, and a2 to b1 lies on neither. From a2 the Guard reached b2, a1 and a3,
+  as the Guard (Janggi) does: "One square orthogonally, or diagonally along palace lines" (pieces.md).
+- **Two hired Dragon Horses shown as one** (report ebc97b84, game 1ca048e4: "I hired two dragon horses but didn't
+  place either on the board yet. I only see one waiting to be placed"). Neither was lost: the game held both. The page
+  groups placings and escapes by their choice's words, which were the same for both; pieces of the same name now
+  each get a numbered choice ("Place your hired Dragon Horse (1)", "(2)"), escapes too
+  (`GameViewsTest.ViewOf_WhenTwoHiredPiecesOfAKindWaitToBePlaced_OffersEachAsAChoiceOfItsOwn`).
+
 - **Green placed a hired General rather than take a free Chancellor** (report 6cca5192, game 31b0e042, Grand Legions
   large: "why ... did green escape a general instead of taking the ... rook I put where it could easily take it").
   Replayed: the user, on Yellow's throne, moved Yellow's Chancellor to k11 (130), beside Green's Courtier on j12 (141);
