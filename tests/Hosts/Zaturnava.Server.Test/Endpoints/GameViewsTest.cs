@@ -599,6 +599,45 @@ public sealed class GameViewsTest
     }
 
     [Fact]
+    public void ViewOf_WhenTwoHiredPiecesOfAKindWaitToBePlaced_OffersEachAsAChoiceOfItsOwn()
+    {
+        // Arrange - the user's report ebc97b84 (2026-12-11): "I hired two dragon horses but didn't place either on the
+        // board yet. I only see one waiting to be placed on the board"; Horses are mercenaries, and Black has hired
+        // Horses 17 and 18, to place about its throne
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with { Mercenaries = [Chaturaji2027Pieces.Horse] }
+        );
+        GameState start = rules.CreateInitialState();
+        GameState state = start with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            Edition = 2,
+            Position = Position.Empty.Place(new CellId(3), start.Position.PieceAt(new CellId(3))!),
+            Hired =
+            [
+                new Piece(new PieceId(17), Chaturaji2027Pieces.Horse, new SeatId(0)),
+                new Piece(new PieceId(18), Chaturaji2027Pieces.Horse, new SeatId(0)),
+            ],
+        };
+
+        // Act
+        GameViewDto view = GameViews.ViewOf(Snapshot(rules, state), Bots);
+
+        // Assert - each Horse its own choice, every place it may go under it
+        Assert.Equal(
+            [("17", "Place your hired Horse (1)"), ("18", "Place your hired Horse (2)")],
+            view.LegalActions.Where(action => action.Kind == "deploy")
+                .Select(action => (action.Arguments["piece"], action.Choice!))
+                .Distinct()
+                .Order()
+        );
+    }
+
+    [Fact]
     public void ViewOf_WhenPiecesMayComeOntoTheBoard_SaysWhichPieceEachBrings()
     {
         // Arrange - Horses are mercenaries; Black holds Yellow's Horse 9 and has hired Green's Horse 17 (playtest
