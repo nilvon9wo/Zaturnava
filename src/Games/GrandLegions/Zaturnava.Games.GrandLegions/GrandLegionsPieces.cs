@@ -102,6 +102,9 @@ public static class GrandLegionsPieces
     /// <summary>The edition of the catalogue the Evangelist came with (2026-11-19).</summary>
     public const int EvangelistAdded = 11;
 
+    /// <summary>The edition the Evangelist became Othello's alone, no Fairy piece (2026-12-11).</summary>
+    public const int EvangelistOthellos = 18;
+
     /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
@@ -150,10 +153,12 @@ public static class GrandLegionsPieces
             .Since(CheckersAndTafl)
             .ValuedBefore(MultipleCapturesRepriced, 64),
         // Steps as the Western King does, but never takes: after it moves, it converts the enemy lines it brackets
-        // against another of its player's pieces, as in Othello (Stated, 2026-11-19, the designer's sheet).
-        Piece(Evangelist, "Evangelist", Leader, Fairy, Step(DirectionSets.Any).MoveOnly())
+        // against another of its player's pieces, as in Othello (Stated, 2026-11-19, the designer's sheet). Othello's
+        // alone, not a Fairy piece, since 18 (the user, 2026-12-11: "it's quite different from 'traditional' fairy
+        // pieces and is inspired by Othello, not other Fairy Chess games"; Oberon's leader is the Fairy General).
+        Piece(Evangelist, "Evangelist", Leader, Othello, Step(DirectionSets.Any).MoveOnly())
             .Since(EvangelistAdded)
-            .Also(Othello),
+            .AlsoBefore(EvangelistOthellos, Fairy),
 
         // Infantry
         // Unlike the Western Pawn, it takes the piece directly ahead, as it moves (Stated, 2026-11-12): nothing ahead
