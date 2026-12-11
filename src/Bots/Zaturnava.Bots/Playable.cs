@@ -44,17 +44,103 @@ internal static class Playable
     /// (<see cref="FreesForTheOccupier"/>), nor one of no use (<see cref="EscapeUseOf"/>),
     /// unless nothing else is left (the user, of the Boat let escape into the corner in cc0c5f71, 2026-12-05:
     /// "escaping the boat was entirely useless and just gave the enemy points"; "there is nothing for it to do except
-    /// sit in a corner waiting to be taken").
+    /// sit in a corner waiting to be taken"), nor a capture that trades down (<see cref="TradesDown"/>).
     /// </summary>
     private static ImmutableList<GameAction> Kept(DecisionRequest request, ImmutableList<GameAction> playable)
     {
-        ImmutableList<GameAction> kept =
+        ImmutableList<GameAction> useful =
         [
             .. playable.Where(action => !FreesForTheOccupier(request, action)
                 && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
             ),
         ];
-        return kept.IsEmpty ? playable : kept;
+        ImmutableList<GameAction> kept = [.. useful.Where(action => !TradesDown(request, action))];
+        bool isOnlyPassing = kept.All(action => action is PassAction);
+        return (kept.IsEmpty, isOnlyPassing && kept.Count < useful.Count && PassingLoses(request, kept)) switch
+        {
+            (true, _) => playable,
+            (_, true) => useful,
+            _ => kept,
+        };
+    }
+
+    /// <summary>
+    /// Whether passing, all the bot has left but trading down, ends the game with its team not among the winners (the
+    /// user, 2026-12-11: "Passing is always a valid option!", "well, almost always... too much passing can cause the
+    /// game to end in a loosing state"): then it may trade down after all.
+    /// </summary>
+    private static bool PassingLoses(DecisionRequest request, ImmutableList<GameAction> passes) =>
+        passes.Any(pass => request.Rules.ApplyLegal(request.State, pass).State.Outcome is { } outcome
+            && !outcome.Winners.Any(winner => request.State.Teams.AreAllied(winner, request.Seat))
+        );
+
+    /// <summary>
+    /// Whether the move takes an enemy piece and loses the exchange that follows on its cell, by what each piece is
+    /// worth keeping (<see cref="IRulesApplying.KeepingWorthOf"/>): the piece taken, less what the enemies win taking
+    /// the taker back, each side going on with its cheapest piece while it pays (<see cref="Careful.Exchange"/>), so a
+    /// dearer piece may go in first where the team has the more attackers and comes out ahead. Not a small loss, a
+    /// quarter of the taker's worth at most, a leader's as any other's (the user, 2026-12-11: "Losing a leader does not
+    /// lose the game"), while the team is ahead in material, which simplifies; nor
+    /// the taking of a piece that is lost anyway (<see cref="IsLostAnyway"/>). The user's report c09bd335, 2026-12-11:
+    /// Metis took a Boat with its Elephant and a Horse with its Raja, each where Yellow could take it back; "even if it
+    /// makes sense to go for points, it doesn't make sense to trade down"; but "the rule's not absolute": "it might
+    /// make sense to attack the square with a more expensive piece, anticipating that your piece will be captured, but
+    /// then anticipating that you'll be able to capture again", and "sometimes it makes sense to make a small tradeoff
+    /// to simplify the board, especially when you already have a material advantage".
+    /// </summary>
+    private static bool TradesDown(DecisionRequest request, GameAction action)
+    {
+        if (action is not MoveAction move
+            || request.State.Position.PieceAt(move.To) is not { } target
+            || request.State.Teams.AreAllied(target.Owner, request.Seat))
+        {
+            return false;
+        }
+
+        Piece mover = request.State.Position.PieceAt(move.From)!; // a move starts where its piece stands
+        int worth = request.Rules.KeepingWorthOf(mover.Kind);
+        GameState after = request.Rules.ApplyLegal(request.State, move).State;
+        int lost = after.Position.PieceAt(move.To)?.Id == mover.Id ? EnemyWinAt(request, after, move.To, worth) : 0;
+        int net = request.Rules.KeepingWorthOf(target.Kind) - lost;
+        bool isSmall = -net * 4 <= worth && IsAhead(request);
+        return net < 0 && !isSmall && !IsLostAnyway(request, move, worth);
+    }
+
+    /// <summary>
+    /// What the enemies win starting an exchange for the team's piece worth <paramref name="worth"/> on
+    /// <paramref name="cell"/>, the team's other pieces attacking the cell taking back.
+    /// </summary>
+    private static int EnemyWinAt(DecisionRequest request, GameState state, CellId cell, int worth) =>
+        Careful.Exchange(
+            worth,
+            Careful.WorthsOf(request, Careful.AttacksBy(request, state, isAllied: false)[cell]),
+            Careful.WorthsOf(
+                request,
+                Careful.AttacksBy(request, state, isAllied: true)[cell].Where(guard => guard.From != cell)
+            )
+        );
+
+    /// <summary>
+    /// Whether the piece moving is lost where it stands, the enemies winning an exchange for it there, with no move
+    /// to a cell they would not win it on: then it is "usually best to take something with" it; but if it may escape,
+    /// trading down is weighed as anywhere else (the user, 2026-12-11: "If there is a reasonable escape square that
+    /// isn't also attacked or resulting in a boxed in position, it might be worth trying to escape").
+    /// </summary>
+    private static bool IsLostAnyway(DecisionRequest request, MoveAction taking, int worth) =>
+        EnemyWinAt(request, request.State, taking.From, worth) > 0
+        && !request.LegalActions.OfType<MoveAction>().Any(escape => escape.From == taking.From
+            && request.State.Position.PieceAt(escape.To) is null
+            && EnemyWinAt(request, request.Rules.ApplyLegal(request.State, escape).State, escape.To, worth) == 0
+        );
+
+    /// <summary>Whether the team leads its enemies on the board, by what each piece is worth keeping.</summary>
+    private static bool IsAhead(DecisionRequest request)
+    {
+        ImmutableList<Piece> pieces = [.. request.State.Position.Occupants.Values];
+        int Sum(bool isAllied) => pieces
+            .Where(piece => request.State.Teams.AreAllied(piece.Owner, request.Seat) == isAllied)
+            .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind));
+        return Sum(isAllied: true) > Sum(isAllied: false);
     }
 
     /// <summary>
