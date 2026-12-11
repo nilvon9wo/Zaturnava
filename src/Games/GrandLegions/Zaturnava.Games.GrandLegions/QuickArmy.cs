@@ -397,7 +397,8 @@ public static class QuickArmy
 
     /// <summary>
     /// Of <paramref name="eligible"/>, for an army of <paramref name="family"/>'s pieces, only that family's game's
-    /// (<see cref="GrandPiece.IsOf"/>), none of a class it has none of: a Western army has no artillery, a Checkers
+    /// (<see cref="GrandPiece.IsOf(string, int)"/>, as in a game of <paramref name="edition"/>), none of a class it has
+    /// none of: a Western army has no artillery, a Checkers
     /// army only Kings and Men (the user's word of 2026-11-20: "This game should reflect that").
     /// </summary>
     public static ImmutableList<GrandPiece> OfFamily(
