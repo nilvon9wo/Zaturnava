@@ -31,7 +31,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
   hoped you realized I was using elephant as an example -- that should work for all pieces!"). With hints on, a
   sliding piece picked up marks the first piece on each of its lines and the first square beyond it that it cannot
   reach: a Rook's lines, a Chancellor's, a Bishop's; leapers (a Knight) are blocked by nothing, and a Cannon's screen is
-  what it needs, not a block.
+  what it needs, not a block. Undone the same day (reports 408dd4f0, 277951e4 and a0082894, game 1ca048e4: blockades
+  "should just be for pieces which jump or maybe leap... it is noisy and does not make sense or add value to show that
+  a piece such as the Amazon which slides has nowhere to slide to"; "doesn't even seem to be consistent - why isn't
+  there a blocker indicating the yellow king tafl can't move to the right?"; the Cannon's sliding move still marked its
+  screen, which "suggests I can't jump over the very pieces I need to jump!"; the user: "Your use of blockers for
+  sliding is a disaster"). Blockades are shown again only for lame leaps, a piece standing in the leg of a Xiangqi or
+  Janggi Horse's or Elephant's leap; never for a slide (`MoveGenerator.BlockadesFrom`).
 - **Green circles on the pieces a piece guards** (the user's report of 2026-12-11: "Hints are not showing for
   chancellor correctly. I thought a10 was blocked because it did not have a green circle! Showing where a piece can
   move should not be dependent on safety being turned off by either player!"; and after: "it isn't clear when it can
