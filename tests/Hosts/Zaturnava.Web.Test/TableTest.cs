@@ -3588,6 +3588,32 @@ public sealed class TableTest : IDisposable
     }
 
     [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Render_WhenAPieceFacesAWayItsMovesDependOn_DrawsAnArrowThatWayWithHints(bool areHintsShown, int arrows)
+    {
+        // Arrange - Yellow's Pawn on cell 3, facing up the board (the user, 2026-12-11: "a thin faint arrow showing
+        // which way it can/will go")
+        GameViewDto view = FakeGameServer.SeatZeroToMove;
+        this._page.Server.View = view with
+        {
+            Pieces = [.. view.Pieces, new PieceDto(9, "pawn", "Pawn", 1, 3) { Facing = new FacingDto(0, 1) }],
+        };
+
+        // Act
+        IRenderedComponent<Table> table = this._page.Render<Table>(parameters =>
+            parameters.Add(x => x.Seating, SeatZero).Add(x => x.AreHintsShown, areHintsShown)
+        );
+
+        // Assert - one arrow, in Yellow's ink, its path drawn
+        IReadOnlyList<AngleSharp.Dom.IElement> shown = table.FindAll("svg.board g.facing.seat-1 path");
+        Assert.Equal(
+            (arrows, arrows),
+            (shown.Count, shown.Count(path => path.GetAttribute("d")!.StartsWith('M')))
+        );
+    }
+
+    [Theory]
     [InlineData(2, "Raja,Elephant")]
     [InlineData(1, "Raja")]
     public void Hover_WhenTheMoveTakesAnotherPieceAlong_ShowsThatPieceWhereItLandsToo(int from, string expected)

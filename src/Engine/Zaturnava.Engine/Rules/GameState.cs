@@ -238,6 +238,12 @@ public sealed record GameState(
     public ImmutableDictionary<PieceId, int> MercenaryCosts { get; init; } = [];
 
     /// <summary>
+    /// Where each mercenary hired was placed (<see cref="Actions.DeployAction"/>): its home from then on, to escape or
+    /// be sent back to, in place of where it started, as its hirer's own.
+    /// </summary>
+    public ImmutableDictionary<PieceId, CellId> Billets { get; init; } = [];
+
+    /// <summary>
     /// How many of its own army's turns each piece, not a leader, has ended standing on a throne, where the rules
     /// promote in the field; a piece not on one is not here.
     /// </summary>

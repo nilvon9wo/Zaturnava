@@ -212,12 +212,15 @@ internal sealed class Ransom(
     }
 
     /// <summary>
-    /// Where <paramref name="piece"/> started, and lands should it escape (rules.md §7); none, for a piece a scenario
-    /// set up beyond those a game starts with, as a prisoner it begins with may be (the user's report of 2026-11-19:
-    /// every bot's move in the Mercenaries scenario answered 500).
+    /// Where <paramref name="piece"/> lands should it escape (rules.md §7): where it was placed, if hired
+    /// (<see cref="GameState.Billets"/>), else where it started; none, for a piece a scenario set up beyond those a
+    /// game starts with, as a prisoner it begins with may be (the user's report of 2026-11-19: every bot's move in the
+    /// Mercenaries scenario answered 500).
     /// </summary>
     public CellId? HomeOf(GameState state, PieceId piece) =>
-        this.HomesOf(state).Cells.TryGetValue(piece, out CellId home) ? home : null;
+        state.Billets.TryGetValue(piece, out CellId billet) ? billet
+        : this.HomesOf(state).Cells.TryGetValue(piece, out CellId home) ? home
+        : null;
 
     /// <summary>The first prisoner waiting goes where its owner chose; the rest follow.</summary>
     public Transition Placed(GameState state, PlaceAction place)
@@ -272,18 +275,21 @@ internal sealed class Ransom(
     }
 
     /// <summary>
-    /// The prisoner's own starting square, if free; else the free starting squares of its kind's; else the
-    /// free squares fewest king's steps from its own, in its palace if it is bound to it, else in its kingdom, else
-    /// in no other army's kingdom or palace, while any has room. Nearest its own first; then on its own starting row,
-    /// then nearest its army's back rank, then nearest its army's left.
+    /// The prisoner's own starting square (or, for a mercenary hired, where it was placed), if free; else the free
+    /// starting squares of its kind's (none, for a mercenary hired); else the free squares fewest king's steps from its
+    /// own, in its palace if it is bound to it, else in its kingdom, else in no other army's kingdom or palace, while
+    /// any has room. Nearest its own first; then on its own starting row, then nearest its army's back rank, then
+    /// nearest its army's left.
     /// </summary>
     private ImmutableList<CellId> PlacesFor(GameState state, Prisoner prisoner)
     {
         Homes homes = this.HomesOf(state);
-        CellId home = homes.HomeOf(prisoner.Piece);
+        bool isBilleted = state.Billets.TryGetValue(prisoner.Piece.Id, out CellId billet);
+        CellId home = isBilleted ? billet : homes.HomeOf(prisoner.Piece);
         Direction forward = state.SeatOf(prisoner.Piece.Owner).Forward;
         ImmutableList<CellId> free = [.. this._grid.Cells.Where(cell => state.Position.PieceAt(cell) is null)];
-        ImmutableList<CellId> kin = [.. homes.KinOf(prisoner.Piece).Where(free.Contains)];
+        ImmutableList<CellId> kins = isBilleted ? [billet] : homes.KinOf(prisoner.Piece);
+        ImmutableList<CellId> kin = [.. kins.Where(free.Contains)];
         ImmutableList<CellId> palace = this._palaceBound.Contains(prisoner.Piece.Kind)
             && state.Edition >= PalaceFirstEdition
                 ? state.Palaces?.GetValueOrDefault(prisoner.Piece.Owner) ?? []

@@ -750,6 +750,12 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 .cuff-chain-link { fill: none; stroke: #c9c9c9; stroke-width: 0.16; }
 .converts { fill: none; stroke-width: 0.1; stroke-dasharray: 0.18 0.08;
     animation: hint-blink 1.6s ease-in-out infinite; }
+/* A thin faint arrow across a piece whose moves depend on which way it faces, in its army's ink, over the piece. */
+.facing path { fill: none; stroke-width: 0.04; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; }
+.facing.seat-0 path { stroke: var(--seat-0-ink); }
+.facing.seat-1 path { stroke: var(--seat-1-ink); }
+.facing.seat-2 path { stroke: var(--seat-2-ink); }
+.facing.seat-3 path { stroke: var(--seat-3-ink); }
 .converts.seat-0 { stroke: var(--seat-0-ink); }
 .converts.seat-1 { stroke: var(--seat-1); }
 .converts.seat-2 { stroke: var(--seat-2); }

@@ -32,20 +32,21 @@ public sealed record PieceDto(int Id, string Kind, string Name, int Owner, int C
     public MoveDiagramDto? LiftedDiagram { get; init; }
 
     /// <summary>
-    /// The cells of the pieces that block its leaps now (a Xiangqi Horse's, an Elephant's), for the board to mark
-    /// while it is picked up; none, for a piece nothing blocks so.
+    /// The cells of the pieces that block its lame leaps (a Xiangqi Horse's, an Elephant's) or its slides (a Rook's)
+    /// now, for the board to mark while it is picked up; none, for a piece nothing blocks so.
     /// </summary>
     // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
     public ImmutableList<int> Blockers { get; init; } = [];
 
-    /// <summary>The cells its leaps would reach but for those pieces, marked with them.</summary>
+    /// <summary>The cells its leaps or slides would reach but for those pieces, the first along each way.</summary>
     // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
     public ImmutableList<int> Blocked { get; init; } = [];
 
     /// <summary>
     /// The cells it could move to as the board stands, were it its army's turn, the dice aside, as the rules let it:
-    /// empty, or held by a piece it would take, an enemy's, or its own team's where the rules allow that; none, for a
-    /// piece that cannot move, or a server that says nothing.
+    /// empty, or held by a piece it would take, an enemy's, or its own team's where the rules allow that; and every
+    /// cell it attacks, whatever stands there, so what it guards: one of its own team's pieces, a Pawn's empty
+    /// diagonal; none, for a piece that cannot move, or a server that says nothing.
     /// </summary>
     // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
     public ImmutableList<int> Reach { get; init; } = [];
@@ -60,6 +61,12 @@ public sealed record PieceDto(int Id, string Kind, string Name, int Owner, int C
     /// <summary>The cells of the pieces its moves would convert to another army, as an Othello piece does.</summary>
     // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
     public ImmutableList<int> Converts { get; init; } = [];
+
+    /// <summary>
+    /// Which way it faces, if its moves depend on it, as a Pawn's or a Lance's do; none, for a piece that moves alike
+    /// whichever way its army faces, or a server that says nothing.
+    /// </summary>
+    public FacingDto? Facing { get; init; }
 
     /// <summary>The moves it could make by special powers as the board stands: castling, a face-off...</summary>
     // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is

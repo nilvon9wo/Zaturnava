@@ -65,10 +65,11 @@ public sealed class MoveGenerator(ICellNavigating topology, ImmutableDictionary<
     }
 
     /// <summary>
-    /// What blocks the lame leaps of the piece on <paramref name="from"/> now: the pieces standing in their way, and
-    /// the cells on the board those leaps would reach but for them, the first along each way (the user, 2026-12-09,
-    /// shown on the board while the piece is picked up, as a Janggi Elephant was thought blocked by pieces beside its
-    /// way; 2026-12-10, only what blocks, and where it cannot go). It moves as its kind does, or as
+    /// What blocks the lame leaps and the slides of the piece on <paramref name="from"/> now: the pieces standing in
+    /// their way, and the cells on the board they would reach but for them, the first along each way (the user,
+    /// 2026-12-09, shown on the board while the piece is picked up, as a Janggi Elephant was thought blocked by pieces
+    /// beside its way; 2026-12-10, only what blocks, and where it cannot go; 2026-12-11, for every piece, a
+    /// Chancellor's lines too, not the Elephant's alone). It moves as its kind does, or as
     /// <paramref name="movement"/> says, where a restriction of its is bought off.
     /// </summary>
     /// <exception cref="ArgumentException">No piece stands on <paramref name="from"/>.</exception>
@@ -84,8 +85,12 @@ public sealed class MoveGenerator(ICellNavigating topology, ImmutableDictionary<
         ImmutableList<(CellId Blocker, CellId Blocked)> blocks =
         [
             .. (movement ?? this._pieceKinds[piece.Kind].Movement)
-                .Where(rule => rule.IsLame)
-                .SelectMany(reach.BlocksFor),
+                .SelectMany(rule => (rule.IsLame, rule.IsLeaping || rule.IsHopping || rule.IsJumping) switch
+                {
+                    (true, _) => reach.BlocksFor(rule),
+                    (_, false) => reach.SlideBlocksFor(rule),
+                    _ => [],
+                }),
         ];
         return new(
             [.. blocks.Select(block => block.Blocker).Distinct().OrderBy(cell => cell.Value)],
@@ -220,6 +225,23 @@ file sealed record Reach(ICellNavigating Topology, Position Position, CellId Fro
                 return first < 0 || stop >= ray.Count
                     ? []
                     : this.InLeg(starts[first], direction).Select(blocker => (blocker, ray[stop]));
+            });
+
+    /// <summary>
+    /// Along each way of the rule's slide, the first piece that stops it (not the owner's own, if it passes them),
+    /// with the first cell beyond it that it could otherwise stop on, if the slide reaches that far.
+    /// </summary>
+    public IEnumerable<(CellId Blocker, CellId Blocked)> SlideBlocksFor(MovementRule rule) =>
+        this.Topology
+            .Resolve(rule.Directions, this.OwnerSeat.Forward)
+            .SelectMany(direction =>
+            {
+                ImmutableList<CellId> ray = this.Ray(this.From, direction, rule.MaximumDistance);
+                int at = ray.FindIndex(cell => !this.IsClear([cell], rule.PassesOwn));
+                int stop = Math.Max(at + 1, rule.MinimumDistance - 1);
+                ImmutableList<(CellId Blocker, CellId Blocked)> blocks =
+                    at < 0 || stop >= ray.Count ? [] : [(ray[at], ray[stop])];
+                return blocks;
             });
 
     /// <summary>The cells of the pieces standing on those a lame leap from <paramref name="start"/> passes.</summary>

@@ -100,31 +100,50 @@ public sealed class GameViewsTest
     }
 
     [Fact]
-    public void ViewOf_WhenTheGameStarts_ShowsWhereEveryArmysPiecesCouldGoNotOntoTheirOwnTeamWithNoThroneHeld()
+    public void ViewOf_WhenTheGameStarts_ShowsWhereEveryArmysPiecesCouldGoAndTheirOwnPiecesTheyGuard()
     {
         // Arrange - Black to move first; the user, 2026-12-10: green circles where a piece can go, for any piece
-        // clicked on, whoever's turn it is; onto its own team's pieces only while an enemy holds their throne, as the
-        // rules let it then (2026-12-11), which none does yet
+        // clicked on, whoever's turn it is; and onto its own team's pieces it guards, could take back on (the user's
+        // report of 2026-12-11: a Chancellor's square held by the user's own piece shown without a circle, so thought
+        // blocked; "Showing where a piece can move should not be dependent on safety")
         GameSnapshot start = Snapshot(Rules.CreateInitialState());
 
         // Act
         GameViewDto view = GameViews.ViewOf(start, Bots);
 
-        // Assert - each army has pieces that could move, and none onto a piece of its own team
+        // Assert - each army has pieces that could move; the Raja's reach takes in the pieces of its own beside it
         ImmutableDictionary<int, PieceDto> byCell = view.Pieces.ToImmutableDictionary(piece => piece.Cell);
         static bool IsAllied(int seat, int other) => seat % 2 == other % 2;
         Assert.Equal(
-            ("0,1,2,3", 0),
+            ("0,1,2,3", true),
             (
                 string.Join(
                     ",",
                     view.Pieces.Where(piece => !piece.Reach.IsEmpty).Select(piece => piece.Owner).Distinct().Order()
                 ),
-                view.Pieces.Sum(piece => piece.Reach.Count(cell =>
-                    byCell.GetValueOrDefault(cell) is { } there && IsAllied(there.Owner, piece.Owner)
+                view.Pieces.Where(piece => piece.Kind == "raja").All(raja => raja.Reach.Any(cell =>
+                    byCell.GetValueOrDefault(cell) is { } there && IsAllied(there.Owner, raja.Owner)
                 ))
             )
         );
+    }
+
+    [Theory]
+    [InlineData(3, true, "0,1")]
+    [InlineData(7, true, "0,1")]
+    [InlineData(3, false, "")]
+    public void FacingOf_WhenAPieceFacesAWayOrNone_GivesTheStepThatWayInBoardUnits(int row, bool isFacing, string step)
+    {
+        // Arrange - a piece on d4, or on the far edge, d8, where no cell lies ahead, facing up the board, or no way
+        // (the user, 2026-12-11: "a thin faint arrow showing which way it can/will go")
+        CellId cell = new((row * 8) + 3);
+        Direction? facing = isFacing ? new Direction(0, 1) : null;
+
+        // Act
+        FacingDto? dto = GameViews.FacingOf(Rules.Topology, cell, facing);
+
+        // Assert
+        Assert.Equal(step, dto is { } toward ? $"{toward.X},{toward.Y}" : "");
     }
 
     [Theory]

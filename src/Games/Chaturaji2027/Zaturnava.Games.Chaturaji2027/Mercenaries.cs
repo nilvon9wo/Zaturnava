@@ -31,6 +31,12 @@ internal sealed class Mercenaries(
     /// <summary>The edition of the rules (<see cref="GameState.Edition"/>) a game has mercenaries from.</summary>
     public const int Edition = 2;
 
+    /// <summary>
+    /// The edition from which a hired mercenary goes home to where it was placed (<see cref="GameState.Billets"/>); a
+    /// game dealt before replays as it was played, its mercenaries going home to where they started.
+    /// </summary>
+    public const int BilletEdition = 17;
+
     private readonly SquareGridTopology _grid = grid;
     private readonly ImmutableHashSet<PieceKindId> _kinds = kinds;
     private readonly Func<int, ImmutableDictionary<PieceKindId, int>> _points = points;
@@ -102,7 +108,12 @@ internal sealed class Mercenaries(
         return new Transition(hired, [new PieceHired(prisoner.Piece, hire.Actor, cost)]);
     }
 
-    /// <summary>The hired mercenary is placed on the board.</summary>
+    /// <summary>
+    /// The hired mercenary is placed on the board, and that square is its home from then on, to escape to or be sent
+    /// back to (<see cref="GameState.Billets"/>; the user's word of 2026-12-11: a Dragon King hired from Yellow, taken,
+    /// escaped to Yellow's throne, where it started, and so gave its hirer Yellow's army), from
+    /// <see cref="BilletEdition"/> on.
+    /// </summary>
     public static Transition Deployed(GameState state, DeployAction deploy)
     {
         Piece piece = state.Hired.First(hired => hired.Id == deploy.Piece); // the placing is legal
@@ -110,6 +121,7 @@ internal sealed class Mercenaries(
         {
             Hired = state.Hired.Remove(piece),
             Position = state.Position.Place(deploy.Home, piece),
+            Billets = state.Edition >= BilletEdition ? state.Billets.SetItem(piece.Id, deploy.Home) : state.Billets,
         };
         return new Transition(deployed, [new PieceDeployed(piece, deploy.Home)]);
     }

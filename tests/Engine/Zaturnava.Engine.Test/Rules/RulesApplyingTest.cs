@@ -150,6 +150,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void FacingAt_WhenTheRulesetSaysNoOther_IsNone()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        Direction? facing = FacingAt(rules, OneSizeRules.State, new CellId(0));
+
+        // Assert
+        Assert.Null(facing);
+    }
+
+    [Fact]
     public void EffectsAt_WhenTheRulesetSaysNoOther_AreNone()
     {
         // Arrange
@@ -553,6 +566,10 @@ public sealed class RulesApplyingTest
     private static Blockades BlockadesAt<TRules>(TRules rules, GameState state, CellId cell)
         where TRules : IRulesApplying =>
         rules.BlockadesAt(state, cell);
+
+    private static Direction? FacingAt<TRules>(TRules rules, GameState state, CellId cell)
+        where TRules : IRulesApplying =>
+        rules.FacingAt(state, cell);
 
     private static MoveEffects EffectsAt<TRules>(
         TRules rules,

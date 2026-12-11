@@ -410,7 +410,9 @@ public sealed class GrandLegionsRulesTest
     [InlineData("janggi-elephant", true, "1|2")]
     [InlineData("xiangqi-elephant", true, "0|0")]
     [InlineData("xiangqi-horse", true, "1|2")]
-    [InlineData("rook", true, "0|0")]
+    [InlineData("rook", true, "1|1")]
+    [InlineData("chancellor", true, "1|1")]
+    [InlineData("knight", true, "0|0")]
     public void BlockadesAt_WhenALeaperStandsInMidBoard_GivesThePieceInItsWayAndWhereItCannotGo(
         string kind,
         bool isBeside,
@@ -421,7 +423,8 @@ public sealed class GrandLegionsRulesTest
         // 2026-12-10: an Elephant that "can clearly jump" shown "surrounded by blockades"; "indicate which piece is
         // blocking and where the elephant can't go"): a Janggi Elephant's two leaps that way pass it, so it blocks
         // them; a Xiangqi Elephant passes only the cells diagonally between; a Xiangqi Horse's two leaps that way pass
-        // it too; a Rook is blocked by nothing of the kind
+        // it too; a Rook's line that way stops at it, short of the cell beyond, and a Chancellor's too (the user's
+        // report ed816df3, 2026-12-11: "that should work for all pieces!"); a Knight leaps over anything
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Large);
         int side = (int)Math.Sqrt(rules.Topology.Cells.Count);
         CellId middle = new((side / 2 * side) + (side / 2));
