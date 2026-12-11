@@ -43,9 +43,21 @@ public sealed record PieceDto(int Id, string Kind, string Name, int Owner, int C
     public ImmutableList<int> Blocked { get; init; } = [];
 
     /// <summary>
-    /// The cells it could move to as the board stands, were it its army's turn, the dice aside: empty, or held by a
-    /// piece of another team, which it would take; none, for a piece that cannot move, or a server that says nothing.
+    /// The cells it could move to as the board stands, were it its army's turn, the dice aside, as the rules let it:
+    /// empty, or held by a piece it would take, an enemy's, or its own team's where the rules allow that; none, for a
+    /// piece that cannot move, or a server that says nothing.
     /// </summary>
     // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
     public ImmutableList<int> Reach { get; init; } = [];
+
+    /// <summary>
+    /// The cells of the pieces its moves would take beyond where they go: jumped over, held in custody, taken in
+    /// passing; none, for a piece whose moves take only what they land on.
+    /// </summary>
+    // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
+    public ImmutableList<int> Takes { get; init; } = [];
+
+    /// <summary>The cells of the pieces its moves would convert to another army, as an Othello piece does.</summary>
+    // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
+    public ImmutableList<int> Converts { get; init; } = [];
 }

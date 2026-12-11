@@ -150,6 +150,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void EffectsAt_WhenTheRulesetSaysNoOther_AreNone()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        MoveEffects effects = EffectsAt(rules, OneSizeRules.State, new CellId(0), [new CellId(1)]);
+
+        // Assert
+        Assert.Same(MoveEffects.None, effects);
+    }
+
+    [Fact]
     public void LinesOfAndTerrainOf_WhenTheRulesetSaysNoOther_AreNone()
     {
         // Arrange
@@ -540,6 +553,15 @@ public sealed class RulesApplyingTest
     private static Blockades BlockadesAt<TRules>(TRules rules, GameState state, CellId cell)
         where TRules : IRulesApplying =>
         rules.BlockadesAt(state, cell);
+
+    private static MoveEffects EffectsAt<TRules>(
+        TRules rules,
+        GameState state,
+        CellId cell,
+        IEnumerable<CellId> targets
+    )
+        where TRules : IRulesApplying =>
+        rules.EffectsAt(state, cell, targets);
 
     private static (int Lines, string? Terrain) BoardOf<TRules>(TRules rules, GameState state)
         where TRules : IRulesApplying =>

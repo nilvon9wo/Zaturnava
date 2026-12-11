@@ -54,6 +54,7 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
     private const string ChessPieces = "chess";
     private const string Off = "off";
     private const string HintsShown = "hints";
+    private const string HintsTipKey = "zaturnava.hints-tip.";
 
     /// <summary>
     /// The settings a player signed in keeps with the server, by the names the browser keeps them by: how the page
@@ -157,6 +158,14 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
                 _ => "on",
             }
         );
+
+    /// <summary>
+    /// Whether the player asked never again to be shown, at a table of <paramref name="game"/>, the tip pointing to
+    /// the cards switch that turns hints on (the user, 2026-12-11: "track C2027 and GL separately").
+    /// </summary>
+    public async ValueTask<bool> IsHintsTipDismissed(string game) => await this.Load(HintsTipKey + game) == Hidden;
+
+    public ValueTask DismissHintsTip(string game) => this.Save(HintsTipKey + game, Hidden);
 
     /// <summary>
     /// Whether a piece card opens on its captures, as the player last looked at them, rather than its moves (the

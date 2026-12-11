@@ -6,6 +6,20 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-11
+
+- **Hints: own-team captures, captures from afar, conversions, and a tip** (the user, 2026-12-11). The green rings
+  now show a move onto a piece of the player's own team where the rules allow it (while an enemy holds that piece's
+  throne), as the safety switched off lets a player make it; before, the server left those out. A piece clicked on
+  with hints on also marks, blinking faintly, the pieces its moves would take beyond where they land (held in custody,
+  jumped, taken in passing) with handcuffs, and those they would convert with a dashed ring in its army's colour
+  (`IRulesApplying.EffectsAt`, `PieceDto.Takes` and `Converts`; worked out only where a piece on the board jumps,
+  holds in custody or converts). Hints stay off by default, the cards on; at a table, a tip under the cards switch,
+  its arrow pointing up at it, says "Click here to turn on hints." with "Don't show this again", kept per game
+  (Chaturaji 2027 and Grand Legions apart); it is placed against the switch itself, so wherever the bar puts the
+  switch at any screen size, the arrow points to it. Tests: `ConversionTest.EffectsAt_*`, `TableTest`
+  (`Click_WhenAPiecesMovesWouldTakeOrConvertFromAfar_MarksThoseWithHints`), `AppTest.HintsTip_*`.
+
 ## Asked 2026-12-10
 
 - **Sitting on a throne does not guard it; leaders are no guards** (the user, 2026-12-11, of the throne-guard arena:

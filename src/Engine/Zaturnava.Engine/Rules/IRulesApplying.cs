@@ -377,6 +377,14 @@ public interface IRulesApplying
     Blockades BlockadesAt([Required] GameState state, CellId cell) => Blockades.None;
 
     /// <summary>
+    /// What the moves of the piece on <paramref name="cell"/> to <paramref name="targets"/> would take or convert
+    /// beyond the squares they go to, were it its army's turn, the dice aside, for the board to hint at while it is
+    /// picked up (the user, 2026-12-11): nothing, where no move does, or the ruleset does not say.
+    /// </summary>
+    MoveEffects EffectsAt([Required] GameState state, CellId cell, [Required] IEnumerable<CellId> targets) =>
+        MoveEffects.None;
+
+    /// <summary>
     /// Whether <paramref name="piece"/> is a mercenary, which whoever holds it prisoner may hire: by its kind, or as
     /// what a mercenary was promoted into, whatever its kind now (the user's report of 2026-11-20); never, where the
     /// ruleset has none.

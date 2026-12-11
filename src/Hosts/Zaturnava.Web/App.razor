@@ -47,6 +47,16 @@ else
     private bool _isSafetyOn = true;
     private CardMode _cards = CardMode.On;
     private bool _isGuideOpen;
+
+    /// <summary>
+    /// The game whose table shows the tip pointing to the cards switch, if one does: at a table, once it says which game it plays, unless hints
+    /// are on already or the player asked never to see it again at that game (the user, 2026-12-11: hints off by
+    /// default, but "Human players should know how to turn them on").
+    /// </summary>
+    private string? _hintsTipGame;
+
+    /// <summary>Whether the tip's "Don't show this again" is ticked: kept for the game when the tip is closed.</summary>
+    private bool _isHintsTipNeverAgain;
     private PieceSet _pieces;
 
     /// <summary>The game the lobby shows, or the table plays: the guide is to it.</summary>
@@ -83,16 +93,33 @@ else
                 }
                 @if (this._seating is not null)
                 {
-                    <button class="cards"
-                            title="What clicking a piece shows: nothing, a card telling how it moves, or the card and hints on the board - green rings where it can go, red signs where a piece blocks it, and barricades on the pieces in its way"
-                            @onclick="this.SwitchCards">
-                        @(this._cards switch
+                    <span class="cards-anchor">
+                        <button class="cards"
+                                title="What clicking a piece shows: nothing, a card telling how it moves, or the card and hints on the board - green rings where it can go, red signs where a piece blocks it, barricades on the pieces in its way, handcuffs on pieces it could take from afar, and rings in its colour on pieces it could convert"
+                                @onclick="this.SwitchCards">
+                            @(this._cards switch
+                            {
+                                CardMode.Off => "Cards: off",
+                                CardMode.Hints => "Cards + hints",
+                                _ => "Cards: on",
+                            })
+                        </button>
+                        @if (this._hintsTipGame is not null)
                         {
-                            CardMode.Off => "Cards: off",
-                            CardMode.Hints => "Cards + hints",
-                            _ => "Cards: on",
-                        })
-                    </button>
+                            @* under the cards switch, its arrow pointing up at it, wherever the bar puts it (the user,
+                               2026-12-11: "a small modal/pop-up with an arrow that accurately points to the toggle") *@
+                            <span class="hints-tip" role="dialog" aria-label="Hints">
+                                <button class="close" title="Close" @onclick="this.CloseHintsTip">✕</button>
+                                <span class="hints-tip-text">Click here to turn on hints.</span>
+                                <label>
+                                    <input type="checkbox" class="never-again"
+                                           checked="@this._isHintsTipNeverAgain"
+                                           @onchange="this.SetHintsTipNeverAgain" />
+                                    Don't show this again
+                                </label>
+                            </span>
+                        }
+                    </span>
                 }
                 <button class="sound" @onclick="this.SwitchSound">@(this._isSoundOn ? "Sound: on" : "Sound: off")</button>
             </span>;
@@ -119,7 +146,11 @@ else
         await (seating.Claim is { } claim ? this.Browser.Remember(seating.GameId, claim) : ValueTask.CompletedTask);
     }
 
-    private void Leave() => this._seating = null;
+    private void Leave()
+    {
+        this._seating = null;
+        this._hintsTipGame = null;
+    }
 
     /// <summary>
     /// The lobby anew, for whoever is signed in now: the games waiting for them, the seats they may take back; and
@@ -136,6 +167,23 @@ else
     {
         this._game = game;
         await (game is null ? ValueTask.CompletedTask : this.Browser.RememberGame(game));
+        this._hintsTipGame = this._seating is not null
+            && game is not null
+            && this._cards != CardMode.Hints
+            && !await this.Browser.IsHintsTipDismissed(game)
+                ? game
+                : null;
+        this._isHintsTipNeverAgain = false;
+    }
+
+    private void SetHintsTipNeverAgain(ChangeEventArgs change) => this._isHintsTipNeverAgain = change.Value is true;
+
+    /// <summary>The tip put away; for good at this game, if the player ticked "Don't show this again".</summary>
+    private async Task CloseHintsTip()
+    {
+        string game = this._hintsTipGame!;
+        this._hintsTipGame = null;
+        await (this._isHintsTipNeverAgain ? this.Browser.DismissHintsTip(game) : ValueTask.CompletedTask);
     }
 
     private void OpenGuide() => this._isGuideOpen = true;
@@ -173,6 +221,7 @@ else
             _ => CardMode.Off,
         };
         await this.Browser.SetCards(this._cards);
+        await (this._hintsTipGame is not null ? this.CloseHintsTip() : Task.CompletedTask);
     }
 
     private async Task SwitchSound()
