@@ -11,13 +11,18 @@ asked here instead (the ones that change play reviewed by the designer 2026-11-2
 Anything to be built is in the [backlog](backlog.md) or the [roadmap](grand/roadmap.md), and anything left to
 playtesting is marked so where it is written.
 
-## Did the page show Green taking the Dragon Bishop? (report 2a1a0c54)
+## Where does a palace line from a knight's move off the throne step? (report 0382dcf8)
 
-Report 2a1a0c54 (game 1ca048e4, Grand Legions large, 2026-12-11): "Why didn't green use my rook to take the dragon
-bishop?!?!". Replayed, Green did: on its turn at action 520, moving Black's army, it took Red's Dragon Bishop on e5
-with Black's Chancellor from e8, and the Dragon Bishop went to the prisoners. The report was filed at action 524,
-just after Black's own move, which took the Chancellor back from e5 to e8. No Rook, Chariot or Ruea was on the board.
-The piece the report had open was that Chancellor. Was the page still showing the Dragon Bishop on e5 and the
-Chancellor on e8, as before Green's turn, when the Chancellor was moved? If so, it is a fault in the page, which
-then sent the move that was actually made, e5 to e8. Or was another turn or piece meant?
+Report 0382dcf8 (game 1ca048e4, 2026-12-11): "My Guard on a2 is supposed to be able to follow the diagonal lines but
+can't move into b1". The designer, 2026-12-12: "Not every throne is in the centre! ... The throne was in c1. I could
+see the line going from a2 to c1 through b1". Black's palace was a1 to c3, its throne on c1. The line from a2 to c1
+is a knight's move. It crosses column b exactly on the edge between b2 and b1, running just inside b2 and then just
+inside b1. The specification (§5, *Stated*) says such a line "passes through two cells on the way, so it takes three
+steps", so the game steps it a2 → b2 → b1 → c1: from a2 the Guard was offered b2 (which it also reaches orthogonally),
+and b1 only from b2. The same section names a possible setting, counting only cells whose centres the line passes
+through, which would make it one step, a2 → c1. Neither gives a2 → b1. Which should it be:
+
+- as now, three steps, a2 → b2 → b1 → c1;
+- two steps, a2 → b1 → c1, the line counted as passing through the cell nearer the throne where it runs along an edge;
+- one step, a2 → c1?
 
