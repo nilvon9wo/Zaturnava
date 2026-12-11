@@ -134,6 +134,20 @@ public sealed class TrapWarySage(Random random) : Challenger(
 }
 
 /// <summary>
+/// Sage, foreseeing what a piece of an enemy army that two enemy seats move one after the other could step up and take
+/// before the team can answer (<see cref="Hunting.Regents"/>; the user's report e88fcaa5, 2026-12-11: Oberon left its
+/// Evangelist to Red's Bishop, which Red and Yellow, commanding Red's army, moved in turn).
+/// </summary>
+public sealed class RegentWarySage(Random random) : Challenger(
+    new SageBot(random, Fallback(Wary), Learned(Wary)),
+    "sage-regent-wary",
+    "foreseeing regents"
+)
+{
+    private static Hunting Wary => Hunting.OfLeaders with { Regents = true };
+}
+
+/// <summary>
 /// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
 /// that deliberately set traps rather than just luck into them").
 /// </summary>

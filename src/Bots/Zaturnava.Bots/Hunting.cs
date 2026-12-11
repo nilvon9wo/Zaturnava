@@ -41,6 +41,13 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool Traps { get; init; }
 
     /// <summary>
+    /// Whether a piece of an enemy army that two enemy seats move one after the other counts against the team for what
+    /// it could reach and take before the team can answer (<see cref="Careful.RegentThreat"/>; report e88fcaa5,
+    /// 2026-12-11). Unset, a regent's second move is not foreseen.
+    /// </summary>
+    public bool Regents { get; init; }
+
+    /// <summary>
     /// Whether a trap the team could set on its next move counts for it (<see cref="Careful.TrapChance"/>), at half
     /// (<see cref="Appraisal"/>), as the enemy may see it coming (the user, 2026-12-03: "bots that deliberately set
     /// traps rather than just luck into them"). A trap already set counts anyway, as a threat the enemy cannot flee.

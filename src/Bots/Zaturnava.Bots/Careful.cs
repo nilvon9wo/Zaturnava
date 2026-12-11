@@ -562,6 +562,100 @@ internal static class Careful
     }
 
     /// <summary>
+    /// The most an enemy could win, before the team can answer, with a piece of an army that two enemy seats move one
+    /// after the other (a regency): moved on the first's turn to an empty cell, it takes from there on the second's
+    /// (the user's report e88fcaa5, 2026-12-11: Yellow, commanding Red's army, stepped Red's Bishop to k8, Red stepped
+    /// it to j9, attacking Green's Evangelist on its throne, and Yellow took it; Green, guarding j9, counted it safe).
+    /// The team's pieces guarding the cell stop it only if their army moves in between, and a piece attacked flees
+    /// only if its own army does: the piece wins the dearest left, less itself if that is guarded, as likely as the
+    /// dice let it move both times. What the piece attacks already counts elsewhere
+    /// (<see cref="Exposure(DecisionRequest, GameState, ILookup{CellId, Attack}, ILookup{CellId, Attack})"/>), so only
+    /// what it newly attacks counts here.
+    /// </summary>
+    internal static double RegentThreat(
+        DecisionRequest request,
+        GameState after,
+        ILookup<CellId, Attack> threats,
+        ILookup<CellId, Attack> guards
+    )
+    {
+        ImmutableDictionary<SeatId, int> turns = TurnsOf(request, after);
+        ImmutableDictionary<SeatId, ImmutableList<int>> moving = after.Seats.ToImmutableDictionary(
+            army => army.Id,
+            army => MovingTurnsOf(request, after, turns, army.Id)
+        );
+        bool MovesBetween(SeatId army, int first, int second) =>
+            moving.GetValueOrDefault(army, []).Exists(turn => turn > first && turn < second);
+        return after.Seats
+            .Where(army => !after.Teams.AreAllied(army.Id, request.Seat))
+            .SelectMany(army => moving[army.Id]
+                .Zip(moving[army.Id].Skip(1))
+                .SelectMany(window => request.Rules.MovesOf(after, army.Id)
+                    .Where(move => move.Attacker.Owner == army.Id
+                        && after.Position.PieceAt(move.Target) is null
+                        && !guards[move.Target].Any(guard =>
+                            MovesBetween(guard.Attacker.Owner, window.First, window.Second)
+                        )
+                    )
+                    .Select(move => Regented(request, after, move, threats, guards, target =>
+                        MovesBetween(target, window.First, window.Second)
+                    ))
+                )
+            )
+            .Append(0)
+            .Max();
+    }
+
+    /// <summary>
+    /// The turns, of those to come before the bot's next (<see cref="TurnsOf"/>), on which the army's pieces move:
+    /// its own seat's, and those of the seats of its side commanding it (<see cref="IRulesApplying.MoversOf"/>), in
+    /// order.
+    /// </summary>
+    private static ImmutableList<int> MovingTurnsOf(
+        DecisionRequest request,
+        GameState after,
+        ImmutableDictionary<SeatId, int> turns,
+        SeatId army
+    ) =>
+    [
+        .. request.Rules.MoversOf(after, army)
+            .Where(seat => after.Teams.AreAllied(seat, army))
+            .Append(army)
+            .Distinct()
+            .Select(seat => turns.GetValueOrDefault(seat, int.MaxValue))
+            .Where(turn => turn != int.MaxValue)
+            .Order(),
+    ];
+
+    /// <summary>
+    /// What the piece the move makes would win on its next move, no piece it newly attacks fleeing but those of an
+    /// army <paramref name="flees"/> says moves first: the dearest, less the piece if that is guarded.
+    /// </summary>
+    private static double Regented(
+        DecisionRequest request,
+        GameState after,
+        Attack move,
+        ILookup<CellId, Attack> threats,
+        ILookup<CellId, Attack> guards,
+        Func<SeatId, bool> flees
+    )
+    {
+        int taker = request.Rules.KeepingWorthOf(move.Attacker.Kind);
+        double pace = Math.Min(1, request.Rules.MovesPerTurn(move.Attacker.Kind));
+        GameState moved = after with { Position = after.Position.Relocate(move.From, move.Target) };
+        return request.Rules.AttacksOf(moved, move.Attacker.Owner)
+            .Where(attack => attack.From == move.Target && !threats.Contains(attack.Target))
+            .Select(attack => after.Position.PieceAt(attack.Target) is { } target
+                && after.Teams.AreAllied(target.Owner, request.Seat)
+                && !flees(target.Owner)
+                    ? request.Rules.KeepingWorthOf(target.Kind) - (guards.Contains(attack.Target) ? taker : 0)
+                    : 0
+            )
+            .Append(0)
+            .Max() * pace * pace;
+    }
+
+    /// <summary>
     /// How likely a lucky roll is to give a piece a second move in the same turn (the user, 2026-11-29: "With a lucky
     /// roll (which I think will happen 1 in 3?), two steps away shares the threat").
     /// </summary>
