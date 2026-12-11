@@ -170,7 +170,7 @@ internal static class GameViews
                     snapshot.Rules.EffectsAt(shown, entry.Key, reach[entry.Key].Select(cell => new CellId(cell)))
                 ))],
             [.. snapshot.State.Seats.Select(seat => SeatOf(snapshot, bots, seat.Id, names, shown))],
-            [.. legal.Select(action => ActionOf(snapshot, action))],
+            Numbered(legal, [.. legal.Select(action => ActionOf(snapshot, action))]),
             [.. snapshot.State.Dice.Select(value => DieOf(snapshot, value))],
             [
                 .. GameLog.LatestOf(snapshot)
@@ -756,6 +756,40 @@ internal static class GameViews
                 outcome.Ending,
                 GameLog.Story(rules, outcome)
             );
+
+    /// <summary>
+    /// <paramref name="actions"/>, made of <paramref name="legal"/> one for one, but where pieces of the same name
+    /// share a choice, each piece's numbered apart, "Place your hired Dragon Horse (Shogi) (2)": else the page, which
+    /// groups actions by their choice, shows them as one, the others seemingly lost (the user's report ebc97b84,
+    /// 2026-12-11: "I hired two dragon horses but didn't place either on the board yet. I only see one waiting to be
+    /// placed").
+    /// </summary>
+    private static ImmutableList<ActionDto> Numbered(ImmutableList<GameAction> legal, ImmutableList<ActionDto> actions)
+    {
+        ImmutableList<PieceId?> pieces =
+        [
+            .. legal.Select(action => action switch
+            {
+                EscapeAction escape => escape.Piece,
+                DeployAction deploy => deploy.Piece,
+                _ => (PieceId?)null,
+            }),
+        ];
+        ImmutableDictionary<string, ImmutableList<PieceId>> shared = Enumerable.Range(0, actions.Count)
+            .Where(index => pieces[index] is not null)
+            .GroupBy(index => actions[index].Choice!, StringComparer.Ordinal)
+            .Select(group => (
+                group.Key,
+                Pieces: group.Select(index => pieces[index]!.Value).Distinct().ToImmutableList()
+            ))
+            .Where(group => group.Pieces.Count > 1)
+            .ToImmutableDictionary(group => group.Key, group => group.Pieces, StringComparer.Ordinal);
+        ActionDto NumberedOne(ActionDto action, int index) =>
+            shared.TryGetValue(action.Choice ?? string.Empty, out ImmutableList<PieceId>? alike)
+                ? action with { Choice = $"{action.Choice} ({alike.IndexOf(pieces[index]!.Value) + 1})" }
+                : action;
+        return [.. actions.Select(NumberedOne)];
+    }
 
     private static ActionDto ActionOf(GameSnapshot snapshot, GameAction action)
     {
