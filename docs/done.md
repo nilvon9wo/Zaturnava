@@ -8,6 +8,17 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-10
 
+- **Sitting on a throne does not guard it; leaders are no guards** (the user, 2026-12-11, of the throne-guard arena:
+  "Leaders should not be guards -- or rather they should be guards of last resort"; "Guarding is a team effort, not
+  the leader's effort!"; "sitting on a throne does not guard a throne! A piece can be captured on a throne. And if a
+  leader is captured on a throne, the player who does the capture gets a bonus"). Every bot counted the danger to its
+  own throne, and to its allies', only while the throne stood empty, so that its Raja going home and sitting there made
+  the danger vanish (as Pythia with the guard did in report 02581a96). Now a throne held by the team counts as open to
+  an enemy leader, the piece there lost with it (`Careful.IsOpenTo`); and `Careful.ThroneGuard` gives no credit to a
+  leader attacking the approaching enemy leader or the throne, leaving a leader to guard only where the bot's search
+  finds nothing better. Tests: `CarefulTest` (an ally's throne held by its Pawn still threatened; an ally's Raja beside
+  the throne, or the bot's own on it, no guard).
+
 - **Hints: where a piece can go, as well as where it cannot** (the user, 2026-12-10: "it is a little confusing to
   show where pieces are blocked and can't go, but not where they actually _can_ go"; green circles beside the red; "a
   mode I'm thinking of as 'training wheels'"; "a third toggle on the cards switch; if training wheels are on, cards will
