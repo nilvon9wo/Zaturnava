@@ -539,12 +539,15 @@ internal static class GameViews
         }
 
         CellLayout at = topology.LayoutOf(cell);
-        FacingDto? StepTo(CellId? toward, int sign) =>
+        // Subtracted the other way round for the step back, not multiplied by -1, which would give -0 for no change
+        FacingDto? StepTo(CellId? toward, bool isBack) =>
             toward is { } other
-                ? new FacingDto(sign * (topology.LayoutOf(other).X - at.X), sign * (topology.LayoutOf(other).Y - at.Y))
+                ? (isBack ? Between(topology.LayoutOf(other), at) : Between(at, topology.LayoutOf(other)))
                 : null;
-        return StepTo(topology.Step(cell, way), 1)
-            ?? StepTo(topology.Step(cell, new Direction(-way.First, -way.Second)), -1);
+        return StepTo(topology.Step(cell, way), isBack: false)
+            ?? StepTo(topology.Step(cell, new Direction(-way.First, -way.Second)), isBack: true);
+
+        static FacingDto Between(CellLayout from, CellLayout to) => new(to.X - from.X, to.Y - from.Y);
     }
 
     private static PieceDto PieceOf(IRulesApplying rules, GameState state, CellId cell, Piece piece) =>

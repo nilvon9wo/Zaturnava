@@ -41,6 +41,10 @@ def module_name(path: str) -> str:
 
 
 def main(arguments: list) -> int:
+    # The test output can hold characters a Windows console's code page lacks (xUnit's string diffs mark the first
+    # difference with an arrow); write them as UTF-8 rather than die on them, hiding the failure being reported.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     process = subprocess.Popen(
         ["dotnet", "test", *arguments],
         stdout=subprocess.PIPE,
