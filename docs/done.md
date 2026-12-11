@@ -8,6 +8,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-11
 
+- **Green's Grasshopper did not take the Chancellor on b12** (report 66704319, game 31b0e042, Grand Legions large:
+  "why didn't green's grasshopper take the chancellor at b12?"). Replayed: no rule broken. Green's Grasshopper stood
+  on j4 (45), on the diagonal to Yellow's Chancellor on b12 (133), but the first piece on that line was Yellow's
+  Berolina Pawn on c10 (111), so the Grasshopper could land only just past it, on b11 (122), empty; to land on b12 it
+  needed its hurdle on b11. Green moved it to j9 (105) instead.
 - **A hired mercenary escapes to where it was placed** (the user, 2026-12-11: a Dragon King hired from Yellow, taken,
   escaped to Yellow's throne, where it started, giving its hirer Yellow's army, "imbalanced and unintuitive"; "the
   square which they are first placed in when they hired should become their landing square when they escape"). The

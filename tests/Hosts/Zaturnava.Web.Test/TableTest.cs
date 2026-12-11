@@ -6234,9 +6234,9 @@ public sealed class TableTest : IDisposable
     [Fact]
     public void Poll_WhenThePlayerOnAnEnemysThroneLosesTheDiceLeftThem_SaysSo()
     {
-        // Arrange - the user's report 2363c809 (2026-12-11): on Red's throne, Red's dice left over came to the user, who
-        // could move nothing of Red's with them (here, the user on Yellow's throne, Yellow's 2 left over); "this should
-        // show in my display similar to when I have rolled dice for myself and there are dice I can't use"
+        // Arrange - the user's report 2363c809 (2026-12-11): on Red's throne, Red's dice left over came to the user,
+        // who could move nothing of Red's with them (here, the user on Yellow's throne, Yellow's 2 left over); "this
+        // should show in my display similar to when I have rolled dice for myself and there are dice I can't use"
         using PageContext page = new(TimeSpan.FromMilliseconds(200));
         page.Server.View = FakeGameServer.SeatZeroToMove with { DecidingSeat = 1 };
         IRenderedComponent<Table> table = page.Render<Table>(parameters => parameters.Add(x => x.Seating, SeatZero));
@@ -6249,7 +6249,14 @@ public sealed class TableTest : IDisposable
             Log =
             [
                 new EventDto(0, EventDto.Rolled, 1, "Yellow rolled 6 and 2.", null, null),
-                new EventDto(1, EventDto.Forfeited, 0, "Black could move nothing of Yellow's with 2, so lost it.", null, null),
+                new EventDto(
+                    1,
+                    EventDto.Forfeited,
+                    0,
+                    "Black could move nothing of Yellow's with 2, so lost it.",
+                    null,
+                    null
+                ),
                 new EventDto(2, EventDto.Passed, 1, "Yellow to play.", null, null),
             ],
         };
