@@ -100,6 +100,32 @@
                 <title>The piece picked up could go here</title>
             </circle>
         }
+        @foreach (int taken in this.Inspecting(piece => piece.Takes))
+        {
+            @* faint handcuffs, blinking, on each piece a move of the piece clicked on would take from afar: jumped over,
+               held in custody, taken in passing (the user, 2026-12-11: "faint blinking handcuffs?") *@
+            CellDto cell = this._cells[taken];
+            <g class="takes" pointer-events="none" transform="@MarkAt(this.Turn, cell)">
+                <title>A move of the piece picked up could take this piece</title>
+                <circle class="cuff" cx="-0.75" cy="0.2" r="0.55" />
+                <circle class="cuff" cx="0.75" cy="0.2" r="0.55" />
+                <rect class="cuff-chain" x="-0.25" y="-0.95" width="0.5" height="0.25" />
+                <path class="cuff-chain-link" d="M -0.75 -0.35 L -0.25 -0.82 M 0.75 -0.35 L 0.25 -0.82" />
+            </g>
+        }
+        @foreach (int converted in this.Inspecting(piece => piece.Converts))
+        {
+            @* a faint ring, blinking, in the colour of the army that would take it over, on each piece a move of the
+               piece clicked on would convert (the user, 2026-12-11: "faint blinking conversion colour?") *@
+            CellDto cell = this._cells[converted];
+            <circle class="@($"converts seat-{this.InspectedPiece!.Owner}")"
+                    pointer-events="none"
+                    cx="@Svg.Number(cell.X)"
+                    cy="@Svg.Number(BoardFrame.ScreenY(cell.Y))"
+                    r="0.44">
+                <title>A move of the piece picked up could convert this piece to its army</title>
+            </circle>
+        }
         @foreach (int blocker in this.Inspecting(piece => piece.Blockers))
         {
             @* a barricade in the corner of each piece that blocks a leap of the piece clicked on (the user, 2026-12-09;
@@ -312,9 +338,12 @@
     /// none, with none clicked on, or hints off.
     /// </summary>
     private ImmutableList<int> Inspecting(Func<PieceDto, ImmutableList<int>> of) =>
-        this.AreHintsShown && this.View.Pieces.Find(piece => piece.Id == this.Inspected) is { } inspected
+        this.AreHintsShown && this.InspectedPiece is { } inspected
             ? [.. of(inspected).Where(this._cells.ContainsKey)]
             : [];
+
+    /// <summary>The piece clicked on, if it is on the board; none, else.</summary>
+    private PieceDto? InspectedPiece => this.View.Pieces.Find(piece => piece.Id == this.Inspected);
 
     /// <summary>A blockade's drawing, about the origin, moved to its square, small, and kept upright.</summary>
     private static string MarkAt(BoardTurn turn, CellDto cell) =>

@@ -197,6 +197,41 @@ select {
 .bar .rating-setting + .settings { margin-left: 0; }
 .bar button, .table-nav button { font-size: 0.85rem; padding: 2px 10px; }
 
+/* The tip pointing to the cards switch (the user, 2026-12-11: "an arrow that accurately points to the toggle ...
+   regardless of screen size"): placed against the switch itself, not the window, so it goes wherever the bar wraps
+   the switch; just under it, its right edge at the switch's, as the settings sit at the bar's right, its arrow up at
+   the switch; narrow enough for a phone. */
+.cards-anchor { position: relative; display: inline-flex; }
+.hints-tip {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: max-content;
+    max-width: min(13rem, calc(100vw - 16px));
+    padding: 8px 28px 8px 10px;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+    font-size: 0.85rem;
+    text-align: left;
+}
+.hints-tip::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    right: 1.5rem;
+    border: 8px solid transparent;
+    border-bottom-color: var(--accent);
+}
+.hints-tip .hints-tip-text { font-weight: 600; }
+.hints-tip label { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.hints-tip .close { position: absolute; top: 2px; right: 2px; padding: 0 6px; }
+
 /* At a table, the safety belongs under the player's corner of the board (bottom left), not among the page's looks
    (Stated 2026-11-12: it is no aesthetic option): on a wide screen (below), it is moved along the bar to there,
    clear of how to play, which alone shares its column. Elsewhere, and in a browser without anchor positioning, it
@@ -707,6 +742,19 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
    leap cannot reach for it: a no-entry sign (2026-12-10) */
 /* where the piece clicked on could go, with hints on: a green ring, the counterpart of the red no-entry sign */
 .reachable { fill: none; stroke: #2e9d4f; stroke-width: 0.07; opacity: 0.85; }
+/* with hints on, a piece the piece clicked on could take from afar (custody, a jump): faint handcuffs; one it could
+   convert: a faint ring in the converting army's colour; both blinking softly */
+.takes { animation: hint-blink 1.6s ease-in-out infinite; }
+.cuff { fill: none; stroke: #c9c9c9; stroke-width: 0.22; }
+.cuff-chain { fill: #c9c9c9; }
+.cuff-chain-link { fill: none; stroke: #c9c9c9; stroke-width: 0.16; }
+.converts { fill: none; stroke-width: 0.1; stroke-dasharray: 0.18 0.08;
+    animation: hint-blink 1.6s ease-in-out infinite; }
+.converts.seat-0 { stroke: var(--seat-0-ink); }
+.converts.seat-1 { stroke: var(--seat-1); }
+.converts.seat-2 { stroke: var(--seat-2); }
+.converts.seat-3 { stroke: var(--seat-3); }
+@keyframes hint-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.7; } }
 .blocker { opacity: 0.95; }
 .blocked { opacity: 0.7; }
 .no-entry { fill: #d0312d; stroke: #ffffff; stroke-width: 0.1; }

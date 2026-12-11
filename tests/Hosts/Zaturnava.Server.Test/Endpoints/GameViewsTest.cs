@@ -100,10 +100,11 @@ public sealed class GameViewsTest
     }
 
     [Fact]
-    public void ViewOf_WhenTheGameStarts_ShowsWhereEveryArmysPiecesCouldGoNeverOntoTheirOwnTeam()
+    public void ViewOf_WhenTheGameStarts_ShowsWhereEveryArmysPiecesCouldGoNotOntoTheirOwnTeamWithNoThroneHeld()
     {
         // Arrange - Black to move first; the user, 2026-12-10: green circles where a piece can go, for any piece
-        // clicked on, whoever's turn it is
+        // clicked on, whoever's turn it is; onto its own team's pieces only while an enemy holds their throne, as the
+        // rules let it then (2026-12-11), which none does yet
         GameSnapshot start = Snapshot(Rules.CreateInitialState());
 
         // Act

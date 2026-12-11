@@ -3505,6 +3505,41 @@ public sealed class TableTest : IDisposable
     }
 
     [Theory]
+    [InlineData(true, 1, 1)]
+    [InlineData(false, 0, 0)]
+    public void Click_WhenAPiecesMovesWouldTakeOrConvertFromAfar_MarksThoseWithHints(
+        bool areHintsShown,
+        int cuffs,
+        int conversions
+    )
+    {
+        // Arrange - Yellow's Elephant on cell 3, whose moves would take the piece on 1 from afar and convert that on 2
+        // to Yellow's army (the user, 2026-12-11: "faint blinking handcuffs?" for pieces vikings and checkers could
+        // capture, "faint blinking conversion colour?" for those converted)
+        GameViewDto view = FakeGameServer.SeatZeroToMove;
+        this._page.Server.View = view with
+        {
+            Pieces =
+            [
+                .. view.Pieces,
+                new PieceDto(9, "elephant", "Elephant", 1, 3) { Takes = [1, 999], Converts = [2] },
+            ],
+        };
+        IRenderedComponent<Table> table = this._page.Render<Table>(parameters =>
+            parameters.Add(x => x.Seating, SeatZero).Add(x => x.AreHintsShown, areHintsShown)
+        );
+
+        // Act
+        table.Find("svg.board rect[data-cell='3']").Click();
+
+        // Assert
+        Assert.Equal(
+            (cuffs, conversions),
+            (table.FindAll("svg.board g.takes").Count, table.FindAll("svg.board circle.converts.seat-1").Count)
+        );
+    }
+
+    [Theory]
     [InlineData(2, "Raja,Elephant")]
     [InlineData(1, "Raja")]
     public void Hover_WhenTheMoveTakesAnotherPieceAlong_ShowsThatPieceWhereItLandsToo(int from, string expected)

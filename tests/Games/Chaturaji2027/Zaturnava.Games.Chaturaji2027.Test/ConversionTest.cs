@@ -1,6 +1,7 @@
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -182,6 +183,64 @@ public sealed class ConversionTest
     }
 
     [Fact]
+    public void EffectsAt_WhenAMoveOfThePieceWouldCloseALineOnAConverter_HintsAtThePiecesItWouldConvert()
+    {
+        // Arrange - Black's Raja, the converter, on d1; Yellow's Horses on d2 and d3; Black's Elephant on h4, which
+        // could slide to d4, closing the line, or to g4, closing nothing (the user, 2026-12-11: "converted (faint
+        // blinking conversion colour?)")
+        GameState state = BlackToMove(
+            ElephantDie,
+            (Cell(3, 1), Horse(10, Yellow)),
+            (Cell(3, 2), Horse(11, Yellow)),
+            (Cell(7, 3), Elephant(12, Black))
+        );
+
+        // Act
+        MoveEffects effects = this._rules.EffectsAt(state, Cell(7, 3), [Cell(3, 3), Cell(6, 3)]);
+
+        // Assert
+        Assert.Equal(("", Cells(Cell(3, 1), Cell(3, 2))), (Cells([.. effects.Taken]), Cells([.. effects.Converted])));
+    }
+
+    [Fact]
+    public void EffectsAt_WhenAMoveOfThePieceWouldHoldAPieceInCustody_HintsAtThePieceItWouldTake()
+    {
+        // Arrange - Black's Raja on d1; Yellow's Horse on d2; Black's Elephant, a custodian, on h3, which could slide
+        // to d3, holding the Horse between it and the Raja (the user, 2026-12-11: "which pieces could be captured by
+        // vikings and checkers (faint blinking handcuffs?)")
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with { Custodians = [Chaturaji2027Pieces.Elephant] }
+        );
+        GameState state = BlackToMove(ElephantDie, (Cell(3, 1), Horse(10, Yellow)), (Cell(7, 2), Elephant(12, Black)));
+
+        // Act
+        MoveEffects effects = rules.EffectsAt(state, Cell(7, 2), [Cell(3, 2)]);
+
+        // Assert
+        Assert.Equal((Cells(Cell(3, 1)), ""), (Cells([.. effects.Taken]), Cells([.. effects.Converted])));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EffectsAt_WhenNoPieceOnTheBoardTakesOrConvertsFromAfarOrTheCellIsEmpty_AreNone(bool isConverting)
+    {
+        // Arrange - the Rajas alone, converters or not; a converter's rules asked of an empty cell, d4
+        Chaturaji2027Rules rules = isConverting ? this._rules : new Chaturaji2027Rules();
+        GameState state = BlackToMove();
+        CellId cell = isConverting ? Cell(3, 3) : From;
+
+        // Act
+        MoveEffects effects = rules.EffectsAt(state, cell, [To]);
+
+        // Assert
+        Assert.Same(MoveEffects.None, effects);
+    }
+
+    [Fact]
     public void GuideOf_WhenTheKindConverts_TellsSo()
     {
         // Arrange - nothing beyond the rules
@@ -194,6 +253,8 @@ public sealed class ConversionTest
     }
 
     private static CellId Cell(int column, int row) => Grid.CellAt(column, row);
+
+    private static string Cells(params CellId[] cells) => string.Join(',', cells.Select(cell => cell.Value));
 
     private static Piece Horse(int id, SeatId owner) => new(new PieceId(id), Chaturaji2027Pieces.Horse, owner);
 

@@ -195,7 +195,12 @@ public sealed class AppTest : IDisposable
             (
                 string.Join(",", app.FindAll(".table-nav > *").Select(part => part.ClassName)),
                 string.Join(",", app.FindAll(".table-bar .where > *").Select(part => part.ClassName)),
-                string.Join(",", app.FindAll(".table-bar .settings button").Select(button => button.ClassName))
+                string.Join(
+                    ",",
+                    app.FindAll(".table-bar .settings button")
+                        .Where(button => button.Closest(".hints-tip") is null)
+                        .Select(button => button.ClassName)
+                )
             )
         );
     }
@@ -338,6 +343,74 @@ public sealed class AppTest : IDisposable
 
         // Assert
         Assert.Empty(app.FindAll("button.cards"));
+    }
+
+    [Theory]
+    [InlineData(true, "hidden")]
+    [InlineData(false, null)]
+    public void HintsTip_WhenATableOpens_PointsToTheCardsSwitchTillClosedForGoodIfTicked(
+        bool isNeverAgain,
+        string? kept
+    )
+    {
+        // Arrange - a Chaturaji 2027 table, hints off (the user, 2026-12-11: a pop-up with an arrow to the toggle,
+        // "Click here to turn on hints.", and "Don't show this again", the games tracked separately)
+        IRenderedComponent<App> app = this._page.Render<App>();
+        Play(app);
+        (int Tips, string Text) shown = (
+            app.FindAll(".cards-anchor .hints-tip").Count,
+            app.Find(".hints-tip .hints-tip-text").TextContent
+        );
+
+        // Act
+        app.Find(".hints-tip input.never-again").Change(isNeverAgain);
+        app.Find(".hints-tip button.close").Click();
+
+        // Assert
+        Assert.Equal(
+            ((1, "Click here to turn on hints."), 0, kept),
+            (
+                shown,
+                app.FindAll(".hints-tip").Count,
+                this._page.JSInterop.Invocations["zaturnava.save"]
+                    .Where(call => (string)call.Arguments[0]! == "zaturnava.hints-tip.chaturaji-2027")
+                    .Select(call => (string?)call.Arguments[1])
+                    .LastOrDefault()
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("zaturnava.hints-tip.chaturaji-2027", "hidden")]
+    [InlineData("zaturnava.cards", "hints")]
+    public void HintsTip_WhenNeverAgainAtThisGameOrHintsAreOn_IsNotShown(string key, string value)
+    {
+        // Arrange
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", key).SetResult(value);
+        IRenderedComponent<App> app = this._page.Render<App>();
+
+        // Act
+        Play(app);
+
+        // Assert
+        Assert.Equal((1, 0), (app.FindAll("button.cards").Count, app.FindAll(".hints-tip").Count));
+    }
+
+    [Fact]
+    public void HintsTip_WhenTheCardsSwitchIsClicked_IsPutAway()
+    {
+        // Arrange
+        IRenderedComponent<App> app = this._page.Render<App>();
+        Play(app);
+
+        // Act
+        app.Find("button.cards").Click();
+
+        // Assert
+        Assert.Equal(
+            ("Cards + hints", 0),
+            (app.Find("button.cards").TextContent.Trim(), app.FindAll(".hints-tip").Count)
+        );
     }
 
     [Fact]

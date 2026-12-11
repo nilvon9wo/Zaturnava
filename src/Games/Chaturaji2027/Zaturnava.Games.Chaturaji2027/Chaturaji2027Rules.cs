@@ -807,6 +807,57 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             ? this._moves.BlockadesFrom(state.Position, cell, state.SeatOf(piece.Owner), this.MovementOf(state, piece))
             : Blockades.None;
 
+    /// <summary>
+    /// What the piece's moves to <paramref name="targets"/> would take or convert beyond the squares they go to: each
+    /// move made on the board as it stands, as though by the piece's own army, and the pieces it took elsewhere
+    /// (jumped, held in custody, taken in passing) and turned (converted) counted; nothing, unless a piece on the board
+    /// jumps, holds in custody or converts, so that a board of none costs nothing (the user, 2026-12-11: hints of the
+    /// pieces "which could be captured by vikings and checkers ... or converted").
+    /// </summary>
+    public MoveEffects EffectsAt([Required] GameState state, CellId cell, [Required] IEnumerable<CellId> targets)
+    {
+        if (state.Position.PieceAt(cell) is not { } mover || !this.HasDistantEffects(state))
+        {
+            return MoveEffects.None;
+        }
+
+        ImmutableList<(CellId To, Position After)> made =
+        [
+            .. targets.Select(to => (
+                to,
+                this.Displaced(state, new MoveAction(mover.Owner, cell, to), mover).State.Position
+            )),
+        ];
+        ImmutableList<(CellId Cell, Piece Piece)> others =
+        [
+            .. state.Position.Occupants.Where(other => other.Key != cell).Select(other => (other.Key, other.Value)),
+        ];
+        ImmutableList<CellId> taken =
+        [
+            .. others.Where(other => made.Any(move => move.To != other.Cell
+                    && move.After.Occupants.Values.All(piece => piece.Id != other.Piece.Id)
+                ))
+                .Select(other => other.Cell)
+                .OrderBy(each => each.Value),
+        ];
+        ImmutableList<CellId> converted =
+        [
+            .. others.Where(other => made.Any(move => move.After.Occupants.Values.Any(piece =>
+                    piece.Id == other.Piece.Id && piece.Owner != other.Piece.Owner
+                )))
+                .Select(other => other.Cell)
+                .OrderBy(each => each.Value),
+        ];
+        return new MoveEffects(taken, converted);
+    }
+
+    /// <summary>Whether a piece on the board jumps, holds in custody or converts: takes or turns from afar.</summary>
+    private bool HasDistantEffects(GameState state) =>
+        state.Position.Occupants.Values.Any(piece => this._variant.Custodians.Contains(piece.Kind)
+            || this._variant.Converters.Contains(piece.Kind)
+            || this._variant.Kinds[piece.Kind].Movement.Any(rule => rule.IsJumping)
+        );
+
     public MoveDiagram? DiagramAt([Required] GameState state, CellId cell) =>
         state.Position.PieceAt(cell) is { } piece && this._variant.PalaceSteppers.Contains(piece.Kind)
             ? (state.Palaces ?? [])

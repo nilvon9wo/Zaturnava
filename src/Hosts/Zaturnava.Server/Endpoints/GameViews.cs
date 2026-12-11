@@ -161,7 +161,8 @@ internal static class GameViews
                             : null,
                     },
                     snapshot.Rules.BlockadesAt(shown, entry.Key),
-                    reach[entry.Key]
+                    reach[entry.Key],
+                    snapshot.Rules.EffectsAt(shown, entry.Key, reach[entry.Key].Select(cell => new CellId(cell)))
                 ))],
             [.. snapshot.State.Seats.Select(seat => SeatOf(snapshot, bots, seat.Id, names, shown))],
             [.. legal.Select(action => ActionOf(snapshot, action))],
@@ -529,28 +530,33 @@ internal static class GameViews
         };
 
     /// <summary>
-    /// <paramref name="piece"/>, with what blocks its leaps now and where they cannot go for it, and where it could go
-    /// (<paramref name="reach"/>).
+    /// <paramref name="piece"/>, with what blocks its leaps now and where they cannot go for it, where it could go
+    /// (<paramref name="reach"/>), and what those moves would take or convert beyond where they go.
     /// </summary>
-    private static PieceDto BlockadedOf(PieceDto piece, Blockades blockades, IEnumerable<int> reach) =>
+    private static PieceDto BlockadedOf(
+        PieceDto piece,
+        Blockades blockades,
+        IEnumerable<int> reach,
+        MoveEffects effects
+    ) =>
         piece with
         {
             Blockers = [.. blockades.Blockers.Select(cell => cell.Value)],
             Blocked = [.. blockades.Blocked.Select(cell => cell.Value)],
             Reach = [.. reach],
+            Takes = [.. effects.Taken.Select(cell => cell.Value)],
+            Converts = [.. effects.Converted.Select(cell => cell.Value)],
         };
 
     /// <summary>
     /// Where each piece could move to as the board stands, by the cell it stands on, were it its army's turn, the dice
-    /// aside (the user, 2026-12-10: green circles where a piece can go, beside the red where it cannot): onto an empty
-    /// cell, or one held by a piece of another team.
+    /// aside (the user, 2026-12-10: green circles where a piece can go, beside the red where it cannot): wherever the
+    /// rules let it, onto a piece of its own team too, where they do (rules.md §6.4: while an enemy holds that piece's
+    /// throne), which only the page's safety keeps a person from (the user, 2026-12-11).
     /// </summary>
     private static ILookup<CellId, int> ReachOf(IRulesApplying rules, GameState state) =>
         state.Seats
             .SelectMany(seat => rules.MovesOf(state, seat.Id))
-            .Where(move => state.Position.PieceAt(move.Target) is not { } there
-                || !state.Teams.AreAllied(there.Owner, move.Attacker.Owner)
-            )
             .Select(move => (move.From, Target: move.Target.Value))
             .Distinct()
             .OrderBy(move => move.Target)
