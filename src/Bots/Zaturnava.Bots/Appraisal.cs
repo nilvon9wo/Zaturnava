@@ -67,12 +67,18 @@ internal static class Appraisal
     private static Sided Score(DecisionRequest request, GameState state) =>
         Tally(request, state, state.Scores.Select(score => (score.Key, (double)score.Value)));
 
-    /// <summary>What each side's pieces on the board are worth.</summary>
+    /// <summary>
+    /// What each side's pieces are worth: those on the board, and those hired, still to be placed, which are as much
+    /// its own (the user's report 6cca5192, 2026-12-11: Oberon, counting a Gold General it had hired as nothing till
+    /// placed, placed it rather than take a Chancellor left free beside its Courtier).
+    /// </summary>
     private static Sided Material(DecisionRequest request, GameState state) =>
         Tally(
             request,
             state,
-            state.Position.Occupants.Values.Select(piece => (piece.Owner, (double)request.Rules.WorthOf(piece.Kind)))
+            state.Position.Occupants.Values
+                .Concat(state.Hired)
+                .Select(piece => (piece.Owner, (double)request.Rules.WorthOf(piece.Kind)))
         );
 
     /// <summary>How many leaders each side has on the board.</summary>
