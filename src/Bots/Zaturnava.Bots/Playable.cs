@@ -79,7 +79,8 @@ internal static class Playable
     /// worth keeping (<see cref="IRulesApplying.KeepingWorthOf"/>): the piece taken, less what the enemies win taking
     /// the taker back, each side going on with its cheapest piece while it pays (<see cref="Careful.Exchange"/>), so a
     /// dearer piece may go in first where the team has the more attackers and comes out ahead. Not a small loss, a
-    /// quarter of the taker's worth at most and no leader, while the team is ahead in material, which simplifies; nor
+    /// quarter of the taker's worth at most, a leader's as any other's (the user, 2026-12-11: "Losing a leader does not
+    /// lose the game"), while the team is ahead in material, which simplifies; nor
     /// the taking of a piece that is lost anyway (<see cref="IsLostAnyway"/>). The user's report c09bd335, 2026-12-11:
     /// Metis took a Boat with its Elephant and a Horse with its Raja, each where Yellow could take it back; "even if it
     /// makes sense to go for points, it doesn't make sense to trade down"; but "the rule's not absolute": "it might
@@ -101,7 +102,7 @@ internal static class Playable
         GameState after = request.Rules.ApplyLegal(request.State, move).State;
         int lost = after.Position.PieceAt(move.To)?.Id == mover.Id ? EnemyWinAt(request, after, move.To, worth) : 0;
         int net = request.Rules.KeepingWorthOf(target.Kind) - lost;
-        bool isSmall = -net * 4 <= worth && !request.Rules.IsLeader(mover.Kind) && IsAhead(request);
+        bool isSmall = -net * 4 <= worth && IsAhead(request);
         return net < 0 && !isSmall && !IsLostAnyway(request, move, worth);
     }
 

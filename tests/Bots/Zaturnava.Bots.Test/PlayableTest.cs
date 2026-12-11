@@ -105,11 +105,11 @@ public sealed class PlayableTest
     [InlineData("raja", "horse", 1, true, false, true, "lost", true, false, "", "pass,2")]
     [InlineData("raja", "horse", 1, true, false, true, "won", true, false, "", "pass")]
     [InlineData("raja", "horse", 1, true, false, true, "", false, false, "", "2")]
-    [InlineData("raja", "horse", 1, true, false, true, "", true, true, "", "pass")]
+    [InlineData("raja", "horse", 1, true, false, true, "", true, true, "", "pass,2")]
     [InlineData("elephant", "horse", 1, true, false, true, "", true, true, "", "pass,2")]
     [InlineData("elephant", "horse", 1, true, false, true, "", true, false, "", "pass")]
     [InlineData("elephant", "horse", 1, true, false, true, "", true, false, "ahead", "pass,2")]
-    [InlineData("raja", "horse", 1, true, false, true, "", true, true, "ahead", "pass")]
+    [InlineData("raja", "pawn", 1, true, false, true, "", true, true, "ahead", "pass")]
     [InlineData("elephant", "pawn", 1, true, false, true, "", true, false, "ahead", "pass")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "safe escape", "pass,6")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "attacked escape", "pass,2,6")]
@@ -136,7 +136,8 @@ public sealed class PlayableTest
         // on 1 may take the piece on 2, Yellow's, or its ally Green's (a swap, leaving it there), where Yellow's Pawn
         // on 3 may take it back; or it may stand already attacked on 1; or the taking may leave it elsewhere; or a
         // Black Pawn may guard 2, to take the Pawn back in its turn: an Elephant for a Horse and a Pawn is no loss, a
-        // Raja for them is; "ahead", a Black Boat on 9 puts Black ahead in material; "safe escape" and "attacked
+        // Raja for them a small one, made when ahead ("Losing a leader does not lose the game"), a Raja for two Pawns
+        // not; "ahead", a Black Boat on 9 puts Black further ahead in material; "safe escape" and "attacked
         // escape", the piece on 1 may also step to 6, where Yellow attacks it in the latter; "other move", a piece on
         // 7 may step to 6
         DecisionRequest request = Trading(
