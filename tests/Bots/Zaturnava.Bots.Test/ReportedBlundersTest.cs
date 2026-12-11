@@ -368,6 +368,34 @@ public sealed class ReportedBlundersTest
         Assert.NotEqual(blunder, action);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Oberon_WhenAnEnemyChancellorIsLeftBesideItsCourtier_TakesItRatherThanPlaceAHire(int seed)
+    {
+        // Arrange - the user's report 6cca5192 of 2026-12-11 (game 31b0e042, Grand Legions large): the user, on
+        // Yellow's throne, moved Yellow's Chancellor to 130, beside Green's Courtier on 141; Green, Oberon, the user's
+        // ally, placed a hired Gold General instead ("why ... did green escape a general instead of taking the ...
+        // rook I put where it could easily take it")
+        SeatId green = new(2);
+        GameAction placed = new DeployAction(green, new PieceId(21), new CellId(143));
+        GameAction taken = new MoveAction(green, new CellId(141), new CellId(130));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "31b0e042.json",
+            (rules, _, action) => action.Kind == "deploy" && rules.Parse(action) == placed,
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+        FamilyBot oberon = FamilyBot.All(new Random(seed)).Single(family => family.Profile.Id == "oberon");
+
+        // Act
+        GameAction action = await oberon.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal((true, taken), (request.LegalActions.Contains(taken), action));
+    }
+
     /// <summary>The user's Chaturaji game of 2026-12-04 (cc0c5f71), just before Green let the Boat escape.</summary>
     private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");

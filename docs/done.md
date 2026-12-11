@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-11
 
+- **Green placed a hired General rather than take a free Chancellor** (report 6cca5192, game 31b0e042, Grand Legions
+  large: "why ... did green escape a general instead of taking the ... rook I put where it could easily take it").
+  Replayed: the user, on Yellow's throne, moved Yellow's Chancellor to k11 (130), beside Green's Courtier on j12 (141);
+  Green, Oberon, placed the Gold General it had hired on l12 (143) instead, with every seed tried. The bots' appraisal
+  counted a hired piece still to be placed as worth nothing, neither prisoner nor on the board, so placing it scored
+  as winning a whole General. Hired pieces now count as their hirer's material
+  (`ReportedBlundersTest.Oberon_WhenAnEnemyChancellorIsLeftBesideItsCourtier_TakesItRatherThanPlaceAHire`).
 - **Green's Grasshopper did not take the Chancellor on b12** (report 66704319, game 31b0e042, Grand Legions large:
   "why didn't green's grasshopper take the chancellor at b12?"). Replayed: no rule broken. Green's Grasshopper stood
   on j4 (45), on the diagonal to Yellow's Chancellor on b12 (133), but the first piece on that line was Yellow's
