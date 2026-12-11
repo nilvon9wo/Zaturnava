@@ -542,7 +542,7 @@ internal static class GameViews
         // Subtracted the other way round for the step back, not multiplied by -1, which would give -0 for no change
         FacingDto? StepTo(CellId? toward, bool isBack) =>
             toward is { } other
-                ? (isBack ? Between(topology.LayoutOf(other), at) : Between(at, topology.LayoutOf(other)))
+                ? isBack ? Between(topology.LayoutOf(other), at) : Between(at, topology.LayoutOf(other))
                 : null;
         return StepTo(topology.Step(cell, way), isBack: false)
             ?? StepTo(topology.Step(cell, new Direction(-way.First, -way.Second)), isBack: true);
