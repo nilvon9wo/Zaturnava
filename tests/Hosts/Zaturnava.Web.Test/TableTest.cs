@@ -3540,6 +3540,54 @@ public sealed class TableTest : IDisposable
     }
 
     [Theory]
+    [InlineData(true, "⇄,⇄,⚡,⇈,↯,↯,⚔")]
+    [InlineData(false, "")]
+    public void Click_WhenAPieceHasMovesBySpecialPowers_BadgesEachWithHints(bool areHintsShown, string badges)
+    {
+        // Arrange - Yellow's Raja on cell 3, which could castle to 1 with the rook on 0, take a leader flying on 2,
+        // step two cells to 1, take in passing on 2 the piece on 0, and call a face-off with the leader on 2; and a
+        // move to a cell the board does not have (the user, 2026-12-11: hints "about various special powers
+        // including (without limitation) flying general, face-off, castling, en passant, etc.")
+        GameViewDto view = FakeGameServer.SeatZeroToMove;
+        this._page.Server.View = view with
+        {
+            Pieces =
+            [
+                .. view.Pieces,
+                new PieceDto(9, "raja", "Raja", 1, 3)
+                {
+                    Specials =
+                    [
+                        new SpecialMoveDto(1, "castling", 0),
+                        new SpecialMoveDto(2, "flying-capture", null),
+                        new SpecialMoveDto(1, "double-step", null),
+                        new SpecialMoveDto(2, "in-passing", 0),
+                        new SpecialMoveDto(2, "face-off", null),
+                        new SpecialMoveDto(999, "face-off", null),
+                    ],
+                },
+            ],
+        };
+        IRenderedComponent<Table> table = this._page.Render<Table>(parameters =>
+            parameters.Add(x => x.Seating, SeatZero).Add(x => x.AreHintsShown, areHintsShown)
+        );
+
+        // Act
+        table.Find("svg.board rect[data-cell='3']").Click();
+
+        // Assert
+        IReadOnlyList<AngleSharp.Dom.IElement> shown = table.FindAll("svg.board g.special");
+        Assert.Equal(
+            (badges, areHintsShown ? 7 : 0, areHintsShown ? 2 : 0),
+            (
+                string.Join(",", shown.Select(badge => badge.QuerySelector("text")!.TextContent)),
+                shown.Select(badge => badge.QuerySelector("title")!.TextContent).Distinct().Count(),
+                shown.Count(badge => badge.ClassList.Contains("also"))
+            )
+        );
+    }
+
+    [Theory]
     [InlineData(2, "Raja,Elephant")]
     [InlineData(1, "Raja")]
     public void Hover_WhenTheMoveTakesAnotherPieceAlong_ShowsThatPieceWhereItLandsToo(int from, string expected)

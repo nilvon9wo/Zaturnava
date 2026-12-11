@@ -82,6 +82,19 @@ public sealed class FaceOffTest
     }
 
     [Fact]
+    public void EffectsAt_WhenTheCallerFacesAnEnemyLeaderAlongAnOpenLine_HintsAtTheFaceOff()
+    {
+        // Arrange - the user, 2026-12-11: hints "about various special powers including ... face-off"
+        GameState state = YellowDeciding();
+
+        // Act
+        MoveEffects effects = this._rules.EffectsAt(state, Cell(3, 0), []);
+
+        // Assert
+        Assert.Equal([new SpecialMove(Cell(3, 5), SpecialPower.FaceOff)], effects.Specials);
+    }
+
+    [Fact]
     public void ChancesOf_WhenTheRulesGiveNoCallers_IsNone()
     {
         // Arrange

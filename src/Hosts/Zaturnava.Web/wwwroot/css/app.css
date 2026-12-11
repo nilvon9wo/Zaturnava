@@ -754,6 +754,11 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 .converts.seat-1 { stroke: var(--seat-1); }
 .converts.seat-2 { stroke: var(--seat-2); }
 .converts.seat-3 { stroke: var(--seat-3); }
+/* with hints on, a badge in the corner of a square a special power reaches (castling, a flying capture, a two-cell
+   first move, taking in passing, a face-off), smaller on the rook castled with or the piece taken in passing */
+.special circle { fill: var(--panel); stroke: #d9a400; stroke-width: 0.14; }
+.special text { fill: #d9a400; font-size: 0.8px; text-anchor: middle; dominant-baseline: central; }
+.special.also { opacity: 0.75; }
 @keyframes hint-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.7; } }
 .blocker { opacity: 0.95; }
 .blocked { opacity: 0.7; }

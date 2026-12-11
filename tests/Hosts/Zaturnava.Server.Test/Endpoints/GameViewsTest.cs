@@ -127,6 +127,30 @@ public sealed class GameViewsTest
         );
     }
 
+    [Theory]
+    [InlineData(SpecialPower.Castling, 7, "castling", 7)]
+    [InlineData(SpecialPower.FlyingCapture, null, "flying-capture", null)]
+    [InlineData(SpecialPower.DoubleStep, null, "double-step", null)]
+    [InlineData(SpecialPower.InPassing, 7, "in-passing", 7)]
+    [InlineData(SpecialPower.FaceOff, null, "face-off", null)]
+    public void SpecialOf_WhenAMoveUsesASpecialPower_NamesThePowerAsTheContractSays(
+        SpecialPower power,
+        int? also,
+        string named,
+        int? alsoShown
+    )
+    {
+        // Arrange - a move to cell 3, with the rook or the piece taken on 7, perhaps (the user, 2026-12-11: hints
+        // "about various special powers")
+        SpecialMove special = new(new CellId(3), power, also is { } cell ? new CellId(cell) : null);
+
+        // Act
+        SpecialMoveDto shown = GameViews.SpecialOf(special);
+
+        // Assert
+        Assert.Equal(new SpecialMoveDto(3, named, alsoShown), shown);
+    }
+
     [Fact]
     public void ViewOf_WhenASeatActsForAnother_ShowsBoth()
     {

@@ -13,4 +13,10 @@ public sealed record MoveEffects(ImmutableList<CellId> Taken, ImmutableList<Cell
 {
     /// <summary>Nothing beyond the squares moved to: no piece taken elsewhere, none converted.</summary>
     public static MoveEffects None { get; } = new([], []);
+
+    /// <summary>
+    /// The piece's moves that use a special power, each as what it is (the user, 2026-12-11: hints "about various
+    /// special powers including (without limitation) flying general, face-off, castling, en passant, etc.").
+    /// </summary>
+    public ImmutableList<SpecialMove> Specials { get; init; } = [];
 }

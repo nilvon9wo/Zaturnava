@@ -60,4 +60,8 @@ public sealed record PieceDto(int Id, string Kind, string Name, int Owner, int C
     /// <summary>The cells of the pieces its moves would convert to another army, as an Othello piece does.</summary>
     // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
     public ImmutableList<int> Converts { get; init; } = [];
+
+    /// <summary>The moves it could make by special powers as the board stands: castling, a face-off...</summary>
+    // ReSharper disable once CollectionNeverUpdated.Global - set whole by the server's view, as every list here is
+    public ImmutableList<SpecialMoveDto> Specials { get; init; } = [];
 }

@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-11
 
+- **Hints for special powers** (the user, 2026-12-11: hints "about various special powers including (without
+  limitation) flying general, face-off, castling, en passant, etc."). With hints on, a piece clicked on badges, in the
+  corner of each square, its moves by a special power, each with its own picture and a tooltip saying what it does:
+  castling ⇄ (and, fainter, the rook it moves), the flying general's capture ⚡, the pawn's two-cell first move ⇈,
+  taking in passing ↯ (and, fainter, the piece it takes), and a face-off ⚔ on the enemy leader faced
+  (`MoveEffects.Specials`, `SpecialMove`, `SpecialPower`; `PieceDto.Specials`). Tests: `CastlingTest`,
+  `FlyingCaptureTest`, `FaceOffTest`, `StartRowMovesTest` (`EffectsAt_*`), `GameViewsTest.SpecialOf_*`,
+  `TableTest.Click_WhenAPieceHasMovesBySpecialPowers_BadgesEachWithHints`.
 - **Hints: own-team captures, captures from afar, conversions, and a tip** (the user, 2026-12-11). The green rings
   now show a move onto a piece of the player's own team where the rules allow it (while an enemy holds that piece's
   throne), as the safety switched off lets a player make it; before, the server left those out. A piece clicked on
