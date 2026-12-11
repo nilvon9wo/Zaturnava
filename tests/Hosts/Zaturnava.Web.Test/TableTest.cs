@@ -6231,6 +6231,35 @@ public sealed class TableTest : IDisposable
         table.WaitForAssertion(() => Assert.Equal((1, 0), (told, table.FindAll("p.notice").Count)));
     }
 
+    [Fact]
+    public void Poll_WhenThePlayerOnAnEnemysThroneLosesTheDiceLeftThem_SaysSo()
+    {
+        // Arrange - the user's report 2363c809 (2026-12-11): on Red's throne, Red's dice left over came to the user, who
+        // could move nothing of Red's with them (here, the user on Yellow's throne, Yellow's 2 left over); "this should
+        // show in my display similar to when I have rolled dice for myself and there are dice I can't use"
+        using PageContext page = new(TimeSpan.FromMilliseconds(200));
+        page.Server.View = FakeGameServer.SeatZeroToMove with { DecidingSeat = 1 };
+        IRenderedComponent<Table> table = page.Render<Table>(parameters => parameters.Add(x => x.Seating, SeatZero));
+
+        // Act - Yellow moved, and left the user a 2 it could not use
+        page.Server.View = FakeGameServer.SeatZeroToMove with
+        {
+            Version = 3,
+            DecidingSeat = 1,
+            Log =
+            [
+                new EventDto(0, EventDto.Rolled, 1, "Yellow rolled 6 and 2.", null, null),
+                new EventDto(1, EventDto.Forfeited, 0, "Black could move nothing of Yellow's with 2, so lost it.", null, null),
+                new EventDto(2, EventDto.Passed, 1, "Yellow to play.", null, null),
+            ],
+        };
+
+        // Assert
+        table.WaitForAssertion(() =>
+            Assert.Contains("of Yellow's with 2", table.Find("p.notice").TextContent, StringComparison.Ordinal)
+        );
+    }
+
     /// <summary>A piece of <paramref name="owner"/>'s escaping, let out by Yellow.</summary>
     private static EventDto RajaTaken(int owner) =>
         new(10 + owner, EventDto.Captured, 1 - owner, "A Raja was taken.", null, null, owner, IsLeader: true);
