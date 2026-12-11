@@ -11,14 +11,13 @@ asked here instead (the ones that change play reviewed by the designer 2026-11-2
 Anything to be built is in the [backlog](backlog.md) or the [roadmap](grand/roadmap.md), and anything left to
 playtesting is marked so where it is written.
 
-## Which Rook did Green not use? (report 2a1a0c54)
+## Did the page show Green taking the Dragon Bishop? (report 2a1a0c54)
 
 Report 2a1a0c54 (game 1ca048e4, Grand Legions large, 2026-12-11): "Why didn't green use my rook to take the dragon
-bishop?!?!". Replayed, no turn of Green's could take a Dragon Bishop, with any piece. From action 500 to 527 the
-only captures its dice allowed were Yellow's Advisor on a8 and Red's Janggi Guard on l5, with its piece on i8, and a
-Berolina Pawn on d9 (action 518). It could move none of Black's pieces, since Black still had its Xiangqi General on
-c1, so its army was not in Green's regency. No Rook, Chariot or Ruea stood on the board, Black's or any other army's.
-The piece the report had open was Black's Chancellor (piece 3). Which piece, and which turn, was meant? If it was the
-Chancellor, was Green expected to move it, which the rules allow only in regency, or to take with its own piece
-once the Chancellor had pinned or driven the Dragon Bishop?
+bishop?!?!". Replayed, Green did: on its turn at action 520, moving Black's army, it took Red's Dragon Bishop on e5
+with Black's Chancellor from e8, and the Dragon Bishop went to the prisoners. The report was filed at action 524,
+just after Black's own move, which took the Chancellor back from e5 to e8. No Rook, Chariot or Ruea was on the board.
+The piece the report had open was that Chancellor. Was the page still showing the Dragon Bishop on e5 and the
+Chancellor on e8, as before Green's turn, when the Chancellor was moved? If so, it is a fault in the page, which
+then sent the move that was actually made, e5 to e8. Or was another turn or piece meant?
 
