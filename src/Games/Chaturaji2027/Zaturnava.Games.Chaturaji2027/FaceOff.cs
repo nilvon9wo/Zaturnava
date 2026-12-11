@@ -30,12 +30,19 @@ internal sealed class FaceOff(
     /// <summary>Each face-off <paramref name="seat"/> may call, by a caller of its <paramref name="armies"/>.</summary>
     public IEnumerable<FaceOffAction> ChancesOf(GameState state, SeatId seat, ImmutableHashSet<SeatId> armies) =>
         state.Position.Occupants
-            .Where(occupant => armies.Contains(occupant.Value.Owner) && this._callers.Contains(occupant.Value.Kind))
-            .SelectMany(occupant => Orthogonal
-                .Select(way => this.FacedFrom(state, occupant.Key, occupant.Value, way))
-                .OfType<CellId>()
+            .Where(occupant => armies.Contains(occupant.Value.Owner))
+            .SelectMany(occupant => this.FacedBy(state, occupant.Key, occupant.Value)
                 .Select(faced => new FaceOffAction(seat, occupant.Key, faced))
             );
+
+    /// <summary>
+    /// The cells of the enemy leaders the piece on <paramref name="cell"/> faces, that it could call a face-off with;
+    /// none, for a piece no caller.
+    /// </summary>
+    public IEnumerable<CellId> FacedBy(GameState state, CellId cell, Piece piece) =>
+        this._callers.Contains(piece.Kind)
+            ? Orthogonal.Select(way => this.FacedFrom(state, cell, piece, way)).OfType<CellId>()
+            : [];
 
     /// <summary>The cell of the enemy leader the caller faces that way, if it faces one.</summary>
     private CellId? FacedFrom(GameState state, CellId cell, Piece caller, Direction way)

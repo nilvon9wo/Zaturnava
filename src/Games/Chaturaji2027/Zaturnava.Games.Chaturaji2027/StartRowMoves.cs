@@ -49,13 +49,11 @@ internal sealed class StartRowMoves(
         SeatId actor,
         Func<Piece, bool> isCapturable
     ) =>
-        this._kinds.Contains(piece.Kind)
-            ?
-            [
-                .. this.DoubleStepFrom(state, cell, piece),
-                .. this.InPassingFrom(state, cell, piece, actor, isCapturable),
-            ]
-            : [];
+        [.. this.DoubleStepsFrom(state, cell, piece), .. this.InPassingFrom(state, cell, piece, actor, isCapturable)];
+
+    /// <summary>The two-cell first move of the piece on <paramref name="cell"/>, if it has one.</summary>
+    public IEnumerable<Move> DoubleStepsFrom(GameState state, CellId cell, Piece piece) =>
+        this._kinds.Contains(piece.Kind) ? this.DoubleStepFrom(state, cell, piece) : [];
 
     /// <summary>
     /// Each <i>en passant</i> <paramref name="actor"/> may take with the piece on <paramref name="cell"/>.

@@ -546,7 +546,23 @@ internal static class GameViews
             Reach = [.. reach],
             Takes = [.. effects.Taken.Select(cell => cell.Value)],
             Converts = [.. effects.Converted.Select(cell => cell.Value)],
+            Specials = [.. effects.Specials.Select(SpecialOf)],
         };
+
+    /// <summary>A special move as the page is told of it, its power named as the contract says.</summary>
+    internal static SpecialMoveDto SpecialOf(SpecialMove special) =>
+        new(
+            special.To.Value,
+            special.Power switch
+            {
+                SpecialPower.Castling => "castling",
+                SpecialPower.FlyingCapture => "flying-capture",
+                SpecialPower.DoubleStep => "double-step",
+                SpecialPower.InPassing => "in-passing",
+                _ => "face-off",
+            },
+            special.Also?.Value
+        );
 
     /// <summary>
     /// Where each piece could move to as the board stands, by the cell it stands on, were it its army's turn, the dice

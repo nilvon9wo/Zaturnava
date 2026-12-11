@@ -126,6 +126,20 @@
                 <title>A move of the piece picked up could convert this piece to its army</title>
             </circle>
         }
+        @foreach ((int at, string power, bool isAlso) in this.SpecialMarks())
+        {
+            @* a badge in the corner of each square a special power reaches, and of the rook a castling moves or the piece
+               taken in passing (the user, 2026-12-11: hints "about various special powers including (without
+               limitation) flying general, face-off, castling, en passant, etc.") *@
+            CellDto cell = this._cells[at];
+            <g class="@($"special {power}{(isAlso ? " also" : "")}")"
+               pointer-events="none"
+               transform="@MarkAt(this.Turn, cell)">
+                <title>@SpecialTitle(power, isAlso)</title>
+                <circle cx="1.05" cy="-1.05" r="0.6" />
+                <text x="1.05" y="-1.05">@SpecialGlyph(power)</text>
+            </g>
+        }
         @foreach (int blocker in this.Inspecting(piece => piece.Blockers))
         {
             @* a barricade in the corner of each piece that blocks a leap of the piece clicked on (the user, 2026-12-09;
@@ -341,6 +355,47 @@
         this.AreHintsShown && this.InspectedPiece is { } inspected
             ? [.. of(inspected).Where(this._cells.ContainsKey)]
             : [];
+
+    /// <summary>
+    /// Where the special moves of the piece clicked on are marked, with hints on: each square one reaches, by its power,
+    /// and the other square it involves, if any (the rook castled with, the piece taken in passing).
+    /// </summary>
+    private ImmutableList<(int At, string Power, bool IsAlso)> SpecialMarks() =>
+        this.AreHintsShown && this.InspectedPiece is { } inspected
+            ?
+            [
+                .. inspected.Specials
+                    .SelectMany(special => special.Also is { } also
+                        ? new[] { (special.To, special.Power, false), (also, special.Power, true) }
+                        : new[] { (special.To, special.Power, false) }
+                    )
+                    .Where(mark => this._cells.ContainsKey(mark.Item1)),
+            ]
+            : [];
+
+    /// <summary>A special power's badge: a picture, not a word (the user: icons, not words).</summary>
+    private static string SpecialGlyph(string power) =>
+        power switch
+        {
+            "castling" => "⇄",
+            "flying-capture" => "⚡",
+            "double-step" => "⇈",
+            "in-passing" => "↯",
+            _ => "⚔",
+        };
+
+    /// <summary>What a special power's badge means, for its tooltip.</summary>
+    private static string SpecialTitle(string power, bool isAlso) =>
+        (power, isAlso) switch
+        {
+            ("castling", false) => "Castling: the leader steps two cells toward its rook, which goes beside it",
+            ("castling", true) => "The rook that castling moves",
+            ("flying-capture", _) => "Flying capture: takes the enemy leader along the open line",
+            ("double-step", _) => "A first move of two cells",
+            ("in-passing", false) => "Taking in passing (en passant): moving here takes the piece marked",
+            ("in-passing", true) => "Taken in passing by that move",
+            _ => "Face-off: may be called with this leader, each then taken by the other side",
+        };
 
     /// <summary>The piece clicked on, if it is on the board; none, else.</summary>
     private PieceDto? InspectedPiece => this.View.Pieces.Find(piece => piece.Id == this.Inspected);

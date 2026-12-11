@@ -282,6 +282,33 @@ public sealed class StartRowMovesTest
     }
 
     [Fact]
+    public void EffectsAt_WhenAPawnMayTakeInPassing_HintsAtItWithThePieceItTakes()
+    {
+        // Arrange - Yellow's Elephant went from c6 to c2, past Black's Pawn on d4 (the user, 2026-12-11: hints "about
+        // various special powers including ... en passant")
+        GameState state = this.Passed(YellowElephant, Cell(2, 5), Cell(2, 1));
+
+        // Act
+        MoveEffects effects = this._rules.EffectsAt(state, Cell(3, 3), []);
+
+        // Assert
+        Assert.Contains(new SpecialMove(Cell(2, 4), SpecialPower.InPassing, Cell(2, 1)), effects.Specials);
+    }
+
+    [Fact]
+    public void EffectsAt_WhenAPawnStandsWhereItStarted_HintsAtItsTwoCellFirstMove()
+    {
+        // Arrange
+        GameState state = this.BlackToMove(Cell(3, 1), PawnDie, (Cell(3, 1), BlackPawn));
+
+        // Act
+        MoveEffects effects = this._rules.EffectsAt(state, Cell(3, 1), []);
+
+        // Assert
+        Assert.Equal([new SpecialMove(Cell(3, 3), SpecialPower.DoubleStep)], effects.Specials);
+    }
+
+    [Fact]
     public void Apply_WhenAPawnTakesInPassing_TakesThePieceWhereItStopped()
     {
         // Arrange

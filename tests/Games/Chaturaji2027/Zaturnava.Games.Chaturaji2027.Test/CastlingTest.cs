@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -186,6 +187,25 @@ public sealed class CastlingTest
         Assert.Equal(
             (BlackRaja, RightElephant),
             (transition.State.Position.PieceAt(Cell(3, 0)), transition.State.Position.PieceAt(Cell(5, 0)))
+        );
+    }
+
+    [Fact]
+    public void EffectsAt_WhenTheCastlerMayCastleEachWay_HintsAtEachCastlingWithTheRookItMoves()
+    {
+        // Arrange - the user, 2026-12-11: hints "about various special powers including ... castling"
+        GameState state = BlackToMove(RajaDie);
+
+        // Act
+        MoveEffects effects = this._rules.EffectsAt(state, Cell(3, 0), []);
+
+        // Assert
+        Assert.Equal(
+            [
+                new SpecialMove(Cell(1, 0), SpecialPower.Castling, Cell(0, 0)),
+                new SpecialMove(Cell(5, 0), SpecialPower.Castling, Cell(7, 0)),
+            ],
+            effects.Specials.OrderBy(special => special.To.Value)
         );
     }
 

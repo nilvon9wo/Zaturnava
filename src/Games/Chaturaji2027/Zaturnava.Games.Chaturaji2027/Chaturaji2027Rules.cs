@@ -810,17 +810,59 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>
     /// What the piece's moves to <paramref name="targets"/> would take or convert beyond the squares they go to: each
     /// move made on the board as it stands, as though by the piece's own army, and the pieces it took elsewhere
-    /// (jumped, held in custody, taken in passing) and turned (converted) counted; nothing, unless a piece on the board
+    /// (jumped, held in custody, taken in passing) and turned (converted) counted, but only where a piece on the board
     /// jumps, holds in custody or converts, so that a board of none costs nothing (the user, 2026-12-11: hints of the
-    /// pieces "which could be captured by vikings and checkers ... or converted").
+    /// pieces "which could be captured by vikings and checkers ... or converted"); and its moves by special powers.
     /// </summary>
     public MoveEffects EffectsAt([Required] GameState state, CellId cell, [Required] IEnumerable<CellId> targets)
     {
-        if (state.Position.PieceAt(cell) is not { } mover || !this.HasDistantEffects(state))
+        if (state.Position.PieceAt(cell) is not { } mover)
         {
             return MoveEffects.None;
         }
 
+        MoveEffects distant = this.HasDistantEffects(state)
+            ? this.DistantEffectsOf(state, cell, mover, targets)
+            : MoveEffects.None;
+        ImmutableList<SpecialMove> specials = this.SpecialsOf(state, cell, mover);
+        return specials.IsEmpty ? distant : distant with { Specials = specials };
+    }
+
+    /// <summary>
+    /// The piece's moves by a special power, made by its own army as the board stands, the dice aside: castling, with
+    /// the rook it moves; the flying general's capture; the pawn's two-cell first move, and its taking in passing,
+    /// with the piece it takes; and each face-off it could call (the user, 2026-12-11).
+    /// </summary>
+    private ImmutableList<SpecialMove> SpecialsOf(GameState state, CellId cell, Piece mover)
+    {
+        bool MayTake(Piece target) => this.IsCapturable(state, target, mover.Owner);
+        bool IsAllowed(Move move) => this.MayGo(state, move);
+        CellId CellOf(Piece piece) => state.Position.Occupants.First(occupant => occupant.Value.Id == piece.Id).Key;
+        return
+        [
+            .. this._castling.MovesFrom(state, cell, mover)
+                .Where(IsAllowed)
+                .Select(move => new SpecialMove(
+                    move.To,
+                    SpecialPower.Castling,
+                    this._castling.RookOf(state, new MoveAction(mover.Owner, cell, move.To), mover)!.Value.From
+                )),
+            .. this._flying.MovesFrom(state, cell, mover, MayTake)
+                .Where(IsAllowed)
+                .Select(move => new SpecialMove(move.To, SpecialPower.FlyingCapture)),
+            .. this._startRows.DoubleStepsFrom(state, cell, mover)
+                .Where(IsAllowed)
+                .Select(move => new SpecialMove(move.To, SpecialPower.DoubleStep)),
+            .. this._startRows.InPassingFrom(state, cell, mover, mover.Owner, MayTake)
+                .Where(IsAllowed)
+                .Select(move => new SpecialMove(move.To, SpecialPower.InPassing, CellOf(move.Captured!))),
+            .. this._faceOff.FacedBy(state, cell, mover).Select(faced => new SpecialMove(faced, SpecialPower.FaceOff)),
+        ];
+    }
+
+    /// <summary>What the piece's moves to <paramref name="targets"/> take or convert beyond where they go.</summary>
+    private MoveEffects DistantEffectsOf(GameState state, CellId cell, Piece mover, IEnumerable<CellId> targets)
+    {
         ImmutableList<(CellId To, Position After)> made =
         [
             .. targets.Select(to => (

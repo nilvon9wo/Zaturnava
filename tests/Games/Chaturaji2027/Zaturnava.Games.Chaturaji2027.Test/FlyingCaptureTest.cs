@@ -56,6 +56,20 @@ public sealed class FlyingCaptureTest
     }
 
     [Fact]
+    public void EffectsAt_WhenAnEnemyLeaderStandsAlongAnOpenLine_HintsAtTheFlyingCapture()
+    {
+        // Arrange - the user, 2026-12-11: hints "about various special powers including (without limitation) flying
+        // general"
+        GameState state = BlackToMove((Cell(3, 5), YellowRaja));
+
+        // Act
+        MoveEffects effects = this._rules.EffectsAt(state, Cell(3, 0), []);
+
+        // Assert
+        Assert.Equal([new SpecialMove(Cell(3, 5), SpecialPower.FlyingCapture)], effects.Specials);
+    }
+
+    [Fact]
     public void LegalActions_WhenTheRulesGiveNoFlyers_OffersNoFlyingCapture()
     {
         // Arrange
