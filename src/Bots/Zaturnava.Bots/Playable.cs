@@ -75,35 +75,71 @@ internal static class Playable
         );
 
     /// <summary>
-    /// Whether the move takes an enemy piece onto a cell an enemy attacks, the piece taking it safe where it stood, and
-    /// the exchange loses more than it wins, by what each piece is worth keeping
-    /// (<see cref="IRulesApplying.KeepingWorthOf"/>): the piece taking against the piece taken, and, if the team guards
-    /// the cell, the cheapest enemy that may take back, lost in its turn. It risks the dearer piece for the cheaper
-    /// (the user's report c09bd335, 2026-12-11: Metis took a Boat with its Elephant and a Horse with its Raja, each
-    /// where Yellow could take it back; "even if it makes sense to go for points, it doesn't make sense to trade down.
-    /// Even from a point perspective, rajas are more valuable than horses and rooks are more valuable than boats").
+    /// Whether the move takes an enemy piece and loses the exchange that follows on its cell, by what each piece is
+    /// worth keeping (<see cref="IRulesApplying.KeepingWorthOf"/>): the piece taken, less what the enemies win taking
+    /// the taker back, each side going on with its cheapest piece while it pays (<see cref="Careful.Exchange"/>), so a
+    /// dearer piece may go in first where the team has the more attackers and comes out ahead. Not a small loss, a
+    /// quarter of the taker's worth at most and no leader, while the team is ahead in material, which simplifies; nor
+    /// the taking of a piece that is lost anyway (<see cref="IsLostAnyway"/>). The user's report c09bd335, 2026-12-11:
+    /// Metis took a Boat with its Elephant and a Horse with its Raja, each where Yellow could take it back; "even if it
+    /// makes sense to go for points, it doesn't make sense to trade down"; but "the rule's not absolute": "it might
+    /// make sense to attack the square with a more expensive piece, anticipating that your piece will be captured, but
+    /// then anticipating that you'll be able to capture again", and "sometimes it makes sense to make a small tradeoff
+    /// to simplify the board, especially when you already have a material advantage".
     /// </summary>
     private static bool TradesDown(DecisionRequest request, GameAction action)
     {
         if (action is not MoveAction move
             || request.State.Position.PieceAt(move.To) is not { } target
-            || request.State.Teams.AreAllied(target.Owner, request.Seat)
-            || Careful.AttacksBy(request, request.State, isAllied: false).Contains(move.From))
+            || request.State.Teams.AreAllied(target.Owner, request.Seat))
         {
             return false;
         }
 
         Piece mover = request.State.Position.PieceAt(move.From)!; // a move starts where its piece stands
+        int worth = request.Rules.KeepingWorthOf(mover.Kind);
         GameState after = request.Rules.ApplyLegal(request.State, move).State;
-        ImmutableList<Attack> retakes = [.. Careful.AttacksBy(request, after, isAllied: false)[move.To]];
-        if (after.Position.PieceAt(move.To)?.Id != mover.Id || retakes.IsEmpty)
-        {
-            return false;
-        }
+        int lost = after.Position.PieceAt(move.To)?.Id == mover.Id ? EnemyWinAt(request, after, move.To, worth) : 0;
+        int net = request.Rules.KeepingWorthOf(target.Kind) - lost;
+        bool isSmall = -net * 4 <= worth && !request.Rules.IsLeader(mover.Kind) && IsAhead(request);
+        return net < 0 && !isSmall && !IsLostAnyway(request, move, worth);
+    }
 
-        bool isGuarded = Careful.AttacksBy(request, after, isAllied: true)[move.To].Any(guard => guard.From != move.To);
-        int won = request.Rules.KeepingWorthOf(target.Kind) + (isGuarded ? Careful.WorthsOf(request, retakes)[0] : 0);
-        return request.Rules.KeepingWorthOf(mover.Kind) > won;
+    /// <summary>
+    /// What the enemies win starting an exchange for the team's piece worth <paramref name="worth"/> on
+    /// <paramref name="cell"/>, the team's other pieces attacking the cell taking back.
+    /// </summary>
+    private static int EnemyWinAt(DecisionRequest request, GameState state, CellId cell, int worth) =>
+        Careful.Exchange(
+            worth,
+            Careful.WorthsOf(request, Careful.AttacksBy(request, state, isAllied: false)[cell]),
+            Careful.WorthsOf(
+                request,
+                Careful.AttacksBy(request, state, isAllied: true)[cell].Where(guard => guard.From != cell)
+            )
+        );
+
+    /// <summary>
+    /// Whether the piece moving is lost where it stands, the enemies winning an exchange for it there, with no move
+    /// to a cell they would not win it on: then it is "usually best to take something with" it; but if it may escape,
+    /// trading down is weighed as anywhere else (the user, 2026-12-11: "If there is a reasonable escape square that
+    /// isn't also attacked or resulting in a boxed in position, it might be worth trying to escape").
+    /// </summary>
+    private static bool IsLostAnyway(DecisionRequest request, MoveAction taking, int worth) =>
+        EnemyWinAt(request, request.State, taking.From, worth) > 0
+        && !request.LegalActions.OfType<MoveAction>().Any(escape => escape.From == taking.From
+            && request.State.Position.PieceAt(escape.To) is null
+            && EnemyWinAt(request, request.Rules.ApplyLegal(request.State, escape).State, escape.To, worth) == 0
+        );
+
+    /// <summary>Whether the team leads its enemies on the board, by what each piece is worth keeping.</summary>
+    private static bool IsAhead(DecisionRequest request)
+    {
+        ImmutableList<Piece> pieces = [.. request.State.Position.Occupants.Values];
+        int Sum(bool isAllied) => pieces
+            .Where(piece => request.State.Teams.AreAllied(piece.Owner, request.Seat) == isAllied)
+            .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind));
+        return Sum(isAllied: true) > Sum(isAllied: false);
     }
 
     /// <summary>
