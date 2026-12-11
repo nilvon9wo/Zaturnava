@@ -2000,8 +2000,21 @@
         }
     }
 
+    /// <summary>
+    /// Shows the game as <paramref name="view"/> has it, unless the page already shows a later version: an answer
+    /// overtaken by another (a look for what others did, sent before a move whose answer came back first) never takes
+    /// the page back to a position older than the game's, from which a move would be chosen (report 2a1a0c54; the
+    /// user, 2026-12-12: "I think on rare occasions the page lags behind the game"); it looks again when it would have
+    /// for the game shown.
+    /// </summary>
     private async Task Show(GameViewDto view)
     {
+        if (this._view is { } shown && view.Version < shown.Version)
+        {
+            _ = this._poll.Change(this.Wait(shown), Timeout.InfiniteTimeSpan);
+            return;
+        }
+
         bool wasTheirTurn = this._turn is not null;
         bool isFirst = this._view is null;
         bool isNew = view.Version != this._view?.Version;
