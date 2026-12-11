@@ -80,6 +80,36 @@ public sealed class HuntingTest
     }
 
     [Fact]
+    public void ValueOf_WhenRegentsAreForeseen_JudgesAPositionWhereARegentsPieceCouldStepUpAndTakeWorse()
+    {
+        // Arrange - our Elephant on 1; the enemy's Horse on 5, reaching 2 cells each way, its army moved by the enemy
+        // after our ally too, so that it may step to 3 and take from there before we move (report e88fcaa5)
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(LineRules.Seat)],
+            (1, LineRules.Elephant, LineRules.Seat),
+            (5, LineRules.Horse, LineRules.Enemy)
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 2),
+                Movers = ImmutableDictionary<SeatId, ImmutableHashSet<SeatId>>.Empty
+                    .Add(LineRules.Enemy, [LineRules.Enemy, new SeatId(3)]),
+            },
+        };
+        SageWeights blind = SageWeights.Default;
+        SageWeights wary = SageWeights.Default with { Hunting = Hunting.OfLeaders with { Regents = true } };
+
+        // Act
+        double unseen = Appraisal.ValueOf(request, request.State, blind);
+        double foreseen = Appraisal.ValueOf(request, request.State, wary);
+
+        // Assert
+        Assert.True(foreseen < unseen, $"{foreseen} should be below {unseen}");
+    }
+
+    [Fact]
     public void ValueOf_WhenTrapsAreForeseen_JudgesAPositionWhereAnEnemyCouldTrapAHeavyWorse()
     {
         // Arrange - our rooted Elephant on 1, which the enemy's Horse on 5 could attack from 3
