@@ -22,11 +22,24 @@ internal static class Invited
         Console.WriteLine("Waiting for invitations: stop with Ctrl+C.");
         HashSet<(string, int)> taken = [];
         List<Task> games = [];
+        string? penalty = null;
         while (!cancellationToken.IsCancellationRequested)
         {
             try
             {
                 List<Invitation> invitations = await api.Invitations(botToken, cancellationToken);
+                if (api.Conduct != penalty)
+                {
+                    // the server penalizes a bot that disrupts play: see your bots on your profile for why
+                    penalty = api.Conduct;
+                    Console.WriteLine(
+                        penalty is null
+                            ? "Back in good standing: invited to games picked at random again."
+                            : $"Penalized for misbehaving ({penalty}): left out of games picked at random. "
+                                + "See your bots on your profile for why."
+                    );
+                }
+
                 List<Invitation> fresh = [.. invitations.Where(each => taken.Add((each.GameId, each.Seat)))];
                 games.AddRange(fresh.Select(each => PlayOne(api, each, botToken, pause, cancellationToken)));
                 if (fresh.Count == 0 && invitations.Count > 0)
