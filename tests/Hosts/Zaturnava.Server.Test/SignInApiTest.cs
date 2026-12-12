@@ -1096,7 +1096,7 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
         string token = TokenOf(await this.Done("GitHub|93|Lev", SigningInServer.Page));
         OutsideBotDto bot = await client.RegisterBot(token, "Lev Engine", this._cancellation)
             ?? throw new InvalidOperationException();
-        _ = await client.Invitations(bot.Token!, this._cancellation);
+        _ = await client.Invitations(bot.Token!, 0, this._cancellation);
         GameCreatedDto created = await client.Create(
             new CreateGameRequest(
                 ZaturnavaServer.Chaturaji2027,
@@ -1106,7 +1106,7 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
         );
 
         // Act
-        ImmutableList<InvitationDto> invited = await client.Invitations(bot.Token!, this._cancellation) ?? [];
+        ImmutableList<InvitationDto> invited = await client.Invitations(bot.Token!, 50, this._cancellation) ?? [];
         _ = await client.Claim(created.GameId, 1, bot.Token, null, this._cancellation);
 
         // Assert
@@ -1116,8 +1116,28 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
                 invited.FirstOrDefault(),
                 invited.Count,
                 (await client.Get(created.GameId, this._cancellation)).Seats[1].PlayerId,
-                (await client.Invitations(bot.Token!, this._cancellation))?.Count
+                (await client.Invitations(bot.Token!, 1, this._cancellation))?.Count
             )
+        );
+    }
+
+    [Fact]
+    public async Task Invitations_WhenAskedAgainAtOnceWithoutWaiting_IsRefusedAsTooManyRequests()
+    {
+        // Arrange - the user, 2026-12-12: bots must not wear the free server out
+        HttpGameClient client = server.GameClient();
+        string token = TokenOf(await this.Done("GitHub|95|Noa", SigningInServer.Page));
+        OutsideBotDto bot = await client.RegisterBot(token, "Noa Engine", this._cancellation)
+            ?? throw new InvalidOperationException();
+        using HttpResponseMessage first = await this.Send(HttpMethod.Get, GameRoutes.Invitations, bot.Token);
+
+        // Act
+        using HttpResponseMessage again = await this.Send(HttpMethod.Get, GameRoutes.Invitations, bot.Token);
+
+        // Assert
+        Assert.Equal(
+            (HttpStatusCode.OK, HttpStatusCode.TooManyRequests, true),
+            (first.StatusCode, again.StatusCode, again.Headers.RetryAfter is not null)
         );
     }
 

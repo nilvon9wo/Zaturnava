@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
@@ -302,26 +303,52 @@ internal static class SignInEndpoints
             : TypedResults.Unauthorized();
 
     /// <summary>
-    /// The seats the outside bot the token stands for is invited to take; asking, it says it waits for invitations.
-    /// Refused, for any other token.
+    /// The seats the outside bot the token stands for is invited to take, the request held open up to
+    /// <paramref name="wait"/> seconds for one (at most <see cref="OutsideBotLobby.LongestWait"/>); asking, it says
+    /// it waits for invitations. Refused, for any other token; too many requests, if the bot asks too eagerly, or too
+    /// many wait already, so that it tries again later (<see cref="OutsideBotLobby"/>).
     /// </summary>
-    private static async Task<Results<Ok<ImmutableList<InvitationDto>>, UnauthorizedHttpResult>> Invitations(
-        HttpRequest request,
-        PlayerService players,
-        GameService games,
-        CancellationToken cancellationToken
-    ) =>
-        SeatToken.OrNull(request) is { } token
-        && PlayerService.IsBotToken(token)
-        && await players.Find(token, cancellationToken) is { Owner: not null } bot
-            ? TypedResults.Ok<ImmutableList<InvitationDto>>(
-                [
-                    .. (await games.Invitations(bot.Id, cancellationToken)).Select(invitation =>
-                        new InvitationDto(invitation.Game.Value, invitation.Seat.Value, invitation.RulesetId)
-                    ),
-                ]
-            )
-            : TypedResults.Unauthorized();
+    private static async Task<Results<Ok<ImmutableList<InvitationDto>>, UnauthorizedHttpResult, StatusCodeHttpResult>>
+        Invitations(
+            int? wait,
+            HttpRequest request,
+            PlayerService players,
+            GameService games,
+            CancellationToken cancellationToken
+        )
+    {
+        if (SeatToken.OrNull(request) is not { } token
+            || !PlayerService.IsBotToken(token)
+            || await players.Find(token, cancellationToken) is not { Owner: not null } bot)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        ImmutableList<Invitation>? invitations;
+        try
+        {
+            invitations = await games.Invitations(bot.Id, TimeSpan.FromSeconds(wait ?? 0), cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            invitations = [];
+        }
+
+        if (invitations is null)
+        {
+            request.HttpContext.Response.Headers.RetryAfter =
+                ((int)OutsideBotLobby.ShortestGap.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+            return TypedResults.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+
+        return TypedResults.Ok<ImmutableList<InvitationDto>>(
+            [
+                .. invitations.Select(invitation =>
+                    new InvitationDto(invitation.Game.Value, invitation.Seat.Value, invitation.RulesetId)
+                ),
+            ]
+        );
+    }
 
     /// <summary>Forgets the player's outside bot; refused, if it is not theirs.</summary>
     private static async Task<Results<NoContent, UnauthorizedHttpResult>> RemoveBot(

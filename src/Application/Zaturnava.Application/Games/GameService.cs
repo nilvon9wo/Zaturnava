@@ -155,6 +155,7 @@ public sealed class GameService(
             played.State
         );
         await this._store.Add(record, cancellationToken);
+        this.Invite(record);
         return record.Id;
     }
 
@@ -667,6 +668,7 @@ public sealed class GameService(
             cancellationToken
         );
         await this.Save(Summarized(seated with { Actions = played.Actions }, played.State), cancellationToken);
+        this._lobby.Withdraw(id, seat);
         return token;
     }
 
@@ -811,23 +813,44 @@ public sealed class GameService(
     }
 
     /// <summary>
-    /// The seats the outside bot <paramref name="bot"/> is invited to take, in games of rulesets still offered; asking
-    /// for them, it says it waits for more (<see cref="OutsideBotLobby"/>, the user's spec of 2026-12-09, point 3).
+    /// The seats the outside bot <paramref name="bot"/> is invited to take, waiting up to <paramref name="wait"/> for
+    /// one (<see cref="OutsideBotLobby.Wait"/>, the user's spec of 2026-12-09, point 3; long polls, 2026-12-12); none
+    /// at all, if the request is refused, as too eager. Asking, the bot says it waits for invitations. The first to
+    /// ask, after this host starts, reads back the invitations standing in the games, once.
     /// </summary>
-    public async Task<ImmutableList<Invitation>> Invitations(PlayerId bot, CancellationToken cancellationToken)
+    public async Task<ImmutableList<Invitation>?> Invitations(
+        PlayerId bot,
+        TimeSpan wait,
+        CancellationToken cancellationToken
+    )
     {
-        this._lobby.Arrive(bot);
-        ImmutableHashSet<string> offered = [.. this.Rulesets.Select(rules => rules.Id)];
-        return
-        [
-            .. (await this._store.Invited(bot, null, cancellationToken))
-                .Where(game => offered.Contains(game.RulesetId))
-                .SelectMany(game => game.Controllers
+        if (!this._lobby.IsPrimed)
+        {
+            this._lobby.Prime(
+                (await this._store.Invited(null, null, cancellationToken)).SelectMany(game => game.Controllers
                     .Select((controller, seat) => (controller, seat))
-                    .Where(held => held.controller is InvitedSeat invited && invited.Bot == bot)
-                    .Select(held => new Invitation(game.Id, new SeatId(held.seat), game.RulesetId))
-                ),
-        ];
+                    .Where(held => held.controller is InvitedSeat)
+                    .Select(held => (
+                        ((InvitedSeat)held.controller).Bot,
+                        new Invitation(game.Id, new SeatId(held.seat), game.RulesetId)
+                    ))
+                )
+            );
+        }
+
+        return await this._lobby.Wait(bot, wait, cancellationToken);
+    }
+
+    /// <summary>Invites the outside bot of each seat kept for one in <paramref name="record"/>.</summary>
+    private void Invite(GameRecord record)
+    {
+        for (int seat = 0; seat < record.Controllers.Count; seat++)
+        {
+            if (record.Controllers[seat] is InvitedSeat invited)
+            {
+                this._lobby.Invite(invited.Bot, new Invitation(record.Id, new SeatId(seat), record.RulesetId));
+            }
+        }
     }
 
     /// <summary>
@@ -885,6 +908,12 @@ public sealed class GameService(
             ],
             cancellationToken
         );
+        foreach (int seat in Enumerable.Range(0, record.Controllers.Count)
+            .Where(seat => record.Controllers[seat] is InvitedSeat { IsNamed: false }))
+        {
+            this._lobby.Withdraw(id, new SeatId(seat));
+        }
+
         return true;
     }
 

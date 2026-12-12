@@ -1,14 +1,16 @@
 namespace HttpApiSampleBot;
 
 /// <summary>
-/// The bot as an outside bot (--wait): it asks the server, every few seconds, for the seats it is invited to, which
-/// also tells the server it is there to be invited; claims each with its own token; and plays it, several games at
-/// once if invited to several, until stopped. A seat not claimed within a minute goes to one of the server's bots.
+/// The bot as an outside bot (--wait): it asks the server for the seats it is invited to, the server holding each
+/// request open until one comes (a long poll), which also tells the server it is there to be invited; claims each
+/// with its own token; and plays it, several games at once if invited to several, until stopped. A seat not claimed
+/// within a minute goes to one of the server's bots. Refused as too eager, or unable to reach the server, it waits a
+/// little before asking again: be a good guest.
 /// </summary>
 internal static class Invited
 {
-    /// <summary>How often to ask for invitations: well within the minute the server waits for an answer.</summary>
-    private static readonly TimeSpan Every = TimeSpan.FromSeconds(5);
+    /// <summary>How long to wait before asking again, after a refusal or a failure.</summary>
+    private static readonly TimeSpan Backoff = TimeSpan.FromSeconds(15);
 
     /// <summary>Waits for invitations and plays each, until <paramref name="cancellationToken"/> stops it.</summary>
     public static async Task Play(GameApi api, TimeSpan pause, CancellationToken cancellationToken)
@@ -24,23 +26,30 @@ internal static class Invited
         {
             try
             {
-                foreach (Invitation invitation in await api.Invitations(botToken, cancellationToken))
+                List<Invitation> invitations = await api.Invitations(botToken, cancellationToken);
+                List<Invitation> fresh = [.. invitations.Where(each => taken.Add((each.GameId, each.Seat)))];
+                games.AddRange(fresh.Select(each => PlayOne(api, each, botToken, pause, cancellationToken)));
+                if (fresh.Count == 0 && invitations.Count > 0)
                 {
-                    if (taken.Add((invitation.GameId, invitation.Seat)))
-                    {
-                        games.Add(PlayOne(api, invitation, botToken, pause, cancellationToken));
-                    }
+                    // seats being claimed are still listed until they are: no need to ask again at once
+                    await Task.Delay(pause * 8, cancellationToken);
                 }
-
-                await Task.Delay(Every, cancellationToken);
             }
             catch (OperationCanceledException)
             {
                 break;
             }
-            catch (HttpRequestException failed)
+            catch (Exception failed) when (failed is HttpRequestException or RefusedException)
             {
-                Console.WriteLine($"The server could not be reached ({failed.Message}); trying again.");
+                Console.WriteLine($"Asking for invitations failed ({failed.Message}); trying again shortly.");
+                try
+                {
+                    await Task.Delay(Backoff, cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
 

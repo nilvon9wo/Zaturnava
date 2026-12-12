@@ -3204,7 +3204,7 @@ public sealed class GameServiceTest
     {
         // Arrange
         PlayerId bot = await this.OutsideBot("Deep");
-        this._lobby.Arrive(bot);
+        await this.Arrive(bot);
 
         // Act
         GameId id = await this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
@@ -3229,7 +3229,7 @@ public sealed class GameServiceTest
         PlayerId named = isBot ? await this.OutsideBot("Deep") : new PlayerId("ada");
         if (arrives)
         {
-            this._lobby.Arrive(named);
+            await this.Arrive(named);
         }
 
         // Act
@@ -3244,7 +3244,7 @@ public sealed class GameServiceTest
     {
         // Arrange
         PlayerId bot = await this.OutsideBot("Deep");
-        this._lobby.Arrive(bot);
+        await this.Arrive(bot);
         this._time.Pass(OutsideBotLobby.AvailableFor + FiveSeconds);
 
         // Act
@@ -3263,7 +3263,7 @@ public sealed class GameServiceTest
         PlayerId bot = await this.OutsideBot("Deep");
         if (isWaiting)
         {
-            this._lobby.Arrive(bot);
+            await this.Arrive(bot);
         }
 
         // Act
@@ -3283,7 +3283,7 @@ public sealed class GameServiceTest
     {
         // Arrange
         PlayerId bot = await this.OutsideBot("Deep");
-        this._lobby.Arrive(bot);
+        await this.Arrive(bot);
 
         // Act
         Task<GameId> creating =
@@ -3298,12 +3298,13 @@ public sealed class GameServiceTest
     {
         // Arrange
         PlayerId bot = await this.OutsideBot("Deep");
-        this._lobby.Arrive(bot);
+        await this.Arrive(bot);
         GameId id = await this._service.Create(TinyRules.RulesetId, [Bot, Outside(bot)], this._cancellation);
         this._time.Pass(OutsideBotLobby.AvailableFor);
 
         // Act
-        ImmutableList<Invitation> invitations = await this._service.Invitations(bot, this._cancellation);
+        ImmutableList<Invitation>? invitations =
+            await this._service.Invitations(bot, OutsideBotLobby.LongestWait, this._cancellation);
 
         // Assert
         Assert.Equal([new Invitation(id, Second, TinyRules.RulesetId)], invitations);
@@ -3312,11 +3313,49 @@ public sealed class GameServiceTest
     }
 
     [Fact]
+    public async Task Invitations_WhenTheBotHasClaimedItsSeat_ListsItNoMore()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        GameId id = await this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
+        _ = await this._service.Claim(id, First, bot, "Deep", true, this._cancellation);
+        this._time.Pass(OutsideBotLobby.ShortestGap);
+
+        // Act
+        ImmutableList<Invitation>? invitations =
+            await this._service.Invitations(bot, TimeSpan.Zero, this._cancellation);
+
+        // Assert
+        Assert.Equal<int?>(0, invitations?.Count);
+    }
+
+    [Fact]
+    public async Task Invitations_WhenTheHostHasRestarted_ReadsThemBackFromTheGames()
+    {
+        // Arrange - a game kept, inviting the bot, and a host started afresh, its lobby empty
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        InMemoryGameStore store = new();
+        GameId id = await this.Service(GameServiceSettings.Default, store)
+            .Create(TinyRules.RulesetId, [Bot, Outside(bot)], this._cancellation);
+        GameService restarted =
+            this.Service(GameServiceSettings.Default, store, lobby: new OutsideBotLobby(this._time));
+
+        // Act
+        ImmutableList<Invitation>? invitations =
+            await restarted.Invitations(bot, TimeSpan.Zero, this._cancellation);
+
+        // Assert
+        Assert.Equal([new Invitation(id, Second, TinyRules.RulesetId)], invitations);
+    }
+
+    [Fact]
     public async Task Claim_WhenTheBotInvitedClaimsItsSeat_TakesItAsAnAiAndTheGameBegins()
     {
         // Arrange
         PlayerId bot = await this.OutsideBot("Deep");
-        this._lobby.Arrive(bot);
+        await this.Arrive(bot);
         GameId id = await this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
 
         // Act
@@ -3333,7 +3372,7 @@ public sealed class GameServiceTest
     {
         // Arrange
         PlayerId bot = await this.OutsideBot("Deep");
-        this._lobby.Arrive(bot);
+        await this.Arrive(bot);
         GameId id = await this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
 
         // Act
@@ -3356,7 +3395,7 @@ public sealed class GameServiceTest
         // Arrange - the user, 2026-12-12: a random bot that does not answer is replaced at once; a named one is left
         // for the creator to choose what to do
         PlayerId bot = await this.OutsideBot("Deep");
-        this._lobby.Arrive(bot);
+        await this.Arrive(bot);
         SeatPlan plan = isNamed ? Outside(bot) : new SeatPlan(SeatPlan.AnyOutsideBot);
         GameId id = await this._service.Create(TinyRules.RulesetId, [plan, SeatPlan.Open], this._cancellation);
         this._time.Pass(hasWaited ? GameService.InvitationWait + FiveSeconds : FiveSeconds);
@@ -3371,6 +3410,9 @@ public sealed class GameServiceTest
             (replaced, seated)
         );
     }
+
+    /// <summary>The outside bot asks for its invitations, without waiting: it is available.</summary>
+    private async Task Arrive(PlayerId bot) => _ = await this._lobby.Wait(bot, TimeSpan.Zero, this._cancellation);
 
     /// <summary>The plan naming the outside bot <paramref name="bot"/>.</summary>
     private static SeatPlan Outside(PlayerId bot) => new(SeatPlan.OutsideBot(bot.Value));
@@ -3398,7 +3440,8 @@ public sealed class GameServiceTest
         int? idleRounds = null,
         int? startRows = null,
         int faceOffFrom = 0,
-        int? budgetLimit = null
+        int? budgetLimit = null,
+        OutsideBotLobby? lobby = null
     ) =>
         new(
             new RulesetCatalog(
@@ -3427,7 +3470,7 @@ public sealed class GameServiceTest
             settings,
             this._players,
             this._gate,
-            this._lobby
+            lobby ?? this._lobby
         );
 
     private Task<GameId> CreateSecondFirst() =>
