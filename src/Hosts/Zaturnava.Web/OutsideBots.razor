@@ -3,6 +3,7 @@
    people's. The player registers one by name, and is shown its token once; may ask another for any of them, shown
    once too; and may forget one, asked first, here, since its standings go with it. *@
 @inject IGameServing Games
+@inject Browser Browser
 
 <section class="outside-bots" aria-labelledby="outside-bots-title">
     <h3 id="outside-bots-title">Your bots</h3>
@@ -66,7 +67,18 @@
     </label>
     @if (this._issued is var (name, token))
     {
-        <p class="bot-token">@name's token, shown only this once: <code>@token</code></p>
+        @* one click selects it whole, and Copy copies it: a double click stops at the hyphen in "bot-" (the user,
+           2026-12-12, whose bot was refused, its token copied without it) *@
+        <p class="bot-token">
+            @name's token, shown only this once: <code>@token</code>
+            <button class="copy-bot-token" @onclick="() => this.CopyToken(token)">Copy</button>
+            @if (this._isCopied is { } isCopied)
+            {
+                <span class="copied">
+                    @(isCopied ? "Copied, all of it." : "The page may not copy here: select the token and copy it.")
+                </span>
+            }
+        </p>
     }
     @if (this._notice is { } notice)
     {
@@ -89,6 +101,12 @@
     private OutsideBotDto? _removing;
 
     private string? _notice;
+
+    /// <summary>Whether the token shown was put on the clipboard; null until Copy is pressed.</summary>
+    private bool? _isCopied;
+
+    /// <summary>Puts the token on the clipboard, saying whether the page could.</summary>
+    private async Task CopyToken(string token) => this._isCopied = await this.Browser.Copy(token);
 
     /// <summary>How a bot's standing is kept, for the tooltip.</summary>
     private const string ConductTip =

@@ -28,11 +28,11 @@ public sealed class OutsideBotsTest : IDisposable
 
         // Assert
         Assert.Equal(
-            (true, "Deep", "Deep's token, shown only this once: bot-Deep", string.Empty),
+            (true, "Deep", "bot-Deep", string.Empty),
             (
                 wasDisabled,
                 string.Join(",", bots.FindAll(".outside-bot-list th").Select(name => name.TextContent)),
-                bots.Find("p.bot-token").TextContent,
+                bots.Find("p.bot-token code").TextContent,
                 bots.Find("input.bot-name").GetAttribute("value") ?? string.Empty
             )
         );
@@ -113,7 +113,31 @@ public sealed class OutsideBotsTest : IDisposable
         bots.Find("button.bot-token").Click();
 
         // Assert
-        Assert.Equal("Deep's token, shown only this once: bot-again-deep", bots.Find("p.bot-token").TextContent);
+        Assert.Equal("bot-again-deep", bots.Find("p.bot-token code").TextContent);
+    }
+
+    [Theory]
+    [InlineData(true, "Copied, all of it.")]
+    [InlineData(false, "The page may not copy here: select the token and copy it.")]
+    public void CopyToken_WhenAsked_PutsTheWholeTokenOnTheClipboardOrSaysToCopyItByHand(bool isAllowed, string said)
+    {
+        // Arrange - the user, 2026-12-12: a token copied by a double click lost its "bot-", and the bot was refused
+        this._page.Server.OutsideBots = [new OutsideBotDto("deep", "Deep")];
+        _ = this._page.JSInterop.Setup<bool>("zaturnava.copy", _ => true).SetResult(isAllowed);
+        IRenderedComponent<OutsideBots> bots = this.Render();
+        bots.Find("button.bot-token").Click();
+
+        // Act
+        bots.Find("button.copy-bot-token").Click();
+
+        // Assert
+        Assert.Equal(
+            (said, "bot-again-deep"),
+            (
+                bots.Find("p.bot-token .copied").TextContent.Trim(),
+                (string)this._page.JSInterop.Invocations["zaturnava.copy"].Single().Arguments[0]!
+            )
+        );
     }
 
     [Theory]

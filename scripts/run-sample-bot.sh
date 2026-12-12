@@ -2,13 +2,13 @@
 # Run the HTTP API sample bot (samples/HttpApiSampleBot) as one or more outside bots, each waiting for invitations
 # to games people set up with it, and playing them, until stopped with Ctrl+C:
 #
-#     ZATURNAVA_BOT_TOKENS="bot-... bot-..." bash scripts/run-sample-bot.sh [server]
+#     ZATURNAVA_BOT_TOKENS="bot-FIRST bot-SECOND" bash scripts/run-sample-bot.sh [server]
 #
 # Each token is one outside bot's: sign in on the page, open your profile, and register a bot under "Your bots"
-# to get one. Tokens go in the environment, never on the command line, where others may see them. The server
+# to get one; use it whole, "bot-" too (the page's Copy). Tokens go in the environment, never on the command line, where others may see them. The server
 # defaults to the live one, https://zaturnava.runasp.net/. Needs the .NET 10 SDK. From Windows, through WSL:
 #
-#     wsl -d Ubuntu -- env ZATURNAVA_BOT_TOKENS="bot-..." bash scripts/run-sample-bot.sh
+#     wsl -d Ubuntu -- env ZATURNAVA_BOT_TOKENS="bot-YOUR-TOKEN" bash scripts/run-sample-bot.sh
 #
 # Run it from anywhere; it builds once, to artifacts/run-sample-bot/ (git-ignored), then starts one bot per token.
 set -u
