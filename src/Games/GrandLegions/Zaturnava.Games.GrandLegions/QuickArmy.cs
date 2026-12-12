@@ -535,9 +535,9 @@ public static class QuickArmy
         HashSet<int> raised = [];
         // the least infantry a change across classes may leave, from BalancedEdition on: the aim's, or what the army
         // has, if it has less (a family with too little infantry to make up half)
-        int? leastInfantry = isBalanced
-            ? Math.Min(aim.GetValueOrDefault(Infantry), army.Count(piece => piece.Class == Infantry))
-            : null;
+        int leastInfantry = isBalanced
+            ? Math.Min(aim.GetValueOrDefault(Infantry), army.Count(IsInfantryPiece))
+            : int.MinValue;
         while (true)
         {
             int left = budget - held.Sum(each => each.Value);
@@ -661,7 +661,7 @@ public static class QuickArmy
     /// another that a palace holds.
     /// None, if no two pieces can. Only such swaps as <paramref name="may"/> allows, if given: a piece where it may
     /// stand, once the army is laid out (<see cref="SmallBoards"/>). None that leave the army less infantry than
-    /// <paramref name="leastInfantry"/>, if given (<see cref="BalancedEdition"/>).
+    /// <paramref name="leastInfantry"/> (<see cref="BalancedEdition"/>; else any).
     /// </summary>
     internal static ImmutableList<GrandPiece>? Paired(
         [Required] ImmutableList<GrandPiece> eligible,
@@ -670,7 +670,7 @@ public static class QuickArmy
         [Required] ImmutableDictionary<PieceClass, int> aim,
         [Required] Random random,
         Func<int, GrandPiece, bool>? may = null,
-        int? leastInfantry = null
+        int leastInfantry = int.MinValue
     )
     {
         int infantry = army.Count(IsInfantryPiece);
@@ -710,21 +710,17 @@ public static class QuickArmy
                     .Select(second => (first.At, first.Piece, second.At, second.Piece, first.Gain + second.Gain));
             }),
         ];
-        if (leastInfantry is { } least)
-        {
-            pairs =
-            [
-                .. pairs.Where(pair =>
-                    infantry
-                    + InfantryGain(army[pair.First], pair.FirstPiece)
-                    + InfantryGain(army[pair.Second], pair.SecondPiece)
-                    >= Math.Min(least, infantry)
-                ),
-            ];
-        }
-
+        ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> kept =
+        [
+            .. pairs.Where(pair =>
+                infantry
+                + InfantryGain(army[pair.First], pair.FirstPiece)
+                + InfantryGain(army[pair.Second], pair.SecondPiece)
+                >= leastInfantry
+            ),
+        ];
         ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> nearest =
-            Nearest(army, aim, pairs, pair => [(pair.First, pair.FirstPiece), (pair.Second, pair.SecondPiece)]);
+            Nearest(army, aim, kept, pair => [(pair.First, pair.FirstPiece), (pair.Second, pair.SecondPiece)]);
         if (nearest.IsEmpty)
         {
             return null;
@@ -757,23 +753,23 @@ public static class QuickArmy
     /// <summary>
     /// The rises of <paramref name="army"/>'s pieces into other classes (<see cref="CheapestFirst"/>): into any but the
     /// leaders, if one can; else into the leaders. None of an infantry piece that would leave the army less infantry
-    /// than <paramref name="leastInfantry"/>, if given (<see cref="BalancedEdition"/>).
+    /// than <paramref name="leastInfantry"/> (<see cref="BalancedEdition"/>; else any).
     /// </summary>
     private static ImmutableList<(int At, GrandPiece Piece)> Across(
         IReadOnlyList<Rung> rungs,
         ImmutableList<GrandPiece> army,
         int left,
         ImmutableDictionary<PieceClass, int> aim,
-        int? leastInfantry
+        int leastInfantry
     )
     {
-        bool mayLoseInfantry = leastInfantry is not { } least || army.Count(IsInfantryPiece) > least;
+        int infantry = army.Count(IsInfantryPiece);
         ImmutableList<(int At, GrandPiece Piece)> moved =
             CheapestFirst(army, aim, Kept(RisesAcross(rungs, army, left, piece => piece.Class != Leader)));
         return moved.IsEmpty ? CheapestFirst(army, aim, Kept(RisesAcross(rungs, army, left, _ => true))) : moved;
 
         ImmutableList<(int At, GrandPiece Piece)> Kept(ImmutableList<(int At, GrandPiece Piece)> rises) =>
-            mayLoseInfantry ? rises : [.. rises.Where(rise => !IsInfantryPiece(army[rise.At]))];
+            [.. rises.Where(rise => infantry + InfantryGain(army[rise.At], rise.Piece) >= leastInfantry)];
     }
 
     private static bool IsInfantryPiece(GrandPiece piece) => piece.Class == Infantry;
