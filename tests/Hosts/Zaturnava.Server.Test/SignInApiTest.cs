@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Net.NowhereAtAll.Zaturnava.Application.Games;
 using Net.NowhereAtAll.Zaturnava.Application.Players;
 using Net.NowhereAtAll.Zaturnava.Application.Ports;
 using Net.NowhereAtAll.Zaturnava.Application.Reports;
@@ -1085,6 +1086,54 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
             (first.Id, second.Id, views[0].Version),
             (views[0].Seats[0].PlayerId, views[1].Seats[2].PlayerId, views[1].Version)
         );
+    }
+
+    [Fact]
+    public async Task Invitations_WhenAGameNamesTheBotWaiting_ListsTheSeatItThenClaims()
+    {
+        // Arrange - the user's spec of 2026-12-09: outside bots join games by invitation
+        HttpGameClient client = server.GameClient();
+        string token = TokenOf(await this.Done("GitHub|93|Lev", SigningInServer.Page));
+        OutsideBotDto bot = await client.RegisterBot(token, "Lev Engine", this._cancellation)
+            ?? throw new InvalidOperationException();
+        _ = await client.Invitations(bot.Token!, this._cancellation);
+        GameCreatedDto created = await client.Create(
+            new CreateGameRequest(
+                ZaturnavaServer.Chaturaji2027,
+                [ZaturnavaServer.Random, SeatPlan.OutsideBot(bot.Id), ZaturnavaServer.Random, ZaturnavaServer.Random]
+            ),
+            this._cancellation
+        );
+
+        // Act
+        ImmutableList<InvitationDto> invited = await client.Invitations(bot.Token!, this._cancellation) ?? [];
+        _ = await client.Claim(created.GameId, 1, bot.Token, null, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (new InvitationDto(created.GameId, 1, ZaturnavaServer.Chaturaji2027), 1, bot.Id, 0),
+            (
+                invited.FirstOrDefault(),
+                invited.Count,
+                (await client.Get(created.GameId, this._cancellation)).Seats[1].PlayerId,
+                (await client.Invitations(bot.Token!, this._cancellation))?.Count
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Invitations_WhenTheTokenIsNoOutsideBots_IsRefusedAsUnauthorized(bool isPlayer)
+    {
+        // Arrange
+        string? token = isPlayer ? TokenOf(await this.Done("GitHub|94|Mia", SigningInServer.Page)) : null;
+
+        // Act
+        using HttpResponseMessage response = await this.Send(HttpMethod.Get, GameRoutes.Invitations, token, null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

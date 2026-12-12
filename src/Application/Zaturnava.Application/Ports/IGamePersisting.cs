@@ -86,6 +86,13 @@ public interface IGamePersisting
     /// </summary>
     Task<ImmutableList<GameRecord>> ClaimedBy(PlayerId player, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The games not over, as last saved, with a seat kept for an outside bot invited to it
+    /// (<see cref="InvitedSeat"/>): for <paramref name="bot"/>, if given, else for any; unchanged since
+    /// <paramref name="since"/>, if given.
+    /// </summary>
+    Task<ImmutableList<GameRecord>> Invited(PlayerId? bot, DateTimeOffset? since, CancellationToken cancellationToken);
+
     /// <summary>Lets go of the games, with everything kept of them.</summary>
     Task Remove([Required] ImmutableList<GameId> ids, CancellationToken cancellationToken);
 

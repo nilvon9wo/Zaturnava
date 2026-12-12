@@ -438,9 +438,79 @@ public sealed class EfGameStoreTest : IDisposable
             due,
             due with { Id = new GameId("person"), Deciding = new SeatId(0) },
             due with { Id = new GameId("open"), Controllers = [new OpenSeat(), new BotSeat("random")] },
+            due with
+            {
+                Id = new GameId("invited"),
+                Controllers = [new InvitedSeat(new PlayerId("deep")), new BotSeat("random")],
+            },
             due with { Id = new GameId("over"), IsOver = true },
             due with { Id = new GameId("recent"), LastChanged = DateTimeOffset.UnixEpoch.AddHours(3) },
             due with { Id = new GameId("unsummarized"), IsOver = null, Deciding = null },
+        ];
+    }
+
+    [Theory]
+    [InlineData("deep", false, "deep,marked,recent")]
+    [InlineData(null, true, "deep,kai,marked")]
+    [InlineData("deep", true, "deep,marked")]
+    public async Task Invited_WhenGamesKeepSeatsForBots_FindsThoseForTheBotUnchangedSince(
+        string? bot,
+        bool isSince,
+        string expected
+    )
+    {
+        // Arrange
+        foreach (GameRecord game in InvitingGames())
+        {
+            await this._store.Add(game, this._cancellation);
+        }
+
+        // Act
+        ImmutableList<GameRecord> invited = await new EfGameStore(this._database.NewContext()).Invited(
+            bot is null ? null : new PlayerId(bot),
+            isSince ? DateTimeOffset.UnixEpoch.AddHours(2.5) : null,
+            this._cancellation
+        );
+
+        // Assert
+        Assert.Equal(
+            expected,
+            string.Join(",", invited.Select(game => game.Id.Value).Order(StringComparer.Ordinal))
+        );
+    }
+
+    /// <summary>
+    /// Games keeping a seat for the outside bot "deep": one; one only for players (marked); one changed late; one
+    /// over; one for "kai"; and one keeping none.
+    /// </summary>
+    private static GameRecord[] InvitingGames()
+    {
+        GameRecord deep = Record("deep") with
+        {
+            Controllers = [new InvitedSeat(new PlayerId("deep")), new BotSeat("random")],
+            IsOver = false,
+            LastChanged = DateTimeOffset.UnixEpoch,
+        };
+        return
+        [
+            deep,
+            deep with
+            {
+                Id = new GameId("marked"),
+                Controllers =
+                [
+                    new InvitedSeat(new PlayerId("deep")) { IsForPlayers = true, IsNamed = true },
+                    new OpenSeat(),
+                ],
+            },
+            deep with { Id = new GameId("recent"), LastChanged = DateTimeOffset.UnixEpoch.AddHours(3) },
+            deep with { Id = new GameId("over"), IsOver = true },
+            deep with
+            {
+                Id = new GameId("kai"),
+                Controllers = [new BotSeat("random"), new InvitedSeat(new PlayerId("kai"))],
+            },
+            deep with { Id = new GameId("none"), Controllers = [new OpenSeat(), new BotSeat("random")] },
         ];
     }
 

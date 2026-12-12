@@ -31,7 +31,8 @@ public sealed class GameService(
     DecisionClock clock,
     GameServiceSettings settings,
     IPlayerPersisting players,
-    GameGate gate
+    GameGate gate,
+    OutsideBotLobby lobby
 )
 {
     private readonly IRulesetLocating _rulesets = rulesets;
@@ -44,6 +45,7 @@ public sealed class GameService(
     private readonly GameServiceSettings _settings = settings;
     private readonly IPlayerPersisting _players = players;
     private readonly GameGate _gate = gate;
+    private readonly OutsideBotLobby _lobby = lobby;
 
     public ImmutableList<IRulesApplying> Rulesets => this._rulesets.All;
 
@@ -144,7 +146,8 @@ public sealed class GameService(
                 ScenarioStart.StateOf(start, rules),
                 (state, action) => rules.Apply(state, rules.Parse(action)).State
             );
-        GameRecord created = new(GameId.New(), rules.Id, Held(this.ControllersFor(initial, seats), initial), start, 0);
+        ImmutableList<SeatController> controllers = await this.ControllersFor(initial, rules, seats, cancellationToken);
+        GameRecord created = new(GameId.New(), rules.Id, Held(controllers, initial), start, 0);
         Played played = await this.PlayBots(rules, created, new Played(initial, start), cancellationToken);
         DateTimeOffset now = this._clock.Now;
         GameRecord record = Summarized(
@@ -621,11 +624,14 @@ public sealed class GameService(
     /// Claims an open seat for whoever holds the returned token: <paramref name="claimant"/>, if a player signed in
     /// claims it; else a guest, by <paramref name="nickname"/>, if they give one (<see cref="Nicknames.Of"/>);
     /// played by an AI, if <paramref name="isAi"/>, by the <paramref name="nickname"/> it gives itself even for a
-    /// player, so that one player's AIs may be told apart. The last open seat taken, the game begins, and the bots
-    /// due to play first play.
+    /// player, so that one player's AIs may be told apart. A seat kept for an outside bot invited to it, only that bot
+    /// claims (<see cref="InvitedSeat"/>). The last seat awaited taken, the game begins, and the bots due to play first
+    /// play.
     /// </summary>
     /// <exception cref="GameNotFoundException">There is no such game.</exception>
-    /// <exception cref="SeatUnavailableException">The seat does not exist, or is not open.</exception>
+    /// <exception cref="SeatUnavailableException">
+    /// The seat does not exist, or is neither open nor kept for the claimant.
+    /// </exception>
     /// <exception cref="SeatForPlayersException">A guest claims a seat left only for players signed in.</exception>
     public async Task<string> Claim(
         GameId id,
@@ -642,6 +648,7 @@ public sealed class GameService(
         {
             (OpenSeat { IsForPlayers: true }, null) => throw new SeatForPlayersException(id, seat),
             (OpenSeat, _) => SeatTokens.Issue(),
+            (InvitedSeat invited, { } bot) when invited.Bot == bot => SeatTokens.Issue(),
             _ => throw new SeatUnavailableException(id, seat),
         };
         GameRecord next = record.Next();
@@ -801,6 +808,84 @@ public sealed class GameService(
             (_, { } vacancy) when !vacancy.MayFill(new SeatId(held)) => throw new TooSoonToFillException(id),
             _ => await this.Filled(snapshot, cancellationToken),
         };
+    }
+
+    /// <summary>
+    /// The seats the outside bot <paramref name="bot"/> is invited to take, in games of rulesets still offered; asking
+    /// for them, it says it waits for more (<see cref="OutsideBotLobby"/>, the user's spec of 2026-12-09, point 3).
+    /// </summary>
+    public async Task<ImmutableList<Invitation>> Invitations(PlayerId bot, CancellationToken cancellationToken)
+    {
+        this._lobby.Arrive(bot);
+        ImmutableHashSet<string> offered = [.. this.Rulesets.Select(rules => rules.Id)];
+        return
+        [
+            .. (await this._store.Invited(bot, null, cancellationToken))
+                .Where(game => offered.Contains(game.RulesetId))
+                .SelectMany(game => game.Controllers
+                    .Select((controller, seat) => (controller, seat))
+                    .Where(held => held.controller is InvitedSeat invited && invited.Bot == bot)
+                    .Select(held => new Invitation(game.Id, new SeatId(held.seat), game.RulesetId))
+                ),
+        ];
+    }
+
+    /// <summary>
+    /// Gives each seat kept for an outside bot picked at random that has not taken it within <paramref name="wait"/> to
+    /// one of the server's bots not already seated, at random, never one paid for each use; else opens it to people
+    /// (the user's spec of 2026-12-09, point 6; 2026-12-12: "get and keep things moving", never another outside bot).
+    /// A bot the creator named is left for the creator to choose what to do (<see cref="InvitedSeat.IsNamed"/>). The
+    /// game begins, if no seat is left awaited, and the bots due to play first play. How many games were changed.
+    /// </summary>
+    public async Task<int> ReplaceUnanswered(TimeSpan wait, CancellationToken cancellationToken)
+    {
+        ImmutableHashSet<string> offered = [.. this.Rulesets.Select(rules => rules.Id)];
+        int changed = 0;
+        foreach (GameRecord due in (await this._store.Invited(null, this._clock.Now - wait, cancellationToken))
+            .Where(game => offered.Contains(game.RulesetId)))
+        {
+            if (await this.ReplaceUnanswered(due.Id, wait, cancellationToken))
+            {
+                changed++;
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// How long an outside bot has to take the seat it is invited to (Proposed): it asks every few seconds.
+    /// </summary>
+    public static readonly TimeSpan InvitationWait = TimeSpan.FromSeconds(60);
+
+    /// <summary>The game's seats unanswered within <paramref name="wait"/>, replaced; whether there were any.</summary>
+    private async Task<bool> ReplaceUnanswered(GameId id, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        using IDisposable entered = await this._gate.Enter(id);
+        // read again, under the gate: a bot that has claimed its seat since keeps it
+        GameRecord record = await this.Load(id, cancellationToken);
+        if (record.LastChanged >= this._clock.Now - wait
+            || !record.Controllers.Any(controller => controller is InvitedSeat { IsNamed: false })
+            || GameSnapshot.TryOf(record, this._rulesets.Find(record.RulesetId)) is not { } snapshot)
+        {
+            return false;
+        }
+
+        Queue<string> free = this.FreeBots(record);
+        _ = await this.Reseated(
+            snapshot,
+            [
+                .. record.Controllers.Select(SeatController (controller) => controller switch
+                {
+                    InvitedSeat { IsNamed: false } invited when free.TryDequeue(out string? bot) =>
+                        new BotSeat(bot) { IsForPlayers = invited.IsForPlayers },
+                    InvitedSeat { IsNamed: false } invited => new OpenSeat { IsForPlayers = invited.IsForPlayers },
+                    _ => controller,
+                }),
+            ],
+            cancellationToken
+        );
+        return true;
     }
 
     /// <summary>
@@ -1195,11 +1280,21 @@ public sealed class GameService(
     /// game (D1).
     /// </summary>
     private Queue<string> FreeBots(GameRecord record) =>
+        this.FreeBots(
+            this._rulesets.Find(record.RulesetId),
+            [.. record.Controllers.OfType<BotSeat>().Select(seated => seated.BotId)]
+        );
+
+    /// <summary>
+    /// The bots but <paramref name="seated"/>, at random, never one paid for each use, nor one that does not know
+    /// <paramref name="rules"/> (D1).
+    /// </summary>
+    private Queue<string> FreeBots(IRulesApplying rules, ImmutableList<string> seated) =>
         new(
             this._bots.Bots
-                .Where(bot => !bot.IsPaid && this._bots.Knows(bot.Id, this._rulesets.Find(record.RulesetId)))
+                .Where(bot => !bot.IsPaid && this._bots.Knows(bot.Id, rules))
                 .Select(bot => bot.Id)
-                .Except(record.Controllers.OfType<BotSeat>().Select(seated => seated.BotId))
+                .Except(seated)
                 .OrderBy(_ => Random.Shared.Next())
         );
 
@@ -1252,10 +1347,73 @@ public sealed class GameService(
             );
     }
 
-    private ImmutableList<SeatController> ControllersFor(GameState initial, ImmutableList<SeatPlan> seats) =>
-        seats.Count == initial.Seats.Count
-            ? [.. seats.Select(seat => seat.ToController(this._bots))]
-            : throw new InvalidGameSetupException($"The game has {initial.Seats.Count} seats, not {seats.Count}.");
+    /// <summary>
+    /// Each seat's controller, as planned: an outside bot named, invited, if it waits for invitations now; any outside
+    /// bot, one waiting now, at random, else one of the server's bots not otherwise seated, at random (the user's spec
+    /// of 2026-12-09, points 5 and 6).
+    /// </summary>
+    /// <exception cref="InvalidGameSetupException">
+    /// The plan has too few seats, or too many, or names one bot twice.
+    /// </exception>
+    /// <exception cref="UnknownBotException">A plan names no known bot.</exception>
+    /// <exception cref="OutsideBotUnavailableException">An outside bot named is not waiting now.</exception>
+    private async Task<ImmutableList<SeatController>> ControllersFor(
+        GameState initial,
+        IRulesApplying rules,
+        ImmutableList<SeatPlan> seats,
+        CancellationToken cancellationToken
+    )
+    {
+        if (seats.Count != initial.Seats.Count)
+        {
+            throw new InvalidGameSetupException($"The game has {initial.Seats.Count} seats, not {seats.Count}.");
+        }
+
+        ImmutableList<string> named = [.. seats.Select(seat => seat.NamedOutsideBot).OfType<string>()];
+        if (named.Distinct().Count() != named.Count)
+        {
+            throw new InvalidGameSetupException("An outside bot is named for two seats.");
+        }
+
+        Queue<PlayerId> outside = new(
+            this._lobby.Available
+                .Where(bot => !named.Contains(bot.Value))
+                .OrderBy(_ => Random.Shared.Next())
+        );
+        Queue<string> free = this.FreeBots(rules, [.. seats.Select(seat => seat.BotId).OfType<string>()]);
+        List<SeatController> controllers = [];
+        foreach (SeatPlan seat in seats)
+        {
+            controllers.Add(
+                seat switch
+                {
+                    { NamedOutsideBot: { } bot } => new InvitedSeat(await this.Waiting(bot, cancellationToken))
+                    {
+                        IsForPlayers = seat.IsForPlayers,
+                        IsNamed = true,
+                    },
+                    { IsOutside: true } when outside.TryDequeue(out PlayerId bot) =>
+                        new InvitedSeat(bot) { IsForPlayers = seat.IsForPlayers },
+                    { IsOutside: true } when free.TryDequeue(out string? bot) =>
+                        new BotSeat(bot) { IsForPlayers = seat.IsForPlayers },
+                    { IsOutside: true } => new OpenSeat { IsForPlayers = seat.IsForPlayers },
+                    _ => seat.ToController(this._bots),
+                }
+            );
+        }
+
+        return [.. controllers];
+    }
+
+    /// <summary>The outside bot of the id, if it is one, and waiting for invitations now.</summary>
+    /// <exception cref="OutsideBotUnavailableException">It is not.</exception>
+    private async Task<PlayerId> Waiting(string bot, CancellationToken cancellationToken)
+    {
+        PlayerId id = new(bot);
+        return this._lobby.IsAvailable(id) && await this._players.ById(id, cancellationToken) is { Owner: not null }
+            ? id
+            : throw new OutsideBotUnavailableException(bot);
+    }
 
     private Task<Played> PlayBots(
         IRulesApplying rules,

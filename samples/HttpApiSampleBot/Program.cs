@@ -6,11 +6,16 @@ using HttpApiSampleBot;
 //
 //     dotnet run -- --server https://the.server/                       a game of its own against the server's bots
 //     dotnet run -- --server https://the.server/ --join ID --seat Red    a seat left open for it, in someone's game
+//     dotnet run -- --server https://the.server/ --wait                  as an outside bot, the games it is invited to
 //
 // Seats go by the names the game gives them (in Chaturaji 2027, Black, Yellow, Green and Red). With
 // ZATURNAVA_AI_TOKEN set in the environment (an AI token, from a signed-in player's profile), it plays as that
 // player's AI; else as a guest. A token is never taken on the command line, where others may see it. Stopped mid-game
 // and run again with the same --join and --seat, it plays on by the seat's token it kept (SeatKeeper).
+//
+// With --wait, it plays as an outside bot: ZATURNAVA_BOT_TOKEN set to the token a signed-in player was given for it,
+// registering it under "Your outside bots" on their profile. It waits for invitations, the games people choose it
+// for, and plays each, several at once if need be, until stopped.
 
 Options options = Options.Parse(args);
 using CancellationTokenSource stop = new();
@@ -21,6 +26,11 @@ Console.CancelKeyPress += (_, pressed) =>
 };
 using HttpClient http = new() { BaseAddress = options.Server };
 GameApi api = new(http);
+if (options.Wait)
+{
+    await Invited.Play(api, options.Pause, stop.Token);
+    return 0;
+}
 
 (string gameId, int seat) = options.Join is { } joining
     ? (joining, SeatNamed([.. (await api.Get(joining, stop.Token)).Seats.Select(held => held.Name)], options.Seat))
@@ -93,10 +103,17 @@ internal sealed record Options(
     TimeSpan Pause
 )
 {
+    /// <summary>The option, alone, that has the bot wait for invitations as an outside bot.</summary>
+    private const string WaitOption = "--wait";
+
+    /// <summary>Whether the bot waits for invitations, as an outside bot, rather than play one game.</summary>
+    public bool Wait { get; init; }
+
     public static Options Parse(string[] args)
     {
-        ImmutableDictionary<string, string> named = Enumerable.Range(0, args.Length / 2)
-            .ToImmutableDictionary(pair => args[2 * pair], pair => args[(2 * pair) + 1], StringComparer.Ordinal);
+        string[] pairs = [.. args.Where(arg => arg != WaitOption)];
+        ImmutableDictionary<string, string> named = Enumerable.Range(0, pairs.Length / 2)
+            .ToImmutableDictionary(pair => pairs[2 * pair], pair => pairs[(2 * pair) + 1], StringComparer.Ordinal);
         string server = named.GetValueOrDefault("--server")
             ?? throw new ArgumentException("Say which server: --server https://...");
         return new Options(
@@ -110,6 +127,9 @@ internal sealed record Options(
             TimeSpan.FromMilliseconds(
                 int.Parse(named.GetValueOrDefault("--pause-ms", "250"), CultureInfo.InvariantCulture)
             )
-        );
+        )
+        {
+            Wait = args.Contains(WaitOption),
+        };
     }
 }

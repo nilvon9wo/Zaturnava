@@ -39,7 +39,8 @@ public sealed class BugReportServiceTest
             clock,
             GameServiceSettings.Default,
             new InMemoryPlayerStore(),
-            new GameGate()
+            new GameGate(),
+            new OutsideBotLobby(this._time)
         );
         this._reports = new BugReportService(this._games, this._store, clock);
     }

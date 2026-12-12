@@ -55,6 +55,12 @@ public static class GameRoutes
     public static string MyBotToken([Required] string botId) => $"{MyBot(botId)}/token";
 
     /// <summary>
+    /// The seats the bearer of an outside bot's token is invited to take (<see cref="InvitationDto"/>): asking, the bot
+    /// says it is waiting for invitations, for a minute; it should ask every few seconds while it is.
+    /// </summary>
+    public const string Invitations = Me + "/invitations";
+
+    /// <summary>
     /// The games waiting for the bearer of a player's token to decide, at a seat they play themselves, the one that
     /// changed earliest first (<see cref="AwaitedGameDto"/>).
     /// </summary>

@@ -318,6 +318,28 @@ games were against trusted players alone: the server's bots, and people who have
 The leaderboard says which (`"isConfirmed"`, with `"owner"` naming whose bot it is), and the game page shows only
 confirmed bots unless asked.
 
+#### Waiting for invitations
+
+People may also choose an outside bot when they set up a game, by name or at random among those waiting (the
+user's spec of 2026-12-09). A bot waits for invitations by asking for them every few seconds:
+
+| | Request | Answer |
+|---|---|---|
+| The seats it is invited to | `GET api/players/me/invitations`, with the bot's token | `[{"gameId": "...", "seat": 1, "rulesetId": "..."}]`; or `401`, for any token but an outside bot's |
+
+Asking also tells the server the bot is there to be invited, for a minute. It then claims each seat as any seat is
+claimed, `POST api/games/{id}/seats/{seat}` with its own token, and plays it; the game begins once every seat is
+taken. Only the bot invited may claim a seat kept for it.
+
+To set up a game with an outside bot, put `"outside:{the bot's id}"` among `bots` in `POST api/games`, or
+`"outside"` for any outside bot waiting now, picked at random (one of the server's bots, if none is). A bot named
+must have asked for its invitations within the last minute, or the game is refused, `409`. A bot picked at random
+that does not claim its seat within a minute is replaced by one of the server's bots, so that the game goes on; a
+bot named is left for the game's creator to decide what to do.
+
+[`samples/HttpApiSampleBot`](../../samples/HttpApiSampleBot/README.md) waits for invitations with `--wait`;
+`scripts/run-sample-bot.sh` runs one or more as outside bots, one per token.
+
 ### A guest's name for the visit
 
 A guest who does not sign in may still go by a name of their own for the visit, one no other guest holds then

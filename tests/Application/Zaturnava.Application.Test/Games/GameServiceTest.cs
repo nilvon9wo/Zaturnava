@@ -38,6 +38,7 @@ public sealed class GameServiceTest
     private readonly SteppedTime _time = new();
     private readonly InMemoryPlayerStore _players = new();
     private readonly GameGate _gate = new();
+    private readonly OutsideBotLobby _lobby;
     private readonly GameService _service;
     private readonly GameService _paced;
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
@@ -45,6 +46,7 @@ public sealed class GameServiceTest
     /// <summary>Two services: one whose bots reply at once, one whose bots wait to be advanced.</summary>
     public GameServiceTest()
     {
+        this._lobby = new OutsideBotLobby(this._time);
         this._service = this.Service(GameServiceSettings.Default with { MaximumBotSteps = AtOnce });
         this._paced = this.Service(GameServiceSettings.Default);
     }
@@ -3197,6 +3199,190 @@ public sealed class GameServiceTest
             LastChanged = changed,
         };
 
+    [Fact]
+    public async Task Create_WhenAnOutsideBotNamedWaitsForInvitations_KeepsItsSeatAndWaits()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        this._lobby.Arrive(bot);
+
+        // Act
+        GameId id = await this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
+
+        // Assert
+        GameRecord record = (await this._service.Get(id, this._cancellation)).Record;
+        Assert.Equal<(SeatController, bool)>(
+            (new InvitedSeat(bot) { IsNamed = true }, true),
+            (record.Controllers[0], record.IsWaiting)
+        );
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Create_WhenAnOutsideBotNamedIsNotWaitingOrNoBot_ThrowsOutsideBotUnavailableException(
+        bool isBot,
+        bool arrives
+    )
+    {
+        // Arrange
+        PlayerId named = isBot ? await this.OutsideBot("Deep") : new PlayerId("ada");
+        if (arrives)
+        {
+            this._lobby.Arrive(named);
+        }
+
+        // Act
+        Task<GameId> creating = this._service.Create(TinyRules.RulesetId, [Outside(named), Bot], this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<OutsideBotUnavailableException>(() => creating);
+    }
+
+    [Fact]
+    public async Task Create_WhenAnOutsideBotNamedHasNotAskedForAMinute_ThrowsOutsideBotUnavailableException()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        this._lobby.Arrive(bot);
+        this._time.Pass(OutsideBotLobby.AvailableFor + FiveSeconds);
+
+        // Act
+        Task<GameId> creating = this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<OutsideBotUnavailableException>(() => creating);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Create_WhenAnyOutsideBotIsAsked_InvitesOneWaitingElseSeatsAServerBot(bool isWaiting)
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        if (isWaiting)
+        {
+            this._lobby.Arrive(bot);
+        }
+
+        // Act
+        GameId id = await this._service.Create(
+            TinyRules.RulesetId,
+            [new SeatPlan(SeatPlan.AnyOutsideBot), SeatPlan.Open],
+            this._cancellation
+        );
+
+        // Assert
+        SeatController seated = (await this._service.Get(id, this._cancellation)).Record.Controllers[0];
+        Assert.Equal(isWaiting ? new InvitedSeat(bot) : new BotSeat(FirstChoiceBot.BotId), seated);
+    }
+
+    [Fact]
+    public async Task Create_WhenOneOutsideBotIsNamedTwice_ThrowsInvalidGameSetupException()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        this._lobby.Arrive(bot);
+
+        // Act
+        Task<GameId> creating =
+            this._service.Create(TinyRules.RulesetId, [Outside(bot), Outside(bot)], this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<InvalidGameSetupException>(() => creating);
+    }
+
+    [Fact]
+    public async Task Invitations_WhenABotIsInvited_ListsItsSeatsAndKeepsItAvailable()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        this._lobby.Arrive(bot);
+        GameId id = await this._service.Create(TinyRules.RulesetId, [Bot, Outside(bot)], this._cancellation);
+        this._time.Pass(OutsideBotLobby.AvailableFor);
+
+        // Act
+        ImmutableList<Invitation> invitations = await this._service.Invitations(bot, this._cancellation);
+
+        // Assert
+        Assert.Equal([new Invitation(id, Second, TinyRules.RulesetId)], invitations);
+        this._time.Pass(FiveSeconds);
+        Assert.True(this._lobby.IsAvailable(bot));
+    }
+
+    [Fact]
+    public async Task Claim_WhenTheBotInvitedClaimsItsSeat_TakesItAsAnAiAndTheGameBegins()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        this._lobby.Arrive(bot);
+        GameId id = await this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
+
+        // Act
+        _ = await this._service.Claim(id, First, bot, "Deep", true, this._cancellation);
+
+        // Assert
+        GameRecord record = (await this._service.Get(id, this._cancellation)).Record;
+        HumanSeat seat = (HumanSeat)record.Controllers[0];
+        Assert.Equal<(PlayerId?, bool, bool)>((bot, true, false), (seat.Claimant, seat.IsAi, record.IsWaiting));
+    }
+
+    [Fact]
+    public async Task Claim_WhenAnotherClaimsASeatKeptForABot_ThrowsSeatUnavailableException()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        this._lobby.Arrive(bot);
+        GameId id = await this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
+
+        // Act
+        Task<string> claiming = this._service.Claim(id, First, new PlayerId("ada"), null, this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<SeatUnavailableException>(() => claiming);
+    }
+
+    [Theory]
+    [InlineData(false, false, 0)]
+    [InlineData(false, true, 1)]
+    [InlineData(true, true, 0)]
+    public async Task ReplaceUnanswered_WhenABotPickedAtRandomHasNotClaimedItsSeat_GivesItToAServerBotOnceItHasWaited(
+        bool isNamed,
+        bool hasWaited,
+        int expected
+    )
+    {
+        // Arrange - the user, 2026-12-12: a random bot that does not answer is replaced at once; a named one is left
+        // for the creator to choose what to do
+        PlayerId bot = await this.OutsideBot("Deep");
+        this._lobby.Arrive(bot);
+        SeatPlan plan = isNamed ? Outside(bot) : new SeatPlan(SeatPlan.AnyOutsideBot);
+        GameId id = await this._service.Create(TinyRules.RulesetId, [plan, SeatPlan.Open], this._cancellation);
+        this._time.Pass(hasWaited ? GameService.InvitationWait + FiveSeconds : FiveSeconds);
+
+        // Act
+        int replaced = await this._service.ReplaceUnanswered(GameService.InvitationWait, this._cancellation);
+
+        // Assert
+        SeatController seated = (await this._service.Get(id, this._cancellation)).Record.Controllers[0];
+        Assert.Equal<(int, SeatController)>(
+            (expected, expected == 1 ? new BotSeat(FirstChoiceBot.BotId) : new InvitedSeat(bot) { IsNamed = isNamed }),
+            (replaced, seated)
+        );
+    }
+
+    /// <summary>The plan naming the outside bot <paramref name="bot"/>.</summary>
+    private static SeatPlan Outside(PlayerId bot) => new(SeatPlan.OutsideBot(bot.Value));
+
+    /// <summary>A new outside bot, registered by the player "owner", by <paramref name="name"/>.</summary>
+    private async Task<PlayerId> OutsideBot(string name)
+    {
+        PlayerId bot = PlayerId.New();
+        await this._players.Add(new Player(bot, name, []) { Owner = new PlayerId("owner") }, this._cancellation);
+        return bot;
+    }
+
     private GameService Service(
         GameServiceSettings settings,
         InMemoryGameStore? store = null,
@@ -3240,7 +3426,8 @@ public sealed class GameServiceTest
             new DecisionClock(this._time),
             settings,
             this._players,
-            this._gate
+            this._gate,
+            this._lobby
         );
 
     private Task<GameId> CreateSecondFirst() =>

@@ -75,6 +75,13 @@ internal sealed class GameApi(HttpClient http)
             cancellationToken
         );
 
+    /// <summary>
+    /// The seats the outside bot whose token <paramref name="botToken"/> is, is invited to take. Asking tells the
+    /// server the bot is waiting for invitations, for a minute: ask every few seconds while it is.
+    /// </summary>
+    public Task<List<Invitation>> Invitations(string botToken, CancellationToken cancellationToken) =>
+        this.Send<List<Invitation>>(HttpMethod.Get, "api/players/me/invitations", null, botToken, cancellationToken);
+
     private async Task<T> Send<T>(
         HttpMethod method,
         string route,

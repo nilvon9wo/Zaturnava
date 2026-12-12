@@ -21,10 +21,10 @@ public sealed record GameRecord(
 )
 {
     /// <summary>
-    /// Whether the game waits for people to take its open seats: until every seat is held, nothing is played,
-    /// by a person or a bot, and no decision is timed.
+    /// Whether the game waits for people to take its open seats, or outside bots the seats they are invited to: until
+    /// every seat is held, nothing is played, by a person or a bot, and no decision is timed.
     /// </summary>
-    public bool IsWaiting => this.Controllers.Any(controller => controller.IsOpen);
+    public bool IsWaiting => this.Controllers.Any(controller => controller.IsAwaited);
 
     /// <summary>
     /// Whether the game has ended, as last saved; none, for a game saved before this was kept, until it is worked out

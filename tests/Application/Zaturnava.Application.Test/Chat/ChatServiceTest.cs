@@ -36,7 +36,8 @@ public sealed class ChatServiceTest
             new DecisionClock(this._time),
             GameServiceSettings.Default,
             new InMemoryPlayerStore(),
-            new GameGate()
+            new GameGate(),
+            new OutsideBotLobby(this._time)
         );
         DecisionClock clock = new(this._time);
         this._chat = new ChatService(

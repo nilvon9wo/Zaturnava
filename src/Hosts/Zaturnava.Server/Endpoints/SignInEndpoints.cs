@@ -45,6 +45,7 @@ internal static class SignInEndpoints
         _ = routes.MapPost(GameRoutes.MyBots, RegisterBot);
         _ = routes.MapPost(GameRoutes.MyBots + "/{botId}/token", BotToken);
         _ = routes.MapDelete(GameRoutes.MyBots + "/{botId}", RemoveBot);
+        _ = routes.MapGet(GameRoutes.Invitations, Invitations);
         _ = routes.MapGet(GameRoutes.Players + "/{playerId}", Profile);
         _ = routes.MapPost(GameRoutes.Aliases, TakeAlias);
         _ = routes.MapGet(GameRoutes.MyAlias, MyAlias);
@@ -298,6 +299,28 @@ internal static class SignInEndpoints
         SeatToken.OrNull(request) is { } token
         && await players.BotToken(token, new PlayerId(botId), cancellationToken) is { } issued
             ? TypedResults.Ok(new OutsideBotDto(botId, string.Empty) { Token = issued })
+            : TypedResults.Unauthorized();
+
+    /// <summary>
+    /// The seats the outside bot the token stands for is invited to take; asking, it says it waits for invitations.
+    /// Refused, for any other token.
+    /// </summary>
+    private static async Task<Results<Ok<ImmutableList<InvitationDto>>, UnauthorizedHttpResult>> Invitations(
+        HttpRequest request,
+        PlayerService players,
+        GameService games,
+        CancellationToken cancellationToken
+    ) =>
+        SeatToken.OrNull(request) is { } token
+        && PlayerService.IsBotToken(token)
+        && await players.Find(token, cancellationToken) is { Owner: not null } bot
+            ? TypedResults.Ok<ImmutableList<InvitationDto>>(
+                [
+                    .. (await games.Invitations(bot.Id, cancellationToken)).Select(invitation =>
+                        new InvitationDto(invitation.Game.Value, invitation.Seat.Value, invitation.RulesetId)
+                    ),
+                ]
+            )
             : TypedResults.Unauthorized();
 
     /// <summary>Forgets the player's outside bot; refused, if it is not theirs.</summary>
