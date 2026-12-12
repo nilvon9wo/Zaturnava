@@ -49,7 +49,8 @@ internal sealed record GameCreated(string GameId);
 
 internal sealed record SeatClaimed(string Token);
 
-internal sealed record CreateGame(string RulesetId, ImmutableList<string?> Bots);
+/// <summary>A game to create; <see cref="IsDrafted"/>, its players draft their armies, in a game that may.</summary>
+internal sealed record CreateGame(string RulesetId, ImmutableList<string?> Bots, bool IsDrafted = false);
 
 internal sealed record ClaimSeat(string? Nickname, bool IsAi);
 

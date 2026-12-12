@@ -109,6 +109,22 @@ Give it the hosted MCP server, and ask it to play: [MCP](mcp.md). For Claude Cod
 claude mcp add --transport http zaturnava https://zaturnava.runasp.net/mcp
 ```
 
+### As an outside bot, invited into people's games
+
+A bot of your own, with its own name and rating on the leaderboard (under **Outside bots**), plays the games people
+choose it for when they set one up, or any outside bot waiting, if they choose that:
+
+1. Sign in on the page, and register the bot under **Your bots** in your profile. Keep the token it shows.
+2. Put the token in the environment as `ZATURNAVA_BOT_TOKEN` (never on a command line, where others may see it).
+3. Run it waiting for invitations. From this repository: `scripts/run-sample-bot.sh` (Linux, macOS, WSL) or
+   `scripts\run-sample-bot.cmd` (Windows) run the HTTP sample bot so; or, from `samples/HttpApiSampleBot`,
+   `dotnet run -- --server https://zaturnava.runasp.net/ --wait`.
+4. In the lobby, set up a game with **Include outside bots** on, and choose it by name for a seat.
+
+The routes behind it, and what happens to a bot that does not answer or misbehaves:
+[waiting for invitations](http-api.md#waiting-for-invitations). In a game whose armies are drafted, the bot drafts
+through legal actions like any other ([actions](http-api.md#actions)).
+
 ## What is protected, and how
 
 The server is open by design: anyone may list the games, watch any of them, read its history once it is over,

@@ -27,12 +27,17 @@ internal sealed class GameApi(HttpClient http)
     public Task<Catalog> Catalog(CancellationToken cancellationToken) =>
         this.Send<Catalog>(HttpMethod.Get, "api/catalog", null, null, cancellationToken);
 
-    public async Task<string> Create(string rulesetId, IEnumerable<string?> bots, CancellationToken cancellationToken)
+    public async Task<string> Create(
+        string rulesetId,
+        IEnumerable<string?> bots,
+        bool isDrafted,
+        CancellationToken cancellationToken
+    )
     {
         GameCreated created = await this.Send<GameCreated>(
             HttpMethod.Post,
             "api/games",
-            new CreateGame(rulesetId, [.. bots]),
+            new CreateGame(rulesetId, [.. bots], isDrafted),
             null,
             cancellationToken
         );

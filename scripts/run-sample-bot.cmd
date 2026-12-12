@@ -6,7 +6,7 @@ rem     set ZATURNAVA_BOT_TOKEN=bot-...
 rem     scripts\run-sample-bot.cmd [server]
 rem
 rem The token is your outside bot's: sign in on the page, open your profile, and register a bot under
-rem "Your outside bots". The server defaults to the live one. Needs the .NET 10 SDK. For several bots at once, use
+rem "Your bots". The server defaults to the live one. Needs the .NET 10 SDK. For several bots at once, use
 rem scripts/run-sample-bot.sh, with ZATURNAVA_BOT_TOKENS.
 setlocal
 if "%ZATURNAVA_BOT_TOKEN%"=="" (
