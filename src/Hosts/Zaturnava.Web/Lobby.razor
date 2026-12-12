@@ -341,7 +341,12 @@
                             <span class="seat-name">
                                 @RoleOf(this.Ruleset(catalog), this._colour, seat), @SeatName(this.Ruleset(catalog).SeatNames, seat)
                             </span>
+                            @* each select made anew when its options change, as for another size: the browser, its
+                               chosen option taken away and another of the same value put in, shows another choice,
+                               and Blazor sets the value again only when it changes (report edbfbe18, 2026-12-12: "I
+                               changed from small to medium and the specific bots selected for enemies changed") *@
                             <select class="strength"
+                                    @key="this.OptionsKey(StrengthSelect, seat, null)"
                                     @bind="this._levels[seat]"
                                     @bind:after="() => this.Chose(seat)">
                                 @if (this._unmet.GetValueOrDefault(seat) is { } unmet)
@@ -361,6 +366,7 @@
                             @if (this.StrengthOf(seat) is { } strength && (strength.Bots.Count > 1 || moved is not null))
                             {
                                 <select class="pick"
+                                        @key="this.OptionsKey(PickSelect, seat, moved)"
                                         aria-label="Which bot"
                                         @bind="this._picks[seat]"
                                         @bind:after="() => this.Picked(seat)">
@@ -2574,6 +2580,32 @@
     /// <summary>Whether any seat's bot, chosen, is offered now at another strength than its seat's.</summary>
     private bool HasMovedStrength(CatalogDto catalog) =>
         OthersOf(this.Ruleset(catalog), this._colour).Any(seat => this.MovedStrengthOf(seat) is not null);
+
+    /// <summary>
+    /// What a seat's selects offer: the size, the strengths and their bots, the seat's own strength, a bot of it offered
+    /// now at <paramref name="moved"/>, and a strength none is left for. A select is made anew when this changes, so
+    /// that the browser shows what is chosen (report edbfbe18); <paramref name="select"/> tells a seat's two apart.
+    /// </summary>
+    private string OptionsKey(string select, int seat, Strength? moved) =>
+        string.Join(
+            '|',
+            [
+                select,
+                this._rulesetId,
+                seat.ToString(CultureInfo.InvariantCulture),
+                this._unmet.GetValueOrDefault(seat) ?? string.Empty,
+                moved?.Name ?? string.Empty,
+                .. this._strengths.Select(strength =>
+                    strength.Name + ":" + string.Join(',', strength.Bots.Select(bot => bot.Id))
+                ),
+            ]
+        );
+
+    /// <summary>The seat's select of strengths, for its key (<see cref="OptionsKey"/>).</summary>
+    private const string StrengthSelect = "strength";
+
+    /// <summary>The seat's select of bots, for its key (<see cref="OptionsKey"/>).</summary>
+    private const string PickSelect = "pick";
 
     private static bool IsAmong(Strength strength, string bot) => strength.Bots.Any(offered => offered.Id == bot);
 

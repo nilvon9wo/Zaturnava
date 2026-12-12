@@ -8,6 +8,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-11
 
+- **The lobby's seat selects show the bots chosen after another size** (report edbfbe18: "I changed from small to
+  medium and the specific bots selected for enemies changed"). The lobby kept each seat's bot, as its tests show, but
+  the page could show another: a bot rated otherwise at the new size moves to its own option ("now medium"), so the
+  option the browser had selected was taken away and another of the same value put in, and Blazor sets a select's
+  value again only when it changes. Each seat's selects are now made anew whenever what they offer changes. Not seen
+  in a browser here: tests read the value, not what the browser shows.
 - **Red's Berolina Pawn took diagonally because its limit was bought off** (report 9a720a2d, game 1de1d625, Grand
   Legions small: "How ... did the Red Pawn (Berolina) move from b2 to a1? It captures straight, not diagonal!").
   Replayed: no rule broken. Red's army faces toward column a, so a1 is diagonally ahead of b2. Red had bought off that
