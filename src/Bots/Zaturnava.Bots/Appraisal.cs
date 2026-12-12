@@ -195,7 +195,7 @@ internal static class Appraisal
     {
         ImmutableDictionary<PieceId, SeatId> started =
             state.Start?.Occupants.Values.ToImmutableDictionary(piece => piece.Id, piece => piece.Owner)
-            ?? ImmutableDictionary<PieceId, SeatId>.Empty;
+            ?? [];
         return state.Position.Occupants.Values
             .Where(piece => state.Teams.AreAllied(piece.Owner, request.Seat)
                 && started.TryGetValue(piece.Id, out SeatId first)
