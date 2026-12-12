@@ -15,6 +15,12 @@ internal static class GameStarter
     /// </summary>
     public const int OwnAiLevel = -2;
 
+    /// <summary>
+    /// A seat's level, played by an outside bot, one named or any waiting for invitations (the user's spec of
+    /// 2026-12-09): offered only if the player includes outside bots.
+    /// </summary>
+    public const int OutsideLevel = -3;
+
     private static readonly string[] StrengthNames = ["Easy", "Medium", "Hard"];
 
     /// <summary>

@@ -56,6 +56,9 @@ public sealed class HttpGameClient(HttpClient http) : IGameServing
             cancellationToken
         );
 
+    public Task<ImmutableList<WaitingBotDto>> WaitingBots(CancellationToken cancellationToken) =>
+        this.Send<ImmutableList<WaitingBotDto>>(HttpMethod.Get, GameRoutes.WaitingBots, null, null, cancellationToken);
+
     public Task<ScenarioGamesRemovedDto> RemoveScenarioGames(CancellationToken cancellationToken) =>
         this.Send<ScenarioGamesRemovedDto>(HttpMethod.Delete, GameRoutes.ScenarioGames, null, null, cancellationToken);
 

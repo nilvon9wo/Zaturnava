@@ -564,6 +564,12 @@ internal sealed class FakeGameServer : IGameServing
             return this.OutsideBots.Count < before;
         });
 
+    /// <summary>The outside bots waiting for invitations: none, unless a test sets some.</summary>
+    public ImmutableList<WaitingBotDto> Waiting { get; set; } = [];
+
+    public Task<ImmutableList<WaitingBotDto>> WaitingBots(CancellationToken cancellationToken) =>
+        Task.FromResult(this.Waiting);
+
     /// <summary>The profiles anyone may see, by player id: none, unless a test sets some.</summary>
     public ImmutableDictionary<string, ProfileDto> Profiles { get; set; } = [];
 
