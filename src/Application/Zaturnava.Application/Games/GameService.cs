@@ -826,9 +826,9 @@ public sealed class GameService(
         this.Invitations(bot, wait, [], cancellationToken);
 
     /// <summary>
-    /// The seats <paramref name="bot"/> is invited to take (<see cref="Invitations(PlayerId, TimeSpan,
-    /// CancellationToken)"/>), the bot saying which <paramref name="games"/> it plays: each a game's id or a ruleset's;
-    /// none, every game (<see cref="OutsideBotLobby.GamesOf"/>). It is invited to no other.
+    /// The seats <paramref name="bot"/> is invited to take, as for every game, the bot saying which
+    /// <paramref name="games"/> it plays: each a game's id or a ruleset's; none, every game
+    /// (<see cref="OutsideBotLobby.GamesOf"/>). It is invited to no other.
     /// </summary>
     public async Task<ImmutableList<Invitation>?> Invitations(
         PlayerId bot,
