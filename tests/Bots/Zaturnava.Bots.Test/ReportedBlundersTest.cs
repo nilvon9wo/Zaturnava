@@ -457,10 +457,6 @@ public sealed class ReportedBlundersTest
     private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");
 
-    /// <summary>
-    /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
-    /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.
-    /// </summary>
     [Fact]
     public void MovesOf_WhenBlacksGuardOnA2IsOnTheLineToItsThroneOnC1_StepsToB1()
     {
@@ -480,15 +476,19 @@ public sealed class ReportedBlundersTest
 
         // Assert
         Assert.Equal(
-            ("janggi-guard", (CellId?)c1, true),
+            ((string?)"janggi-guard", (CellId?)c1, true),
             (
                 state.Position.PieceAt(a2)?.Kind.Value,
-                (state.Thrones ?? []).TryGetValue(black, out CellId throne) ? throne : null,
+                (state.Thrones ?? []).TryGetValue(black, out CellId throne) ? throne : (CellId?)null,
                 reach.Contains(b1)
             )
         );
     }
 
+    /// <summary>
+    /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
+    /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.
+    /// </summary>
     private static (IRulesApplying Rules, GameState State) Replayed(string file, SeatId seat, int from, int to) =>
         Replayed(
             file,
