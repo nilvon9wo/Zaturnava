@@ -476,10 +476,10 @@ public sealed class ReportedBlundersTest
 
         // Assert
         Assert.Equal(
-            ("janggi-guard", (CellId?)c1, true),
+            ("janggi-guard", c1, true),
             (
                 state.Position.PieceAt(a2)?.Kind.Value ?? string.Empty,
-                (state.Thrones ?? []).TryGetValue(black, out CellId throne) ? throne : (CellId?)null,
+                (state.Thrones ?? []).GetValueOrDefault(black),
                 reach.Contains(b1)
             )
         );
