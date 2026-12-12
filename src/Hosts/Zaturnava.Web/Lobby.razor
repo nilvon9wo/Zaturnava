@@ -371,7 +371,7 @@
                             {
                                 <select class="pick outside"
                                         aria-label="Which outside bot"
-                                        @bind="this.OutsidePick[seat]">
+                                        @bind="this._outsidePick[seat]">
                                     <option value="">Any waiting</option>
                                     @foreach (WaitingBotDto bot in this._waitingBots)
                                     {
@@ -2313,7 +2313,7 @@
     private ImmutableList<WaitingBotDto> _waitingBots = [];
 
     /// <summary>The outside bot picked for each seat played by one, by id; empty, for any waiting.</summary>
-    private readonly SeatPicks OutsidePick = new();
+    private readonly SeatPicks _outsidePick = new();
 
     /// <summary>
     /// Whether seats may be played by outside bots: set, it is remembered, and those waiting are asked for; unset,
@@ -2353,7 +2353,7 @@
     /// <summary>Whether <paramref name="bot"/> was picked for an outside bot's seat other than <paramref name="seat"/>.</summary>
     private bool IsOutsidePicked(string bot, int seat) =>
         Enumerable.Range(0, this._levels.Count)
-            .Any(other => other != seat && this._levels[other] == OutsideLevel && this.OutsidePick[other] == bot);
+            .Any(other => other != seat && this._levels[other] == OutsideLevel && this._outsidePick[other] == bot);
 
     /// <summary>Each seat's outside bot picked, by id; empty, for any waiting, as for a seat never picked for.</summary>
     private sealed class SeatPicks
@@ -2669,7 +2669,7 @@
             seat == this._colour ? new SeatChoice(null)
             : this._levels[seat] == OutsideLevel ? new SeatChoice(
                 null,
-                this.OutsidePick[seat] is { Length: > 0 } bot ? $"outside:{bot}" : "outside"
+                this._outsidePick[seat] is { Length: > 0 } bot ? $"outside:{bot}" : "outside"
             )
             : new SeatChoice(this.StrengthOf(seat), this._picks[seat].Length == 0 ? null : this._picks[seat])
         );
