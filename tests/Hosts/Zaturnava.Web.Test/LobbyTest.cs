@@ -370,6 +370,44 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenASeatRememberedIsForAnOutsideBotAndTheyAreIncluded_KeepsIt()
+    {
+        // Arrange - Yellow set for an outside bot, and outside bots still included
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup").SetResult("strength");
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.outside-bots").SetResult("shown");
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,-3,0,2;,,,");
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.Render();
+
+        // Assert - the seats listed by their roles: the ally, Yellow, then the enemies
+        Assert.Equal(
+            "0|-3|2",
+            string.Join('|', lobby.FindAll("select.strength").Select(strength => strength.GetAttribute("value")))
+        );
+    }
+
+    [Fact]
+    public void Render_WhenSeveralOutsideBotsAreWaiting_SaysHowMany()
+    {
+        // Arrange
+        this._page.Server.Waiting =
+        [
+            new WaitingBotDto("p-rook", "Rook", "Ada"),
+            new WaitingBotDto("p-deep", "Deep", "Lev"),
+        ];
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.outside-bots").SetResult("shown");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.FindAll("select.strength")[1].Change("-3");
+
+        // Assert
+        Assert.Contains("2 outside bots are waiting now.", lobby.Find("p.hint.outside-bots").TextContent);
+    }
+
+    [Fact]
     public void Render_WhenTheSeatsRememberedNameTheirStrengths_RestoresEachByNameNotByItsPlaceInTheList()
     {
         // Arrange - Black and Yellow hard and Red medium, by name, though their places in the list of strengths, saved
@@ -2549,6 +2587,97 @@ public sealed class LobbyTest : IDisposable
         Assert.Equal(
             (DocsLinks.Bots, (string?)null, 2),
             (hint, this._page.Server.Created!.Bots[1], this._page.Server.Created.Bots.OfType<string>().Count())
+        );
+    }
+
+    [Fact]
+    public void ByStrength_WhenOutsideBotsWereNeverIncluded_OffersNone()
+    {
+        // Arrange - the user's spec of 2026-12-09: humans and our own bots, by default
+
+        // Act
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Assert
+        Assert.Equal(
+            (false, 0),
+            (
+                lobby.Find("label.outside-bots input").HasAttribute("checked"),
+                lobby.FindAll("select.strength")[1].QuerySelectorAll("option[value='-3']").Length
+            )
+        );
+    }
+
+    [Fact]
+    public void IncludeOutsideBots_WhenTicked_RemembersItAndOffersThemForEachSeat()
+    {
+        // Arrange
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.Find("label.outside-bots input").Change(true);
+
+        // Assert
+        Assert.Equal(
+            ("shown", 1),
+            (
+                $"{this._page.JSInterop.Invocations["zaturnava.save"]
+                    .Last(call => $"{call.Arguments[0]}" == "zaturnava.outside-bots")
+                    .Arguments[1]}",
+                lobby.FindAll("select.strength")[1].QuerySelectorAll("option[value='-3']").Length
+            )
+        );
+    }
+
+    [Fact]
+    public void Play_WhenAnOutsideBotIsPickedByName_SeatsItByName()
+    {
+        // Arrange - Yellow is for Ada's bot Rook, waiting now
+        this._page.Server.Waiting = [new WaitingBotDto("p-rook", "Rook", "Ada")];
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.outside-bots").SetResult("shown");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.FindAll("select.strength")[1].Change("-3");
+        lobby.Find("select.pick.outside").Change("p-rook");
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        Assert.Equal("outside:p-rook", this._page.Server.Created!.Bots[1]);
+    }
+
+    [Fact]
+    public void Play_WhenASeatIsForAnyOutsideBot_LeavesItToChance()
+    {
+        // Arrange - Yellow is for whichever outside bot is waiting
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.outside-bots").SetResult("shown");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.FindAll("select.strength")[1].Change("-3");
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        Assert.Equal("outside", this._page.Server.Created!.Bots[1]);
+    }
+
+    [Fact]
+    public void IncludeOutsideBots_WhenUnticked_SeatsOneOfOursWhereAnOutsideBotWas()
+    {
+        // Arrange
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.outside-bots").SetResult("shown");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.FindAll("select.strength")[1].Change("-3");
+
+        // Act
+        lobby.Find("label.outside-bots input").Change(false);
+
+        // Assert
+        Assert.False(
+            int.Parse(
+                lobby.FindAll("select.strength")[1].GetAttribute("value")!,
+                System.Globalization.CultureInfo.InvariantCulture
+            ) < 0
         );
     }
 

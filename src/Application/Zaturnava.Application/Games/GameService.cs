@@ -841,6 +841,27 @@ public sealed class GameService(
         return await this._lobby.Wait(bot, wait, cancellationToken);
     }
 
+    /// <summary>
+    /// The outside bots waiting for invitations now (<see cref="OutsideBotLobby.Available"/>), still known, by name,
+    /// each with its owner's name (<see cref="PlayerService.Deleted"/>, if they are no longer known).
+    /// </summary>
+    public async Task<ImmutableList<(Player Bot, string Owner)>> WaitingBots(CancellationToken cancellationToken)
+    {
+        ImmutableDictionary<PlayerId, Player> bots =
+            await this._players.ByIds(this._lobby.Available, cancellationToken);
+        ImmutableDictionary<PlayerId, string> owners = await this._players.Names(
+            [.. bots.Values.Select(bot => bot.Owner).OfType<PlayerId>()],
+            cancellationToken
+        );
+        return
+        [
+            .. bots.Values
+                .Where(bot => bot.Owner is not null)
+                .OrderBy(bot => bot.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(bot => (bot, owners.GetValueOrDefault(bot.Owner!.Value, PlayerService.Deleted))),
+        ];
+    }
+
     /// <summary>Invites the outside bot of each seat kept for one in <paramref name="record"/>.</summary>
     private void Invite(GameRecord record)
     {

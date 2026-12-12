@@ -355,6 +355,11 @@
                                 }
                                 <option value="@PersonLevel">Person</option>
                                 <option value="@OwnAiLevel">Your own AI</option>
+                                @* still shown for a seat set so before they were left out: kept, never undone unsaid *@
+                                @if (this._areOutsideBotsIncluded || this._levels[seat] == OutsideLevel)
+                                {
+                                    <option value="@OutsideLevel">Outside bot</option>
+                                }
                                 @foreach (int level in Enumerable.Range(0, this._strengths.Count))
                                 {
                                     <option value="@level" disabled="@(!this.HasRoom(level, seat))">
@@ -362,6 +367,20 @@
                                     </option>
                                 }
                             </select>
+                            @if (this._levels[seat] == OutsideLevel)
+                            {
+                                <select class="pick outside"
+                                        aria-label="Which outside bot"
+                                        @bind="this._outsidePick[seat]">
+                                    <option value="">Any waiting</option>
+                                    @foreach (WaitingBotDto bot in this._waitingBots)
+                                    {
+                                        <option value="@bot.Id" disabled="@this.IsOutsidePicked(bot.Id, seat)">
+                                            🔌 @bot.Name (@bot.Owner's bot)
+                                        </option>
+                                    }
+                                </select>
+                            }
                             @{ Strength? moved = this.MovedStrengthOf(seat); }
                             @if (this.StrengthOf(seat) is { } strength && (strength.Bots.Count > 1 || moved is not null))
                             {
@@ -438,6 +457,24 @@
                         <option value="@UnconfirmedBots.LeftOut">Left out</option>
                     </select>
                 </label>
+                @* off by default, remembered once ticked (the user's spec of 2026-12-09) *@
+                <label class="outside-bots" title="@OutsideBotsTip">
+                    <input type="checkbox" @bind="this.AreOutsideBotsIncluded" />
+                    Include outside bots
+                </label>
+                @if (this._levels.Contains(OutsideLevel))
+                {
+                    <p class="hint outside-bots">
+                        <span aria-hidden="true">🔌</span>
+                        @(this._waitingBots.Count switch
+                        {
+                            0 => "No outside bot is waiting now: a seat for any is played by one of ours.",
+                            1 => "1 outside bot is waiting now.",
+                            var count => $"{count} outside bots are waiting now.",
+                        })
+                        <button type="button" class="link" @onclick="this.RefreshWaitingBots">Look again</button>
+                    </p>
+                }
                 @if (this._levels.Contains(OwnAiLevel))
                 {
                     <p class="hint own-ai">
@@ -936,6 +973,7 @@
     private ImmutableList<AwaitedGameDto> _awaited = [];
     private const int PersonLevel = GameStarter.PersonLevel;
     private const int OwnAiLevel = GameStarter.OwnAiLevel;
+    private const int OutsideLevel = GameStarter.OutsideLevel;
 
     private SetupMode _mode;
     private int _colour;
@@ -1325,8 +1363,11 @@
             && setup.Picks.Count == seats
             && setup.Colour >= 0
             && setup.Colour < seats
-            && setup.Levels.All(level => level >= OwnAiLevel);
+            && setup.Levels.All(level => level >= this.LeastLevel);
     }
+
+    /// <summary>The least level a seat may be set at: an outside bot's, only while they are included.</summary>
+    private int LeastLevel => this._areOutsideBotsIncluded ? OutsideLevel : OwnAiLevel;
 
     /// <summary>
     /// The seats as <paramref name="setup"/> names them: each at the strength of its name, if it still has a bot left
@@ -1407,6 +1448,11 @@
         {
             this.Ask(other, asked);
         }
+
+        if (this._levels[seat] == OutsideLevel)
+        {
+            _ = this.RefreshWaitingBots();
+        }
     }
 
     /// <summary>
@@ -1477,7 +1523,7 @@
             && setup.Colour < seats
             && setup.Levels.Count == seats
             && setup.Picks.Count == seats
-            && setup.Levels.All(level => level >= OwnAiLevel && level < this._strengths.Count);
+            && setup.Levels.All(level => level >= this.LeastLevel && level < this._strengths.Count);
     }
 
     /// <summary>The choices but the seats as <paramref name="setup"/> has them, those the game still offers.</summary>
@@ -1955,6 +2001,12 @@
         this._rating = RatingSystems.Of(await this.Browser.Leaderboard());
         this._unconfirmedChosen = await this.Browser.Unconfirmed();
         this._unconfirmed = this._unconfirmedChosen ?? this._unconfirmed;
+        this._areOutsideBotsIncluded = await this.Browser.AreOutsideBotsIncluded();
+        if (this._areOutsideBotsIncluded)
+        {
+            _ = this.RefreshWaitingBots();
+        }
+
         string? last = await this.Browser.LastGame();
         ImmutableList<RulesetDto> games = this.GamesOf(catalog);
         RulesetDto first = games.FirstOrDefault(game => game.Game == last) ?? games[0];
@@ -2250,6 +2302,71 @@
         );
 
     /// <summary>What the choice of how to offer bots with unknown or unconfirmed ratings means.</summary>
+    private const string OutsideBotsTip =
+        "Bots other people run on their own computers, waiting to be invited: offered as \"Outside bot\" for any "
+        + "seat, one by name or any of them; one that does not answer in time is replaced by one of ours";
+
+    /// <summary>Whether seats may be played by outside bots (<see cref="Browser.AreOutsideBotsIncluded"/>).</summary>
+    private bool _areOutsideBotsIncluded;
+
+    /// <summary>The outside bots waiting for invitations, as last asked, by name.</summary>
+    private ImmutableList<WaitingBotDto> _waitingBots = [];
+
+    /// <summary>The outside bot picked for each seat played by one, by id; empty, for any waiting.</summary>
+    private readonly SeatPicks _outsidePick = new();
+
+    /// <summary>
+    /// Whether seats may be played by outside bots: set, it is remembered, and those waiting are asked for; unset,
+    /// each seat played by one is played by a bot of ours instead, of the strength nearest medium with one left.
+    /// </summary>
+    private bool AreOutsideBotsIncluded
+    {
+        get => this._areOutsideBotsIncluded;
+        set
+        {
+            this._areOutsideBotsIncluded = value;
+            _ = this.Browser.SetOutsideBotsIncluded(value);
+            if (value)
+            {
+                _ = this.RefreshWaitingBots();
+                return;
+            }
+
+            foreach (int seat in Enumerable.Range(0, this._levels.Count).Where(seat => this._levels[seat] == OutsideLevel))
+            {
+                this._levels[seat] = GameStarter.LevelWithRoom(
+                    this._strengths,
+                    this._levels.Where((_, other) => other != seat),
+                    this._strengths.Count / 2
+                );
+            }
+        }
+    }
+
+    /// <summary>Asks which outside bots are waiting now, and shows them.</summary>
+    private async Task RefreshWaitingBots()
+    {
+        this._waitingBots = await this.Games.WaitingBots(CancellationToken.None);
+        this.StateHasChanged();
+    }
+
+    /// <summary>Whether <paramref name="bot"/> was picked for an outside bot's seat other than <paramref name="seat"/>.</summary>
+    private bool IsOutsidePicked(string bot, int seat) =>
+        Enumerable.Range(0, this._levels.Count)
+            .Any(other => other != seat && this._levels[other] == OutsideLevel && this._outsidePick[other] == bot);
+
+    /// <summary>Each seat's outside bot picked, by id; empty, for any waiting, as for a seat never picked for.</summary>
+    private sealed class SeatPicks
+    {
+        private readonly Dictionary<int, string> _picked = [];
+
+        public string this[int seat]
+        {
+            get => this._picked.GetValueOrDefault(seat, string.Empty);
+            set => this._picked[seat] = value;
+        }
+    }
+
     private const string UnconfirmedTip =
         "Bots whose rating at this game is unknown, or rests on too few games to be sure: offered as medium, "
         + "at the strength their unconfirmed rating says, or not at all";
@@ -2549,9 +2666,12 @@
     /// <summary>How each seat set up by strength is played: the player's own, and a person's, by no bot.</summary>
     private IEnumerable<SeatChoice> ChoicesOfSeats() =>
         Enumerable.Range(0, this._levels.Count).Select(seat =>
-            seat == this._colour
-                ? new SeatChoice(null)
-                : new SeatChoice(this.StrengthOf(seat), this._picks[seat].Length == 0 ? null : this._picks[seat])
+            seat == this._colour ? new SeatChoice(null)
+            : this._levels[seat] == OutsideLevel ? new SeatChoice(
+                null,
+                this._outsidePick[seat] is { Length: > 0 } bot ? $"outside:{bot}" : "outside"
+            )
+            : new SeatChoice(this.StrengthOf(seat), this._picks[seat].Length == 0 ? null : this._picks[seat])
         );
 
     /// <summary>The strength the seat is played at; none, if by a person or the player's own AI.</summary>

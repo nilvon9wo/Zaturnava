@@ -1122,6 +1122,23 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
     }
 
     [Fact]
+    public async Task WaitingBots_WhenABotHasAskedForInvitations_ListsItWithItsOwner()
+    {
+        // Arrange - the user's spec of 2026-12-09: a game may name an outside bot that is available
+        HttpGameClient client = server.GameClient();
+        string token = TokenOf(await this.Done("GitHub|97|Ines", SigningInServer.Page));
+        OutsideBotDto bot = await client.RegisterBot(token, "Ines Engine", this._cancellation)
+            ?? throw new InvalidOperationException();
+        _ = await client.Invitations(bot.Token!, 0, this._cancellation);
+
+        // Act
+        ImmutableList<WaitingBotDto> waiting = await client.WaitingBots(this._cancellation);
+
+        // Assert
+        Assert.Contains(new WaitingBotDto(bot.Id, "Ines Engine", "Ines"), waiting);
+    }
+
+    [Fact]
     public async Task Invitations_WhenAskedAgainAtOnceWithoutWaiting_IsRefusedAsTooManyRequests()
     {
         // Arrange - the user, 2026-12-12: bots must not wear the free server out

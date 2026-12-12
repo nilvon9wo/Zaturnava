@@ -47,6 +47,7 @@ internal static class SignInEndpoints
         _ = routes.MapPost(GameRoutes.MyBots + "/{botId}/token", BotToken);
         _ = routes.MapDelete(GameRoutes.MyBots + "/{botId}", RemoveBot);
         _ = routes.MapGet(GameRoutes.Invitations, Invitations);
+        _ = routes.MapGet(GameRoutes.WaitingBots, WaitingBots);
         _ = routes.MapGet(GameRoutes.Players + "/{playerId}", Profile);
         _ = routes.MapPost(GameRoutes.Aliases, TakeAlias);
         _ = routes.MapGet(GameRoutes.MyAlias, MyAlias);
@@ -342,6 +343,19 @@ internal static class SignInEndpoints
             ]
         );
     }
+
+    /// <summary>The outside bots waiting for invitations now, by name, each with its owner's name.</summary>
+    private static async Task<Ok<ImmutableList<WaitingBotDto>>> WaitingBots(
+        GameService games,
+        CancellationToken cancellationToken
+    ) =>
+        TypedResults.Ok<ImmutableList<WaitingBotDto>>(
+            [
+                .. (await games.WaitingBots(cancellationToken)).Select(waiting =>
+                    new WaitingBotDto(waiting.Bot.Id.Value, waiting.Bot.Name, waiting.Owner)
+                ),
+            ]
+        );
 
     /// <summary>Forgets the player's outside bot; refused, if it is not theirs.</summary>
     private static async Task<Results<NoContent, UnauthorizedHttpResult>> RemoveBot(

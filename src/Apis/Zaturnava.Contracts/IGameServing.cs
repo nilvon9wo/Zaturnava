@@ -235,6 +235,11 @@ public interface IGameServing
     /// <summary>Forgets the player's outside bot; whether there was one of theirs to forget.</summary>
     Task<bool> RemoveBot([Required] string token, [Required] string botId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The outside bots waiting for invitations now, by name (<see cref="WaitingBotDto"/>), for a new game to name.
+    /// </summary>
+    Task<ImmutableList<WaitingBotDto>> WaitingBots(CancellationToken cancellationToken);
+
     /// <summary>The player's profile, as anyone may see it; none, if no such player is known.</summary>
     Task<ProfileDto?> Profile([Required] string playerId, CancellationToken cancellationToken);
 
