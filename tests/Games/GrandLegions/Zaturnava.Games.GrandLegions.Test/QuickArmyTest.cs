@@ -798,6 +798,58 @@ public sealed class QuickArmyTest
     }
 
     [Theory]
+    [InlineData(GrandLegionsPieces.VariantsFairy, "Western", "western-pawn")]
+    [InlineData(GrandLegionsPieces.VariantsFairy - 1, "Western", "berolina-pawn|courier|western-pawn")]
+    [InlineData(GrandLegionsPieces.VariantsFairy, "Fairy", "berolina-pawn|courier|minister|courtier")]
+    [InlineData(GrandLegionsPieces.VariantsFairy - 1, "Fairy", "minister|courtier")]
+    public void Pick_ForAPurist_DealsInfantryOnlyOfItsOwnGameTheVariantsFairyFromTheirEdition(
+        int edition,
+        string family,
+        string expected
+    )
+    {
+        // Arrange - the user's report fe5753b8, 2026-12-12: Philidor, "the Western purist", dealt Berolina Pawns and
+        // no Western Pawn at all: "The only infantry a western purist should have is the Pawn (Western)"; the large
+        // game, at the budget dealing gives it; a game dealt before replays as then
+        QuickGame played = QuickGame.Large with { Edition = edition };
+        QuickGame game = played with { Budget = QuickArmy.BudgetOf(played) };
+
+        // Act - 100 armies of the family, by seeds spread apart
+        ImmutableHashSet<string> infantry =
+        [
+            .. Enumerable.Range(0, 100)
+                .SelectMany(seed => QuickArmy.Pick(game, new Random((seed * 104_729) + 12_345), family))
+                .Where(piece => piece.Class == PieceClass.Infantry)
+                .Select(piece => piece.Id.Value),
+        ];
+
+        // Assert
+        Assert.Equal([.. expected.Split('|')], infantry);
+    }
+
+    [Theory]
+    [InlineData(GrandLegionsPieces.VariantsFairy, "Xiangqi", false)]
+    [InlineData(GrandLegionsPieces.VariantsFairy - 1, "Xiangqi", true)]
+    [InlineData(GrandLegionsPieces.VariantsFairy, "Fairy", true)]
+    [InlineData(GrandLegionsPieces.VariantsFairy - 1, "Fairy", false)]
+    public void OfFamily_ForTheManchuChariot_IsFairyFromItsEditionXiangqisBefore(
+        int edition,
+        string family,
+        bool isDealt
+    )
+    {
+        // Arrange - Manchu chess is a variant of Xiangqi, not Xiangqi (the user, 2026-12-12: purists "should only
+        // have pieces from the EXACT game which inspire them")
+        QuickGame game = QuickGame.Large with { Edition = edition };
+
+        // Act
+        ImmutableList<GrandPiece> pieces = QuickArmy.OfFamily(QuickArmy.Eligible(game), family, game.Edition);
+
+        // Assert
+        Assert.Equal(isDealt, pieces.Any(piece => piece.Id == GrandLegionsPieces.ManchuChariot));
+    }
+
+    [Theory]
     [InlineData("Makruk", "King (Western)|Noble (Makruk)|Courtier|Pawn (Makruk)|Rook (Western)|Knight (Western)", 18)]
     // a host of Men, not the two the minimum asks (the user's report of 2026-11-28: Palamedes dealt a King and two Men)
     [InlineData("Checkers", "King (Checkers)|Man", 18)]

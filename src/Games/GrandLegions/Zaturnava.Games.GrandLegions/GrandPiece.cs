@@ -49,8 +49,31 @@ public sealed record GrandPiece(
     public GrandPiece ValuedBefore(int edition, int value) =>
         this with { EarlierValues = this.EarlierValues.SetItem(edition, value) };
 
-    /// <summary>Whether its own promotion is on the last row, as a Western or a Checkers piece's is.</summary>
-    public bool PromotesOnLastRow => this.Tradition is Tradition.Western or Tradition.Checkers;
+    /// <summary>
+    /// Whether its own promotion is on the last row, as a Western or a Checkers piece's is, or the Berolina Pawn's,
+    /// a Western Pawn's turned about (<see cref="PromotingOnLastRow"/>).
+    /// </summary>
+    public bool PromotesOnLastRow =>
+        this.Tradition is Tradition.Western or Tradition.Checkers || this.IsLastRowPromoting;
+
+    /// <summary>Whether it promotes on the last row whatever its tradition (<see cref="PromotesOnLastRow"/>).</summary>
+    private bool IsLastRowPromoting { get; init; }
+
+    /// <summary>The same piece, promoting on the last row, as a Western piece does.</summary>
+    public GrandPiece PromotingOnLastRow() => this with { IsLastRowPromoting = true };
+
+    /// <summary>
+    /// The edition from which it is a piece of its own <see cref="Tradition"/>'s game; before it, of another's
+    /// (<see cref="FairySince"/>). The first, for most.
+    /// </summary>
+    public int TraditionSince { get; init; }
+
+    /// <summary>
+    /// The same piece, a Fairy piece from <paramref name="edition"/>, <paramref name="earlier"/>'s before it: so that a
+    /// game dealt before replays as it was dealt.
+    /// </summary>
+    public GrandPiece FairySince(int edition, Tradition earlier) =>
+        this with { TraditionSince = edition, AlsoInBefore = this.AlsoInBefore.SetItem(earlier, edition) };
 
     /// <summary>The same piece, held back by <paramref name="restrictions"/>.</summary>
     public GrandPiece Restricted(params Restriction[] restrictions) => this with { Restrictions = [.. restrictions] };
@@ -90,6 +113,7 @@ public sealed record GrandPiece(
     /// then (<see cref="AlsoInBefore"/>).
     /// </summary>
     public bool IsOf(string family, int edition) =>
-        this.IsOf(family)
+        (this.Tradition.ToString() == family && edition >= this.TraditionSince)
+        || this.AlsoIn.Any(game => game.ToString() == family)
         || this.AlsoInBefore.Any(earlier => earlier.Key.ToString() == family && edition < earlier.Value);
 }

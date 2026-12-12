@@ -382,6 +382,13 @@ moves; the columns they left open filled in by the program, *Proposed*):
 - **Courier**: moves exactly as the Western King does, one square in any direction, without a leader's standing
   (*Stated*, 2026-11-13). Its symbol is a winged hat.
 
+All three are **Fairy** pieces, as the Chancellor, of Capablanca chess, is: each is of a chess variant, not of
+Western chess or Xiangqi itself, so a Western or Xiangqi purist (Philidor, Sun Tzu) is never dealt or drafts one
+(the user, 2026-12-12, report fe5753b8: "The only infantry a western purist should have is the Pawn (Western)";
+purists "should only have pieces from the EXACT game which inspire them"). Before edition 19 the Berolina Pawn and
+the Courier were counted Western, the Manchu Chariot Xiangqi, and a game dealt then replays so. The Berolina Pawn
+still promotes on the last rank, as the Western Pawn does.
+
 Their values, by the sheet's columns:
 
 | Piece | Leader | Reach | Premium | Powers | Limits | Value |
