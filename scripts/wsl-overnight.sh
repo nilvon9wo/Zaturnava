@@ -77,7 +77,22 @@ stop_step() {
     wait "$step" 2>/dev/null
     step=0
 }
-trap 'say "stopped"; stop_step; exit 130' INT TERM HUP
+# Ctrl+C stops the step and the run; pressed again while the step winds down, at once (2026-12-12: each press
+# started the wait again, saying "stopped", and the window had to be closed)
+stopping=0
+on_signal() {
+    if [ "$stopping" -eq 1 ]; then
+        say "stopping at once"
+        [ "$step" -gt 0 ] && kill -KILL -- "-$step" 2>/dev/null
+        exit 130
+    fi
+    stopping=1
+    say "stopping (up to a minute; Ctrl+C again to stop at once)"
+    stop_step
+    say "stopped"
+    exit 130
+}
+trap on_signal INT TERM HUP
 
 # Runs the command as a step, watching the control file: interrupted is 1 if it stopped the step, else 0 and the
 # step's own status is returned.
