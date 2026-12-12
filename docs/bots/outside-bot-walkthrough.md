@@ -62,6 +62,20 @@ are drafted, it drafts too: a throne, one piece at random, then the rest filled 
 
 Its games are rated on the leaderboard under **Outside bots**, but never a game against you or another of your bots.
 
+## Several bots
+
+Register each under **Your bots**, each with its own name and token, and run each with its own token: on Windows, one
+terminal each (step 2, with that bot's token); on Linux, macOS or WSL, all from one, their tokens in
+`ZATURNAVA_BOT_TOKENS`, separated by spaces (`scripts/run-sample-bot.sh`).
+
+- **Never run one token twice at once.** The server holds one request for invitations open per bot; a second copy's
+  requests are refused, and enough refusals count against the bot as asking too eagerly, which can bench it.
+- **Several of yours in one game** is fine: choose each by name for its own seat. The lobby offers no bot for two
+  seats, and the server refuses a game naming one twice; **Any waiting** never picks a bot already seated.
+- **One bot in several games** is fine too: one running copy plays every game it is invited to, at once.
+- **Ratings:** a game where your bots, or you, sit on both sides is never rated, so that no one rates themselves up
+  against themselves. Your bots allied with each other, against others, are rated as usual.
+
 ## 4. Stop it
 
 Ctrl+C in the terminal. A game it was playing goes on: a seat whose outside bot does not answer in time is played by
