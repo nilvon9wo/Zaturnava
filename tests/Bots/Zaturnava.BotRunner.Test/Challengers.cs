@@ -130,8 +130,21 @@ public sealed class TrapWarySage(Random random) : Challenger(
     "foreseeing traps"
 )
 {
-    private static Hunting Wary => Hunting.OfLeaders with { Traps = true };
+    internal static Hunting Wary => Hunting.OfLeaders with { Traps = true };
 }
+
+/// <summary>Tactician, foreseeing traps as <see cref="TrapWarySage"/> does.</summary>
+public sealed class TrapWaryTactician(Random random) : Challenger(
+    new TacticianBot(
+        random,
+        TacticianBot.Budget,
+        TacticianBot.Width,
+        Fallback(TrapWarySage.Wary),
+        Learned(TrapWarySage.Wary)
+    ),
+    "tactician-trap-wary",
+    "foreseeing traps"
+);
 
 /// <summary>
 /// Sage, foreseeing what a piece of an enemy army that two enemy seats move one after the other could step up and take
