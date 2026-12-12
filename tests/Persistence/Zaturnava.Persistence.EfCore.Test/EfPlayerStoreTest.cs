@@ -361,6 +361,32 @@ public sealed class EfPlayerStoreTest : IDisposable
     }
 
     [Fact]
+    public async Task KeepConduct_WhenTheBotIsKnown_KeepsHowItHasBehaved()
+    {
+        // Arrange - a bot freshly kept has done nothing wrong
+        await this._store.Add(Ada, this._cancellation);
+        BotConduct before = (await new EfPlayerStore(this._database.NewContext()).ById(Ada.Id, this._cancellation))!
+            .Conduct;
+        BotConduct conduct = BotConduct.Clean.Struck(
+            BotConductSettings.Default,
+            Misconduct.Silent,
+            true,
+            new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero),
+            "g1"
+        );
+
+        // Act
+        await this._store.KeepConduct(Ada.Id, conduct, this._cancellation);
+
+        // Assert
+        Player? found = await new EfPlayerStore(this._database.NewContext()).ById(Ada.Id, this._cancellation);
+        Assert.Equal(
+            (BotConduct.Clean, 1, 1, conduct.Events[0]),
+            (before, found?.Conduct.Strikes, found?.Conduct.ByChance, found?.Conduct.Events[0])
+        );
+    }
+
+    [Fact]
     public async Task KeepPreferences_WhenThePlayerIsKnown_KeepsTheirSettings()
     {
         // Arrange

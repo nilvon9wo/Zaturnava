@@ -38,6 +38,70 @@ public sealed class OutsideBotsTest : IDisposable
         );
     }
 
+    public static TheoryData<ConductDto?, string> Standings => new()
+    {
+        { null, "✓ Good standing" },
+        { new ConductDto(0, 0, false, 0, false, []), "✓ Good standing" },
+        { new ConductDto(2, 0, false, 0, false, []), "⚠ 2/3 strikes" },
+        { new ConductDto(0, 1, true, 1, false, []), "⚠ Benched: 1/3 games finished" },
+        { new ConductDto(0, 3, true, 0, true, []), "⛔ Barred from random games" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Standings), DisableDiscoveryEnumeration = true)]
+    public void Render_WhenListingTheBots_ShowsEachOnesStanding(ConductDto? conduct, string expected)
+    {
+        // Arrange - the user's spec of 2026-12-10, point 9: the owner told of every penalty
+        this._page.Server.OutsideBots = [new OutsideBotDto("deep", "Deep") { Conduct = conduct }];
+
+        // Act
+        IRenderedComponent<OutsideBots> bots = this.Render();
+
+        // Assert
+        Assert.Equal((expected, 0), (bots.Find("td.conduct").TextContent.Trim(), bots.FindAll("details").Count));
+    }
+
+    [Fact]
+    public void Render_WhenABotHasBeenStruck_ListsWhatHappenedNewestFirst()
+    {
+        // Arrange
+        DateTimeOffset at = new(2026, 12, 12, 10, 5, 0, TimeSpan.Zero);
+        string[] kinds = ["Returned", "Barred", "Benched", "TooEager", "Illegal", "Silent", "Unanswered", "Other"];
+        this._page.Server.OutsideBots =
+        [
+            new OutsideBotDto("deep", "Deep")
+            {
+                Conduct = new ConductDto(
+                    0,
+                    1,
+                    false,
+                    0,
+                    true,
+                    [.. kinds.Select(kind => new ConductEventDto(at, kind, kind == "Other" ? null : "g1"))]
+                ),
+            },
+        ];
+
+        // Act
+        IRenderedComponent<OutsideBots> bots = this.Render();
+
+        // Assert
+        Assert.Equal(
+            [
+                "2026-12-12 10:05|✓ Back in random games|g1",
+                "2026-12-12 10:05|⛔ Barred|g1",
+                "2026-12-12 10:05|⚠ Benched|g1",
+                "2026-12-12 10:05|Strike: asked too often|g1",
+                "2026-12-12 10:05|Strike: illegal moves|g1",
+                "2026-12-12 10:05|Strike: went silent, seat given away|g1",
+                "2026-12-12 10:05|Strike: invitation unanswered|g1",
+                "2026-12-12 10:05|Other|",
+            ],
+            bots.FindAll("details.conduct-events tr")
+                .Select(row => string.Join("|", row.QuerySelectorAll("td").Select(cell => cell.TextContent)))
+        );
+    }
+
     [Fact]
     public void IssueToken_WhenAsked_ShowsTheBotsNewToken()
     {

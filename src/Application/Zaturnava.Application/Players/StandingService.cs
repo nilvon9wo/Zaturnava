@@ -27,7 +27,8 @@ public sealed class StandingService(
     IBotLocating bots,
     IGamePersisting games,
     IPlayerPersisting players,
-    TimeProvider time
+    TimeProvider time,
+    BotConductSettings? conduct = null
 )
 {
     /// <summary>How long a game must wait untouched for a player's move to count as abandoned (Stated).</summary>
@@ -58,6 +59,7 @@ public sealed class StandingService(
     private readonly IGamePersisting _games = games;
     private readonly IPlayerPersisting _players = players;
     private readonly TimeProvider _time = time;
+    private readonly BotConductSettings _conduct = conduct ?? BotConductSettings.Default;
 
     /// <summary>
     /// Counts the games over, not yet counted, in their players' standings, up to <see cref="MostRatedAtOnce"/>: a
@@ -73,6 +75,7 @@ public sealed class StandingService(
                 if (this.Replayed(game) is { State.Outcome: { } outcome } snapshot)
                 {
                     await this.Rate(snapshot, outcome, cancellationToken);
+                    await this.CreditBenched(game, cancellationToken);
                 }
             }
             finally
@@ -266,6 +269,27 @@ public sealed class StandingService(
         rules.Id != rules.GameId && rules.SizableBoard is null
             ? [RatedAs(rules.GameId, areDiceOff), RatedAs(rules.Id, areDiceOff)]
             : [RatedAs(rules.GameId, areDiceOff)];
+
+    /// <summary>
+    /// Credits each outside bot benched for misbehaving that held its seat at <paramref name="game"/> to its end with a
+    /// game finished reliably (<see cref="BotConduct.Finished"/>): one whose seat was given to another for its going
+    /// silent no longer holds it.
+    /// </summary>
+    private async Task CreditBenched(GameRecord game, CancellationToken cancellationToken)
+    {
+        ImmutableDictionary<PlayerId, Player> held = await this._players.ByIds(
+            [.. game.Controllers.OfType<HumanSeat>().Select(seat => seat.Claimant).OfType<PlayerId>()],
+            cancellationToken
+        );
+        foreach (Player bot in held.Values.Where(player => player.Conduct.IsBenched))
+        {
+            await this._players.KeepConduct(
+                bot.Id,
+                bot.Conduct.Finished(this._conduct, this._time.GetUtcNow(), game.Id.Value),
+                cancellationToken
+            );
+        }
+    }
 
     private async Task Rate(GameSnapshot snapshot, GameOutcome outcome, CancellationToken cancellationToken)
     {

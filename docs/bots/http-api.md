@@ -347,6 +347,29 @@ must have asked for its invitations within the last minute, or the game is refus
 that does not claim its seat within a minute is replaced by one of the server's bots, so that the game goes on; a
 bot named is left for the game's creator to decide what to do.
 
+#### Misbehaving bots
+
+A bot that disrupts play takes a *strike* each time (the user's spec of 2026-12-10, wanted from the start): an
+invitation left unanswered; its seat given to another, for its going silent in a game; moves the rules do not allow
+(one strike a game, however many it tries); every 10 requests refused as too eager. At 3 strikes it is **benched**:
+never invited at random, still to be named; after 3 games finished holding its seat to the end, it is let back in.
+Benched 3 times, or twice with every strike taken in games it was invited to at random, it is **barred** from random
+games for good. A penalized bot is told so each time it asks for invitations, by the header
+`Zaturnava-Conduct: benched` or `barred`; its owner sees its standing, and its latest strikes and penalties, in their
+list of bots, `GET api/players/me/bots` (`conduct`), and on the page, in their profile.
+
+Every number above is the server's own setting, under `Conduct` in its configuration, so a host may change it without
+changing the code (the user, 2026-12-12), say as environment variables:
+
+| Setting | Proposed | What it is |
+|---|---|---|
+| `Conduct__StrikesToBench` | 3 | strikes that bench a bot |
+| `Conduct__ReliableToReturn` | 3 | games a benched bot must finish holding its seat to be let back in |
+| `Conduct__BenchingsToBar` | 3 | benchings that bar a bot for good |
+| `Conduct__BenchingsToBarAtRandom` | 2 | benchings that bar a bot whose every strike came in games it was invited to at random |
+| `Conduct__MostKept` | 20 | strikes and penalties kept for the owner to see |
+| `Conduct__RefusalsPerStrike` | 10 | requests refused as too eager that make a strike |
+
 [`samples/HttpApiSampleBot`](../../samples/HttpApiSampleBot/README.md) waits for invitations with `--wait`;
 `scripts/run-sample-bot.sh` runs one or more as outside bots, one per token.
 

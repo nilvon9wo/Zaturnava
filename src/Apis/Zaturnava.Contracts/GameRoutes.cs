@@ -62,6 +62,13 @@ public static class GameRoutes
     public const string Invitations = Me + "/invitations";
 
     /// <summary>
+    /// The header with which the answer to <see cref="Invitations"/> tells a bot penalized for misbehaving so:
+    /// <c>benched</c>, left out of random selection until it finishes enough games reliably; <c>barred</c>, for good
+    /// (<see cref="ConductDto"/>). Absent, for a bot in good standing.
+    /// </summary>
+    public const string ConductHeader = "Zaturnava-Conduct";
+
+    /// <summary>
     /// The outside bots waiting for invitations now, by name (<see cref="WaitingBotDto"/>), for a new game to name.
     /// </summary>
     public const string WaitingBots = "api/outside-bots";

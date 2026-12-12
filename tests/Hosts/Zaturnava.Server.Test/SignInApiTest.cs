@@ -1138,6 +1138,46 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
         Assert.Contains(new WaitingBotDto(bot.Id, "Ines Engine", "Ines"), waiting);
     }
 
+    [Theory]
+    [InlineData("GitHub|98|Ola", null)]
+    [InlineData("GitHub|99|Pia", "benched")]
+    [InlineData("GitHub|100|Rut", "barred")]
+    public async Task Invitations_WhenTheBotIsPenalizedForMisbehaving_SaysSoAndItsOwnerSeesWhy(
+        string login,
+        string? penalty
+    )
+    {
+        // Arrange - the user's spec of 2026-12-10, point 9: the owner told of every penalty, the bot as it connects
+        HttpGameClient client = server.GameClient();
+        string token = TokenOf(await this.Done(login, SigningInServer.Page));
+        OutsideBotDto bot = await client.RegisterBot(token, $"{login[^3..]} Engine", this._cancellation)
+            ?? throw new InvalidOperationException();
+        BotConduct conduct = BotConduct.Clean with
+        {
+            IsBenched = penalty is not null,
+            IsBarred = penalty == "barred",
+            Events = [new ConductEvent(DateTimeOffset.UnixEpoch, ConductEvent.Benched, "g1")],
+        };
+        await server.Services.GetRequiredService<IPlayerPersisting>()
+            .KeepConduct(new PlayerId(bot.Id), conduct, this._cancellation);
+
+        // Act
+        using HttpResponseMessage asked = await this.Send(HttpMethod.Get, GameRoutes.Invitations, bot.Token);
+
+        // Assert
+        ConductDto? shown = (await client.MyBots(token, this._cancellation))?.Single().Conduct;
+        Assert.Equal(
+            (penalty, penalty is not null, new ConductEventDto(DateTimeOffset.UnixEpoch, "Benched", "g1")),
+            (
+                asked.Headers.TryGetValues(GameRoutes.ConductHeader, out IEnumerable<string>? values)
+                    ? values.Single()
+                    : null,
+                shown?.IsBenched,
+                shown?.Events.Single()
+            )
+        );
+    }
+
     [Fact]
     public async Task Invitations_WhenAskedAgainAtOnceWithoutWaiting_IsRefusedAsTooManyRequests()
     {

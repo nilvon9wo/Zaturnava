@@ -180,6 +180,16 @@
                         <a href="@DocsLinks.Bots" target="_blank" rel="noopener noreferrer">How to connect it</a>
                     </p>
                 }
+                @if (view.Outcome is null && view.Seats.Any(seat => seat.Controller == SeatLabels.Invited))
+                {
+                    @* the user's spec of 2026-12-09, point 5: a named outside bot that does not accept, the creator
+                       may try again, choose other bots, or go back to setup *@
+                    <p class="hint outside-invited">
+                        🔌 The outside bots invited are asked until they take their seats.
+                        You may fill their seats with our bots instead, or go back to setup.
+                    </p>
+                    <button class="action back-to-setup" @onclick="this.OnLeave">Back to setup</button>
+                }
                 @if (view.Vacancy is { } vacancy && this.Seating.Claim is { } host)
                 {
                     @if (MayFill(vacancy, host.Seat))
@@ -1048,7 +1058,7 @@
         (view.Outcome, view.DecidingSeat, this._turn, view.Offer, view.IsTurnOver) switch
         {
             ({ } outcome, _, _, _, _) => outcome.Text,
-            _ when OpenSeatsOf(view) is { } open =>
+            _ when AwaitedSeatsOf(view) is { } open =>
                 $"Waiting for {open} to join: the game begins once every seat is taken.",
             (_, { } seat, null, _, _) when view.DraftLeft is not null =>
                 $"{Who(view.Seats[seat])} is drafting their army.",
@@ -1211,6 +1221,17 @@
     /// <summary>"Yellow and Red": the seats no one has taken yet, for which the game waits; null if none.</summary>
     private static string? OpenSeatsOf(GameViewDto view) =>
         Listed([.. view.Seats.Where(seat => seat.Controller == OpenController).Select(seat => seat.Name)]);
+
+    /// <summary>
+    /// "Yellow and Red": the seats the game waits for, open or kept for an outside bot invited to them; null if none.
+    /// </summary>
+    private static string? AwaitedSeatsOf(GameViewDto view) =>
+        Listed(
+            [
+                .. view.Seats.Where(seat => seat.Controller is OpenController or SeatLabels.Invited)
+                    .Select(seat => seat.Name),
+            ]
+        );
 
     private static string? Listed(ImmutableList<string> names) => names.IsEmpty ? null : string.Join(" and ", names);
 
@@ -2043,7 +2064,7 @@
         // a bot plays only once every seat is taken
         this._isBotDeciding = view.DecidingSeat is { } seat
             && view.Seats[seat].Controller == BotController
-            && OpenSeatsOf(view) is null;
+            && AwaitedSeatsOf(view) is null;
         this._eitherOf = isNew ? null : this._eitherOf;
         this._selection = (isNew, this._turn, view.PromotionDue ?? view.Fleeing) switch
         {

@@ -149,6 +149,14 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
             .Where(entity => entity.Id == player.Value)
             .ExecuteUpdateAsync(setters => setters.SetProperty(entity => entity.Name, name), cancellationToken);
 
+    public async Task KeepConduct(PlayerId bot, [Required] BotConduct conduct, CancellationToken cancellationToken)
+    {
+        string kept = JsonSerializer.Serialize(conduct);
+        _ = await this._context.Players
+            .Where(entity => entity.Id == bot.Value)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(entity => entity.Conduct, kept), cancellationToken);
+    }
+
     public async Task KeepPreferences(
         PlayerId player,
         [Required] ImmutableSortedDictionary<string, string> preferences,
@@ -413,6 +421,9 @@ public sealed class EfPlayerStore(GameDbContext context) : IPlayerPersisting
                 Shown = ShownOf(entity.Shown),
                 Owner = entity.OwnerId is { } owner ? new PlayerId(owner) : null,
                 SignIns = entity.SignIns,
+                Conduct = entity.Conduct is { } conduct
+                    ? JsonSerializer.Deserialize<BotConduct>(conduct)!
+                    : BotConduct.Clean,
             };
 
     /// <summary>The services shown, kept as JSON; none, if none were.</summary>

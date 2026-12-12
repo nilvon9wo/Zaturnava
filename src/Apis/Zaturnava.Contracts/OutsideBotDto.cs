@@ -11,4 +11,7 @@ public sealed record OutsideBotDto(string Id, string Name)
 {
     /// <summary>The bot's token, only as it is issued: the server keeps only its hash.</summary>
     public string? Token { get; init; }
+
+    /// <summary>How it has behaved, in the owner's list of their bots; none, elsewhere.</summary>
+    public ConductDto? Conduct { get; init; }
 }

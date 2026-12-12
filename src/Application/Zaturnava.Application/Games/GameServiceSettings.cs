@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
+using Net.NowhereAtAll.Zaturnava.Application.Players;
 
 namespace Net.NowhereAtAll.Zaturnava.Application.Games;
 
@@ -48,6 +49,9 @@ public sealed record GameServiceSettings(
     public TimeSpan FillWait { get; init; } = DefaultFillWait;
 
     public TimeSpan ReplaceWait { get; init; } = DefaultReplaceWait;
+
+    /// <summary>How strictly outside bots are held to good conduct.</summary>
+    public BotConductSettings Conduct { get; init; } = BotConductSettings.Default;
 
     /// <summary>How long the decision timed by <paramref name="timer"/> may take.</summary>
     public TimeSpan LengthOf([Required] string timer) => this.Timers.GetValueOrDefault(timer, this.DefaultTimer);

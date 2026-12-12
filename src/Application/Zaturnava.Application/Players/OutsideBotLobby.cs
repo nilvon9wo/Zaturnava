@@ -72,6 +72,27 @@ public sealed class OutsideBotLobby(TimeProvider clock)
         }
     }
 
+    /// <summary>
+    /// Whether <paramref name="bot"/> tries a move not allowed in <paramref name="game"/> for the first time since this
+    /// host started: a bot takes one strike for illegal moves in a game, however many it tries
+    /// (<see cref="BotConduct.Struck"/>).
+    /// </summary>
+    public bool IsFirstIllegal(PlayerId bot, GameId game)
+    {
+        lock (this._lock)
+        {
+            return this.PresenceOf(bot).Illegal.Add(game);
+        }
+    }
+
+    /// <summary>
+    /// Whether a refusal of <paramref name="bot"/>'s request, just counted, makes <paramref name="refusalsPerStrike"/>
+    /// more (<see cref="BotConductSettings.RefusalsPerStrike"/>), so that the bot takes a strike for asking too eagerly
+    /// (<see cref="Misconduct.TooEager"/>).
+    /// </summary>
+    public bool IsStruckForRefusals(PlayerId bot, int refusalsPerStrike) =>
+        this.RefusalsOf(bot) % refusalsPerStrike == 0;
+
     /// <summary>Keeps the invitations standing in the games, read back after this host started.</summary>
     public void Prime(IEnumerable<(PlayerId Bot, Invitation Invitation)> standing)
     {
@@ -200,5 +221,7 @@ public sealed class OutsideBotLobby(TimeProvider clock)
         public DateTimeOffset Answered { get; set; } = DateTimeOffset.MinValue;
 
         public int Refusals { get; set; }
+
+        public HashSet<GameId> Illegal { get; } = [];
     }
 }

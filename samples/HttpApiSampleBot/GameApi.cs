@@ -17,6 +17,13 @@ internal sealed class GameApi(HttpClient http)
 
     private readonly HttpClient _http = http;
 
+    /// <summary>
+    /// The penalty the server last said the bot is under for misbehaving, as it asked for invitations: <c>benched</c>,
+    /// left out of games picked at random until it finishes 3 games; <c>barred</c>, for good; null, none
+    /// (docs/bots/http-api.md, Misbehaving bots).
+    /// </summary>
+    public string? Conduct { get; private set; }
+
     public Task<Catalog> Catalog(CancellationToken cancellationToken) =>
         this.Send<Catalog>(HttpMethod.Get, "api/catalog", null, null, cancellationToken);
 
@@ -86,7 +93,11 @@ internal sealed class GameApi(HttpClient http)
             "api/players/me/invitations?wait=50",
             null,
             botToken,
-            cancellationToken
+            cancellationToken,
+            response => this.Conduct =
+                response.Headers.TryGetValues("Zaturnava-Conduct", out IEnumerable<string>? values)
+                    ? values.First()
+                    : null
         );
 
     private async Task<T> Send<T>(
@@ -94,7 +105,8 @@ internal sealed class GameApi(HttpClient http)
         string route,
         object? body,
         string? token,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Action<HttpResponseMessage>? seen = null
     )
     {
         using HttpRequestMessage request = new(method, new Uri(route, UriKind.Relative))
@@ -103,6 +115,7 @@ internal sealed class GameApi(HttpClient http)
         };
         request.Headers.Authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);
         using HttpResponseMessage response = await this._http.SendAsync(request, cancellationToken);
+        seen?.Invoke(response);
         return response.IsSuccessStatusCode
             ? await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken)
                 ?? throw new RefusedException(response.StatusCode, "The server sent nothing back.")

@@ -12,12 +12,22 @@ internal static class SeatLabels
     /// <summary>How the server says a seat is held back while one seat drafts for all.</summary>
     private const string Held = "held";
 
+    /// <summary>How the server says a seat is kept for an outside bot invited to it, until it takes it.</summary>
+    public const string Invited = "invited";
+
     /// <summary>
     /// The bot, or the person, playing the seat; "open", if no one does yet; "open after the draft", while it is held
-    /// back as one seat drafts for all.
+    /// back as one seat drafts for all; "outside bot invited", while it waits for one.
     /// </summary>
     public static string Person(SeatDto seat) =>
-        seat.Bot ?? seat.Player ?? (seat.Controller == Held ? "open after the draft" : seat.Controller);
+        seat.Bot
+        ?? seat.Player
+        ?? seat.Controller switch
+        {
+            Held => "open after the draft",
+            Invited => "outside bot invited",
+            _ => seat.Controller,
+        };
 
     /// <summary>"Ada (Black)", "Argus (Yellow)"; "Red", for a seat no one has taken yet.</summary>
     public static string Of(SeatDto seat) =>

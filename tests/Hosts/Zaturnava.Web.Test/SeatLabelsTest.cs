@@ -9,6 +9,7 @@ public sealed class SeatLabelsTest
     [InlineData("human", null, "Ada", "Ada")]
     [InlineData("open", null, null, "open")]
     [InlineData("held", null, null, "open after the draft")]
+    [InlineData("invited", null, null, "outside bot invited")]
     public void Person_WhenAsked_NamesTheBotOrThePersonOrSaysTheSeatIsOpen(
         string controller,
         string? bot,

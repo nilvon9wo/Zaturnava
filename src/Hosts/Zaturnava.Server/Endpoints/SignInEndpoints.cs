@@ -273,7 +273,7 @@ internal static class SignInEndpoints
             ? TypedResults.Ok<ImmutableList<OutsideBotDto>>(
                 [
                     .. (await players.Bots(token, cancellationToken)).Select(bot =>
-                        new OutsideBotDto(bot.Id.Value, bot.Name)
+                        new OutsideBotDto(bot.Id.Value, bot.Name) { Conduct = ConductOf(bot.Conduct) }
                     ),
                 ]
             )
@@ -328,6 +328,13 @@ internal static class SignInEndpoints
         // a bot that hangs up while waiting cancels the wait: the host takes that for the client gone
         ImmutableList<Invitation>? invitations =
             await games.Invitations(bot.Id, TimeSpan.FromSeconds(wait ?? 0), cancellationToken);
+        // a bot penalized for misbehaving is told so each time it asks (the user's spec of 2026-12-10, point 9)
+        if (!bot.Conduct.IsPickedAtRandom)
+        {
+            request.HttpContext.Response.Headers[GameRoutes.ConductHeader] =
+                bot.Conduct.IsBarred ? "barred" : "benched";
+        }
+
         if (invitations is null)
         {
             request.HttpContext.Response.Headers.RetryAfter =
@@ -343,6 +350,17 @@ internal static class SignInEndpoints
             ]
         );
     }
+
+    /// <summary>How an outside bot has behaved, as its owner is shown it.</summary>
+    private static ConductDto ConductOf(BotConduct conduct) =>
+        new(
+            conduct.Strikes,
+            conduct.Benchings,
+            conduct.IsBenched,
+            conduct.Reliable,
+            conduct.IsBarred,
+            [.. conduct.Events.Select(happened => new ConductEventDto(happened.At, happened.Kind, happened.Game))]
+        );
 
     /// <summary>The outside bots waiting for invitations now, by name, each with its owner's name.</summary>
     private static async Task<Ok<ImmutableList<WaitingBotDto>>> WaitingBots(

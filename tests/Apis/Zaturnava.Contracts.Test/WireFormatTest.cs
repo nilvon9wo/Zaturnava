@@ -125,6 +125,42 @@ public sealed class WireFormatTest
     }
 
     [Fact]
+    public void OutsideBot_WhenSentAsJsonWithItsConduct_ArrivesUnchanged()
+    {
+        // Arrange - the user's spec of 2026-12-10, point 9: the owner told of every penalty
+        OutsideBotDto bot = new("deep", "Deep")
+        {
+            Conduct = new ConductDto(
+                1,
+                2,
+                true,
+                1,
+                false,
+                [new ConductEventDto(DateTimeOffset.UnixEpoch, "Silent", "g")]
+            ),
+        };
+
+        // Act
+        OutsideBotDto? arrived = RoundTrip(bot);
+
+        // Assert
+        ConductDto? conduct = arrived?.Conduct;
+        Assert.Equal(
+            ("deep", "Deep", 1, 2, true, 1, false, new ConductEventDto(DateTimeOffset.UnixEpoch, "Silent", "g")),
+            (
+                arrived?.Id,
+                arrived?.Name,
+                conduct?.Strikes,
+                conduct?.Benchings,
+                conduct?.IsBenched,
+                conduct?.Reliable,
+                conduct?.IsBarred,
+                conduct?.Events.Single()
+            )
+        );
+    }
+
+    [Fact]
     public void BugReport_WhenSentAsJson_ArrivesUnchanged()
     {
         // Arrange
