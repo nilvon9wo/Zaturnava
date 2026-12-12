@@ -41,6 +41,7 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
     private const string LastGameKey = "zaturnava.last-game";
     private const string SetupOfKey = "zaturnava.setup-of.";
     private const string UnconfirmedKey = "zaturnava.unconfirmed";
+    private const string OutsideBotsKey = "zaturnava.outside-bots";
     private const string GamesListKey = "zaturnava.games-list";
     private const string LeaderboardKey = "zaturnava.leaderboard";
     private const string NewGamePlaceKey = "zaturnava.new-game-place";
@@ -272,6 +273,14 @@ internal sealed class Browser(IJSRuntime js, IGameServing games)
             : null;
 
     public ValueTask SetUnconfirmed(UnconfirmedBots chosen) => this.Save(UnconfirmedKey, $"{chosen}");
+
+    /// <summary>
+    /// Whether a game set up here may seat outside bots: only once the player chose so, which is then remembered (the
+    /// user's spec of 2026-12-09: off by default).
+    /// </summary>
+    public async ValueTask<bool> AreOutsideBotsIncluded() => await this.Load(OutsideBotsKey) == Shown;
+
+    public ValueTask SetOutsideBotsIncluded(bool isIncluded) => this.Save(OutsideBotsKey, isIncluded ? Shown : Hidden);
 
     /// <summary>The game the player last chose, started or played, if they have.</summary>
     public ValueTask<string?> LastGame() => this.Load(LastGameKey);

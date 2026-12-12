@@ -3332,6 +3332,41 @@ public sealed class GameServiceTest
     }
 
     [Fact]
+    public async Task WaitingBots_WhenSomeAreWaiting_ListsThemByNameWithTheirOwners()
+    {
+        // Arrange - Rook and Deep waiting, Idle registered but never come
+        await this._players.Add(new Player(new PlayerId("owner"), "Ada", []), this._cancellation);
+        PlayerId rook = await this.OutsideBot("Rook");
+        PlayerId deep = await this.OutsideBot("Deep");
+        _ = await this.OutsideBot("Idle");
+        await this.Arrive(rook);
+        await this.Arrive(deep);
+
+        // Act
+        ImmutableList<(Player Bot, string Owner)> waiting = await this._service.WaitingBots(this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            [(deep, "Deep", "Ada"), (rook, "Rook", "Ada")],
+            waiting.Select(one => (one.Bot.Id, one.Bot.Name, one.Owner))
+        );
+    }
+
+    [Fact]
+    public async Task WaitingBots_WhenTheirOwnerIsGone_NamesThemADeletedPlayersBots()
+    {
+        // Arrange - no player "owner" known
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+
+        // Act
+        ImmutableList<(Player Bot, string Owner)> waiting = await this._service.WaitingBots(this._cancellation);
+
+        // Assert
+        Assert.Equal([PlayerService.Deleted], waiting.Select(one => one.Owner));
+    }
+
+    [Fact]
     public async Task Invitations_WhenTheBotHasClaimedItsSeat_ListsItNoMore()
     {
         // Arrange

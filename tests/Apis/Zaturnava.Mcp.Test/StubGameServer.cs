@@ -240,6 +240,9 @@ internal sealed class StubGameServer : IGameServing
     ) =>
         throw new NotSupportedException("The tools register no bots.");
 
+    public Task<ImmutableList<WaitingBotDto>> WaitingBots(CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The tools list no outside bots.");
+
     public Task<ProfileDto?> Profile([Required] string playerId, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The tools show no profiles.");
 

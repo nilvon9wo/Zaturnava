@@ -61,6 +61,11 @@ public static class GameRoutes
     /// </summary>
     public const string Invitations = Me + "/invitations";
 
+    /// <summary>
+    /// The outside bots waiting for invitations now, by name (<see cref="WaitingBotDto"/>), for a new game to name.
+    /// </summary>
+    public const string WaitingBots = "api/outside-bots";
+
     /// <summary><see cref="Invitations"/>, the request held open up to <paramref name="wait"/> seconds.</summary>
     public static string InvitationsWaiting(int wait) =>
         $"{Invitations}?wait={wait.ToString(CultureInfo.InvariantCulture)}";
