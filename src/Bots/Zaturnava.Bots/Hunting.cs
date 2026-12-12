@@ -48,6 +48,16 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool Regents { get; init; }
 
     /// <summary>
+    /// Whether each piece of the team that started in an enemy army, won over (converted, or hired), counts for more
+    /// than its worth, by <see cref="Appraisal"/>'s share: a piece that fights for the team and cannot escape, where a
+    /// prisoner only waits (report 13a07656, 2026-12-11: Oberon took Red's Nightrider rather than convert it; the user,
+    /// 2026-12-12: "a relatively powerful piece which would have been more useful as part of our army then sitting in
+    /// prison"). Unset, a piece counts its worth whoever it started with. Only in a game dealt its armies, whose
+    /// starting position is kept (<see cref="Engine.Rules.GameState.Start"/>).
+    /// </summary>
+    public bool Manpower { get; init; }
+
+    /// <summary>
     /// Whether a trap the team could set on its next move counts for it (<see cref="Careful.TrapChance"/>), at half
     /// (<see cref="Appraisal"/>), as the enemy may see it coming (the user, 2026-12-03: "bots that deliberately set
     /// traps rather than just luck into them"). A trap already set counts anyway, as a threat the enemy cannot flee.

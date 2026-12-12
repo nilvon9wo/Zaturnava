@@ -19,7 +19,8 @@ public sealed class BotAssemblyTest
             [
                 "athena-board", "athena-lenient", "athena-steady", PlainOwnBot.BotId, "pythia-throne-guard",
                 "sage-closing", "sage-commanding", "sage-double-points", "sage-gambling", "sage-guarding",
-                "sage-half-points", "sage-hunting", "sage-prudent", "sage-regent-wary", "sage-restless",
+                "sage-half-points", "sage-hunting", "sage-manpower", "sage-prudent", "sage-regent-wary",
+                "sage-restless",
                 "sage-throne-guard",
                 "sage-trap-wary", "sage-trap-wise", "sage-trapping", "sage-usurping", "sage-wary",
                 SeededOwnBot.BotId, "tactician-closing",

@@ -148,6 +148,20 @@ public sealed class RegentWarySage(Random random) : Challenger(
 }
 
 /// <summary>
+/// Sage, counting each piece of the team won over from an enemy above its worth (<see cref="Hunting.Manpower"/>; the
+/// user's report 13a07656, 2026-12-11: Oberon took Red's Nightrider rather than convert it, "a relatively powerful
+/// piece which would have been more useful as part of our army then sitting in prison").
+/// </summary>
+public sealed class ManpowerSage(Random random) : Challenger(
+    new SageBot(random, Fallback(Manned), Learned(Manned)),
+    "sage-manpower",
+    "counting pieces won over above their worth"
+)
+{
+    private static Hunting Manned => Hunting.OfLeaders with { Manpower = true };
+}
+
+/// <summary>
 /// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
 /// that deliberately set traps rather than just luck into them").
 /// </summary>
