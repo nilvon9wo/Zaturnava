@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-12
 
+- **Purists were dealt lifts** (report 2629e224, game 45501237, Grand Legions large: "I thought we agreed that
+  purist/family-bots wouldn't get lifts and that the points they couldn't use through pieces would remain part of
+  their score. However, both Sun Tzu and Yi Sun-sin have many pieces with lifts"). It had been agreed, and was still
+  in the backlog. Done from edition 21 (`Chaturaji2027Rules.PureEdition`): an army dealt a family's pieces only buys no
+  lifts, and starts with what its pieces leave of its budget as score. Other armies buy lifts as before, and a game
+  dealt before replays as it was. Pinned on the large board (`GrandLegionsRulesTest`, Sun Tzu's Xiangqi and Yi
+  Sun-sin's Janggi). The silent tracking of how much purists keep is still in the backlog.
 - **Philidor, the Western purist, was dealt Berolina Pawns and no Western Pawn** (report fe5753b8, game 4e8fdd7f,
   Grand Legions large). The catalogue counted the Berolina Pawn and the Courier as Western pieces, and the Manchu
   Chariot as Xiangqi's; the designer's core for every army has the Berolina Pawn as core infantry, the Western Pawn as

@@ -103,6 +103,53 @@ public sealed class DealtGameTest
     }
 
     [Theory]
+    [InlineData(Chaturaji2027Rules.PureEdition, false, true, false)]
+    [InlineData(Chaturaji2027Rules.PureEdition - 1, false, true, true)]
+    [InlineData(Chaturaji2027Rules.PureEdition, true, true, true)]
+    [InlineData(Chaturaji2027Rules.PureEdition, false, false, true)]
+    public void Deal_WhenAnArmyIsAPurists_BuysItLiftsOnlyBeforeThePureEdition(
+        int edition,
+        bool areAlike,
+        bool hasFamilies,
+        bool isLifted
+    )
+    {
+        // Arrange - report 2629e224 (the user, 2026-12-12): a purist's army keeps what its pieces leave as score, its
+        // pieces as their game has them; Black's army a family's, if any, every lift costing 1 of a budget of 100
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Dealer = _ => Swapped,
+                BudgetDealer = _ => 100,
+                Drafting = new Drafting(100, [], (_, _) => [], fill => new ArmyFilled([], new ArmySquare(0, 0)))
+                {
+                    LiftPrice = (_, _) => 1,
+                },
+            }
+        );
+
+        // Act
+        GameState dealt = rules.Deal(
+            rules.CreateInitialState(),
+            4,
+            areAlike: areAlike,
+            edition: edition,
+            families: hasFamilies ? ["Sittuyin", null, null, null] : null
+        );
+
+        // Assert - Black's pieces lifted or not, the other armies' lifted all the same
+        ImmutableHashSet<PieceId> blacks =
+            [.. dealt.Position.Occupants.Values.Where(piece => piece.Owner == Black).Select(piece => piece.Id)];
+        Assert.Equal(
+            (isLifted, true),
+            (dealt.Lifts.Any(lift => blacks.Contains(lift.Piece)), dealt.Lifts.Any(lift => !blacks.Contains(lift.Piece)))
+        );
+    }
+
+    [Theory]
     [InlineData(false, 0, 3)]
     [InlineData(true, 5, 0)]
     public void Deal_WhenTheVariantDealsTerrain_DealsItOnlyIfAskedAndTheArmiesOnIt(

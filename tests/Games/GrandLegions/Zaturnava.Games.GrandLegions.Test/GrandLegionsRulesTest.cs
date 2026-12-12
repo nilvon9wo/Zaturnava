@@ -310,6 +310,35 @@ public sealed class GrandLegionsRulesTest
         );
     }
 
+    [Theory]
+    [InlineData(Chaturaji2027Rules.PureEdition - 1, true)]
+    [InlineData(Chaturaji2027Rules.PureEdition, false)]
+    public void Deal_WhenAnArmyIsAPurists_BuysItNoLiftsFromThePureEdition(int edition, bool isLifted)
+    {
+        // Arrange - report 2629e224 (the user, 2026-12-12, large): "both Sun Tzu and Yi Sun-sin have many pieces with
+        // lifts", though purists were agreed to keep what they cannot spend on pieces as score; Sun Tzu plays
+        // Xiangqi's pieces, Yi Sun-sin Janggi's
+        Chaturaji2027Rules rules = GrandLegionsRules.Quick.Single(quick => quick.Id == "grand-legions-large");
+        GameState initial = rules.CreateInitialState();
+
+        // Act
+        GameState dealt = rules.Deal(initial, 9, edition: edition, families: [null, "Xiangqi", null, "Janggi"]);
+
+        // Assert - the purists' pieces lifted before the edition, none after, what they keep their score
+        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On(edition);
+        ImmutableList<SeatId> purists = [dealt.Seats[1].Id, dealt.Seats[3].Id];
+        ImmutableList<Piece> pure = [.. dealt.Position.Occupants.Values.Where(piece => purists.Contains(piece.Owner))];
+        Assert.Equal(isLifted, dealt.Lifts.Any(lift => pure.Any(piece => piece.Id == lift.Piece)));
+        int whole = QuickArmy.BudgetOf(QuickGame.Large with { Edition = edition });
+        Assert.All(
+            purists.Where(_ => !isLifted),
+            seat => Assert.Equal(
+                whole - pure.Where(piece => piece.Owner == seat).Sum(piece => prices[piece.Kind]),
+                dealt.Scores[seat]
+            )
+        );
+    }
+
     [Fact]
     public void Deal_ForAQuickGamesOwnBudget_LeavesLittleOfItUnspent()
     {
