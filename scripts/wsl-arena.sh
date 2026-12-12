@@ -15,9 +15,10 @@ if [ ! -x "$runner" ]; then
         "-p:ArtifactsPath=$PWD/artifacts/wsl-release" -nologo || exit 1
 fi
 # "botAssembly": "self" names the challengers' assembly (tests/Bots/Zaturnava.BotRunner.Test, Challengers.cs),
-# built in Release as the arena test was
+# built in Release as the arena test was; built every time, so that a challenger added since is in it (2026-12-12:
+# tactician-trap-wary, queued before it was built); the build does nothing if nothing changed
 challengers=artifacts/wsl/bin/Zaturnava.BotRunner.Test/release/Net.NowhereAtAll.Zaturnava.BotRunner.Test.dll
-if grep -q '"botAssembly": *"self"' "$1" && [ ! -e "$challengers" ]; then
+if grep -q '"botAssembly": *"self"' "$1"; then
     dotnet build tests/Bots/Zaturnava.BotRunner.Test -c Release -p:UseArtifactsOutput=true \
         "-p:ArtifactsPath=$PWD/artifacts/wsl" -nologo || exit 1
 fi

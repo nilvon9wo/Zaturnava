@@ -273,8 +273,11 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
                 say "cycle $cycle, $ruleset: going on with its tournament"
             else
                 say "cycle $cycle, $ruleset: Athena learns ($rounds rounds of $games games)"
+                # she learns from the ruleset's tournament games kept so far too, a sample of them, beside her own
+                # (the user, 2026-12-12: "data can be collected during testing and tournaments to feed the AI")
                 if watched python3 -u scripts/athena-rounds.py "$runner" --ruleset "$ruleset" --rounds "$rounds" \
-                    --games "$games" --folder "artifacts/overnight/athena/$ruleset" ${ship[@]:+--ship}; then
+                    --games "$games" --folder "artifacts/overnight/athena/$ruleset" ${ship[@]:+--ship} \
+                    --seed "artifacts/overnight/*/$ruleset-*.json.games/*/*.jsonl" --seed-games 5000; then
                     [ "$interrupted" -eq 0 ] && succeeded=1
                 else
                     say "ERROR: Athena's rounds failed; going on"

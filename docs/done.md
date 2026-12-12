@@ -272,6 +272,17 @@ only in part, what is left is in the backlog, and its history here. The playtest
     offers **Outside bots** among the boards, marks them 🔌 with their owner's name, and shows only the confirmed
     unless **Confirmed only** is unticked.
 
+## Asked 2026-12-05
+
+- **Arena runs while idle** (the user, 2026-12-05: "This is why I wanted a script for training and running
+  tournaments in the background which I could run while you are not doing anything"). Done (#638, #648, 2026-12-12):
+  arenas queued in `artifacts/overnight/queue` are played by the overnight run before its next step, through
+  `scripts/arena.py` rather than the test runner. Each is 400 games by default (the user, 2026-12-12: "at least the
+  minimum (e.g. 400 not 80)"), paired on the same dice with the seats swapped. It can play on from recorded positions
+  (`"starts"`, `"pieces"`; the user: "We need to test scenarios, not necessarily entire games"). Every game is kept
+  as it ends, so a stopped arena resumes, and progress is reported every five minutes. The verdict is clear only when
+  the 95% interval of the challenger's share excludes even.
+
 ## Asked 2026-12-04
 
 - **One leaderboard, filtered; people rated at each size** (the user, 2026-12-04: "I can see the separate small,

@@ -89,11 +89,12 @@ def learn(runner, folder, number, options):
 def sampled(folder, paths, count):
     """So many of the files' games, spread evenly over them all, written once to the folder's seed-COUNT.jsonl and
     learned from in place of them (2026-11-28: a tournament's 47,600 Grand Legions games, some 11 million positions
-    encoded, more than the machine's memory)."""
-    out = os.path.join(folder, f"seed-{count}.jsonl")
+    encoded, more than the machine's memory). Drawn again once the files grow (a tournament played since), as
+    seed-COUNT-of-LINES.jsonl."""
+    lines = [line for path in paths for line in open(path, encoding="utf-8") if line.strip()]
+    out = os.path.join(folder, f"seed-{count}-of-{len(lines)}.jsonl")
     if os.path.exists(out):
         return out
-    lines = [line for path in paths for line in open(path, encoding="utf-8") if line.strip()]
     step = max(1, len(lines) / count)
     with open(out, "w", encoding="utf-8", newline="\n") as written:
         written.writelines(lines[int(index * step)] for index in range(min(count, len(lines))))
@@ -109,7 +110,8 @@ def seed_files(seed):
         return sorted(glob.glob(os.path.join(seed, "games-*.jsonl"))) or sorted(
             glob.glob(os.path.join(seed, "*.jsonl"))
         )
-    return sorted(glob.glob(seed)) or [seed]
+    # a pattern that matches nothing yet (a tournament not played) adds nothing; a plain name is taken as it is
+    return sorted(glob.glob(seed)) or ([] if glob.has_magic(seed) else [seed])
 
 
 def play(runner, network, seats, games, max_steps, out):
