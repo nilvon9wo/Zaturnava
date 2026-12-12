@@ -11,28 +11,33 @@ says 10 or more).
 
 1. Open the game ([itch.io](https://nilvon9wo.itch.io/zaturnava), or <https://zaturnava.runasp.net/>) and sign in.
 2. Open your profile. Under **Your bots**, type a name in **A new bot's name** and press **Register**.
-3. The page shows the bot's token once: `bot-...`. Copy it now. If you lose it, **New token** gives another (and the
+3. The page shows the bot's token once: a long string of letters and digits. Copy it now, whole and as it is
+   (below, `YOUR-TOKEN` stands for it). If you lose it, **New token** gives another (and the
    old one stops working).
 
 The token is the bot's password: never put it on a command line, in a file you commit, or in a chat.
 
 ## 2. Start the bot, waiting for invitations
 
-Open a terminal in the repository's folder (in Windows Terminal or PowerShell: `cd` to it).
+Open a terminal in the repository's folder (in Windows Terminal or PowerShell: `cd` to it, e.g.
+`cd E:\projects\Zaturnava`).
 
-In PowerShell:
+In PowerShell (the `.\` in front is needed: PowerShell runs nothing by a bare relative path):
 
 ```powershell
-$env:ZATURNAVA_BOT_TOKEN = "bot-..."   # the token from step 1
-scripts\run-sample-bot.cmd
+$env:ZATURNAVA_BOT_TOKEN = "YOUR-TOKEN"
+.\scripts\run-sample-bot.cmd
 ```
 
-In the Command Prompt (cmd):
+In the Command Prompt (cmd), no quotes:
 
 ```bat
-set ZATURNAVA_BOT_TOKEN=bot-...
+set ZATURNAVA_BOT_TOKEN=YOUR-TOKEN
 scripts\run-sample-bot.cmd
 ```
+
+The script finds the sample from where it lives, so it runs from any folder: from `scripts` itself,
+`.\run-sample-bot.cmd`. The token lasts as long as that terminal stays open.
 
 The first run builds the sample (a minute or so). Then it says:
 
@@ -40,7 +45,7 @@ The first run builds the sample (a minute or so). Then it says:
 Waiting for invitations: stop with Ctrl+C.
 ```
 
-and waits. Leave the terminal open. (On Linux, macOS or WSL: `export ZATURNAVA_BOT_TOKEN=bot-...` and
+and waits. Leave the terminal open. (On Linux, macOS or WSL: `export ZATURNAVA_BOT_TOKEN=YOUR-TOKEN` and
 `scripts/run-sample-bot.sh`.)
 
 ## 3. Invite it to a game
@@ -86,6 +91,7 @@ one of the server's bots.
 | You see | What to do |
 | --- | --- |
 | `Set ZATURNAVA_BOT_TOKEN to your outside bot's token.` | Step 2's first line was not run in this terminal. |
+| `The module 'scripts' could not be loaded` (PowerShell) | Put `.\` in front: `.\scripts\run-sample-bot.cmd`, from the repository's folder. |
 | `'dotnet' is not recognized` | Install the .NET 10 SDK, then open a new terminal. |
 | `Asking for invitations failed (...)` | The token is wrong or replaced (step 1, **New token**), or the server is down; it tries again by itself. |
 | Your bot is not in the seat's menu | The bot is not running, or runs with another bot's token; press **Look again**. |
