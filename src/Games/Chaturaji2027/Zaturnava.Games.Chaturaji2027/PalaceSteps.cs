@@ -9,11 +9,12 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 
 /// <summary>
 /// Steps along a palace's lines (Grand Legions specification §5), one from each of its cells to its throne, once the
-/// throne is set: a piece of <paramref name="steppers"/> in a palace may step along any line through its cell to the
-/// next cell the line passes through, toward the throne or away, even in a direction it could not otherwise take.
-/// Touching a cell's corner is not passing through it, so a line from a knight's move off the throne passes two cells
-/// on the way. A piece of <paramref name="forwardOnly"/> (the Janggi Soldier, which never goes back) only steps so
-/// toward its army's front. It moves onto an empty cell, or takes what it may there.
+/// throne is set: a piece of <paramref name="steppers"/> in a palace may step along any line through its cell to any
+/// cell one step away that the line passes through, toward the throne or away, even in a direction it could not
+/// otherwise take. Touching a cell's corner is not passing through it, so a line from a knight's move off the throne
+/// passes two cells side by side, and a piece at its end may step into either. A piece of
+/// <paramref name="forwardOnly"/> (the Janggi Soldier, which never goes back) only steps so toward its army's front. It
+/// moves onto an empty cell, or takes what it may there.
 /// </summary>
 internal sealed class PalaceSteps(
     SquareGridTopology grid,
@@ -58,18 +59,23 @@ internal sealed class PalaceSteps(
                 .Distinct()
             : [];
 
-    /// <summary>The cells next to <paramref name="cell"/> on any line of the palace, either way.</summary>
+    /// <summary>
+    /// The cells one step from <paramref name="cell"/>, in any direction, that lie on a line of the palace through it
+    /// (the user, 2026-12-12, report 0382dcf8: "If a square is on that line and one step away, the piece should be
+    /// able to step into it", however the line slants): so from a2, on the line from a2 to a throne on c1, both b2 and
+    /// b1, which the line passes through side by side.
+    /// </summary>
     public IEnumerable<CellId> NeighboursOn(ImmutableList<CellId> palace, CellId throne, CellId cell) =>
         palace
             .Where(start => start != throne)
             .Select(start => this.PathOf(start, throne))
-            .SelectMany(path =>
-            {
-                int at = path.IndexOf(cell);
-                return new[] { at - 1, at + 1 }
-                    .Where(next => at >= 0 && next >= 0 && next < path.Count)
-                    .Select(next => path[next]);
-            });
+            .Where(path => path.Contains(cell))
+            .SelectMany(path => path.Where(other => other != cell && this.IsStepApart(cell, other)));
+
+    /// <summary>Whether <paramref name="cell"/> and <paramref name="other"/> touch, by a side or a corner.</summary>
+    private bool IsStepApart(CellId cell, CellId other) =>
+        Math.Abs(this._grid.ColumnOf(cell) - this._grid.ColumnOf(other)) <= 1
+        && Math.Abs(this._grid.RowOf(cell) - this._grid.RowOf(other)) <= 1;
 
     /// <summary>
     /// The cells a line from the centre of <paramref name="from"/> to that of <paramref name="to"/> passes through, in

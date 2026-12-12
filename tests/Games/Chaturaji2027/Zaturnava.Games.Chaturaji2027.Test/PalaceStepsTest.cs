@@ -63,6 +63,21 @@ public sealed class PalaceStepsTest
     }
 
     [Fact]
+    public void AttacksOf_WhenALineRunsAlongAnEdgeBetweenTwoCells_StepsIntoEitherOneStepAway()
+    {
+        // Arrange - the throne c1, the Boat on a2: the line from a2 to c1, a knight's move, crosses column b on the
+        // edge between b2 and b1, and both are one step from a2 (report 0382dcf8; the user, 2026-12-12: "If a square
+        // is on that line and one step away, the piece should be able to step into it")
+        GameState state = BlackToMove(Cell(2, 0), (Cell(0, 1), BlackBoat));
+
+        // Act
+        string gained = Gained(this._rules, state);
+
+        // Assert
+        Assert.Equal("b1,b2", gained);
+    }
+
+    [Fact]
     public void AttacksOf_WhenTheStepperGoesForwardOnly_StepsOnlyTowardItsFront()
     {
         // Arrange - the throne b2, the Boat on it

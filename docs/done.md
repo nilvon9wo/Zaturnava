@@ -8,11 +8,23 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-11
 
-- **The Guard on a2 could not step to b1** (report 0382dcf8, game 1ca048e4, Grand Legions large: "My Guard on a2 is
-  supposed to be able to follow the diagonal lines but can't move into b1"). Replayed: no rule broken. Black's palace
-  is a1 to c3, its centre b2; a palace's diagonal lines run only corner to centre to corner (a1-b2-c3 and c1-b2-a3),
-  as the board and the Guard's card draw them, and a2 to b1 lies on neither. From a2 the Guard reached b2, a1 and a3,
-  as the Guard (Janggi) does: "One square orthogonally, or diagonally along palace lines" (pieces.md).
+- **The lobby's seat selects show the bots chosen after another size** (report edbfbe18: "I changed from small to
+  medium and the specific bots selected for enemies changed"). The lobby kept each seat's bot, as its tests show, but
+  the page could show another: a bot rated otherwise at the new size moves to its own option ("now medium"), so the
+  option the browser had selected was taken away and another of the same value put in, and Blazor sets a select's
+  value again only when it changes. Each seat's selects are now made anew whenever what they offer changes. Not seen
+  in a browser here: tests read the value, not what the browser shows.
+- **Red's Berolina Pawn took diagonally because its limit was bought off** (report 9a720a2d, game 1de1d625, Grand
+  Legions small: "How ... did the Red Pawn (Berolina) move from b2 to a1? It captures straight, not diagonal!").
+  Replayed: no rule broken. Red's army faces toward column a, so a1 is diagonally ahead of b2. Red had bought off that
+  Pawn's limit (piece 22, "Blocked diagonally ahead") in the draft, and a Berolina Pawn so lifted "takes diagonally
+  ahead too" (specification §7). The board marks it with a lift badge, and its card lists the limit as bought off.
+- **A palace-line stepper steps into any cell on its line one step away** (report 0382dcf8, game 1ca048e4: "My Guard
+  on a2 is supposed to be able to follow the diagonal lines but can't move into b1"). Black's throne was on c1; the
+  line from a2 to it, a knight's move, crosses column b on the edge between b2 and b1. A step went only to the next
+  cell along the line, so a2 reached b2 and never b1. The user, 2026-12-12: "If a square is on that line and one step
+  away, the piece should be able to step into it". Now every cell on a line through the piece's cell, one step from
+  it, is a step: from a2, b2 and b1. Tested on the reported game, and in the specification (§5).
 - **Two hired Dragon Horses shown as one** (report ebc97b84, game 1ca048e4: "I hired two dragon horses but didn't
   place either on the board yet. I only see one waiting to be placed"). Neither was lost: the game held both. The page
   groups placings and escapes by their choice's words, which were the same for both; pieces of the same name now

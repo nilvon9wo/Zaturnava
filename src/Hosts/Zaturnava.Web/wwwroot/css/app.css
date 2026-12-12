@@ -738,9 +738,7 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 .cell.origin, .cell.target { cursor: pointer; }
 .cell.selected { fill: rgba(242, 179, 61, 0.45); }
 
-/* a piece blocking the leap of the piece picked up: a barricade in its corner (the user, 2026-12-09); a square the
-   leap cannot reach for it: a no-entry sign (2026-12-10) */
-/* where the piece clicked on could go, with hints on: a green ring, the counterpart of the red no-entry sign */
+/* where the piece clicked on could go, with hints on: a green ring, the counterpart of the red ink cross */
 .reachable { fill: none; stroke: #2e9d4f; stroke-width: 0.07; opacity: 0.85; }
 /* with hints on, a piece the piece clicked on could take from afar (custody, a jump): faint handcuffs; one it could
    convert: a faint ring in the converting army's colour; both blinking softly */
@@ -766,14 +764,13 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 .special text { fill: #d9a400; font-size: 0.8px; text-anchor: middle; dominant-baseline: central; }
 .special.also { opacity: 0.75; }
 @keyframes hint-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.7; } }
+/* the blocker: a palisade of sharpened wooden stakes, lashed; the square blocked: an ink cross, unfilled, so what
+   stands there shows through (the user, 2026-12-12: the road barricade and no-entry sign looked "too contemporary") */
 .blocker { opacity: 0.95; }
-.blocked { opacity: 0.7; }
-.no-entry { fill: #d0312d; stroke: #ffffff; stroke-width: 0.1; }
-.no-entry-bar { fill: #ffffff; }
-.barricade-leg { fill: #f4f4f4; stroke: #8a8a8a; stroke-width: 0.04; }
-.barricade-bar { fill: url(#barricade-stripes); stroke: #b85a00; stroke-width: 0.05; }
-.barricade-stripe-orange { fill: #f28c1a; }
-.barricade-stripe-white { fill: #ffffff; }
+.stake { fill: #9a6a3a; stroke: #3b2410; stroke-width: 0.06; stroke-linejoin: round; }
+.stake-lashing { fill: none; stroke: #3b2410; stroke-width: 0.08; stroke-linecap: round; }
+.blocked { opacity: 0.8; }
+.struck { fill: none; stroke: #8b1e1e; stroke-width: 0.13; stroke-linecap: round; }
 
 .throne {
     fill: none;
