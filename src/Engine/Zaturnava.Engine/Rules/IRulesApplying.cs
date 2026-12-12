@@ -312,6 +312,12 @@ public interface IRulesApplying
     /// </summary>
     double MovesPerTurn(PieceKindId kind) => 1;
 
+    /// <summary>
+    /// How likely a piece of <paramref name="kind"/> is to be let move twice in one of its seat's turns, as the dice
+    /// fall: never, unless the ruleset says otherwise. For one weighing what a piece could reach and take in one turn.
+    /// </summary>
+    double TwiceChance(PieceKindId kind) => 0;
+
     /// <summary>Whether a piece of <paramref name="kind"/> leads its army, as a Chaturaji 2027 Raja does.</summary>
     bool IsLeader(PieceKindId kind);
 

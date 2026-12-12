@@ -170,14 +170,16 @@ public sealed class CarefulTest
     }
 
     [Theory]
-    [InlineData(1, false, false, true, 1, 4d / 3)]
-    [InlineData(1, true, false, true, 1, 4)]
-    [InlineData(1, true, false, true, 0.5, 2)]
-    [InlineData(1, false, true, true, 1, 1)]
-    [InlineData(3, true, false, true, 1, 0)]
-    [InlineData(1, true, false, false, 1, 0)]
-    public void TrapThreat_WhenAnEnemyCouldMoveToAttackAHeavy_IsItsWorthIfTrappedElseALuckyRollsShare(
+    [InlineData(1, 0, false, false, true, 1, 1)]
+    [InlineData(1, 0, true, false, true, 1, 4)]
+    [InlineData(1, 0, true, false, true, 0.5, 2)]
+    [InlineData(1, 0, false, true, true, 1, 1)]
+    [InlineData(3, 0, true, false, true, 1, 4)]
+    [InlineData(3, 2, true, false, true, 1, 0)]
+    [InlineData(1, 0, true, false, false, 1, 0)]
+    public void TrapThreat_WhenAnEnemyCouldMoveToAttackAHeavy_IsItsWorthIfTrappedElseBothDicesShare(
         int owner,
+        int keeper,
         bool isRooted,
         bool isGuarded,
         bool isHeavy,
@@ -185,12 +187,13 @@ public sealed class CarefulTest
         double expected
     )
     {
-        // Arrange - our Elephant (4) on 1; an enemy Horse on 5, reaching 2 cells each way, of the enemy moving before
-        // our ally (1) or after it (3), which from 3 would attack it. Free to step to 0, the Elephant is lost only to
-        // a lucky roll's second move; rooted, or with our Pawn on 0 guarding it but in its way, it is trapped, the
-        // Horse (3) lost for it if guarded (the user, 2026-12-03: bots "need to think more about downstream movements
-        // to keep their leaders and heavies safe")
-        DecisionRequest request = Trappable(owner, isRooted, isGuarded, isHeavy, pace);
+        // Arrange - an Elephant (4) on 1, ours (0) or our ally's (2); an enemy Horse on 5, reaching 2 cells each way,
+        // of the enemy moving before our ally (1) or after it (3), both before us, which from 3 would attack it. Free
+        // to step to 0, the Elephant is lost only if both dice let the Horse move (a quarter, at one move a turn);
+        // rooted, or with our Pawn on 0 guarding it but in its way, it is trapped, the Horse (3) lost for it if guarded
+        // (the user, 2026-12-03: bots "need to think more about downstream movements to keep their leaders and heavies
+        // safe"); but not to an enemy moving after the Elephant's own army (report 8d8fc4f7)
+        DecisionRequest request = Trappable(owner, isRooted, isGuarded, isHeavy, pace, new SeatId(keeper));
 
         // Act
         double threat = Careful.TrapThreat(
@@ -372,16 +375,23 @@ public sealed class CarefulTest
     }
 
     /// <summary>
-    /// Our Elephant on 1, heavy if <paramref name="isHeavy"/>, unable to move if <paramref name="isRooted"/>, and our
-    /// Pawn on 0 if <paramref name="isGuarded"/>; a Horse of <paramref name="owner"/>'s on 5, reaching 2 cells each
-    /// way, at the <paramref name="pace"/>.
+    /// An Elephant of <paramref name="keeper"/>'s (ours, unless given) on 1, heavy if <paramref name="isHeavy"/>,
+    /// unable to move if <paramref name="isRooted"/>, and our Pawn on 0 if <paramref name="isGuarded"/>; a Horse of
+    /// <paramref name="owner"/>'s on 5, reaching 2 cells each way, at the <paramref name="pace"/>.
     /// </summary>
-    internal static DecisionRequest Trappable(int owner, bool isRooted, bool isGuarded, bool isHeavy, double pace)
+    internal static DecisionRequest Trappable(
+        int owner,
+        bool isRooted,
+        bool isGuarded,
+        bool isHeavy,
+        double pace,
+        SeatId? keeper = null
+    )
     {
         DecisionRequest request = LineRules.Request(
             [new PassAction(Mine)],
             [
-                (1, LineRules.Elephant, Mine),
+                (1, LineRules.Elephant, keeper ?? Mine),
                 (5, LineRules.Horse, new SeatId(owner)),
                 .. isGuarded ? [(0, LineRules.Pawn, Mine)] : NoPieces,
             ]

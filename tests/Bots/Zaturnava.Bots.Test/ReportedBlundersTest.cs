@@ -519,6 +519,62 @@ public sealed class ReportedBlundersTest
         );
     }
 
+    [Theory]
+    [InlineData(45, 70d / 9)]
+    [InlineData(47, 0)]
+    public void TrapThreat_WhenRedsKingFleesToTwoStepsFromGreensDragonHorse_CountsTheHorsesDouble(
+        int fled,
+        double expected
+    )
+    {
+        // Arrange - the user's report 8d8fc4f7 of 2026-12-05 (game 01083099, Grand Legions medium): Green's Dragon
+        // Horse stepped to 47, beside Red's King on 46; Naresuan, Red, fled to 45 rather than take it, and the user,
+        // Black, took the King on 45 with that Horse on a double. Black's reply foreseen, the Dragon King to 7, leaves
+        // Yellow, Red's ally, to move, then Green, then Red: each step of the Horse's to attack the King on 45 is
+        // beside it, so that the King could take it, but not before both dice naming the Horse (a ninth) let it take
+        // the King (70); on 47, the Horse taken, no such step
+        SeatId red = new(3);
+        SeatId black = new(0);
+        (IRulesApplying rules, GameState state) = Replayed("01083099.json", red, 46, 45);
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        MoveAction flight = new(red, new CellId(46), new CellId(fled));
+        GameState moved = Settled(rules, rules.ApplyLegal(state, flight).State);
+        MoveAction reply = new(black, new CellId(4), new CellId(7));
+        GameState replied = Settled(rules, rules.ApplyLegal(moved, reply).State);
+
+        // Act
+        double threat = Careful.TrapThreat(
+            request,
+            replied,
+            Careful.AttacksBy(request, replied, isAllied: false),
+            Careful.AttacksBy(request, replied, isAllied: true)
+        );
+
+        // Assert
+        Assert.Equal(expected, threat, 9);
+    }
+
+    /// <summary>
+    /// The state once each step there is only one of is taken (passing at the end of a turn, say), as a search judges a
+    /// position where its look ends, up to as many as it would.
+    /// </summary>
+    private static GameState Settled(IRulesApplying rules, GameState state)
+    {
+        GameState at = state;
+        for (int steps = 0; steps < 32 && at.Outcome is null && at.AwaitedDice is null; steps++)
+        {
+            ImmutableList<GameAction> legal = rules.LegalActions(at);
+            if (legal.Count != 1)
+            {
+                break;
+            }
+
+            at = rules.ApplyLegal(at, legal[0]).State;
+        }
+
+        return at;
+    }
+
     /// <summary>
     /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
     /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.

@@ -33,10 +33,11 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool Forks { get; init; }
 
     /// <summary>
-    /// Whether an enemy move that newly attacks a leader or heavy of the team counts against it, before the attack
-    /// lands (<see cref="Careful.TrapThreat"/>): in full, if the piece would have nowhere safe to flee; else as likely
-    /// as a lucky roll lets the enemy take on the same turn (the user, 2026-12-03: bots "need to think more about
-    /// downstream movements to keep their leaders and heavies safe"). Unset, only attacks already standing count.
+    /// Whether an enemy move that newly attacks a leader or heavy of the team, before the piece's own army moves,
+    /// counts against it, before the attack lands (<see cref="Careful.TrapThreat"/>): in full, if the piece would have
+    /// nowhere safe to flee; else as likely as the dice let the attacker move twice, taking on the same turn (the user,
+    /// 2026-12-03: bots "need to think more about downstream movements to keep their leaders and heavies safe"; report
+    /// 8d8fc4f7). Unset, only attacks already standing count.
     /// </summary>
     public bool Traps { get; init; }
 
