@@ -697,6 +697,22 @@ public sealed class HttpGameClientTest
     }
 
     [Fact]
+    public async Task WaitingBots_WhenAnswered_AreTheBotsWithTheirOwners()
+    {
+        // Arrange
+        StubServer server = new(HttpStatusCode.OK, """[{"id":"b","name":"Deep","owner":"Ada"}]""");
+
+        // Act
+        ImmutableList<WaitingBotDto> waiting = await Client(server).WaitingBots(this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            ("GET", "/api/outside-bots", new WaitingBotDto("b", "Deep", "Ada")),
+            (server.Method, server.Path, waiting.Single())
+        );
+    }
+
+    [Fact]
     public async Task RegisterBot_WhenAnswered_IsTheBotWithItsToken()
     {
         // Arrange

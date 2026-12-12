@@ -2363,7 +2363,7 @@
         public string this[int seat]
         {
             get => this._picked.GetValueOrDefault(seat, string.Empty);
-            set => this._picked[seat] = value ?? string.Empty;
+            set => this._picked[seat] = value;
         }
     }
 
