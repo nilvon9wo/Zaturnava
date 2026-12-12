@@ -3217,6 +3217,28 @@ public sealed class GameServiceTest
         );
     }
 
+    [Fact]
+    public async Task FillOpenSeats_WhenAnOutsideBotNamedHasNotTakenItsSeat_SeatsOneOfOursAndTheGameBegins()
+    {
+        // Arrange - the user's spec of 2026-12-09, point 5: a named bot that does not accept, the creator may choose
+        // other bots
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        GameId id = await this._service.Create(TinyRules.RulesetId, [SeatPlan.Open, Outside(bot)], this._cancellation);
+        string token = await this._service.Claim(id, First, this._cancellation);
+        _ = await this._service.Get(id, this._cancellation);
+        this._time.Pass(GameServiceSettings.DefaultFillWait);
+
+        // Act
+        GameSnapshot filled = await this._service.FillOpenSeats(id, token, this._cancellation);
+
+        // Assert
+        Assert.Equal<(SeatController, bool)>(
+            (new BotSeat(FirstChoiceBot.BotId), false),
+            (filled.Record.Controllers[1], filled.Record.IsWaiting)
+        );
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]

@@ -1306,7 +1306,9 @@ public sealed class GameService(
     }
 
     /// <summary>
-    /// The game with its open seats filled with bots not yet seated, at random, never one paid for each use.
+    /// The game with the seats it waits for filled with bots not yet seated, at random, never one paid for each use:
+    /// its open seats, and those of outside bots invited that have not taken them, named by the creator too (the
+    /// user's spec of 2026-12-09, point 5: a named bot that does not accept, the creator may choose other bots).
     /// </summary>
     private Task<GameSnapshot> Filled(GameSnapshot snapshot, CancellationToken cancellationToken)
     {
@@ -1315,7 +1317,7 @@ public sealed class GameService(
             snapshot,
             [
                 .. snapshot.Record.Controllers.Select(controller =>
-                    controller.IsOpen && free.TryDequeue(out string? bot)
+                    controller.IsAwaited && free.TryDequeue(out string? bot)
                         ? new BotSeat(bot) { IsForPlayers = controller.IsForPlayers }
                         : controller
                 ),

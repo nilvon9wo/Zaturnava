@@ -2538,6 +2538,47 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenAnOutsideBotInvitedHasNotTakenItsSeat_WaitsForItAndOffersToGoBackToSetup()
+    {
+        // Arrange - the user's spec of 2026-12-09, point 5: try again, choose other bots, or back to setup
+        bool hasLeft = false;
+        this._page.Server.View = InvitingYellow();
+        IRenderedComponent<Table> table = this._page.Render<Table>(
+            parameters => parameters.Add(x => x.Seating, SeatZero).Add(x => x.OnLeave, () => hasLeft = true)
+        );
+
+        // Act
+        table.Find("button.back-to-setup").Click();
+
+        // Assert
+        Assert.Equal(
+            ("Waiting for Yellow to join: the game begins once every seat is taken.", 1, 0, true),
+            (
+                table.Find("p.status").TextContent,
+                table.FindAll("p.outside-invited").Count,
+                table.FindAll("div.invite").Count,
+                hasLeft
+            )
+        );
+    }
+
+    [Fact]
+    public void Render_WhenTheGameIsOverWithASeatStillInvited_OffersNoWayBackToSetup()
+    {
+        // Arrange
+        this._page.Server.View = InvitingYellow() with
+        {
+            Outcome = new OutcomeDto([0], "Abandoned", "The game was abandoned."),
+        };
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Assert
+        Assert.Empty(table.FindAll("button.back-to-setup"));
+    }
+
+    [Fact]
     public void Render_WhenWatchingAGameWaitingForItsSeats_OffersNoWayToFillThem()
     {
         // Arrange
@@ -6384,6 +6425,16 @@ public sealed class TableTest : IDisposable
             Seats = FakeGameServer.SeatZeroToMove.Seats.SetItem(
                 1,
                 FakeGameServer.SeatZeroToMove.Seats[1] with { Controller = "open", Bot = null, BotId = null }
+            ),
+            LegalActions = [],
+        };
+
+    private static GameViewDto InvitingYellow() =>
+        FakeGameServer.SeatZeroToMove with
+        {
+            Seats = FakeGameServer.SeatZeroToMove.Seats.SetItem(
+                1,
+                FakeGameServer.SeatZeroToMove.Seats[1] with { Controller = "invited", Bot = null, BotId = null }
             ),
             LegalActions = [],
         };
