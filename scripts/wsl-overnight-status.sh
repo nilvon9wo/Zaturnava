@@ -70,3 +70,28 @@ if [ "$used" -gt 0 ]; then
 else
     say "IDLE: the step used no CPU in the last ${sample} s (waiting, or stuck)"
 fi
+
+# Why a step may use less CPU than it could: each process's state (R running, S sleeping, D waiting on the disk),
+# memory and threads; and the machine's load, cores, memory and swap, as WSL sees them.
+echo
+echo "state, memory and threads of each (pid, state, resident MB, threads, command):"
+for pid in $tree; do
+    [ -r "/proc/$pid/status" ] || continue
+    awk -v pid="$pid" '/^State:/ { state = $2 } /^VmRSS:/ { mb = int($2 / 1024) } /^Threads:/ { threads = $2 }
+        END { printf "%s %s %s MB %s threads ", pid, state, mb, threads }' "/proc/$pid/status"
+    tr '\0' ' ' < "/proc/$pid/cmdline" | cut -c 1-80
+done
+# The threads of the process using the most CPU: how many are in each state, and the busiest, with what each waits on
+# (the kernel's wait channel), to tell games played in parallel from one thread working and the rest waiting.
+busiest="$(ps -o pid= --sort=-time -p "${tree// /,}" | head -n 1 | tr -d ' ')"
+if [ -n "$busiest" ] && [ -d "/proc/$busiest/task" ]; then
+    echo "threads of $busiest by state: $(cat /proc/"$busiest"/task/*/stat 2>/dev/null | sed 's/^.*) //' \
+        | awk '{ print $1 }' | sort | uniq -c | tr '\n' ' ')"
+    echo "its busiest threads (tid, state, CPU s, waiting in):"
+    for task in /proc/"$busiest"/task/*; do
+        fields="$(sed 's/^.*) //' "$task/stat" 2>/dev/null)" || continue
+        echo "$(basename "$task") $(echo "$fields" | awk -v hz="$(getconf CLK_TCK)" '{ printf "%s %d", $1, ($12 + $13) / hz }') $(cat "$task/wchan" 2>/dev/null)"
+    done | sort -k 3 -n -r | head -n 8
+fi
+echo "load (1, 5, 15 min): $(cut -d ' ' -f 1-3 /proc/loadavg); cores: $(nproc)"
+free -m | awk 'NR > 1 { printf "%s %s MB used of %s MB\n", $1, $3, $2 }'
