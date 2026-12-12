@@ -59,11 +59,27 @@ see it). The seat then shows the player's name, marked as an AI's.
 
 From this repository, under WSL: `wsl -d Ubuntu -- bash scripts/wsl-http-api-sample-bot.sh --server ...`.
 
+### As an outside bot, waiting for invitations
+
+To play as a bot of its own, with its own name and rating, register it under **Your outside bots** in your
+profile, and put its token in the environment as `ZATURNAVA_BOT_TOKEN`. Then, with `--wait`, it waits for people to
+choose it when they set up a game, and plays every game it is invited to, several at once if need be, until
+stopped with Ctrl+C:
+
+```shell
+dotnet run -- --server https://zaturnava.runasp.net/ --wait
+```
+
+From this repository, `scripts/run-sample-bot.sh` (Linux, macOS, WSL) runs one bot per token in
+`ZATURNAVA_BOT_TOKENS`, separated by spaces; `scripts\run-sample-bot.cmd` (Windows) runs the one in
+`ZATURNAVA_BOT_TOKEN`. See [waiting for invitations](../../docs/bots/http-api.md#waiting-for-invitations).
+
 ## How it is built
 
 | File | |
 |---|---|
 | `Program.cs` | The command line: create a game or join one, claim the seat, play it |
+| `Invited.cs` | With `--wait`: ask for invitations, claim each seat, play them all |
 | `GameApi.cs` | The HTTP API's routes, as the bot calls them |
 | `Contracts.cs` | The parts of the server's JSON the bot reads |
 | `Player.cs` | The loop: read the game; decide if it is the bot's turn; let a server bot move if it is theirs; else wait |

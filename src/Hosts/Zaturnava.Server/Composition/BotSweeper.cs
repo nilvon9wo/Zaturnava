@@ -3,7 +3,9 @@ using Net.NowhereAtAll.Zaturnava.Application.Games;
 namespace Net.NowhereAtAll.Zaturnava.Server.Composition;
 
 /// <summary>
-/// Plays on the games left waiting for one of the server's bots (<see cref="GameService.PlayIdleBots"/>), looking
+/// Gives the seats outside bots have not taken in time to the server's bots
+/// (<see cref="GameService.ReplaceUnanswered"/>), then plays on the games left waiting for one of the server's bots
+/// (<see cref="GameService.PlayIdleBots"/>), looking
 /// every <see cref="BotSweeper.Interval"/> while the server runs: one look at a time, the next timed from the end of
 /// the last, so that no bot is moved twice (the user's report of 2026-11-20: games no one watched waited days for a
 /// bot).
@@ -42,8 +44,9 @@ internal sealed class BotSweeper : IHostedService, IDisposable
         try
         {
             using IServiceScope scope = this._scopes.CreateScope();
-            _ = await scope.ServiceProvider.GetRequiredService<GameService>()
-                .PlayIdleBots(this._interval.Idle, CancellationToken.None);
+            GameService games = scope.ServiceProvider.GetRequiredService<GameService>();
+            _ = await games.ReplaceUnanswered(GameService.InvitationWait, CancellationToken.None);
+            _ = await games.PlayIdleBots(this._interval.Idle, CancellationToken.None);
         }
         finally
         {

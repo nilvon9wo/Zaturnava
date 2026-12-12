@@ -303,6 +303,24 @@ public sealed class HttpGameClient(HttpClient http) : IGameServing
         return await StoodForSomeone(response, cancellationToken);
     }
 
+    /// <summary>
+    /// The seats the outside bot whose token <paramref name="token"/> is, is invited to take, waiting up to
+    /// <paramref name="wait"/> seconds for one; none, if the token is not an outside bot's. Asking, the bot says it
+    /// waits for invitations.
+    /// </summary>
+    public Task<ImmutableList<InvitationDto>?> Invitations(
+        [Required] string token,
+        int wait,
+        CancellationToken cancellationToken
+    ) =>
+        this.IfSomeone<ImmutableList<InvitationDto>>(
+            HttpMethod.Get,
+            GameRoutes.InvitationsWaiting(wait),
+            null,
+            token,
+            cancellationToken
+        );
+
     public async Task<ProfileDto?> Profile([Required] string playerId, CancellationToken cancellationToken)
     {
         using HttpResponseMessage response =

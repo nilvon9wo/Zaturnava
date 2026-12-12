@@ -144,6 +144,25 @@ public sealed class InMemoryGameStore : IGamePersisting
         return Task.FromResult(games);
     }
 
+    public Task<ImmutableList<GameRecord>> Invited(
+        PlayerId? bot,
+        DateTimeOffset? since,
+        CancellationToken cancellationToken
+    )
+    {
+        ImmutableList<GameRecord> games =
+        [
+            .. this._games.Values.Where(game =>
+                game.IsOver != true
+                && (since is not { } before || game.LastChanged < before)
+                && game.Controllers.Any(controller =>
+                    controller is InvitedSeat invited && (bot is null || invited.Bot == bot)
+                )
+            ),
+        ];
+        return Task.FromResult(games);
+    }
+
     public Task Remove([Required] ImmutableList<GameId> ids, CancellationToken cancellationToken)
     {
         foreach (GameId id in ids)

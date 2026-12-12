@@ -23,6 +23,12 @@ public abstract record SeatController
     public virtual bool IsOpen => false;
 
     /// <summary>
+    /// Whether the game waits for someone to take the seat: anyone, if it is open; only the outside bot invited to it,
+    /// if it is kept for one (<see cref="InvitedSeat"/>).
+    /// </summary>
+    public virtual bool IsAwaited => this.IsOpen;
+
+    /// <summary>
     /// Whether whoever set the game up left the seat only for a player signed in to claim: still open, or since
     /// claimed by one; so the game, played again, is too.
     /// </summary>
@@ -44,6 +50,7 @@ public abstract record SeatController
             HeldSeat.KindName => HeldSeat.From(detail),
             HumanSeat.KindName => HumanSeat.From(detail!),
             BotSeat.KindName => BotSeat.From(detail!),
+            InvitedSeat.KindName => InvitedSeat.From(detail!),
             _ => throw new ArgumentException($"There is no '{kind}' seat controller.", nameof(kind)),
         };
 }

@@ -55,6 +55,17 @@ public static class GameRoutes
     public static string MyBotToken([Required] string botId) => $"{MyBot(botId)}/token";
 
     /// <summary>
+    /// The seats the bearer of an outside bot's token is invited to take (<see cref="InvitationDto"/>): asking, the bot
+    /// says it is waiting for invitations. With <c>?wait=</c> seconds, up to 50, the request is held open until an
+    /// invitation comes; a bot waiting asks again as each is answered. Asked too eagerly, <c>429</c>.
+    /// </summary>
+    public const string Invitations = Me + "/invitations";
+
+    /// <summary><see cref="Invitations"/>, the request held open up to <paramref name="wait"/> seconds.</summary>
+    public static string InvitationsWaiting(int wait) =>
+        $"{Invitations}?wait={wait.ToString(CultureInfo.InvariantCulture)}";
+
+    /// <summary>
     /// The games waiting for the bearer of a player's token to decide, at a seat they play themselves, the one that
     /// changed earliest first (<see cref="AwaitedGameDto"/>).
     /// </summary>

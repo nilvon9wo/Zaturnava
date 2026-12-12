@@ -128,7 +128,7 @@ public sealed class EfGameStore(GameDbContext context) : IGamePersisting
             .Where(game => game.IsOver == false
                 && game.LastChanged < utc
                 && game.Deciding != null
-                && game.Seats.All(seat => seat.Kind != OpenSeat.KindName)
+                && game.Seats.All(seat => seat.Kind != OpenSeat.KindName && seat.Kind != InvitedSeat.KindName)
                 && game.Seats.Any(seat => seat.Seat == game.Deciding && seat.Kind == BotSeat.KindName)
             )
             .Select(game => new DueGame(new GameId(game.Id), game.RulesetId))
@@ -214,6 +214,33 @@ public sealed class EfGameStore(GameDbContext context) : IGamePersisting
             )
             .ToListAsync(cancellationToken);
         return [.. entities.Select(GameRecordMapping.ToRecord).Where(game => game.IsClaimedBy(player))];
+    }
+
+    public async Task<ImmutableList<GameRecord>> Invited(
+        PlayerId? bot,
+        DateTimeOffset? since,
+        CancellationToken cancellationToken
+    )
+    {
+        // as InvitedSeat's detail: the bot's id, after its marks, if any; another bot's id may end so too, left out
+        string invited = $"%{bot?.Value}";
+        DateTime? utc = since is { } before ? GameRecordMapping.ToUtc(before) : null;
+        List<GameEntity> entities = await this.Games()
+            .AsNoTracking()
+            .Where(game =>
+                game.IsOver != true
+                && (utc == null || game.LastChanged < utc)
+                && game.Seats.Any(seat => seat.Kind == InvitedSeat.KindName && EF.Functions.Like(seat.Detail, invited))
+            )
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. entities
+                .Select(GameRecordMapping.ToRecord)
+                .Where(game => game.Controllers.Any(controller =>
+                    controller is InvitedSeat seat && (bot is null || seat.Bot == bot)
+                )),
+        ];
     }
 
     public async Task Remove([Required] ImmutableList<GameId> ids, CancellationToken cancellationToken)

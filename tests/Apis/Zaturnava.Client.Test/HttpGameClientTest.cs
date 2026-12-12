@@ -681,6 +681,22 @@ public sealed class HttpGameClientTest
     }
 
     [Fact]
+    public async Task Invitations_WhenAnswered_AreTheSeatsAskedForWithTheWait()
+    {
+        // Arrange
+        StubServer server = new(HttpStatusCode.OK, """[{"gameId":"g","seat":1,"rulesetId":"tiny"}]""");
+
+        // Act
+        ImmutableList<InvitationDto>? invitations = await Client(server).Invitations("bot-1", 50, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            ("GET", "/api/players/me/invitations", "?wait=50", "Bearer bot-1", new InvitationDto("g", 1, "tiny")),
+            (server.Method, server.Path, server.Query, server.Authorization, invitations?.Single())
+        );
+    }
+
+    [Fact]
     public async Task RegisterBot_WhenAnswered_IsTheBotWithItsToken()
     {
         // Arrange

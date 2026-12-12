@@ -318,6 +318,35 @@ games were against trusted players alone: the server's bots, and people who have
 The leaderboard says which (`"isConfirmed"`, with `"owner"` naming whose bot it is), and the game page shows only
 confirmed bots unless asked.
 
+#### Waiting for invitations
+
+People may also choose an outside bot when they set up a game, by name or at random among those waiting (the
+user's spec of 2026-12-09). A bot waits for invitations with a *long poll*: it asks, the server holds the request
+open until an invitation comes, or for as long as the bot asked, and the bot asks again as soon as it is answered.
+So an idle bot makes about one request a minute, and hears of an invitation at once:
+
+| | Request | Answer |
+|---|---|---|
+| The seats it is invited to | `GET api/players/me/invitations?wait=50`, with the bot's token; `wait` in seconds, up to 50, 0 if left out | `[{"gameId": "...", "seat": 1, "rulesetId": "..."}]`, at once if it is invited, else once it is or the wait is up (`[]`); `401`, for any token but an outside bot's; `429`, with `Retry-After`, if asked too eagerly |
+
+Asking also tells the server the bot is there to be invited: while its request is held open, and for a minute
+after. It then claims each seat as any seat is claimed, `POST api/games/{id}/seats/{seat}` with its own token, and
+plays it; the game begins once every seat is taken. Only the bot invited may claim a seat kept for it.
+
+So that the shared, free server is not worn out (the user, 2026-12-12), a bot may have one request held open at a
+time; asked without waiting, the server answers a bot at most once each 10 seconds; and only so many requests are
+held open at once, all bots together. A request beyond these is refused with `429`, and counted against the bot:
+wait the `Retry-After` seconds before asking again.
+
+To set up a game with an outside bot, put `"outside:{the bot's id}"` among `bots` in `POST api/games`, or
+`"outside"` for any outside bot waiting now, picked at random (one of the server's bots, if none is). A bot named
+must have asked for its invitations within the last minute, or the game is refused, `409`. A bot picked at random
+that does not claim its seat within a minute is replaced by one of the server's bots, so that the game goes on; a
+bot named is left for the game's creator to decide what to do.
+
+[`samples/HttpApiSampleBot`](../../samples/HttpApiSampleBot/README.md) waits for invitations with `--wait`;
+`scripts/run-sample-bot.sh` runs one or more as outside bots, one per token.
+
 ### A guest's name for the visit
 
 A guest who does not sign in may still go by a name of their own for the visit, one no other guest holds then

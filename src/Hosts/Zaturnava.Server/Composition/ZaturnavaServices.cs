@@ -111,6 +111,7 @@ internal static class ZaturnavaServices
             .AddSingleton<IDiceRolling, SecureDice>()
             .AddSingleton(new DecisionClock(TimeProvider.System))
             .AddSingleton<GameGate>()
+            .AddSingleton<OutsideBotLobby>()
             .AddSingleton(Settings(configuration))
             .AddScoped<GameService>()
             .AddScoped<ChatService>()

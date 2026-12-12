@@ -55,5 +55,8 @@ internal sealed record ClaimSeat(string? Nickname, bool IsAi);
 
 internal sealed record Advance(int Version);
 
+/// <summary>A seat the bot is invited to take, as <c>GET api/players/me/invitations</c> lists it.</summary>
+internal sealed record Invitation(string GameId, int Seat, string RulesetId);
+
 /// <summary>A refusal, as the server words it: which (<see cref="Title"/>), and why.</summary>
 internal sealed record Problem(string? Title, string? Detail);
