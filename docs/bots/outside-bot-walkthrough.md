@@ -92,10 +92,25 @@ one of the server's bots.
 | --- | --- |
 | `Set ZATURNAVA_BOT_TOKEN to your outside bot's token.` | Step 2's first line was not run in this terminal. |
 | `The module 'scripts' could not be loaded` (PowerShell) | Put `.\` in front: `.\scripts\run-sample-bot.cmd`, from the repository's folder. |
+| `An Application Control policy has blocked this file` | Windows' Smart App Control blocks programs it does not know. The script runs the bot through `dotnet` to avoid it; if it is still blocked, run it under WSL (below). |
 | `'dotnet' is not recognized` | Install the .NET 10 SDK, then open a new terminal. |
 | `Asking for invitations failed (...)` | The token is wrong or replaced (step 1, **New token**), or the server is down; it tries again by itself. |
 | Your bot is not in the seat's menu | The bot is not running, or runs with another bot's token; press **Look again**. |
 | Its seat in your game is played by one of ours | It did not answer in time; see [waiting for invitations](http-api.md#waiting-for-invitations). |
+
+### Under WSL, if Windows blocks it
+
+If Windows will not run the bot, run it in WSL instead (Ubuntu, with the .NET 10 SDK installed in it:
+`sudo apt install dotnet-sdk-10.0`). From PowerShell, in the repository's folder, the token passed on to WSL through
+`WSLENV` (so it never appears on a command line):
+
+```powershell
+$env:ZATURNAVA_BOT_TOKENS = "YOUR-TOKEN"
+$env:WSLENV = "ZATURNAVA_BOT_TOKENS/u"
+wsl -d Ubuntu -- bash scripts/run-sample-bot.sh
+```
+
+For several bots, put their tokens in `ZATURNAVA_BOT_TOKENS` separated by spaces.
 
 ## Where to go next
 

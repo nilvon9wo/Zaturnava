@@ -22,4 +22,6 @@ if "%ZATURNAVA_BOT_TOKEN%"=="" (
 )
 set "SERVER=%~1"
 if "%SERVER%"=="" set "SERVER=https://zaturnava.runasp.net/"
-dotnet run --project "%~dp0..\samples\HttpApiSampleBot\HttpApiSampleBot.csproj" -- --server "%SERVER%" --wait
+rem Run through dotnet itself, not the sample's own .exe, which Windows' Smart App Control (an Application Control
+rem policy) blocks, unsigned as it is: "An Application Control policy has blocked this file" (the user, 2026-12-12)
+dotnet run --project "%~dp0..\samples\HttpApiSampleBot\HttpApiSampleBot.csproj" -p:UseAppHost=false -- --server "%SERVER%" --wait
