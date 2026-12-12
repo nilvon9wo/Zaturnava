@@ -520,6 +520,29 @@ public sealed class ReportedBlundersTest
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Palamedes_WhenItsAllyProposesEndingAGameItsWholeCheckersArmyTrails_Refuses(int seed)
+    {
+        // Arrange - the user's report f7c8f376 of 2026-12-12 (game 346a6d20, Grand Legions small): Morpheus, Red, its
+        // King taken, proposed ending the game; Palamedes, Yellow, Red's ally, agreed, "even though it still had most
+        // of its army intact": its Checkers Men, whole, may jump Green's pieces within a move or two, a jump that lands
+        // beyond the piece it takes
+        (IRulesApplying rules, GameState state) = Replayed(
+            "346a6d20.json",
+            (_, action) => action.Kind == "answer-end" && action.Arguments["actor"] == "1"
+        );
+        DecisionRequest request = new(rules, state, Yellow, rules.LegalActions(state));
+        FamilyBot palamedes = FamilyBot.All(new Random(seed)).Single(bot => bot.Profile.Id == "palamedes");
+
+        // Act
+        GameAction action = await palamedes.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(new AnswerEndAction(Yellow, false), action);
+    }
+
+    [Theory]
     [InlineData(45, 70d / 9)]
     [InlineData(47, 0)]
     public void TrapThreat_WhenRedsKingFleesToTwoStepsFromGreensDragonHorse_CountsTheHorsesDouble(
