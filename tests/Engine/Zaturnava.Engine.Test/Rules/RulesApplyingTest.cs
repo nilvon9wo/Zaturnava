@@ -97,6 +97,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void TwiceChance_WhenTheRulesetSaysNoOther_IsNone()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        double twice = TwiceChanceOf(rules, new PieceKindId("pawn"));
+
+        // Assert
+        Assert.Equal(0, twice);
+    }
+
+    [Fact]
     public void IsMercenary_WhenTheRulesetSaysNoOther_IsNever()
     {
         // Arrange
@@ -587,6 +600,10 @@ public sealed class RulesApplyingTest
     private static double MovesPerTurnOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>
         rules.MovesPerTurn(kind);
+
+    private static double TwiceChanceOf<TRules>(TRules rules, PieceKindId kind)
+        where TRules : IRulesApplying =>
+        rules.TwiceChance(kind);
 
     /// <summary>The game any rules play, as the interface tells it.</summary>
     private static (string Id, string Name, string? Size, bool IsPreview) GameOf<TRules>(TRules rules)

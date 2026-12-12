@@ -724,6 +724,16 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public double MovesPerTurn(PieceKindId kind) =>
         TurnDice * (double)this._dice.Kinds.Count(face => face.Value.Contains(kind)) / this._dice.Sides;
 
+    /// <summary>
+    /// Both dice of a turn naming the kind: each die lets one piece of a kind it names move, the same piece again if
+    /// the player likes (rules.md §4, §7).
+    /// </summary>
+    public double TwiceChance(PieceKindId kind)
+    {
+        double each = this.MovesPerTurn(kind) / TurnDice;
+        return each * each;
+    }
+
     public bool IsLeader(PieceKindId kind) => this._control.IsLeader(kind);
 
     public bool IsHeavy(PieceKindId kind) => this._variant.Heavies.Contains(kind);

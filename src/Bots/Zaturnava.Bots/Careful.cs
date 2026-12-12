@@ -805,13 +805,18 @@ internal static class Careful
     }
 
     /// <summary>
-    /// The most an enemy could win, before the team moves again, from a leader or heavy of the team that a move of its
-    /// newly attacks (the user, 2026-12-03, on small games: bots "need to think more about downstream movements to keep
-    /// their leaders and heavies safe"). A move of an enemy army whose turn comes before the team's next, to a cell the
-    /// team does not attack, from which the piece attacks such a piece it did not: what taking it would win, the piece
-    /// less the attacker if guarded; in full if the piece then has nowhere to flee (no move to a cell no enemy
-    /// attacks), trapped, else only as likely as a lucky roll's second move (<see cref="SecondMoveChance"/>), the
-    /// enemy taking on the same turn; either as likely as the dice let the attacker move.
+    /// The most an enemy could win, before the piece's own army moves again, from a leader or heavy of the team that a
+    /// move of its newly attacks (the user, 2026-12-03, on small games: bots "need to think more about downstream
+    /// movements to keep their leaders and heavies safe"). A move of an enemy army whose turn comes before that of the
+    /// piece's army (as <see cref="Exposure(DecisionRequest, GameState)"/> counts a loss: an ally moving in between
+    /// does not move the piece away; report 8d8fc4f7, 2026-12-05: Red's King fled to two steps from Green's Dragon
+    /// Horse, Green moving before Red, but Yellow, Red's ally, moving before Green, so that the move to attack it did
+    /// not count), to an empty cell, from which the piece attacks such a piece it did not: what taking it would win,
+    /// the piece less the attacker if guarded; in full, as likely as the dice let the attacker move, if the piece then
+    /// has nowhere to flee (no move to a cell no enemy attacks) and the team does not attack the cell moved to,
+    /// trapped; else only as likely as the dice let the attacker move twice (<see cref="IRulesApplying.TwiceChance"/>),
+    /// the enemy taking on the same turn, before the team can take the attacker wherever it stepped (the same report:
+    /// the Horse's every step to attack the King was beside it, and a double of the Horse's took the King).
     /// </summary>
     internal static double TrapThreat(
         DecisionRequest request,
@@ -821,15 +826,13 @@ internal static class Careful
     )
     {
         ImmutableDictionary<SeatId, int> turns = ArmyTurnsOf(request, after);
-        int next = after.Seats
-            .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat))
-            .Min(seat => turns.GetValueOrDefault(seat.Id, int.MaxValue));
         return Traps(
             request,
             after,
             threats,
             guards,
-            seat => !after.Teams.AreAllied(seat, request.Seat) && turns.GetValueOrDefault(seat, int.MaxValue) < next,
+            (army, target) => !after.Teams.AreAllied(army, request.Seat)
+                && turns.GetValueOrDefault(army, int.MaxValue) < turns.GetValueOrDefault(target, int.MaxValue),
             trappedOnly: false
         );
     }
@@ -855,43 +858,46 @@ internal static class Careful
                 after,
                 ours,
                 theirs,
-                seat => after.Teams.AreAllied(seat, request.Seat),
+                (army, _) => after.Teams.AreAllied(army, request.Seat),
                 trappedOnly: true
             ))
             .Append(0)
             .Max();
 
     /// <summary>
-    /// The most a move of an army <paramref name="moving"/> could win from a leader or heavy of the team of
-    /// <paramref name="request"/>'s seat, as <see cref="TrapThreat"/> counts it; but for a piece trapped, nothing, if
-    /// <paramref name="trappedOnly"/>.
+    /// The most a move of an army could win from a leader or heavy of the team of <paramref name="request"/>'s seat, as
+    /// <see cref="TrapThreat"/> counts it, if <paramref name="isBefore"/> the army moves before the piece's army does;
+    /// but for a piece trapped, nothing, if <paramref name="trappedOnly"/>.
     /// </summary>
     private static double Traps(
         DecisionRequest request,
         GameState after,
         ILookup<CellId, Attack> threats,
         ILookup<CellId, Attack> guards,
-        Func<SeatId, bool> moving,
+        Func<SeatId, SeatId, bool> isBefore,
         bool trappedOnly
     )
     {
-        ImmutableHashSet<CellId> prized =
-        [
-            .. after.Position.Occupants
-                .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat)
-                    && (request.Rules.IsLeader(occupant.Value.Kind) || request.Rules.IsHeavy(occupant.Value.Kind))
-                )
-                .Select(occupant => occupant.Key),
-        ];
-        return prized.IsEmpty
-            ? 0
-            : after.Seats
-                .Where(seat => moving(seat.Id))
-                .SelectMany(seat => request.Rules.MovesOf(after, seat.Id))
-                .Where(move => after.Position.PieceAt(move.Target) is null && !guards.Contains(move.Target))
-                .Select(move => Trapped(request, after, move, prized, threats, guards, trappedOnly))
-                .Append(0)
-                .Max();
+        ImmutableDictionary<CellId, SeatId> prized = after.Position.Occupants
+            .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                && (request.Rules.IsLeader(occupant.Value.Kind) || request.Rules.IsHeavy(occupant.Value.Kind))
+            )
+            .ToImmutableDictionary(occupant => occupant.Key, occupant => occupant.Value.Owner);
+        return after.Seats
+            .Where(seat => prized.Values.Any(owner => isBefore(seat.Id, owner)))
+            .SelectMany(seat => request.Rules.MovesOf(after, seat.Id))
+            .Where(move => after.Position.PieceAt(move.Target) is null)
+            .Select(move => Trapped(
+                request,
+                after,
+                move,
+                [.. prized.Where(piece => isBefore(move.Attacker.Owner, piece.Value)).Select(piece => piece.Key)],
+                threats,
+                guards,
+                trappedOnly
+            ))
+            .Append(0)
+            .Max();
     }
 
     /// <summary>What the enemy would win by the attack the move makes on a piece <paramref name="prized"/>.</summary>
@@ -906,7 +912,7 @@ internal static class Careful
     )
     {
         int attacker = request.Rules.KeepingWorthOf(move.Attacker.Kind);
-        double luck = trappedOnly ? 0 : SecondMoveChance;
+        double twice = trappedOnly ? 0 : request.Rules.TwiceChance(move.Attacker.Kind);
         double pace = Math.Min(1, request.Rules.MovesPerTurn(move.Attacker.Kind));
         GameState moved = after with { Position = after.Position.Relocate(move.From, move.Target) };
         ImmutableList<Attack> reach =
@@ -923,6 +929,7 @@ internal static class Careful
                 Piece target = after.Position.PieceAt(attack.Target)!;
                 int won = request.Rules.KeepingWorthOf(target.Kind) - (guards.Contains(attack.Target) ? attacker : 0);
                 bool isTrapped = won > 0
+                    && !guards.Contains(move.Target)
                     && !request.Rules.MovesOf(moved, target.Owner).Any(flight =>
                         flight.From == attack.Target
                         && flight.Target != move.Target
@@ -931,7 +938,7 @@ internal static class Careful
                         && !threats.Contains(flight.Target)
                         && reach.TrueForAll(other => other.Target != flight.Target)
                     );
-                return Math.Max(0, won) * pace * (isTrapped ? 1 : luck);
+                return Math.Max(0, won) * (isTrapped ? pace : twice);
             })
             .Append(0)
             .Max();

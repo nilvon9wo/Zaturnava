@@ -133,6 +133,11 @@ internal sealed class LineRules(ImmutableList<GameAction> legalActions) : IRules
 
     public double MovesPerTurn(PieceKindId kind) => this.Pace;
 
+    /// <summary>
+    /// Two dice, each letting any piece move as often as <see cref="Pace"/> has it: both, the same piece twice.
+    /// </summary>
+    public double TwiceChance(PieceKindId kind) => this.Pace / 2 * (this.Pace / 2);
+
     public int RansomPointsOf([Required] GameState state, [Required] RansomOffer offer) => 0;
 
     /// <summary>The kinds that attack as any piece does, but may move nowhere: none, unless set.</summary>
