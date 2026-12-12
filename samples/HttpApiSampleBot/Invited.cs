@@ -17,7 +17,7 @@ internal static class Invited
     {
         string botToken = Environment.GetEnvironmentVariable("ZATURNAVA_BOT_TOKEN")
             ?? throw new ArgumentException(
-                "Set ZATURNAVA_BOT_TOKEN to the bot's token: register it under \"Your outside bots\" on your profile."
+                "Set ZATURNAVA_BOT_TOKEN to the bot's token: register it under \"Your bots\" on your profile."
             );
         Console.WriteLine("Waiting for invitations: stop with Ctrl+C.");
         HashSet<(string, int)> taken = [];

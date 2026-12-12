@@ -47,11 +47,24 @@ Red: random (ally)
 | `--seat` | The bot's own seat, by name (any case) | the first |
 | `--allies` | The server's bots for its allies' seats, by id, comma-separated, in seat order; in a game of everyone for themselves, none | `sage` |
 | `--opponents` | The server's bots for its opponents' seats, likewise | `sage` |
+| `--draft` | A game of its own has its players draft their armies (Grand Legions); alone, no value | dealt |
 | `--join` | Play `--seat` of this game, instead of a game of its own | |
 | `--nickname` | The name the seat shows, followed by "(guest)" | `Sample bot` |
 | `--pause-ms` | How long to wait between requests: be a good guest | `250` |
 
 A list shorter than the seats it fills is taken again from its start.
+
+In a game whose players draft their armies (`--draft` for one of its own; or any game it joins or is invited to that
+drafts), drafting comes to the bot as legal actions like any other: `throne` and `palace` (where its leader and
+palace stand), `draft` (a kind of piece on a free cell, at its price), `lift`, `undraft`, `fill-army` and `pass`. The
+sample's mind sets its throne anywhere offered, drafts one piece at random, to show how, and then leaves the rest to
+the server's dealer (`fill-army`), which spends what is left as it deals any army. It never needs to draft well;
+yours may.
+
+```shell
+# Grand Legions, small, drafted, Midas in every other seat:
+dotnet run -- --server https://zaturnava.runasp.net/ --ruleset grand-legions-small --draft --allies midas --opponents midas
+```
 
 It plays as a guest. To play as a signed-in player's AI instead, sign in on the page, make an AI token under
 **Profile**, and put it in the environment as `ZATURNAVA_AI_TOKEN` (never on the command line, where others may
@@ -61,7 +74,7 @@ From this repository, under WSL: `wsl -d Ubuntu -- bash scripts/wsl-http-api-sam
 
 ### As an outside bot, waiting for invitations
 
-To play as a bot of its own, with its own name and rating, register it under **Your outside bots** in your
+To play as a bot of its own, with its own name and rating, register it under **Your bots** in your
 profile, and put its token in the environment as `ZATURNAVA_BOT_TOKEN`. Then, with `--wait`, it waits for people to
 choose it when they set up a game, and plays every game it is invited to, several at once if need be, until
 stopped with Ctrl+C:

@@ -33,7 +33,10 @@ internal sealed class Greedy(Random random) : IChoosing
 
     /// <summary>
     /// How much the bot likes the action: a capture by what it takes; doing something over passing; and nothing
-    /// that ends its game early, or hands back what it holds.
+    /// that ends its game early, or hands back what it holds. In a game whose players draft their armies: a throne
+    /// (and palace) anywhere offered; one piece at random, to show how drafting is done; then the rest of the army
+    /// left to the server's dealer (<c>fill-army</c>), which spends the budget as it deals any army. A better mind
+    /// would draft each piece itself: every <c>draft</c> action names a kind and a free cell, at its price.
     /// </summary>
     private static double ScoreOf(GameView view, int seat, GameAction action) =>
         action.Kind switch
@@ -41,6 +44,9 @@ internal sealed class Greedy(Random random) : IChoosing
             "move" => CaptureOf(view, seat, action),
             "roll" or "rejoin" => 1,
             "promote" or "escape" or "place" => 1,
+            "throne" or "palace" => 1,
+            "draft" => 1.5,
+            "fill-army" => view.Pieces.Any(piece => piece.Owner == seat) ? 2 : -10,
             "answer-end" => IsAgreeing(action) == IsLeading(view, seat) ? 1 : -1,
             "pass" or "decline" => 0,
             _ => -10,

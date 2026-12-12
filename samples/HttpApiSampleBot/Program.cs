@@ -14,7 +14,7 @@ using HttpApiSampleBot;
 // and run again with the same --join and --seat, it plays on by the seat's token it kept (SeatKeeper).
 //
 // With --wait, it plays as an outside bot: ZATURNAVA_BOT_TOKEN set to the token a signed-in player was given for it,
-// registering it under "Your outside bots" on their profile. It waits for invitations, the games people choose it
+// registering it under "Your bots" on their profile. It waits for invitations, the games people choose it
 // for, and plays each, several at once if need be, until stopped.
 
 Options options = Options.Parse(args);
@@ -77,6 +77,7 @@ static async Task<(string GameId, int Seat)> Create(GameApi api, Options options
     string gameId = await api.Create(
         ruleset.Id,
         Enumerable.Range(0, ruleset.SeatCount).Select(each => bots.GetValueOrDefault(each)),
+        options.Draft,
         cancellationToken
     );
     return (gameId, seat);
@@ -106,12 +107,18 @@ internal sealed record Options(
     /// <summary>The option, alone, that has the bot wait for invitations as an outside bot.</summary>
     private const string WaitOption = "--wait";
 
+    /// <summary>The option, alone, that has a game of its own drafted by its players, in a game that may be.</summary>
+    private const string DraftOption = "--draft";
+
     /// <summary>Whether the bot waits for invitations, as an outside bot, rather than play one game.</summary>
     public bool Wait { get; init; }
 
+    /// <summary>Whether a game of its own has its players draft their armies, the bot among them.</summary>
+    public bool Draft { get; init; }
+
     public static Options Parse(string[] args)
     {
-        string[] pairs = [.. args.Where(arg => arg != WaitOption)];
+        string[] pairs = [.. args.Where(arg => arg is not WaitOption and not DraftOption)];
         ImmutableDictionary<string, string> named = Enumerable.Range(0, pairs.Length / 2)
             .ToImmutableDictionary(pair => pairs[2 * pair], pair => pairs[(2 * pair) + 1], StringComparer.Ordinal);
         string server = named.GetValueOrDefault("--server")
@@ -130,6 +137,7 @@ internal sealed record Options(
         )
         {
             Wait = args.Contains(WaitOption),
+            Draft = args.Contains(DraftOption),
         };
     }
 }

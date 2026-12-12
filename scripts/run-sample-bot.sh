@@ -4,8 +4,8 @@
 #
 #     ZATURNAVA_BOT_TOKENS="bot-... bot-..." bash scripts/run-sample-bot.sh [server]
 #
-# Each token is one outside bot's: sign in on the page, open your profile, and register a bot under "Your outside
-# bots" to get one. Tokens go in the environment, never on the command line, where others may see them. The server
+# Each token is one outside bot's: sign in on the page, open your profile, and register a bot under "Your bots"
+# to get one. Tokens go in the environment, never on the command line, where others may see them. The server
 # defaults to the live one, https://zaturnava.runasp.net/. Needs the .NET 10 SDK. From Windows, through WSL:
 #
 #     wsl -d Ubuntu -- env ZATURNAVA_BOT_TOKENS="bot-..." bash scripts/run-sample-bot.sh

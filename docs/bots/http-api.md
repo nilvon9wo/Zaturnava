@@ -182,6 +182,22 @@ by `home`; the server ignores that too.
 | `rejoin` | | Take back the turns given up; or, having been away, say you are back |
 | `vote-away` | `absent` (seat), `stops` (`true`/`false`) | Vote to stop waiting for a seat whose player is away, or to wait |
 | `retire` | | Leave the game, as a seat left with only its Raja may |
+| `hire` | `piece` (a prisoner's piece id) | Hire a mercenary you hold, for points: it becomes yours, to be placed |
+
+In a game whose players draft their armies (Grand Legions, created with `isDrafted`), each seat's drafting comes as
+legal actions too, before the first roll. A bot that cannot draft may take `fill-army` at once, and have the
+server's dealer draft its army for it, as the [sample bots](../../samples/HttpApiSampleBot/README.md) do after one
+piece of their own.
+
+| Kind | Arguments (besides `actor`) | What it does |
+|---|---|---|
+| `throne` | `home` (cell) | Set the army's throne, where its leader stands |
+| `palace` | `home` (cell) | Set the army's palace, in a game with palaces, about that cell |
+| `draft` | `piece` (a kind's id), `home` (cell) | Buy a piece of that kind, at its price, and stand it on that free cell |
+| `lift` | `restriction`, `home` (cell) | Buy off a restriction of the piece drafted on that cell |
+| `undraft` | `home` (cell) | Take back the piece drafted on that cell, its price refunded (a secret draft only) |
+| `fill-army` | | Have the dealer draft the rest of the army, spending what is left |
+| `pass` | | Be done drafting; what is left unspent starts as the seat's score |
 
 Three are not among the legal actions, as they may be taken whoever's turn it is, or have too many
 forms to list: build them yourself when the view says you may.
