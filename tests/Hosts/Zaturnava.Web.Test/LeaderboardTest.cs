@@ -555,8 +555,8 @@ public sealed class LeaderboardTest : IDisposable
         string all = Names(board);
         int unconfirmed = board.FindAll("td.rating-unconfirmed").Count;
         board.Find("select.leaderboard-board").Change("everyone");
-        string blue = board.FindAll(".everyone td.kind span")[2].GetAttribute("aria-label") ?? string.Empty; // Ada, Deep,
-        // Blue, then Sage
+        // Ada, Deep, Blue, then Sage
+        string blue = board.FindAll(".everyone td.kind span")[2].GetAttribute("aria-label") ?? string.Empty;
         board.Find("select.leaderboard-board").Change("players");
 
         // Assert
