@@ -738,16 +738,19 @@
     /// <summary>
     /// A row's kind as an icon: 🧑 a person, 🤖 a bot; a bot by an AI the robot as drawn, as Claude's own is
     /// elsewhere, and a plain algorithm the same robot tinted apart by its class (the user's report of 2026-11-20: a
-    /// brain was a blob, unlike the other icons; then, the untinted robot better the AI's); 🔌 an outside bot, plugged
-    /// in from elsewhere (the user, 2026-12-09: "distinguished from humans and from our own bots").
+    /// brain was a blob, unlike the other icons; then, the untinted robot better the AI's); an outside bot the robot
+    /// too, tinted a colour of its own (the user, 2026-12-09: "distinguished from humans and from our own bots"; then,
+    /// 2026-12-12, not a plug: "a robot face in another distinctive color").
     /// </summary>
-    private static string IconOf(Row row) =>
-        row.Owner is not null ? "🔌"
-        : row.BotId is null ? "🧑"
-        : "🤖";
+    private static string IconOf(Row row) => row.BotId is null && row.Owner is null ? "🧑" : "🤖";
 
-    /// <summary>The class tinting a plain algorithm's robot apart from an AI's.</summary>
-    private static string? ClassOf(Row row) => row.BotId is not null && !row.UsesAi ? "mechanical" : null;
+    /// <summary>
+    /// The class tinting a robot: an outside bot's apart from every bot of ours; a plain algorithm's apart from an AI's.
+    /// </summary>
+    private static string? ClassOf(Row row) =>
+        row.Owner is not null ? "outside"
+        : row.BotId is not null && !row.UsesAi ? "mechanical"
+        : null;
 
     /// <summary>
     /// The game's people and bots, both asked for at once: a board or a rating chosen is then shown from them at once,
@@ -814,7 +817,9 @@
                 .. people.Where(this.IsShown).Select(person =>
                     new Entry(person.Name) { PlayerId = person.PlayerId, Person = person, Owner = person.Owner }
                 ),
-                .. this._board == PlayersBoard
+                // the server's own bots, on everyone's board and bots', never outside bots' (the user, 2026-12-12:
+                // choosing outside bots, "the view does not change display to show only the outside bots")
+                .. this._board is PlayersBoard or OutsideBoard
                     ? []
                     : bots.Select(bot => new Entry(bot.Name) { BotId = bot.BotId, UsesAi = bot.UsesAi, Bot = bot }),
             ];
