@@ -19,6 +19,14 @@ internal static class Invited
             ?? throw new ArgumentException(
                 "Set ZATURNAVA_BOT_TOKEN to the bot's token: register it under \"Your bots\" on your profile."
             );
+        if (!botToken.StartsWith("bot-", StringComparison.Ordinal))
+        {
+            Console.WriteLine(
+                "Warning: a bot token starts with \"bot-\"; this one does not, so the server will refuse it. Copy it "
+                + "whole from your profile (a double click leaves out \"bot-\")."
+            );
+        }
+
         Console.WriteLine("Waiting for invitations: stop with Ctrl+C.");
         HashSet<(string, int)> taken = [];
         List<Task> games = [];
@@ -50,6 +58,16 @@ internal static class Invited
             }
             catch (OperationCanceledException)
             {
+                break;
+            }
+            catch (RefusedException refused) when (refused.Status == System.Net.HttpStatusCode.Unauthorized)
+            {
+                // asking again will not help: say why plainly (2026-12-12: a token copied without its "bot-" was
+                // refused over and over, told only "(: )")
+                Console.WriteLine(
+                    "The server does not know this bot token. Use it whole, as your profile showed it, starting with "
+                    + "\"bot-\"; or ask for a New token under \"Your bots\". Stopping."
+                );
                 break;
             }
             catch (Exception failed) when (failed is HttpRequestException or RefusedException)

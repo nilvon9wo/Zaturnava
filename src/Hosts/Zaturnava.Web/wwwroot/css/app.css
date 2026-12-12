@@ -1457,7 +1457,8 @@ button.report-bug {
 .outside-bots table.outside-bot-list td { text-align: right; padding: 2px 0; }
 .outside-bots label.bot-name { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .outside-bots input.bot-name { flex: 1; }
-.outside-bots code { overflow-wrap: anywhere; }
+/* a token: one click selects it whole, "bot-" too (a double click stopped at the hyphen, 2026-12-12) */
+.outside-bots code { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 /* Every table of a profile alike (the user's report of 2026-12-03: "the formatting is all over the place"): the full
    width, its caption on the left, headings muted, figures on the right, each row's name on the left; each game a
    heading of its own; a bot's facts, each by its label. */

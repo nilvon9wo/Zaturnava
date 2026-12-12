@@ -12,8 +12,9 @@ a bot built on your machine at all: skip to [under WSL](#under-wsl-if-windows-bl
 
 1. Open the game ([itch.io](https://nilvon9wo.itch.io/zaturnava), or <https://zaturnava.runasp.net/>) and sign in.
 2. Open your profile. Under **Your bots**, type a name in **A new bot's name** and press **Register**.
-3. The page shows the bot's token once: a long string of letters and digits. Copy it now, whole and as it is
-   (below, `YOUR-TOKEN` stands for it). If you lose it, **New token** gives another (and the
+3. The page shows the bot's token once: `bot-` and a long string of letters and digits. Press **Copy** beside it
+   (or click it once, which selects it whole, and copy). Not a double click: that stops at the hyphen, leaving out
+   `bot-`, and the server refuses the token without it. Below, `bot-YOUR-TOKEN` stands for it. If you lose it, **New token** gives another (and the
    old one stops working).
 
 The token is the bot's password: never put it on a command line, in a file you commit, or in a chat.
@@ -26,14 +27,14 @@ Open a terminal in the repository's folder (in Windows Terminal or PowerShell: `
 In PowerShell (the `.\` in front is needed: PowerShell runs nothing by a bare relative path):
 
 ```powershell
-$env:ZATURNAVA_BOT_TOKEN = "YOUR-TOKEN"
+$env:ZATURNAVA_BOT_TOKEN = "bot-YOUR-TOKEN"
 .\scripts\run-sample-bot.cmd
 ```
 
 In the Command Prompt (cmd), no quotes:
 
 ```bat
-set ZATURNAVA_BOT_TOKEN=YOUR-TOKEN
+set ZATURNAVA_BOT_TOKEN=bot-YOUR-TOKEN
 scripts\run-sample-bot.cmd
 ```
 
@@ -46,7 +47,7 @@ The first run builds the sample (a minute or so). Then it says:
 Waiting for invitations: stop with Ctrl+C.
 ```
 
-and waits. Leave the terminal open. (On Linux, macOS or WSL: `export ZATURNAVA_BOT_TOKEN=YOUR-TOKEN` and
+and waits. Leave the terminal open. (On Linux, macOS or WSL: `export ZATURNAVA_BOT_TOKEN=bot-YOUR-TOKEN` and
 `scripts/run-sample-bot.sh`.)
 
 ## 3. Invite it to a game
@@ -95,7 +96,8 @@ one of the server's bots.
 | `The module 'scripts' could not be loaded` (PowerShell) | Put `.\` in front: `.\scripts\run-sample-bot.cmd`, from the repository's folder. |
 | `An Application Control policy has blocked this file` | Windows' Smart App Control blocks any program built on your machine, unsigned, even run through `dotnet`. Run the bot under WSL (below); turning Smart App Control off is not advised, and cannot be undone without reinstalling Windows. |
 | `'dotnet' is not recognized` | Install the .NET 10 SDK, then open a new terminal. |
-| `Asking for invitations failed (...)` | The token is wrong or replaced (step 1, **New token**), or the server is down; it tries again by itself. |
+| `The server does not know this bot token` (or, from an older sample, `Asking for invitations failed (: )`) | The token is not whole (it must start with `bot-`), or was replaced by a **New token**: copy it again with **Copy** (step 1). |
+| `Asking for invitations failed (...)` | The server is down or busy; it tries again by itself. |
 | Your bot is not in the seat's menu | The bot is not running, or runs with another bot's token; press **Look again**. |
 | Its seat in your game is played by one of ours | It did not answer in time; see [waiting for invitations](http-api.md#waiting-for-invitations). |
 
@@ -106,7 +108,7 @@ If Windows will not run the bot, run it in WSL instead (Ubuntu, with the .NET 10
 `WSLENV` (so it never appears on a command line):
 
 ```powershell
-$env:ZATURNAVA_BOT_TOKENS = "YOUR-TOKEN"
+$env:ZATURNAVA_BOT_TOKENS = "bot-YOUR-TOKEN"
 $env:WSLENV = "ZATURNAVA_BOT_TOKENS/u"
 wsl -d Ubuntu -- bash scripts/run-sample-bot.sh
 ```

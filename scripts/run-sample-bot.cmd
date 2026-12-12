@@ -2,12 +2,12 @@
 rem Run the HTTP API sample bot (samples\HttpApiSampleBot) on Windows as an outside bot, waiting for invitations to
 rem games people set up with it, and playing them, until stopped with Ctrl+C:
 rem
-rem     set ZATURNAVA_BOT_TOKEN=YOUR-TOKEN             (cmd; the token as the page shows it, nothing added)
+rem     set ZATURNAVA_BOT_TOKEN=bot-YOUR-TOKEN         (cmd; the whole token, "bot-" too: use the page's Copy)
 rem     scripts\run-sample-bot.cmd [server]
 rem
 rem or, in PowerShell, which needs the .\ in front:
 rem
-rem     $env:ZATURNAVA_BOT_TOKEN = "YOUR-TOKEN"
+rem     $env:ZATURNAVA_BOT_TOKEN = "bot-YOUR-TOKEN"
 rem     .\scripts\run-sample-bot.cmd [server]
 rem
 rem Step by step: docs\bots\outside-bot-walkthrough.md.
