@@ -43,8 +43,8 @@
 # the file can change under it), change it, then restart.
 #
 # Arenas come first (the user, 2026-12-12: "prioritizing the order in which tournaments run"): each request in
-# artifacts/overnight/queue/*.json, as artifacts/arena/request.json takes one (tests/Bots/Zaturnava.BotRunner.Test/
-# ArenaRun.cs), is played before the next step of the cycle, in the order of the files' names (so 10-a.json before
+# artifacts/overnight/queue/*.json, as scripts/arena.py takes one (400 paired games by
+# default; "starts" for scenarios), is played before the next step of the cycle, in the order of the files' names (so 10-a.json before
 # 20-b.json), through the test runner's Release build, from the code checked out now. Played, the request and its
 # results move to queue/done/<name>.json and <name>.results.json; one that left no results, to queue/failed/. One
 # the control file stops is played again from its start. Queued while a step runs, it waits for that step to end;
@@ -139,7 +139,10 @@ play_queue() {
         mkdir -p artifacts/arena "$queue/done" "$queue/failed"
         cp "$request" artifacts/arena/request.json
         rm -f artifacts/arena/results.json artifacts/arena/failure.txt
-        watched bash scripts/wsl-test.sh --release --filter "*ArenaRun*" Zaturnava.BotRunner.Test
+        # paired games through the bot runner, each kept as it ends in $queue/games/$name, so that an arena stopped
+        # goes on where it stopped; how far it has got every five minutes (scripts/arena.py; the user, 2026-12-12)
+        watched bash scripts/wsl-arena.sh "$request" --out artifacts/arena/results.json --keep "$queue/games/$name" \
+            2> >(tee artifacts/arena/failure.txt >&2)
         [ "$interrupted" -eq 1 ] && return 0
         if [ -s artifacts/arena/results.json ]; then
             mv "$request" "$queue/done/$name.json"
