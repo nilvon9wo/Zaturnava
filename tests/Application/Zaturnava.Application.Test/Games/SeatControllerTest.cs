@@ -30,6 +30,10 @@ public sealed class SeatControllerTest
         { new HumanSeat("HASH", new PlayerId("ada"), IsAi: true) { IsForPlayers = true }, "human", "HASH +*ada" },
         { new BotSeat("first"), "bot", "first" },
         { new BotSeat("first") { IsForPlayers = true }, "bot", "+first" },
+        { new InvitedSeat(new PlayerId("deep")), "invited", "deep" },
+        { new InvitedSeat(new PlayerId("deep")) { IsNamed = true }, "invited", "!deep" },
+        { new InvitedSeat(new PlayerId("deep")) { IsForPlayers = true }, "invited", "+deep" },
+        { new InvitedSeat(new PlayerId("deep")) { IsForPlayers = true, IsNamed = true }, "invited", "+!deep" },
     };
 
     [Theory]

@@ -34,7 +34,7 @@ public sealed class OutsideBotLobbyTest
 
         // Assert
         ImmutableList<Invitation>? invitations = await waiting.WaitAsync(TimeSpan.FromSeconds(10), this._cancellation);
-        Assert.Equal<(bool, Invitation?)>((true, Seat), (wasAvailable, invitations?.Single()));
+        Assert.Equal((true, Seat), (wasAvailable, invitations?.Single()));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class OutsideBotLobbyTest
         // Assert
         this._lobby.Invite(Deep, Seat);
         _ = await waiting.WaitAsync(TimeSpan.FromSeconds(10), this._cancellation);
-        Assert.Equal<(bool, int)>((true, 1), (again is null, this._lobby.RefusalsOf(Deep)));
+        Assert.Equal((true, 1), (again is null, this._lobby.RefusalsOf(Deep)));
     }
 
     [Theory]
@@ -120,7 +120,53 @@ public sealed class OutsideBotLobbyTest
         ImmutableList<Invitation>? invitations = await this._lobby.Wait(Deep, TimeSpan.Zero, this._cancellation);
 
         // Assert
-        Assert.Equal<int?>(0, invitations?.Count);
+        Assert.Equal(0, invitations?.Count);
+    }
+
+    [Fact]
+    public void RefusalsOf_WhenTheBotNeverAsked_IsNone()
+    {
+        // Arrange - nothing beyond the lobby
+
+        // Act
+        int refusals = this._lobby.RefusalsOf(Deep);
+
+        // Assert
+        Assert.Equal(0, refusals);
+    }
+
+    [Fact]
+    public async Task Wait_WhenTheWaitIsNegative_AnswersAtOnceAsWithoutWaiting()
+    {
+        // Arrange - nothing beyond the lobby
+
+        // Act
+        ImmutableList<Invitation>? invitations =
+            await this._lobby.Wait(Deep, TimeSpan.FromSeconds(-5), this._cancellation);
+
+        // Assert
+        Assert.Equal(0, invitations?.Count);
+    }
+
+    [Fact]
+    public async Task Wait_WhenItWaitsAgainAfterAnInvitationWithdrawn_WaitsForTheNext()
+    {
+        // Arrange - invited while waiting, then the seat taken by another
+        Task<ImmutableList<Invitation>?> first =
+            this._lobby.Wait(Deep, OutsideBotLobby.LongestWait, this._cancellation);
+        this._lobby.Invite(Deep, Seat);
+        _ = await first.WaitAsync(TimeSpan.FromSeconds(10), this._cancellation);
+        this._lobby.Withdraw(Seat.Game, Seat.Seat);
+        Task<ImmutableList<Invitation>?> again =
+            this._lobby.Wait(Deep, OutsideBotLobby.LongestWait, this._cancellation);
+        bool wasAnswered = again.IsCompleted;
+
+        // Act
+        this._lobby.Invite(Deep, Seat);
+
+        // Assert
+        ImmutableList<Invitation>? invitations = await again.WaitAsync(TimeSpan.FromSeconds(10), this._cancellation);
+        Assert.Equal((false, Seat), (wasAnswered, invitations?.Single()));
     }
 
     [Fact]

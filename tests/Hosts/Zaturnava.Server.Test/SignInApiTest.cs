@@ -1150,7 +1150,19 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
         string? token = isPlayer ? TokenOf(await this.Done("GitHub|94|Mia", SigningInServer.Page)) : null;
 
         // Act
-        using HttpResponseMessage response = await this.Send(HttpMethod.Get, GameRoutes.Invitations, token, null);
+        using HttpResponseMessage response = await this.Send(HttpMethod.Get, GameRoutes.Invitations, token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Invitations_WhenTheBotTokenStandsForNoOne_IsRefusedAsUnauthorized()
+    {
+        // Arrange - a bot's token, of a bot never registered
+
+        // Act
+        using HttpResponseMessage response = await this.Send(HttpMethod.Get, GameRoutes.Invitations, "bot-nobody");
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

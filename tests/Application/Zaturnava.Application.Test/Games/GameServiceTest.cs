@@ -3250,8 +3250,10 @@ public sealed class GameServiceTest
         // Act
         Task<GameId> creating = this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
 
-        // Assert
-        _ = await Assert.ThrowsAsync<OutsideBotUnavailableException>(() => creating);
+        // Assert - refused as a conflict, for the creator to choose again
+        OutsideBotUnavailableException refused =
+            await Assert.ThrowsAsync<OutsideBotUnavailableException>(() => creating);
+        Assert.Equal(GameRequestFailure.Conflict, refused.Failure);
     }
 
     [Theory]
@@ -3276,6 +3278,23 @@ public sealed class GameServiceTest
         // Assert
         SeatController seated = (await this._service.Get(id, this._cancellation)).Record.Controllers[0];
         Assert.Equal(isWaiting ? new InvitedSeat(bot) : new BotSeat(FirstChoiceBot.BotId), seated);
+    }
+
+    [Fact]
+    public async Task Create_WhenAnyOutsideBotIsAskedAndNoBotIsLeft_LeavesTheSeatOpen()
+    {
+        // Arrange - no outside bot waiting, and the server's only bot seated by the first seat asked
+
+        // Act
+        GameId id = await this._service.Create(
+            TinyRules.RulesetId,
+            [new SeatPlan(SeatPlan.AnyOutsideBot), new SeatPlan(SeatPlan.AnyOutsideBot)],
+            this._cancellation
+        );
+
+        // Assert
+        SeatController seated = (await this._service.Get(id, this._cancellation)).Record.Controllers[1];
+        Assert.Equal(new OpenSeat(), seated);
     }
 
     [Fact]
@@ -3327,7 +3346,7 @@ public sealed class GameServiceTest
             await this._service.Invitations(bot, TimeSpan.Zero, this._cancellation);
 
         // Assert
-        Assert.Equal<int?>(0, invitations?.Count);
+        Assert.Equal(0, invitations?.Count);
     }
 
     [Fact]

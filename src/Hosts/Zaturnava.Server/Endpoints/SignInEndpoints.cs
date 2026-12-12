@@ -324,16 +324,9 @@ internal static class SignInEndpoints
             return TypedResults.Unauthorized();
         }
 
-        ImmutableList<Invitation>? invitations;
-        try
-        {
-            invitations = await games.Invitations(bot.Id, TimeSpan.FromSeconds(wait ?? 0), cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            invitations = [];
-        }
-
+        // a bot that hangs up while waiting cancels the wait: the host takes that for the client gone
+        ImmutableList<Invitation>? invitations =
+            await games.Invitations(bot.Id, TimeSpan.FromSeconds(wait ?? 0), cancellationToken);
         if (invitations is null)
         {
             request.HttpContext.Response.Headers.RetryAfter =

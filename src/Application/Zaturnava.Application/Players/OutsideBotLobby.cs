@@ -122,7 +122,7 @@ public sealed class OutsideBotLobby(TimeProvider clock)
         CancellationToken cancellationToken
     )
     {
-        TimeSpan held = wait < TimeSpan.Zero ? TimeSpan.Zero : wait > LongestWait ? LongestWait : wait;
+        TimeSpan held = TimeSpan.FromTicks(Math.Clamp(wait.Ticks, 0, LongestWait.Ticks));
         Task invited;
         lock (this._lock)
         {

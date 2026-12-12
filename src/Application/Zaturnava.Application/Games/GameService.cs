@@ -867,7 +867,7 @@ public sealed class GameService(
         foreach (GameRecord due in (await this._store.Invited(null, this._clock.Now - wait, cancellationToken))
             .Where(game => offered.Contains(game.RulesetId)))
         {
-            if (await this.ReplaceUnanswered(due.Id, wait, cancellationToken))
+            if (await this.ReplaceUnanswered(due.Id, cancellationToken))
             {
                 changed++;
             }
@@ -881,14 +881,13 @@ public sealed class GameService(
     /// </summary>
     public static readonly TimeSpan InvitationWait = TimeSpan.FromSeconds(60);
 
-    /// <summary>The game's seats unanswered within <paramref name="wait"/>, replaced; whether there were any.</summary>
-    private async Task<bool> ReplaceUnanswered(GameId id, TimeSpan wait, CancellationToken cancellationToken)
+    /// <summary>The game's seats left unanswered, replaced; whether there were any.</summary>
+    private async Task<bool> ReplaceUnanswered(GameId id, CancellationToken cancellationToken)
     {
         using IDisposable entered = await this._gate.Enter(id);
         // read again, under the gate: a bot that has claimed its seat since keeps it
         GameRecord record = await this.Load(id, cancellationToken);
-        if (record.LastChanged >= this._clock.Now - wait
-            || !record.Controllers.Any(controller => controller is InvitedSeat { IsNamed: false })
+        if (!record.Controllers.Any(controller => controller is InvitedSeat { IsNamed: false })
             || GameSnapshot.TryOf(record, this._rulesets.Find(record.RulesetId)) is not { } snapshot)
         {
             return false;

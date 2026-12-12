@@ -15,6 +15,18 @@ public sealed class GameRoutesTest
     }
 
     [Fact]
+    public void InvitationsWaiting_WhenGivenAWait_AsksToBeHeldThatLong()
+    {
+        // Arrange - nothing beyond the wait
+
+        // Act
+        string route = GameRoutes.InvitationsWaiting(50);
+
+        // Assert
+        Assert.Equal("api/players/me/invitations?wait=50", route);
+    }
+
+    [Fact]
     public void Leaderboard_WhenTheGameNeedsEscaping_EscapesIt()
     {
         // Arrange - nothing beyond the game
