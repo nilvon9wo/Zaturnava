@@ -62,6 +62,38 @@ public sealed class OutsideBotLobby(TimeProvider clock)
     }
 
     /// <summary>
+    /// The games <paramref name="bot"/> said, when it last asked for invitations, that it plays, each a game's id
+    /// (every size of it) or a ruleset's (that one alone); none, if it plays every game (the user, 2026-12-12: "there
+    /// isn't any way to tell the system which games a bot plays").
+    /// </summary>
+    public ImmutableHashSet<string> GamesOf(PlayerId bot)
+    {
+        lock (this._lock)
+        {
+            return this._bots.TryGetValue(bot, out Presence? presence) ? presence.Games : [];
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="bot"/> plays the ruleset <paramref name="rulesetId"/>, of the game
+    /// <paramref name="gameId"/> (<see cref="GamesOf"/>).
+    /// </summary>
+    public bool Plays(PlayerId bot, string rulesetId, string gameId)
+    {
+        ImmutableHashSet<string> games = this.GamesOf(bot);
+        return games.IsEmpty || games.Contains(rulesetId) || games.Contains(gameId);
+    }
+
+    /// <summary>Keeps the games <paramref name="bot"/> says it plays (<see cref="GamesOf"/>).</summary>
+    public void Declare(PlayerId bot, ImmutableHashSet<string> games)
+    {
+        lock (this._lock)
+        {
+            this.PresenceOf(bot).Games = games;
+        }
+    }
+
+    /// <summary>
     /// How many of <paramref name="bot"/>'s requests for invitations were refused, since this host started.
     /// </summary>
     public int RefusalsOf(PlayerId bot)
@@ -82,6 +114,29 @@ public sealed class OutsideBotLobby(TimeProvider clock)
         lock (this._lock)
         {
             return this.PresenceOf(bot).Illegal.Add(game);
+        }
+    }
+
+    /// <summary>
+    /// How many times, at most, a bot may send one move again, already taken, its answer lost (Proposed: a slow host
+    /// may lose a few; more is a bot gone wrong).
+    /// </summary>
+    public const int MostRetries = 5;
+
+    /// <summary>
+    /// Whether <paramref name="bot"/>, sending again the move it took as action <paramref name="action"/> of
+    /// <paramref name="game"/>, is within <see cref="MostRetries"/> for that move; counts it.
+    /// </summary>
+    public bool IsRetryTolerated(PlayerId bot, GameId game, int action)
+    {
+        lock (this._lock)
+        {
+            Presence presence = this.PresenceOf(bot);
+            int retries = presence.Retries.TryGetValue(game, out (int Action, int Count) kept) && kept.Action == action
+                ? kept.Count + 1
+                : 1;
+            presence.Retries[game] = (action, retries);
+            return retries <= MostRetries;
         }
     }
 
@@ -208,7 +263,9 @@ public sealed class OutsideBotLobby(TimeProvider clock)
         return presence;
     }
 
-    /// <summary>What is kept of a bot: its invitations, whether it waits, when it was last answered.</summary>
+    /// <summary>
+    /// What is kept of a bot: its invitations, whether it waits, when it was last answered, the games it plays.
+    /// </summary>
     private sealed class Presence
     {
         public ImmutableHashSet<Invitation> Invitations { get; set; } = [];
@@ -223,5 +280,10 @@ public sealed class OutsideBotLobby(TimeProvider clock)
         public int Refusals { get; set; }
 
         public HashSet<GameId> Illegal { get; } = [];
+
+        /// <summary>In each game, the last move sent again, by its place among the actions, and how often.</summary>
+        public Dictionary<GameId, (int Action, int Count)> Retries { get; } = [];
+
+        public ImmutableHashSet<string> Games { get; set; } = [];
     }
 }

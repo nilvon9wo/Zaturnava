@@ -818,12 +818,26 @@ public sealed class GameService(
     /// at all, if the request is refused, as too eager. Asking, the bot says it waits for invitations. The first to
     /// ask, after this host starts, reads back the invitations standing in the games, once.
     /// </summary>
-    public async Task<ImmutableList<Invitation>?> Invitations(
+    public Task<ImmutableList<Invitation>?> Invitations(
         PlayerId bot,
         TimeSpan wait,
         CancellationToken cancellationToken
+    ) =>
+        this.Invitations(bot, wait, [], cancellationToken);
+
+    /// <summary>
+    /// The seats <paramref name="bot"/> is invited to take, as for every game, the bot saying which
+    /// <paramref name="games"/> it plays: each a game's id or a ruleset's; none, every game
+    /// (<see cref="OutsideBotLobby.GamesOf"/>). It is invited to no other.
+    /// </summary>
+    public async Task<ImmutableList<Invitation>?> Invitations(
+        PlayerId bot,
+        TimeSpan wait,
+        ImmutableHashSet<string> games,
+        CancellationToken cancellationToken
     )
     {
+        this._lobby.Declare(bot, games);
         if (!this._lobby.IsPrimed)
         {
             this._lobby.Prime(
@@ -872,9 +886,12 @@ public sealed class GameService(
 
     /// <summary>
     /// The outside bots waiting for invitations now (<see cref="OutsideBotLobby.Available"/>), still known, by name,
-    /// each with its owner's name (<see cref="PlayerService.Deleted"/>, if they are no longer known).
+    /// each with its owner's name (<see cref="PlayerService.Deleted"/>, if they are no longer known), and the games it
+    /// plays (<see cref="OutsideBotLobby.GamesOf"/>).
     /// </summary>
-    public async Task<ImmutableList<(Player Bot, string Owner)>> WaitingBots(CancellationToken cancellationToken)
+    public async Task<ImmutableList<(Player Bot, string Owner, ImmutableHashSet<string> Games)>> WaitingBots(
+        CancellationToken cancellationToken
+    )
     {
         ImmutableDictionary<PlayerId, Player> bots =
             await this._players.ByIds(this._lobby.Available, cancellationToken);
@@ -887,7 +904,11 @@ public sealed class GameService(
             .. bots.Values
                 .Where(bot => bot.Owner is not null)
                 .OrderBy(bot => bot.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(bot => (bot, owners.GetValueOrDefault(bot.Owner!.Value, PlayerService.Deleted))),
+                .Select(bot => (
+                    bot,
+                    owners.GetValueOrDefault(bot.Owner!.Value, PlayerService.Deleted),
+                    this._lobby.GamesOf(bot.Id)
+                )),
         ];
     }
 
@@ -1091,6 +1112,38 @@ public sealed class GameService(
         }
     }
 
+    /// <summary>
+    /// Whether <paramref name="descriptor"/>, not allowed now, is the last action the seat <paramref name="token"/>
+    /// holds took, sent again: its answer lost on a slow host, the player or bot tried again, and finds it done (the
+    /// user, 2026-12-12: retries of a move they were allowed to make "shouldn't be punished... as long as... they
+    /// aren't going completely insane with retries"). An outside bot may send one move again at most
+    /// <see cref="OutsideBotLobby.MostRetries"/> times; beyond, it is a move not allowed, as any other.
+    /// </summary>
+    private async Task<bool> IsRetry(
+        GameRecord record,
+        ActionDescriptor descriptor,
+        string token,
+        CancellationToken cancellationToken
+    )
+    {
+        SeatId actor = descriptor.Actor();
+        int last = record.Actions.FindLastIndex(taken =>
+            taken.Arguments.GetValueOrDefault(ActionDescriptor.ActorArgument)
+            == descriptor.Arguments[ActionDescriptor.ActorArgument]
+        );
+        return last >= 0
+            && TextOf(record.Actions[last]) == TextOf(descriptor)
+            && record.Controllers.ElementAtOrDefault(actor.Value) is HumanSeat held
+            && held.IsHeldBy(token)
+            && (held.Claimant is not { } claimant
+                || await this._players.ById(claimant, cancellationToken) is not { IsBot: true }
+                || this._lobby.IsRetryTolerated(claimant, record.Id, last));
+    }
+
+    /// <summary>An action's kind and arguments, in order, as one text: alike for the same action sent twice.</summary>
+    private static string TextOf(ActionDescriptor action) =>
+        string.Join('|', [action.Kind, .. action.Arguments.Select(argument => $"{argument.Key}={argument.Value}")]);
+
     private async Task<GameSnapshot> Submitted(
         GameId id,
         string token,
@@ -1102,12 +1155,26 @@ public sealed class GameService(
         using IDisposable entered = await this._gate.Enter(id);
         GameSnapshot snapshot = await this.Get(id, cancellationToken);
         GameAction action = Chosen(snapshot.Rules.Parse(descriptor));
-        Transition transition = (snapshot.MayAct(action, token), snapshot.Pause) switch
+        Transition transition;
+        try
         {
-            (false, _) => throw new NotYourTurnException(id, action.Actor),
-            (_, { } pause) when pause.Seat != action.Actor => throw new PausedForFaceOffException(id, pause),
-            _ => snapshot.Rules.Apply(snapshot.State, action),
-        };
+            transition = (snapshot.MayAct(action, token), snapshot.Pause) switch
+            {
+                (false, _) => throw new NotYourTurnException(id, action.Actor),
+                (_, { } pause) when pause.Seat != action.Actor => throw new PausedForFaceOffException(id, pause),
+                _ => snapshot.Rules.Apply(snapshot.State, action),
+            };
+        }
+        catch (Exception refused) when (refused is NotYourTurnException or IllegalActionException)
+        {
+            if (await this.IsRetry(snapshot.Record, descriptor, token, cancellationToken))
+            {
+                return snapshot;
+            }
+
+            throw;
+        }
+
         IDiceRolling dice = faked is null ? this._dice : this.Faked(snapshot, action, transition.State, faked);
         Played acted = new(transition.State, snapshot.Record.Actions.Add(action.Describe()));
         bool isPausing = PausesAt(snapshot.Record, snapshot.Rules)?.Invoke(snapshot.State, transition.State) is true;
@@ -1503,9 +1570,9 @@ public sealed class GameService(
     }
 
     /// <summary>
-    /// Each seat's controller, as planned: an outside bot named, invited, if it waits for invitations now; any outside
-    /// bot, one waiting now, at random, else one of the server's bots not otherwise seated, at random (the user's spec
-    /// of 2026-12-09, points 5 and 6).
+    /// Each seat's controller, as planned: an outside bot named, invited, if it waits for invitations now and plays the
+    /// game; any outside bot, one waiting now and playing it, at random, else one of the server's bots not otherwise
+    /// seated, at random (the user's spec of 2026-12-09, points 5 and 6).
     /// </summary>
     /// <exception cref="InvalidGameSetupException">
     /// The plan has too few seats, or too many, or names one bot twice.
@@ -1535,7 +1602,11 @@ public sealed class GameService(
             await this._players.ByIds(this._lobby.Available, cancellationToken);
         Queue<PlayerId> outside = new(
             waiting.Values
-                .Where(bot => bot.Conduct.IsPickedAtRandom && !named.Contains(bot.Id.Value))
+                .Where(bot =>
+                    bot.Conduct.IsPickedAtRandom
+                    && !named.Contains(bot.Id.Value)
+                    && this._lobby.Plays(bot.Id, rules.Id, rules.GameId)
+                )
                 .Select(bot => bot.Id)
                 .OrderBy(_ => Random.Shared.Next())
         );
@@ -1546,7 +1617,7 @@ public sealed class GameService(
             controllers.Add(
                 seat switch
                 {
-                    { NamedOutsideBot: { } bot } => new InvitedSeat(await this.Waiting(bot, cancellationToken))
+                    { NamedOutsideBot: { } bot } => new InvitedSeat(await this.Waiting(bot, rules, cancellationToken))
                     {
                         IsForPlayers = seat.IsForPlayers,
                         IsNamed = true,
@@ -1564,12 +1635,17 @@ public sealed class GameService(
         return [.. controllers];
     }
 
-    /// <summary>The outside bot of the id, if it is one, and waiting for invitations now.</summary>
+    /// <summary>
+    /// The outside bot of the id, if it is one, waiting for invitations now, and playing the game of
+    /// <paramref name="rules"/> (<see cref="OutsideBotLobby.Plays"/>).
+    /// </summary>
     /// <exception cref="OutsideBotUnavailableException">It is not.</exception>
-    private async Task<PlayerId> Waiting(string bot, CancellationToken cancellationToken)
+    private async Task<PlayerId> Waiting(string bot, IRulesApplying rules, CancellationToken cancellationToken)
     {
         PlayerId id = new(bot);
-        return this._lobby.IsAvailable(id) && await this._players.ById(id, cancellationToken) is { Owner: not null }
+        return this._lobby.IsAvailable(id)
+            && this._lobby.Plays(id, rules.Id, rules.GameId)
+            && await this._players.ById(id, cancellationToken) is { Owner: not null }
             ? id
             : throw new OutsideBotUnavailableException(bot);
     }

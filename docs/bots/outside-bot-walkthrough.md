@@ -44,11 +44,25 @@ The script finds the sample from where it lives, so it runs from any folder: fro
 The first run builds the sample (a minute or so). Then it says:
 
 ```text
-Waiting for invitations: stop with Ctrl+C.
+Waiting for invitations to any game: stop with Ctrl+C.
 ```
 
 and waits. Leave the terminal open. (On Linux, macOS or WSL: `export ZATURNAVA_BOT_TOKEN=bot-YOUR-TOKEN` and
 `scripts/run-sample-bot.sh`.)
+
+### Which games it plays
+
+Left as it is, the bot is offered for every game. To have it play only some, say which before starting it, in the
+same terminal, as a comma-separated list: a game's id covers every size of it, a ruleset's id that one alone (the
+ids are in `https://zaturnava.runasp.net/api/catalog`, each ruleset's `game` and `id`).
+
+```powershell
+$env:ZATURNAVA_BOT_GAMES = "chaturaji-2027"
+```
+
+(cmd: `set ZATURNAVA_BOT_GAMES=chaturaji-2027`; Linux, macOS or WSL: `export ZATURNAVA_BOT_GAMES=chaturaji-2027`.)
+On starting, it says which: `Waiting for invitations to chaturaji-2027`. The lobby then offers it only for those
+games, and **Any waiting** never picks it for another.
 
 ## 3. Invite it to a game
 
@@ -109,7 +123,7 @@ If Windows will not run the bot, run it in WSL instead (Ubuntu, with the .NET 10
 
 ```powershell
 $env:ZATURNAVA_BOT_TOKENS = "bot-YOUR-TOKEN"
-$env:WSLENV = "ZATURNAVA_BOT_TOKENS/u"
+$env:WSLENV = "ZATURNAVA_BOT_TOKENS/u:ZATURNAVA_BOT_GAMES/u"
 wsl -d Ubuntu -- bash scripts/run-sample-bot.sh
 ```
 

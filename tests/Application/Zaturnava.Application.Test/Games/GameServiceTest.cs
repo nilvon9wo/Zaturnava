@@ -2367,8 +2367,9 @@ public sealed class GameServiceTest
         _ = await this._service.Submit(id, token, Pass(First), this._cancellation);
         _ = await this._service.Submit(id, token, Pass(First), this._cancellation);
 
-        // Act
-        Task<GameSnapshot> submitting = this._service.Submit(id, token, Pass(First), this._cancellation);
+        // Act - not the seat's last pass sent again, which is answered with the game over (a retry)
+        ActionDescriptor vote = new VoteAwayAction(First, Second, Stops: true).Describe();
+        Task<GameSnapshot> submitting = this._service.Submit(id, token, vote, this._cancellation);
 
         // Assert
         _ = await Assert.ThrowsAsync<NotYourTurnException>(() => submitting);
@@ -3389,16 +3390,58 @@ public sealed class GameServiceTest
         PlayerId deep = await this.OutsideBot("Deep");
         _ = await this.OutsideBot("Idle");
         await this.Arrive(rook);
-        await this.Arrive(deep);
+        _ = await this._service.Invitations(deep, TimeSpan.Zero, ["grand-legions"], this._cancellation);
 
         // Act
-        ImmutableList<(Player Bot, string Owner)> waiting = await this._service.WaitingBots(this._cancellation);
+        ImmutableList<(Player Bot, string Owner, ImmutableHashSet<string> Games)> waiting =
+            await this._service.WaitingBots(this._cancellation);
 
         // Assert
         Assert.Equal(
-            [(deep, "Deep", "Ada"), (rook, "Rook", "Ada")],
-            waiting.Select(one => (one.Bot.Id, one.Bot.Name, one.Owner))
+            [(deep, "Deep", "Ada", "grand-legions"), (rook, "Rook", "Ada", string.Empty)],
+            waiting.Select(one => (one.Bot.Id, one.Bot.Name, one.Owner, string.Join(',', one.Games)))
         );
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData(TinyRules.RulesetId, true)]
+    [InlineData("grand-legions", false)]
+    public async Task Create_WhenAnyOutsideBotIsAsked_InvitesOneOnlyIfItPlaysTheGame(string games, bool isInvited)
+    {
+        // Arrange - the user, 2026-12-12: "there isn't any way to tell the system which games a bot plays"
+        PlayerId bot = await this.OutsideBot("Deep");
+        _ = await this._service.Invitations(
+            bot,
+            TimeSpan.Zero,
+            [.. games.Split(',', StringSplitOptions.RemoveEmptyEntries)],
+            this._cancellation
+        );
+
+        // Act
+        GameId id = await this._service.Create(
+            TinyRules.RulesetId,
+            [new SeatPlan(SeatPlan.AnyOutsideBot), SeatPlan.Open],
+            this._cancellation
+        );
+
+        // Assert
+        SeatController seated = (await this._service.Get(id, this._cancellation)).Record.Controllers[0];
+        Assert.Equal(isInvited ? new InvitedSeat(bot) : new BotSeat(FirstChoiceBot.BotId), seated);
+    }
+
+    [Fact]
+    public async Task Create_WhenAnOutsideBotNamedPlaysOtherGamesOnly_ThrowsOutsideBotUnavailableException()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        _ = await this._service.Invitations(bot, TimeSpan.Zero, ["grand-legions"], this._cancellation);
+
+        // Act
+        Task<GameId> creating = this._service.Create(TinyRules.RulesetId, [Outside(bot), Bot], this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<OutsideBotUnavailableException>(() => creating);
     }
 
     [Fact]
@@ -3409,7 +3452,8 @@ public sealed class GameServiceTest
         await this.Arrive(bot);
 
         // Act
-        ImmutableList<(Player Bot, string Owner)> waiting = await this._service.WaitingBots(this._cancellation);
+        ImmutableList<(Player Bot, string Owner, ImmutableHashSet<string> Games)> waiting =
+            await this._service.WaitingBots(this._cancellation);
 
         // Assert
         Assert.Equal([PlayerService.Deleted], waiting.Select(one => one.Owner));
@@ -3616,6 +3660,113 @@ public sealed class GameServiceTest
 
         // Assert
         Assert.Equal(strikes, (await this.ConductOf(player)).Strikes);
+    }
+
+    [Theory]
+    [InlineData("outside bot")]
+    [InlineData("player")]
+    [InlineData("player since gone")]
+    [InlineData("guest")]
+    public async Task Submit_WhenTheLastMoveIsSentAgain_AnswersWithTheGameAsItIsAndStrikesNoOne(string who)
+    {
+        // Arrange - the user, 2026-12-12: on a slow host, a move sent again, its answer lost, was refused as "not
+        // allowed now"; retries of a move one was allowed to make "shouldn't be punished"
+        PlayerId? player = who switch
+        {
+            "outside bot" => await this.OutsideBot("Deep"),
+            "guest" => null,
+            _ => new PlayerId("ada"),
+        };
+        if (who == "player")
+        {
+            await this._players.Add(new Player(player!.Value, "Ada", []), this._cancellation);
+        }
+
+        if (who == "outside bot")
+        {
+            await this.Arrive(player!.Value);
+        }
+
+        GameId id = await this._service.Create(
+            TinyRules.RulesetId,
+            [who == "outside bot" ? Outside(player!.Value) : SeatPlan.Open, SeatPlan.Open],
+            this._cancellation
+        );
+        string token = await this._service.Claim(id, First, player, null, who == "outside bot", this._cancellation);
+        _ = await this._service.Claim(id, Second, this._cancellation);
+        GameSnapshot played = await this._service.Submit(id, token, Pass(First), this._cancellation);
+
+        // Act - sent again, as often as a bot may, the second seat now to decide
+        GameSnapshot again = played;
+        foreach (int _ in Enumerable.Range(0, OutsideBotLobby.MostRetries))
+        {
+            again = await this._service.Submit(id, token, Pass(First), this._cancellation);
+        }
+
+        // Assert - the move taken once, and no strike
+        int strikes = who is "outside bot" or "player" ? (await this.ConductOf(player!.Value)).Strikes : 0;
+        Assert.Equal(
+            (played.Record.Version, played.Record.Actions.Count, 0),
+            (again.Record.Version, again.Record.Actions.Count, strikes)
+        );
+    }
+
+    [Fact]
+    public async Task Submit_WhenAnOutsideBotSendsItsLastMoveAgainTooOften_RefusesIt()
+    {
+        // Arrange - not "going completely insane with retries" (the user, 2026-12-12)
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        GameId id = await this._service.Create(TinyRules.RulesetId, [Outside(bot), SeatPlan.Open], this._cancellation);
+        string token = await this._service.Claim(id, First, bot, null, true, this._cancellation);
+        _ = await this._service.Claim(id, Second, this._cancellation);
+        _ = await this._service.Submit(id, token, Pass(First), this._cancellation);
+        foreach (int retry in Enumerable.Range(0, OutsideBotLobby.MostRetries))
+        {
+            Assert.True(retry >= 0); // each tolerated
+            _ = await this._service.Submit(id, token, Pass(First), this._cancellation);
+        }
+
+        // Act
+        Task<GameSnapshot> once = this._service.Submit(id, token, Pass(First), this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<NotYourTurnException>(() => once);
+    }
+
+    [Theory]
+    [InlineData("another of the seat's actions")]
+    [InlineData("a person's seat, by another's token")]
+    [InlineData("a server bot's seat")]
+    public async Task Submit_WhenWhatIsSentIsNotTheSeatsLastMoveFromItsHolder_RefusesIt(string what)
+    {
+        // Arrange - only the holder of the seat, sending its last move exactly, is answered as for a retry
+        GameId id = await this._service.Create(
+            TinyRules.RulesetId,
+            [SeatPlan.Open, what == "a server bot's seat" ? Bot : SeatPlan.Open],
+            this._cancellation
+        );
+        string first = await this._service.Claim(id, First, this._cancellation);
+        string? second = what == "a server bot's seat"
+            ? null
+            : await this._service.Claim(id, Second, this._cancellation);
+        _ = await this._service.Submit(id, first, Pass(First), this._cancellation);
+        if (second is not null && what != "another of the seat's actions")
+        {
+            _ = await this._service.Submit(id, second, Pass(Second), this._cancellation);
+        }
+
+        // Act - the first seat's own other action, while the second decides; or the second's pass, by the first
+        Task<GameSnapshot> sending = what == "another of the seat's actions"
+            ? this._service.Submit(id, first, new PassAwayAction(First).Describe(), this._cancellation)
+            : this._service.Submit(id, first, Pass(Second), this._cancellation);
+
+        // Assert - refused as it would have been before
+        Exception refused = await Assert.ThrowsAnyAsync<Exception>(() => sending);
+        Assert.Equal(
+            what == "another of the seat's actions" ? typeof(IllegalActionException) : typeof(NotYourTurnException),
+            refused.GetType()
+        );
     }
 
     [Theory]

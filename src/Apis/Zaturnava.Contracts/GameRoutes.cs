@@ -73,9 +73,15 @@ public static class GameRoutes
     /// </summary>
     public const string WaitingBots = "api/outside-bots";
 
-    /// <summary><see cref="Invitations"/>, the request held open up to <paramref name="wait"/> seconds.</summary>
-    public static string InvitationsWaiting(int wait) =>
-        $"{Invitations}?wait={wait.ToString(CultureInfo.InvariantCulture)}";
+    /// <summary>
+    /// <see cref="Invitations"/>, the request held open up to <paramref name="wait"/> seconds; to the
+    /// <paramref name="games"/> the bot plays, each a game's id or a ruleset's (every game, if none).
+    /// </summary>
+    public static string InvitationsWaiting(int wait, IEnumerable<string>? games = null) =>
+        $"{Invitations}?wait={wait.ToString(CultureInfo.InvariantCulture)}"
+        + (games?.ToList() is { Count: > 0 } played
+            ? $"&games={Uri.EscapeDataString(string.Join(',', played))}"
+            : string.Empty);
 
     /// <summary>
     /// The games waiting for the bearer of a player's token to decide, at a seat they play themselves, the one that

@@ -1129,13 +1129,17 @@ public sealed partial class SignInApiTest(SigningInServer server) : IClassFixtur
         string token = TokenOf(await this.Done("GitHub|97|Ines", SigningInServer.Page));
         OutsideBotDto bot = await client.RegisterBot(token, "Ines Engine", this._cancellation)
             ?? throw new InvalidOperationException();
-        _ = await client.Invitations(bot.Token!, 0, this._cancellation);
+        // the games it plays, as it says asking (the user, 2026-12-12: "which games a bot plays")
+        _ = await client.Invitations(bot.Token!, 0, [" grand-legions ", "", "chaturaji-2027"], this._cancellation);
 
         // Act
         ImmutableList<WaitingBotDto> waiting = await client.WaitingBots(this._cancellation);
 
         // Assert
-        Assert.Contains(new WaitingBotDto(bot.Id, "Ines Engine", "Ines"), waiting);
+        Assert.Contains(
+            ("Ines Engine", "Ines", "chaturaji-2027,grand-legions"),
+            waiting.Where(one => one.Id == bot.Id).Select(one => (one.Name, one.Owner, string.Join(',', one.Games)))
+        );
     }
 
     [Theory]

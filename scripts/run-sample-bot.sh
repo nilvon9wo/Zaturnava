@@ -5,8 +5,11 @@
 #     ZATURNAVA_BOT_TOKENS="bot-FIRST bot-SECOND" bash scripts/run-sample-bot.sh [server]
 #
 # Each token is one outside bot's: sign in on the page, open your profile, and register a bot under "Your bots"
-# to get one; use it whole, "bot-" too (the page's Copy). Tokens go in the environment, never on the command line, where others may see them. The server
-# defaults to the live one, https://zaturnava.runasp.net/. Needs the .NET 10 SDK. From Windows, through WSL:
+# to get one; use it whole, "bot-" too (the page's Copy). Tokens go in the environment, never on the command line,
+# where others may see them. ZATURNAVA_BOT_GAMES, if set, says which games the bots play, comma-separated, each a
+# game's id (every size of it) or a ruleset's (that one alone), e.g. "chaturaji-2027,grand-legions"; unset, any.
+# The server defaults to the live one, https://zaturnava.runasp.net/. Needs the .NET 10 SDK. From Windows, through
+# WSL:
 #
 #     wsl -d Ubuntu -- env ZATURNAVA_BOT_TOKENS="bot-YOUR-TOKEN" bash scripts/run-sample-bot.sh
 #
@@ -24,11 +27,16 @@ project=samples/HttpApiSampleBot/HttpApiSampleBot.csproj
 built=("-p:UseArtifactsOutput=true" "-p:ArtifactsPath=$PWD/artifacts/run-sample-bot")
 dotnet build "$project" "${built[@]}" -v quiet || exit 1
 
+games=()
+if [ -n "${ZATURNAVA_BOT_GAMES:-}" ]; then
+    games=(--games "$ZATURNAVA_BOT_GAMES")
+fi
+
 pids=()
 trap 'kill "${pids[@]}" 2>/dev/null' INT TERM
 for token in $tokens; do
     ZATURNAVA_BOT_TOKEN="$token" dotnet run --no-build --project "$project" "${built[@]}" -- \
-        --server "$server" --wait &
+        --server "$server" --wait "${games[@]}" &
     pids+=("$!")
 done
 wait

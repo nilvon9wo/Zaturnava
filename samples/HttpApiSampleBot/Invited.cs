@@ -12,8 +12,16 @@ internal static class Invited
     /// <summary>How long to wait before asking again, after a refusal or a failure.</summary>
     private static readonly TimeSpan Backoff = TimeSpan.FromSeconds(15);
 
-    /// <summary>Waits for invitations and plays each, until <paramref name="cancellationToken"/> stops it.</summary>
-    public static async Task Play(GameApi api, TimeSpan pause, CancellationToken cancellationToken)
+    /// <summary>
+    /// Waits for invitations to the games it <paramref name="plays"/> (every game, if none) and plays each, until
+    /// <paramref name="cancellationToken"/> stops it.
+    /// </summary>
+    public static async Task Play(
+        GameApi api,
+        TimeSpan pause,
+        IReadOnlyList<string> plays,
+        CancellationToken cancellationToken
+    )
     {
         string botToken = Environment.GetEnvironmentVariable("ZATURNAVA_BOT_TOKEN")
             ?? throw new ArgumentException(
@@ -27,7 +35,8 @@ internal static class Invited
             );
         }
 
-        Console.WriteLine("Waiting for invitations: stop with Ctrl+C.");
+        string asked = plays.Count == 0 ? "any game" : string.Join(", ", plays);
+        Console.WriteLine($"Waiting for invitations to {asked}: stop with Ctrl+C.");
         HashSet<(string, int)> taken = [];
         List<Task> games = [];
         string? penalty = null;
@@ -35,7 +44,7 @@ internal static class Invited
         {
             try
             {
-                List<Invitation> invitations = await api.Invitations(botToken, cancellationToken);
+                List<Invitation> invitations = await api.Invitations(botToken, plays, cancellationToken);
                 if (api.Conduct != penalty)
                 {
                     // the server penalizes a bot that disrupts play: see your bots on your profile for why

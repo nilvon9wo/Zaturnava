@@ -90,12 +90,18 @@ internal sealed class GameApi(HttpClient http)
     /// <summary>
     /// The seats the outside bot whose token <paramref name="botToken"/> is, is invited to take: the server holds the
     /// request open up to 50 seconds until one comes, so the bot need only ask again as each request is answered.
-    /// Asking tells the server the bot is waiting for invitations.
+    /// Asking tells the server the bot is waiting for invitations, to the <paramref name="games"/> it plays alone,
+    /// each a game's id or a ruleset's (to any, if none).
     /// </summary>
-    public Task<List<Invitation>> Invitations(string botToken, CancellationToken cancellationToken) =>
+    public Task<List<Invitation>> Invitations(
+        string botToken,
+        IReadOnlyList<string> games,
+        CancellationToken cancellationToken
+    ) =>
         this.Send<List<Invitation>>(
             HttpMethod.Get,
-            "api/players/me/invitations?wait=50",
+            "api/players/me/invitations?wait=50"
+                + (games.Count == 0 ? "" : "&games=" + Uri.EscapeDataString(string.Join(',', games))),
             null,
             botToken,
             cancellationToken,

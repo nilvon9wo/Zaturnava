@@ -7,6 +7,7 @@ using HttpApiSampleBot;
 //     dotnet run -- --server https://the.server/                       a game of its own against the server's bots
 //     dotnet run -- --server https://the.server/ --join ID --seat Red    a seat left open for it, in someone's game
 //     dotnet run -- --server https://the.server/ --wait                  as an outside bot, the games it is invited to
+//     dotnet run -- --server https://the.server/ --wait --games chaturaji-2027   invited to that game alone
 //
 // Seats go by the names the game gives them (in Chaturaji 2027, Black, Yellow, Green and Red). With
 // ZATURNAVA_AI_TOKEN set in the environment (an AI token, from a signed-in player's profile), it plays as that
@@ -28,7 +29,7 @@ using HttpClient http = new() { BaseAddress = options.Server };
 GameApi api = new(http);
 if (options.Wait)
 {
-    await Invited.Play(api, options.Pause, stop.Token);
+    await Invited.Play(api, options.Pause, options.Games, stop.Token);
     return 0;
 }
 
@@ -116,6 +117,13 @@ internal sealed record Options(
     /// <summary>Whether a game of its own has its players draft their armies, the bot among them.</summary>
     public bool Draft { get; init; }
 
+    /// <summary>
+    /// With --wait, the games the bot is invited to alone (--games, comma-separated): each a game's id, as the catalog
+    /// lists it, every size of it ("grand-legions"), or a ruleset's, that one alone ("grand-legions-small"); none,
+    /// every game.
+    /// </summary>
+    public ImmutableList<string> Games { get; init; } = [];
+
     public static Options Parse(string[] args)
     {
         string[] pairs = [.. args.Where(arg => arg is not WaitOption and not DraftOption)];
@@ -138,6 +146,11 @@ internal sealed record Options(
         {
             Wait = args.Contains(WaitOption),
             Draft = args.Contains(DraftOption),
+            Games =
+            [
+                .. named.GetValueOrDefault("--games", string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            ],
         };
     }
 }

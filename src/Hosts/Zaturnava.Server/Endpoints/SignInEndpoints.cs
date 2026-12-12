@@ -306,15 +306,17 @@ internal static class SignInEndpoints
     /// <summary>
     /// The seats the outside bot the token stands for is invited to take, the request held open up to
     /// <paramref name="wait"/> seconds for one (at most <see cref="OutsideBotLobby.LongestWait"/>); asking, it says
-    /// it waits for invitations. Refused, for any other token; too many requests, if the bot asks too eagerly, or too
-    /// many wait already, so that it tries again later (<see cref="OutsideBotLobby"/>).
+    /// it waits for invitations, to the <paramref name="games"/> it plays, comma-separated, each a game's id or a
+    /// ruleset's (every game, if none). Refused, for any other token; too many requests, if the bot asks too eagerly,
+    /// or too many wait already, so that it tries again later (<see cref="OutsideBotLobby"/>).
     /// </summary>
     private static async Task<Results<Ok<ImmutableList<InvitationDto>>, UnauthorizedHttpResult, StatusCodeHttpResult>>
         Invitations(
             int? wait,
+            string? games,
             HttpRequest request,
             PlayerService players,
-            GameService games,
+            GameService service,
             CancellationToken cancellationToken
         )
     {
@@ -325,9 +327,16 @@ internal static class SignInEndpoints
             return TypedResults.Unauthorized();
         }
 
+        ImmutableHashSet<string> played =
+        [
+            .. (games ?? string.Empty).Split(
+                ',',
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+            ),
+        ];
         // a bot that hangs up while waiting cancels the wait: the host takes that for the client gone
         ImmutableList<Invitation>? invitations =
-            await games.Invitations(bot.Id, TimeSpan.FromSeconds(wait ?? 0), cancellationToken);
+            await service.Invitations(bot.Id, TimeSpan.FromSeconds(wait ?? 0), played, cancellationToken);
         // a bot penalized for misbehaving is told so each time it asks (the user's spec of 2026-12-10, point 9)
         if (!bot.Conduct.IsPickedAtRandom)
         {
@@ -362,7 +371,9 @@ internal static class SignInEndpoints
             [.. conduct.Events.Select(happened => new ConductEventDto(happened.At, happened.Kind, happened.Game))]
         );
 
-    /// <summary>The outside bots waiting for invitations now, by name, each with its owner's name.</summary>
+    /// <summary>
+    /// The outside bots waiting for invitations now, by name, each with its owner's name and the games it plays.
+    /// </summary>
     private static async Task<Ok<ImmutableList<WaitingBotDto>>> WaitingBots(
         GameService games,
         CancellationToken cancellationToken
@@ -371,6 +382,9 @@ internal static class SignInEndpoints
             [
                 .. (await games.WaitingBots(cancellationToken)).Select(waiting =>
                     new WaitingBotDto(waiting.Bot.Id.Value, waiting.Bot.Name, waiting.Owner)
+                    {
+                        Games = [.. waiting.Games.Order(StringComparer.Ordinal)],
+                    }
                 ),
             ]
         );

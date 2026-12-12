@@ -404,7 +404,60 @@ public sealed class LobbyTest : IDisposable
         lobby.FindAll("select.strength")[1].Change("-3");
 
         // Assert
-        Assert.Contains("2 outside bots are waiting now.", lobby.Find("p.hint.outside-bots").TextContent);
+        Assert.Contains(
+            "2 outside bots playing this game are waiting now.",
+            lobby.Find("p.hint.outside-bots").TextContent
+        );
+    }
+
+    [Fact]
+    public void Render_WhenOutsideBotsWaitForOtherGames_OffersOnlyThoseThatPlayThisOne()
+    {
+        // Arrange - the user, 2026-12-12: "there isn't any way to tell the system which games a bot plays"
+        this._page.Server.Waiting =
+        [
+            new WaitingBotDto("p-rook", "Rook", "Ada") { Games = ["chaturaji-2027"] },
+            new WaitingBotDto("p-deep", "Deep", "Lev") { Games = ["grand-legions"] },
+            new WaitingBotDto("p-any", "Any", "Kim"),
+        ];
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.outside-bots").SetResult("shown");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.FindAll("select.strength")[1].Change("-3");
+
+        // Assert
+        Assert.Equal(
+            ("Any waiting|🔌 Rook (Ada's bot)|🔌 Any (Kim's bot)", true),
+            (
+                string.Join('|', lobby.FindAll("select.outside option").Select(option => option.TextContent.Trim())),
+                lobby.Find("p.hint.outside-bots").TextContent.Contains(
+                    "2 outside bots playing this game are waiting now.",
+                    StringComparison.Ordinal
+                )
+            )
+        );
+    }
+
+    [Fact]
+    public void Render_WhenTheOutsideBotPickedNoLongerPlaysThisGame_KeepsItWarned()
+    {
+        // Arrange - Rook picked, then found waiting for another game only: kept, warned (warn, don't undo)
+        this._page.Server.Waiting = [new WaitingBotDto("p-rook", "Rook", "Ada")];
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.outside-bots").SetResult("shown");
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.FindAll("select.strength")[1].Change("-3");
+        lobby.Find("select.outside").Change("p-rook");
+        this._page.Server.Waiting = [new WaitingBotDto("p-rook", "Rook", "Ada") { Games = ["grand-legions"] }];
+
+        // Act
+        lobby.Find("p.hint.outside-bots button").Click();
+
+        // Assert
+        Assert.Equal(
+            "Any waiting|⚠ Rook (Ada's bot) does not play this game",
+            string.Join('|', lobby.FindAll("select.outside option").Select(option => option.TextContent.Trim()))
+        );
     }
 
     [Fact]

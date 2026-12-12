@@ -373,10 +373,15 @@
                                         aria-label="Which outside bot"
                                         @bind="this._outsidePick[seat]">
                                     <option value="">Any waiting</option>
-                                    @foreach (WaitingBotDto bot in this._waitingBots)
+                                    @* only bots playing this game; one picked before the game changed stays, warned
+                                       (the user, 2026-12-12: which games a bot plays) *@
+                                    @foreach (WaitingBotDto bot in this._waitingBots.Where(bot =>
+                                                 bot.Plays(this.Ruleset(catalog)) || this._outsidePick[seat] == bot.Id))
                                     {
                                         <option value="@bot.Id" disabled="@this.IsOutsidePicked(bot.Id, seat)">
-                                            🔌 @bot.Name (@bot.Owner's bot)
+                                            @(bot.Plays(this.Ruleset(catalog))
+                                                ? $"🔌 {bot.Name} ({bot.Owner}'s bot)"
+                                                : $"⚠ {bot.Name} ({bot.Owner}'s bot) does not play this game")
                                         </option>
                                     }
                                 </select>
@@ -466,11 +471,12 @@
                 {
                     <p class="hint outside-bots">
                         <span aria-hidden="true">🔌</span>
-                        @(this._waitingBots.Count switch
+                        @(this._waitingBots.Count(bot => bot.Plays(this.Ruleset(catalog))) switch
                         {
-                            0 => "No outside bot is waiting now: a seat for any is played by one of ours.",
-                            1 => "1 outside bot is waiting now.",
-                            var count => $"{count} outside bots are waiting now.",
+                            0 => "No outside bot playing this game is waiting now: a seat for any is played by one "
+                                + "of ours.",
+                            1 => "1 outside bot playing this game is waiting now.",
+                            var count => $"{count} outside bots playing this game are waiting now.",
                         })
                         <button type="button" class="link" @onclick="this.RefreshWaitingBots">Look again</button>
                     </p>

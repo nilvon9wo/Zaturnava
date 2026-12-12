@@ -316,9 +316,21 @@ public sealed class HttpGameClient(HttpClient http) : IGameServing
         int wait,
         CancellationToken cancellationToken
     ) =>
+        this.Invitations(token, wait, [], cancellationToken);
+
+    /// <summary>
+    /// The seats the outside bot is invited to (<see cref="Invitations(string, int, CancellationToken)"/>), to the
+    /// <paramref name="games"/> it plays alone, each a game's id or a ruleset's (every game, if none).
+    /// </summary>
+    public Task<ImmutableList<InvitationDto>?> Invitations(
+        [Required] string token,
+        int wait,
+        ImmutableList<string> games,
+        CancellationToken cancellationToken
+    ) =>
         this.IfSomeone<ImmutableList<InvitationDto>>(
             HttpMethod.Get,
-            GameRoutes.InvitationsWaiting(wait),
+            GameRoutes.InvitationsWaiting(wait, games),
             null,
             token,
             cancellationToken
