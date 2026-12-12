@@ -2811,6 +2811,29 @@ public sealed class GameServiceTest
         );
     }
 
+    [Fact]
+    public async Task ReplaceAway_WhenAnOutsideBotGoesSilentMidGame_SeatsOneOfOursAndTheGameGoesUnrated()
+    {
+        // Arrange - the user's spec of 2026-12-09, point 7: an outside bot going silent mid-game is swapped for an
+        // internal bot as an absent person is, and the game becomes unrated; the bot, deciding first, is silent
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        GameId id = await this._paced.Create(TinyRules.RulesetId, [Outside(bot), SeatPlan.Open], this._cancellation);
+        string ada = await this._paced.Claim(id, Second, new PlayerId("ada"), null, this._cancellation);
+        _ = await this._paced.Claim(id, First, bot, null, true, this._cancellation);
+        _ = await this._paced.Get(id, this._cancellation);
+        this._time.Pass(Grace);
+
+        // Act
+        GameSnapshot replaced = await this._paced.ReplaceAway(id, ada, this._cancellation);
+
+        // Assert
+        Assert.Equal<(SeatController, bool)>(
+            (new BotSeat(FirstChoiceBot.BotId), true),
+            (replaced.Record.Controllers[0], replaced.Record.HasChangedHands)
+        );
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
