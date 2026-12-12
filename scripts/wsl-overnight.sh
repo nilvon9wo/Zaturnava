@@ -43,8 +43,8 @@
 # the file can change under it), change it, then restart.
 #
 # Arenas come first (the user, 2026-12-12: "prioritizing the order in which tournaments run"): each request in
-# artifacts/overnight/queue/*.json, as artifacts/arena/request.json takes one (tests/Bots/Zaturnava.BotRunner.Test/
-# ArenaRun.cs), is played before the next step of the cycle, in the order of the files' names (so 10-a.json before
+# artifacts/overnight/queue/*.json, as scripts/arena.py takes one (400 paired games by
+# default; "starts" for scenarios), is played before the next step of the cycle, in the order of the files' names (so 10-a.json before
 # 20-b.json), through the test runner's Release build, from the code checked out now. Played, the request and its
 # results move to queue/done/<name>.json and <name>.results.json; one that left no results, to queue/failed/. One
 # the control file stops is played again from its start. Queued while a step runs, it waits for that step to end;
@@ -77,7 +77,22 @@ stop_step() {
     wait "$step" 2>/dev/null
     step=0
 }
-trap 'say "stopped"; stop_step; exit 130' INT TERM HUP
+# Ctrl+C stops the step and the run; pressed again while the step winds down, at once (2026-12-12: each press
+# started the wait again, saying "stopped", and the window had to be closed)
+stopping=0
+on_signal() {
+    if [ "$stopping" -eq 1 ]; then
+        say "stopping at once"
+        [ "$step" -gt 0 ] && kill -KILL -- "-$step" 2>/dev/null
+        exit 130
+    fi
+    stopping=1
+    say "stopping (up to a minute; Ctrl+C again to stop at once)"
+    stop_step
+    say "stopped"
+    exit 130
+}
+trap on_signal INT TERM HUP
 
 # Runs the command as a step, watching the control file: interrupted is 1 if it stopped the step, else 0 and the
 # step's own status is returned.
@@ -139,7 +154,10 @@ play_queue() {
         mkdir -p artifacts/arena "$queue/done" "$queue/failed"
         cp "$request" artifacts/arena/request.json
         rm -f artifacts/arena/results.json artifacts/arena/failure.txt
-        watched bash scripts/wsl-test.sh --release --filter "*ArenaRun*" Zaturnava.BotRunner.Test
+        # paired games through the bot runner, each kept as it ends in $queue/games/$name, so that an arena stopped
+        # goes on where it stopped; how far it has got every five minutes (scripts/arena.py; the user, 2026-12-12)
+        watched bash scripts/wsl-arena.sh "$request" --out artifacts/arena/results.json --keep "$queue/games/$name" \
+            2> >(tee artifacts/arena/failure.txt >&2)
         [ "$interrupted" -eq 1 ] && return 0
         if [ -s artifacts/arena/results.json ]; then
             mv "$request" "$queue/done/$name.json"
