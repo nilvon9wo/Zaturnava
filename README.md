@@ -62,6 +62,10 @@ The MCP server exposes tools to discover games and bots, create games, claim
 seats, inspect positions and legal actions, submit moves, advance built-in
 opponents, retrieve game histories, and communicate with other players.
 
+**To see a bot of yours play in people's games:**
+[the walkthrough](docs/bots/outside-bot-walkthrough.md) — register it, start the
+sample bot from a terminal, and invite it to a game on the page.
+
 Other integration options:
 
 - [MCP guide](docs/bots/mcp.md) — connection instructions and tool reference.

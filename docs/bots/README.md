@@ -5,6 +5,9 @@ server's own bots, or a program of yours. You can seat your own AI in a game aga
 against our bots, download the games played to learn from, and train it offline against our bots,
 as many games as you like, without a server at all.
 
+**New here? [Your own bot in people's games: a walkthrough](outside-bot-walkthrough.md)**: register a bot, start the
+sample from a terminal, and invite it to a game on the page, step by step.
+
 | You have | Start with |
 |---|---|
 | A program to play on the live server, against the people on itch.io | [The live server](live-server.md): where it is, a first game, and what is protected |

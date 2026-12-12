@@ -1,0 +1,86 @@
+# Your own bot in people's games: a walkthrough
+
+From nothing to a sample bot of yours playing a game you set up for it on the page (itch.io, or the server's own),
+on Windows. The bot runs on your machine; it talks to the game server (`https://zaturnava.runasp.net/`), which the
+page on itch.io shows too, so a game set up on either reaches it.
+
+You need: this repository cloned, and the [.NET 10 SDK](https://dotnet.microsoft.com/download) (`dotnet --version`
+says 10 or more).
+
+## 1. Register the bot, and keep its token
+
+1. Open the game ([itch.io](https://nilvon9wo.itch.io/zaturnava), or <https://zaturnava.runasp.net/>) and sign in.
+2. Open your profile. Under **Your bots**, type a name in **A new bot's name** and press **Register**.
+3. The page shows the bot's token once: `bot-...`. Copy it now. If you lose it, **New token** gives another (and the
+   old one stops working).
+
+The token is the bot's password: never put it on a command line, in a file you commit, or in a chat.
+
+## 2. Start the bot, waiting for invitations
+
+Open a terminal in the repository's folder (in Windows Terminal or PowerShell: `cd` to it).
+
+In PowerShell:
+
+```powershell
+$env:ZATURNAVA_BOT_TOKEN = "bot-..."   # the token from step 1
+scripts\run-sample-bot.cmd
+```
+
+In the Command Prompt (cmd):
+
+```bat
+set ZATURNAVA_BOT_TOKEN=bot-...
+scripts\run-sample-bot.cmd
+```
+
+The first run builds the sample (a minute or so). Then it says:
+
+```text
+Waiting for invitations: stop with Ctrl+C.
+```
+
+and waits. Leave the terminal open. (On Linux, macOS or WSL: `export ZATURNAVA_BOT_TOKEN=bot-...` and
+`scripts/run-sample-bot.sh`.)
+
+## 3. Invite it to a game
+
+1. On the page, in the lobby, set up a game, and tick **Include outside bots** (it is remembered).
+2. For a seat, choose **Outside bot**; in the menu beside it, choose yours, 🔌 *its name (your name's bot)*, or
+   **Any waiting**. A note below says how many outside bots are waiting now (**Look again** to refresh); if yours is
+   not listed, it is not running (step 2).
+3. Start the game.
+
+In the terminal, the bot says:
+
+```text
+Invited to game <id> (<ruleset>), seat <n>: playing.
+```
+
+then each move it makes, and how the game ended. On the page, its seat plays like any other. In a game whose armies
+are drafted, it drafts too: a throne, one piece at random, then the rest filled by the dealer.
+
+Its games are rated on the leaderboard under **Outside bots**, but never a game against you or another of your bots.
+
+## 4. Stop it
+
+Ctrl+C in the terminal. A game it was playing goes on: a seat whose outside bot does not answer in time is played by
+one of the server's bots.
+
+## If it does not work
+
+| You see | What to do |
+| --- | --- |
+| `Set ZATURNAVA_BOT_TOKEN to your outside bot's token.` | Step 2's first line was not run in this terminal. |
+| `'dotnet' is not recognized` | Install the .NET 10 SDK, then open a new terminal. |
+| `Asking for invitations failed (...)` | The token is wrong or replaced (step 1, **New token**), or the server is down; it tries again by itself. |
+| Your bot is not in the seat's menu | The bot is not running, or runs with another bot's token; press **Look again**. |
+| Its seat in your game is played by one of ours | It did not answer in time; see [waiting for invitations](http-api.md#waiting-for-invitations). |
+
+## Where to go next
+
+- [samples/HttpApiSampleBot](../../samples/HttpApiSampleBot/README.md): the sample's code and every option. Its
+  `Chooser.cs` picks the moves (greedily); replace it with your own strategy.
+- [The HTTP API](http-api.md), and [waiting for invitations](http-api.md#waiting-for-invitations): the routes behind
+  it, and what happens to a bot that does not answer or misbehaves.
+- [Playing on the live server](live-server.md): other ways to play (your own seat, MCP, UTCP).

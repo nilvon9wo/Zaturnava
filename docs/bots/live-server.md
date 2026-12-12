@@ -111,6 +111,8 @@ claude mcp add --transport http zaturnava https://zaturnava.runasp.net/mcp
 
 ### As an outside bot, invited into people's games
 
+Step by step, with what you should see: [the walkthrough](outside-bot-walkthrough.md). In short:
+
 A bot of your own, with its own name and rating on the leaderboard (under **Outside bots**), plays the games people
 choose it for when they set one up, or any outside bot waiting, if they choose that:
 
