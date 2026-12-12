@@ -16,7 +16,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// cells out along each line it hops on, to hop over; one a river holds back (<paramref name="riverBound"/>), with a
 /// river just ahead of it, and nothing across it (the user's report of 2026-11-12: "Pictures speak 1000 words!").
 /// One that steps along a palace's lines (<paramref name="palaceSteppers"/>) stands on the throne of a palace about it,
-/// stepping along each line to the next cell, as <see cref="PalaceSteps"/> lets it, those of
+/// stepping along each line to a cell one step away, as <see cref="PalaceSteps"/> lets it, those of
 /// <paramref name="forwardPalaceSteppers"/> only forward; either is drawn on an open board too, for the player to
 /// switch to. Pieces put in its way, where they stop it most, and, for a kind of <paramref name="custodians"/>, a
 /// capture by custody, are drawn for the player to ask for. What else the board or the game's rules add (the two-cell

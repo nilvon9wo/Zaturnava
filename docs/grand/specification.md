@@ -231,12 +231,14 @@ They may be added later. The program keeps their keys apart from the grand piece
 - **Stated.** Every palace has a line from each of its cells to its throne, and the page draws
   them. A piece with the power "can move diagonally along marked palace lines" may follow them,
   even in a direction it could not otherwise take.
-- **Stated.** A step along a line goes to the next cell the line passes through (touching a cell's
-  corner is not passing through it), toward the throne or away from it. A line from a cell a
-  knight's move from the throne (a corner, when the throne is in the middle of an edge) passes
-  through two cells on the way, so it takes three steps. Counting only the cells whose centres the
-  line passes through (so that such a line is one step, straight to the throne) may be a setting
-  of the game.
+- **Stated.** A step along a line goes to any cell one step away that the line passes through
+  (touching a cell's corner is not passing through it), toward the throne or away from it. A line
+  from a cell a knight's move from the throne (a corner, when the throne is in the middle of an
+  edge) passes through two cells side by side on the way, and a piece at its end may step into
+  either. **Stated (2026-12-12, report 0382dcf8):** "If a square is on that line and one step
+  away, the piece should be able to step into it", however the line slants: from a2, with the
+  throne on c1, both b2 and b1. Counting only the cells whose centres the line passes through (so
+  that such a line is one step, straight to the throne) may be a setting of the game.
 - **Stated.** A piece confined to a palace must start in one: since a player places their army in
   their own kingdom, at most nine such pieces fit, in their own palace. **Stated (2026-11-04):** the
   limit is only the palace's nine cells, not a rule about those kinds: a piece whose confinement is

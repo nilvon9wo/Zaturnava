@@ -461,6 +461,34 @@ public sealed class ReportedBlundersTest
     /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
     /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.
     /// </summary>
+    [Fact]
+    public void MovesOf_WhenBlacksGuardOnA2IsOnTheLineToItsThroneOnC1_StepsToB1()
+    {
+        // Arrange - the user's report 0382dcf8 of 2026-12-11 (game 1ca048e4, Grand Legions large): "My Guard on a2 is
+        // supposed to be able to follow the diagonal lines but can't move into b1"; Black's throne on c1, and the line
+        // from a2 to it passes b2 and b1 side by side (the user, 2026-12-12: "If a square is on that line and one step
+        // away, the piece should be able to step into it")
+        // - the report filed after 417 actions
+        SeatId black = new(0);
+        (CellId a2, CellId b1, CellId c1) = (new CellId(12), new CellId(1), new CellId(2));
+        int seen = 0;
+        (IRulesApplying rules, GameState state) = Replayed("1ca048e4.json", (_, _, _) => ++seen > 417, isFirst: true);
+
+        // Act - where the Guard may move, though Yellow was then to move
+        ImmutableHashSet<CellId> reach =
+            [.. rules.MovesOf(state, black).Where(move => move.From == a2).Select(move => move.Target)];
+
+        // Assert
+        Assert.Equal(
+            ("janggi-guard", (CellId?)c1, true),
+            (
+                state.Position.PieceAt(a2)?.Kind.Value,
+                (state.Thrones ?? []).TryGetValue(black, out CellId throne) ? throne : null,
+                reach.Contains(b1)
+            )
+        );
+    }
+
     private static (IRulesApplying Rules, GameState State) Replayed(string file, SeatId seat, int from, int to) =>
         Replayed(
             file,

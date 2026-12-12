@@ -6220,16 +6220,17 @@ public sealed class TableTest : IDisposable
         // Arrange - Yellow to move at version 5 (report 2a1a0c54; the user, 2026-12-12: "I think on rare occasions
         // the page lags behind the game")
         using PageContext page = new(TimeSpan.FromMilliseconds(50));
-        page.Server.View = FakeGameServer.SeatZeroToMove with { Version = 5, DecidingSeat = 1 };
+        FakeGameServer server = page.Server;
+        server.View = FakeGameServer.SeatZeroToMove with { Version = 5, DecidingSeat = 1 };
         IRenderedComponent<Table> table = page.Render<Table>(parameters => parameters.Add(x => x.Seating, SeatZero));
-        table.WaitForAssertion(() => Assert.NotEmpty(page.Server.Calls));
-        int asked = page.Server.Calls.Count;
+        table.WaitForAssertion(() => Assert.NotEmpty(server.Calls));
+        int asked = server.Calls.Count;
 
         // Act - an answer from before Yellow's turn, with the player to move, comes back; then the game goes on
-        page.Server.View = FakeGameServer.SeatZeroToMove with { Version = 4 };
-        table.WaitForAssertion(() => Assert.True(page.Server.Calls.Count >= asked + 2));
+        server.View = FakeGameServer.SeatZeroToMove with { Version = 4 };
+        table.WaitForAssertion(() => Assert.True(server.Calls.Count >= asked + 2));
         int staleActions = table.FindAll("button.action").Count;
-        page.Server.View = FakeGameServer.SeatZeroToMove with { Version = 6 };
+        server.View = FakeGameServer.SeatZeroToMove with { Version = 6 };
 
         // Assert
         table.WaitForAssertion(() => Assert.Equal(

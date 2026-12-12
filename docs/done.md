@@ -8,6 +8,17 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-11
 
+- **Red's Berolina Pawn took diagonally because its limit was bought off** (report 9a720a2d, game 1de1d625, Grand
+  Legions small: "How ... did the Red Pawn (Berolina) move from b2 to a1? It captures straight, not diagonal!").
+  Replayed: no rule broken. Red's army faces toward column a, so a1 is diagonally ahead of b2. Red had bought off that
+  Pawn's limit (piece 22, "Blocked diagonally ahead") in the draft, and a Berolina Pawn so lifted "takes diagonally
+  ahead too" (specification §7). The board marks it with a lift badge, and its card lists the limit as bought off.
+- **A palace-line stepper steps into any cell on its line one step away** (report 0382dcf8, game 1ca048e4: "My Guard
+  on a2 is supposed to be able to follow the diagonal lines but can't move into b1"). Black's throne was on c1; the
+  line from a2 to it, a knight's move, crosses column b on the edge between b2 and b1. A step went only to the next
+  cell along the line, so a2 reached b2 and never b1. The user, 2026-12-12: "If a square is on that line and one step
+  away, the piece should be able to step into it". Now every cell on a line through the piece's cell, one step from
+  it, is a step: from a2, b2 and b1. Tested on the reported game, and in the specification (§5).
 - **Two hired Dragon Horses shown as one** (report ebc97b84, game 1ca048e4: "I hired two dragon horses but didn't
   place either on the board yet. I only see one waiting to be placed"). Neither was lost: the game held both. The page
   groups placings and escapes by their choice's words, which were the same for both; pieces of the same name now
