@@ -476,9 +476,9 @@ public sealed class ReportedBlundersTest
 
         // Assert
         Assert.Equal(
-            ((string?)"janggi-guard", (CellId?)c1, true),
+            ("janggi-guard", (CellId?)c1, true),
             (
-                state.Position.PieceAt(a2)?.Kind.Value,
+                state.Position.PieceAt(a2)?.Kind.Value ?? string.Empty,
                 (state.Thrones ?? []).TryGetValue(black, out CellId throne) ? throne : (CellId?)null,
                 reach.Contains(b1)
             )
