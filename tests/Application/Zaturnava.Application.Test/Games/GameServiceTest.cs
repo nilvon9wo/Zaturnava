@@ -3694,7 +3694,7 @@ public sealed class GameServiceTest
         // Arrange - the first ask answered; each after it, without waiting, too soon
         PlayerId bot = await this.OutsideBot("Deep");
         await this.Arrive(bot);
-        for (int refusal = 1; refusal < OutsideBotLobby.RefusalsPerStrike; refusal++)
+        for (int refusal = 1; refusal < BotConductSettings.Default.RefusalsPerStrike; refusal++)
         {
             _ = await this._service.Invitations(bot, TimeSpan.Zero, this._cancellation);
         }

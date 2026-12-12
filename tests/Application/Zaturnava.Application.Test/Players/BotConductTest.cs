@@ -6,6 +6,28 @@ public sealed class BotConductTest
 {
     private static readonly DateTimeOffset At = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
 
+    private static readonly BotConductSettings Proposed = BotConductSettings.Default;
+
+    [Fact]
+    public void Default_AsProposed_HoldsTheNumbersTheUserAccepted()
+    {
+        // Arrange - the user, 2026-12-12: "The numbers seem fine"
+        BotConductSettings proposed = BotConductSettings.Default;
+
+        // Act
+        (int, int, int, int, int, int) numbers = (
+            proposed.StrikesToBench,
+            proposed.ReliableToReturn,
+            proposed.BenchingsToBar,
+            proposed.BenchingsToBarAtRandom,
+            proposed.MostKept,
+            proposed.RefusalsPerStrike
+        );
+
+        // Assert
+        Assert.Equal((3, 3, 3, 2, 20, 10), numbers);
+    }
+
     [Theory]
     [InlineData(true, 1, 0)]
     [InlineData(false, 0, 1)]
@@ -16,7 +38,7 @@ public sealed class BotConductTest
         BotConduct conduct = BotConduct.Clean;
 
         // Act
-        BotConduct struck = conduct.Struck(Misconduct.Illegal, isByChance, At, "g1");
+        BotConduct struck = conduct.Struck(Proposed, Misconduct.Illegal, isByChance, At, "g1");
 
         // Assert
         Assert.Equal(
@@ -36,10 +58,10 @@ public sealed class BotConductTest
     public void Struck_AtTheStrikesToBench_BenchesTheBot()
     {
         // Arrange
-        BotConduct conduct = Struck(BotConduct.Clean, BotConduct.StrikesToBench - 1, false);
+        BotConduct conduct = Struck(BotConduct.Clean, Proposed.StrikesToBench - 1, false);
 
         // Act
-        BotConduct benched = conduct.Struck(Misconduct.Silent, false, At, "g9");
+        BotConduct benched = conduct.Struck(Proposed, Misconduct.Silent, false, At, "g9");
 
         // Assert
         Assert.Equal(
@@ -49,31 +71,50 @@ public sealed class BotConductTest
         );
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(5, false)]
+    public void Struck_WhenConfigured_BenchesAtTheConfiguredStrikes(int strikesToBench, bool isBenched)
+    {
+        // Arrange - the user, 2026-12-12: changed by configuration, not in the code
+        BotConductSettings configured = Proposed with { StrikesToBench = strikesToBench };
+
+        // Act
+        BotConduct struck = BotConduct.Clean;
+        for (int strike = 0; strike < Proposed.StrikesToBench; strike++)
+        {
+            struck = struck.Struck(configured, Misconduct.Illegal, false, At, $"g{strike}");
+        }
+
+        // Assert
+        Assert.Equal(isBenched, struck.IsBenched);
+    }
+
     [Fact]
     public void Struck_WhenBenchedAlready_CountsTheStrikeAndStartsItsReliableGamesAgain()
     {
         // Arrange
-        BotConduct conduct = Struck(BotConduct.Clean, BotConduct.StrikesToBench, false).Finished(At, "g1");
+        BotConduct conduct = Struck(BotConduct.Clean, Proposed.StrikesToBench, false).Finished(Proposed, At, "g1");
 
         // Act
-        BotConduct struck = conduct.Struck(Misconduct.Unanswered, false, At, "g2");
+        BotConduct struck = conduct.Struck(Proposed, Misconduct.Unanswered, false, At, "g2");
 
         // Assert
         Assert.Equal((true, 1, 1, 0), (struck.IsBenched, struck.Benchings, struck.Strikes, struck.Reliable));
     }
 
     [Theory]
-    [InlineData(false, BotConduct.BenchingsToBar - 1, false)]
-    [InlineData(false, BotConduct.BenchingsToBar, true)]
-    [InlineData(true, BotConduct.BenchingsToBarAtRandom - 1, false)]
-    [InlineData(true, BotConduct.BenchingsToBarAtRandom, true)]
+    [InlineData(false, 2, false)]
+    [InlineData(false, 3, true)]
+    [InlineData(true, 1, false)]
+    [InlineData(true, 2, true)]
     public void Struck_BenchedOftenEnough_BarsTheBotForGood(bool isByChance, int benchings, bool isBarred)
     {
         // Arrange - each benching served, and the bot let back in, before the next
         BotConduct conduct = BotConduct.Clean;
         for (int benching = 0; benching < benchings; benching++)
         {
-            conduct = Finish(Struck(conduct, BotConduct.StrikesToBench, isByChance), BotConduct.ReliableToReturn);
+            conduct = Finish(Struck(conduct, Proposed.StrikesToBench, isByChance), Proposed.ReliableToReturn);
         }
 
         // Act
@@ -88,13 +129,13 @@ public sealed class BotConductTest
     {
         // Arrange
         BotConduct conduct = BotConduct.Clean;
-        for (int benching = 0; benching < BotConduct.BenchingsToBar; benching++)
+        for (int benching = 0; benching < Proposed.BenchingsToBar; benching++)
         {
-            conduct = Finish(Struck(conduct, BotConduct.StrikesToBench, false), BotConduct.ReliableToReturn);
+            conduct = Finish(Struck(conduct, Proposed.StrikesToBench, false), Proposed.ReliableToReturn);
         }
 
         // Act
-        BotConduct struck = Struck(conduct, BotConduct.StrikesToBench, false);
+        BotConduct struck = Struck(conduct, Proposed.StrikesToBench, false);
 
         // Assert
         Assert.Equal(
@@ -105,12 +146,12 @@ public sealed class BotConductTest
     }
 
     [Theory]
-    [InlineData(BotConduct.ReliableToReturn - 1, true, BotConduct.ReliableToReturn - 1)]
-    [InlineData(BotConduct.ReliableToReturn, false, 0)]
+    [InlineData(2, true, 2)]
+    [InlineData(3, false, 0)]
     public void Finished_WhenBenched_LetsTheBotBackOnceItHasFinishedEnough(int games, bool isBenched, int reliable)
     {
         // Arrange
-        BotConduct conduct = Struck(BotConduct.Clean, BotConduct.StrikesToBench, false);
+        BotConduct conduct = Struck(BotConduct.Clean, Proposed.StrikesToBench, false);
 
         // Act
         BotConduct finished = Finish(conduct, games);
@@ -123,10 +164,10 @@ public sealed class BotConductTest
     public void Finished_WhenNotBenched_LeavesTheBotAsItWas()
     {
         // Arrange
-        BotConduct conduct = BotConduct.Clean.Struck(Misconduct.TooEager, null, At, null);
+        BotConduct conduct = BotConduct.Clean.Struck(Proposed, Misconduct.TooEager, null, At, null);
 
         // Act
-        BotConduct finished = conduct.Finished(At, "g1");
+        BotConduct finished = conduct.Finished(Proposed, At, "g1");
 
         // Assert
         Assert.Same(conduct, finished);
@@ -139,17 +180,17 @@ public sealed class BotConductTest
         BotConduct conduct = BotConduct.Clean;
 
         // Act
-        BotConduct struck = Struck(conduct, BotConduct.MostKept * 2, true);
+        BotConduct struck = Struck(conduct, Proposed.MostKept * 2, true);
 
         // Assert
-        Assert.Equal(BotConduct.MostKept, struck.Events.Count);
+        Assert.Equal(Proposed.MostKept, struck.Events.Count);
     }
 
     private static BotConduct Struck(BotConduct conduct, int strikes, bool? isByChance)
     {
         for (int strike = 0; strike < strikes; strike++)
         {
-            conduct = conduct.Struck(Misconduct.Illegal, isByChance, At, $"g{strike}");
+            conduct = conduct.Struck(Proposed, Misconduct.Illegal, isByChance, At, $"g{strike}");
         }
 
         return conduct;
@@ -159,7 +200,7 @@ public sealed class BotConductTest
     {
         for (int game = 0; game < games; game++)
         {
-            conduct = conduct.Finished(At, $"f{game}");
+            conduct = conduct.Finished(Proposed, At, $"f{game}");
         }
 
         return conduct;

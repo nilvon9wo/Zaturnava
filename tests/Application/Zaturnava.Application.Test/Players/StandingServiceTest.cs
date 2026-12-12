@@ -139,6 +139,42 @@ public sealed class StandingServiceTest
         Assert.Equal(reliable, (await this._players.ById(deep, this._cancellation))!.Conduct.Reliable);
     }
 
+    [Fact]
+    public async Task RateFinished_WhenConfiguredToReturnABenchedBotAfterOneGame_LetsItBackIn()
+    {
+        // Arrange - the user, 2026-12-12: the numbers changed by configuration, not in the code
+        PlayerId deep = new("deep");
+        await this._players.Add(
+            new Player(deep, "Deep", []) { Owner = Ada, Conduct = BotConduct.Clean with { IsBenched = true } },
+            this._cancellation
+        );
+        await this._games.Add(
+            Record(
+                "g",
+                new HumanSeat("deep", deep, IsAi: true),
+                new BotSeat(FirstChoiceBot.BotId),
+                new BotSeat("gone"),
+                new BotSeat(FirstChoiceBot.BotId)
+            ),
+            this._cancellation
+        );
+        StandingService service = new(
+            new RulesetCatalog([new EndedRules(EndedRules.State([Black]))]),
+            new BotCatalog([new FirstChoiceBot()], []),
+            this._games,
+            this._players,
+            TimeProvider.System,
+            BotConductSettings.Default with { ReliableToReturn = 1 }
+        );
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert
+        BotConduct conduct = (await this._players.ById(deep, this._cancellation))!.Conduct;
+        Assert.Equal((false, ConductEvent.Returned), (conduct.IsBenched, conduct.Events[0].Kind));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

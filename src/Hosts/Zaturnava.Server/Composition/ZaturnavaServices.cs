@@ -95,6 +95,13 @@ internal static class ZaturnavaServices
     public const string BotRatingStepsKey = "BotRating:MaximumSteps";
     public const string BotRatingGamesKey = "BotRating:MinimumGames";
 
+    /// <summary>
+    /// The configuration section giving how strictly outside bots are held to good conduct, by the names of
+    /// <see cref="BotConductSettings"/>' properties (<c>Conduct:StrikesToBench</c>, or the environment variable
+    /// <c>Conduct__StrikesToBench</c>); as proposed for any not given (the user, 2026-12-12).
+    /// </summary>
+    public const string ConductKey = "Conduct";
+
     private const string DefaultTimerKey = "Default";
 
     public static IServiceCollection AddZaturnava(this IServiceCollection services, IConfiguration configuration) =>
@@ -113,6 +120,7 @@ internal static class ZaturnavaServices
             .AddSingleton<GameGate>()
             .AddSingleton<OutsideBotLobby>()
             .AddSingleton(Settings(configuration))
+            .AddSingleton(provider => provider.GetRequiredService<GameServiceSettings>().Conduct)
             .AddScoped<GameService>()
             .AddScoped<ChatService>()
             .AddScoped<BugReportService>()
@@ -258,6 +266,24 @@ internal static class ZaturnavaServices
             AwaitedGamesKept = TimeSpan.FromSeconds(
                 configuration.GetValue(AwaitedGamesKeptKey, GameServiceSettings.DefaultAwaitedGamesKept.TotalSeconds)
             ),
+            Conduct = ConductOf(configuration.GetSection(ConductKey)),
+        };
+    }
+
+    private static BotConductSettings ConductOf(IConfigurationSection conduct)
+    {
+        BotConductSettings proposed = BotConductSettings.Default;
+        return new BotConductSettings
+        {
+            StrikesToBench = conduct.GetValue(nameof(proposed.StrikesToBench), proposed.StrikesToBench),
+            ReliableToReturn = conduct.GetValue(nameof(proposed.ReliableToReturn), proposed.ReliableToReturn),
+            BenchingsToBar = conduct.GetValue(nameof(proposed.BenchingsToBar), proposed.BenchingsToBar),
+            BenchingsToBarAtRandom = conduct.GetValue(
+                nameof(proposed.BenchingsToBarAtRandom),
+                proposed.BenchingsToBarAtRandom
+            ),
+            MostKept = conduct.GetValue(nameof(proposed.MostKept), proposed.MostKept),
+            RefusalsPerStrike = conduct.GetValue(nameof(proposed.RefusalsPerStrike), proposed.RefusalsPerStrike),
         };
     }
 }

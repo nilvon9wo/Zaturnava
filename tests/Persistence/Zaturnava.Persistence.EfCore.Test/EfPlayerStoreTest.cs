@@ -368,6 +368,7 @@ public sealed class EfPlayerStoreTest : IDisposable
         BotConduct before = (await new EfPlayerStore(this._database.NewContext()).ById(Ada.Id, this._cancellation))!
             .Conduct;
         BotConduct conduct = BotConduct.Clean.Struck(
+            BotConductSettings.Default,
             Misconduct.Silent,
             true,
             new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero),

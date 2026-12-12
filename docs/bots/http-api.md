@@ -358,6 +358,18 @@ games for good. A penalized bot is told so each time it asks for invitations, by
 `Zaturnava-Conduct: benched` or `barred`; its owner sees its standing, and its latest strikes and penalties, in their
 list of bots, `GET api/players/me/bots` (`conduct`), and on the page, in their profile.
 
+Every number above is the server's own setting, under `Conduct` in its configuration, so a host may change it without
+changing the code (the user, 2026-12-12), say as environment variables:
+
+| Setting | Proposed | What it is |
+|---|---|---|
+| `Conduct__StrikesToBench` | 3 | strikes that bench a bot |
+| `Conduct__ReliableToReturn` | 3 | games a benched bot must finish holding its seat to be let back in |
+| `Conduct__BenchingsToBar` | 3 | benchings that bar a bot for good |
+| `Conduct__BenchingsToBarAtRandom` | 2 | benchings that bar a bot whose every strike came in games it was invited to at random |
+| `Conduct__MostKept` | 20 | strikes and penalties kept for the owner to see |
+| `Conduct__RefusalsPerStrike` | 10 | requests refused as too eager that make a strike |
+
 [`samples/HttpApiSampleBot`](../../samples/HttpApiSampleBot/README.md) waits for invitations with `--wait`;
 `scripts/run-sample-bot.sh` runs one or more as outside bots, one per token.
 

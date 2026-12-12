@@ -30,9 +30,6 @@ public sealed class OutsideBotLobby(TimeProvider clock)
     /// <summary>The most requests for invitations held open at once, all bots together (Proposed).</summary>
     public const int MostWaiting = 200;
 
-    /// <summary>How many refused requests make a strike for asking too eagerly (Proposed).</summary>
-    public const int RefusalsPerStrike = 10;
-
     private readonly TimeProvider _clock = clock;
     private readonly Lock _lock = new();
     private readonly Dictionary<PlayerId, Presence> _bots = [];
@@ -89,10 +86,12 @@ public sealed class OutsideBotLobby(TimeProvider clock)
     }
 
     /// <summary>
-    /// Whether a refusal of <paramref name="bot"/>'s request, just counted, makes <see cref="RefusalsPerStrike"/> more,
-    /// so that the bot takes a strike for asking too eagerly (<see cref="Misconduct.TooEager"/>).
+    /// Whether a refusal of <paramref name="bot"/>'s request, just counted, makes <paramref name="refusalsPerStrike"/>
+    /// more (<see cref="BotConductSettings.RefusalsPerStrike"/>), so that the bot takes a strike for asking too eagerly
+    /// (<see cref="Misconduct.TooEager"/>).
     /// </summary>
-    public bool IsStruckForRefusals(PlayerId bot) => this.RefusalsOf(bot) % RefusalsPerStrike == 0;
+    public bool IsStruckForRefusals(PlayerId bot, int refusalsPerStrike) =>
+        this.RefusalsOf(bot) % refusalsPerStrike == 0;
 
     /// <summary>Keeps the invitations standing in the games, read back after this host started.</summary>
     public void Prime(IEnumerable<(PlayerId Bot, Invitation Invitation)> standing)

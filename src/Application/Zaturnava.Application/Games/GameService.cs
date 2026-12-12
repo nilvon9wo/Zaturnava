@@ -839,7 +839,7 @@ public sealed class GameService(
         }
 
         ImmutableList<Invitation>? invitations = await this._lobby.Wait(bot, wait, cancellationToken);
-        if (invitations is null && this._lobby.IsStruckForRefusals(bot))
+        if (invitations is null && this._lobby.IsStruckForRefusals(bot, this._settings.Conduct.RefusalsPerStrike))
         {
             await this.Strike(bot, Misconduct.TooEager, null, null, cancellationToken);
         }
@@ -864,7 +864,7 @@ public sealed class GameService(
         {
             await this._players.KeepConduct(
                 bot,
-                known.Conduct.Struck(misconduct, isByChance, this._clock.Now, game?.Value),
+                known.Conduct.Struck(this._settings.Conduct, misconduct, isByChance, this._clock.Now, game?.Value),
                 cancellationToken
             );
         }

@@ -27,7 +27,8 @@ public sealed class StandingService(
     IBotLocating bots,
     IGamePersisting games,
     IPlayerPersisting players,
-    TimeProvider time
+    TimeProvider time,
+    BotConductSettings? conduct = null
 )
 {
     /// <summary>How long a game must wait untouched for a player's move to count as abandoned (Stated).</summary>
@@ -58,6 +59,7 @@ public sealed class StandingService(
     private readonly IGamePersisting _games = games;
     private readonly IPlayerPersisting _players = players;
     private readonly TimeProvider _time = time;
+    private readonly BotConductSettings _conduct = conduct ?? BotConductSettings.Default;
 
     /// <summary>
     /// Counts the games over, not yet counted, in their players' standings, up to <see cref="MostRatedAtOnce"/>: a
@@ -283,7 +285,7 @@ public sealed class StandingService(
         {
             await this._players.KeepConduct(
                 bot.Id,
-                bot.Conduct.Finished(this._time.GetUtcNow(), game.Id.Value),
+                bot.Conduct.Finished(this._conduct, this._time.GetUtcNow(), game.Id.Value),
                 cancellationToken
             );
         }
