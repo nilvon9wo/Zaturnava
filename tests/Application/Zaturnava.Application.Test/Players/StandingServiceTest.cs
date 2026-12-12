@@ -109,7 +109,10 @@ public sealed class StandingServiceTest
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
-    public async Task RateFinished_WhenAnOutsideBotHeldItsSeatToTheEnd_CreditsItOnlyIfBenched(bool isBenched, int reliable)
+    public async Task RateFinished_WhenAnOutsideBotHeldItsSeatToTheEnd_CreditsItOnlyIfBenched(
+        bool isBenched,
+        int reliable
+    )
     {
         // Arrange - the user's spec of 2026-12-10, point 9: a benched bot let back in after games finished reliably
         PlayerId deep = new("deep");

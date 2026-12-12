@@ -331,7 +331,8 @@ internal static class SignInEndpoints
         // a bot penalized for misbehaving is told so each time it asks (the user's spec of 2026-12-10, point 9)
         if (!bot.Conduct.IsPickedAtRandom)
         {
-            request.HttpContext.Response.Headers[GameRoutes.ConductHeader] =bot.Conduct.IsBarred ? "barred" : "benched";
+            request.HttpContext.Response.Headers[GameRoutes.ConductHeader] =
+                bot.Conduct.IsBarred ? "barred" : "benched";
         }
 
         if (invitations is null)

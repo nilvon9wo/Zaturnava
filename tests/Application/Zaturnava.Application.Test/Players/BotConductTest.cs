@@ -21,7 +21,14 @@ public sealed class BotConductTest
         // Assert
         Assert.Equal(
             (1, byChance, byName, false, true, new ConductEvent(At, "Illegal", "g1")),
-            (struck.Strikes, struck.ByChance, struck.ByName, struck.IsBenched, struck.IsPickedAtRandom, struck.Events[0])
+            (
+                struck.Strikes,
+                struck.ByChance,
+                struck.ByName,
+                struck.IsBenched,
+                struck.IsPickedAtRandom,
+                struck.Events[0]
+            )
         );
     }
 

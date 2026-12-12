@@ -1082,8 +1082,8 @@ public sealed class GameService(
     private async Task StrikeIllegal(GameId id, string token, CancellationToken cancellationToken)
     {
         GameRecord record = await this.Load(id, cancellationToken);
-        if (record.Controllers.OfType<HumanSeat>().FirstOrDefault(seat => seat.IsHeldBy(token)) is
-                { Claimant: { } claimant }
+        HumanSeat? held = record.Controllers.OfType<HumanSeat>().FirstOrDefault(seat => seat.IsHeldBy(token));
+        if (held is { Claimant: { } claimant }
             && await this._players.ById(claimant, cancellationToken) is { IsBot: true }
             && this._lobby.IsFirstIllegal(claimant, id))
         {

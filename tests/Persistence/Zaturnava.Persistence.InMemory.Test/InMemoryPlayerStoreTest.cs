@@ -104,17 +104,19 @@ public sealed class InMemoryPlayerStoreTest
         await this._store.RemoveLogin(Ada.Id, GitHub, this._cancellation);
         await this._store.KeepPreferences(Ada.Id, Player.NoPreferences.Add("theme", "light"), this._cancellation);
         await this._store.Describe(Ada.Id, "Counts.", Player.NoneShown.Add("Google"), this._cancellation);
+        await this._store.KeepConduct(Ada.Id, BotConduct.Clean with { IsBenched = true }, this._cancellation);
 
         // Assert
         Player? found = await this._store.ById(Ada.Id, this._cancellation);
         Assert.Equal(
-            ("Countess", google, "light", "Counts.", "Google"),
+            ("Countess", google, "light", "Counts.", "Google", true),
             (
                 found?.Name,
                 found?.Logins.Single(),
                 found?.Preferences.GetValueOrDefault("theme"),
                 found?.Description,
-                found?.Shown.Single()
+                found?.Shown.Single(),
+                found?.Conduct.IsBenched
             )
         );
     }

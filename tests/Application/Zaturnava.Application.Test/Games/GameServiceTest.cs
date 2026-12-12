@@ -2830,7 +2830,11 @@ public sealed class GameServiceTest
         // Assert - and struck for going silent (point 9)
         Assert.Equal<(SeatController, bool, string)>(
             (new BotSeat(FirstChoiceBot.BotId), true, "Silent"),
-            (replaced.Record.Controllers[0], replaced.Record.HasChangedHands, (await this.ConductOf(bot)).Events[0].Kind)
+            (
+                replaced.Record.Controllers[0],
+                replaced.Record.HasChangedHands,
+                (await this.ConductOf(bot)).Events[0].Kind
+            )
         );
     }
 
@@ -3528,7 +3532,7 @@ public sealed class GameServiceTest
 
         // Assert
         GameRecord record = (await this._service.Get(id, this._cancellation)).Record;
-        Assert.Equal<(SeatController, SeatController)>(
+        Assert.Equal(
             (new BotSeat(FirstChoiceBot.BotId), new InvitedSeat(bot) { IsNamed = true }),
             (record.Controllers[0], record.Controllers[1])
         );
@@ -3550,9 +3554,13 @@ public sealed class GameServiceTest
 
         // Assert - struck in a game it was picked for by name
         this._time.Pass(OutsideBotLobby.ShortestGap);
-        ImmutableList<Invitation>? invitations = await this._service.Invitations(bot, TimeSpan.Zero, this._cancellation);
+        ImmutableList<Invitation>? invitations =
+            await this._service.Invitations(bot, TimeSpan.Zero, this._cancellation);
         BotConduct conduct = await this.ConductOf(bot);
-        Assert.Equal((0, 1, 0, "Unanswered"), (invitations?.Count, conduct.ByName, conduct.ByChance, conduct.Events[0].Kind));
+        Assert.Equal(
+            (0, 1, 0, "Unanswered"),
+            (invitations?.Count, conduct.ByName, conduct.ByChance, conduct.Events[0].Kind)
+        );
     }
 
     [Fact]
@@ -3608,6 +3616,51 @@ public sealed class GameServiceTest
 
         // Assert
         Assert.Equal(strikes, (await this.ConductOf(player)).Strikes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReplaceAway_WhenAPersonSignedInGoesSilent_StrikesNoOne(bool isKnown)
+    {
+        // Arrange - a person known, or one since gone; only outside bots take strikes
+        PlayerId bea = new("bea");
+        if (isKnown)
+        {
+            await this._players.Add(new Player(bea, "Bea", []), this._cancellation);
+        }
+
+        GameId id =
+            await this._paced.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
+        string ada = await this._paced.Claim(id, Second, new PlayerId("ada"), null, this._cancellation);
+        _ = await this._paced.Claim(id, First, bea, null, this._cancellation);
+        _ = await this._paced.Get(id, this._cancellation);
+        this._time.Pass(Grace);
+
+        // Act
+        GameSnapshot replaced = await this._paced.ReplaceAway(id, ada, this._cancellation);
+
+        // Assert
+        Assert.Equal<(SeatController, BotConduct?)>(
+            (new BotSeat(FirstChoiceBot.BotId), isKnown ? BotConduct.Clean : null),
+            (replaced.Record.Controllers[0], (await this._players.ById(bea, this._cancellation))?.Conduct)
+        );
+    }
+
+    [Fact]
+    public async Task Submit_WhenAPlayerSinceGoneTriesAnIllegalMove_StrikesNoOne()
+    {
+        // Arrange - "ghost" signed in to claim the seat, and is no longer known
+        GameId id = await this._service.Create(TinyRules.RulesetId, [SeatPlan.Open, Bot], this._cancellation);
+        string token = await this._service.Claim(id, First, new PlayerId("ghost"), null, this._cancellation);
+
+        // Act
+        Task<GameSnapshot> submitting =
+            this._service.Submit(id, token, new PassAwayAction(First).Describe(), this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<IllegalActionException>(() => submitting);
+        Assert.Null(await this._players.ById(new PlayerId("ghost"), this._cancellation));
     }
 
     [Theory]

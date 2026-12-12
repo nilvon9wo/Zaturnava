@@ -82,9 +82,8 @@ public sealed record BotConduct
 
         BotConduct benched = struck with { IsBenched = true, Benchings = struck.Benchings + 1, Strikes = 0 };
         benched = benched.With(new ConductEvent(at, ConductEvent.Benched, game));
-        return !benched.IsBarred
-            && (benched.Benchings >= BenchingsToBar
-                || (benched.Benchings >= BenchingsToBarAtRandom && benched.ByName == 0))
+        return benched is { IsBarred: false }
+            and ({ Benchings: >= BenchingsToBar } or { Benchings: >= BenchingsToBarAtRandom, ByName: 0 })
                 ? benched.With(new ConductEvent(at, ConductEvent.Barred, game)) with { IsBarred = true }
                 : benched;
     }
