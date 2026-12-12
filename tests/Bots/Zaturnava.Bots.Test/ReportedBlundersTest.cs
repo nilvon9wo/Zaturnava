@@ -457,6 +457,40 @@ public sealed class ReportedBlundersTest
     private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void ValueOf_WhenGreenMayConvertRedsNightriderOrTakeIt_RanksConvertingFirstOnlyWithManpower(
+        bool manpower,
+        bool isConvertingFirst
+    )
+    {
+        // Arrange - the user's report 13a07656 of 2026-12-11 (game 31b0e042, Grand Legions large): Oberon took Red's
+        // Nightrider on k11 with its Courtier from l10, when its Courtier i10 to j11 would have converted it ("a
+        // relatively powerful piece which would have been more useful as part of our army then sitting in prison")
+        SeatId green = new(2);
+        GameAction taken = new MoveAction(green, new CellId(119), new CellId(130));
+        GameAction converting = new MoveAction(green, new CellId(116), new CellId(129));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "31b0e042.json",
+            (rules, _, action) => action.Kind == "move" && rules.Parse(action) == taken,
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+        SageWeights learned = SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default);
+        SageWeights weights = learned with { Hunting = learned.Hunting with { Manpower = manpower } };
+
+        // Act
+        double takes = Appraisal.ValueOf(request, rules.Apply(state, taken).State, weights);
+        double converts = Appraisal.ValueOf(request, rules.Apply(state, converting).State, weights);
+
+        // Assert
+        Assert.Equal(
+            (true, isConvertingFirst),
+            (request.LegalActions.Contains(converting), converts > takes)
+        );
+    }
+
     [Fact]
     public void MovesOf_WhenBlacksGuardOnA2IsOnTheLineToItsThroneOnC1_StepsToB1()
     {

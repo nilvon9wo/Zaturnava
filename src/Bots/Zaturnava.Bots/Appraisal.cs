@@ -174,10 +174,35 @@ internal static class Appraisal
                     + Promotions(request, state, theirs)
                     + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)))
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
+            + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)
             + Measured(request, state, weights)
             + (Endgame.IsEndgame(request.Rules, state)
                 ? Endgame.Pressure(request, state, ours, Endgame.ScaleOf(weights), weights.Hunting)
                 : 0);
+
+    /// <summary>
+    /// How much more than its worth a piece won over from an enemy counts, with <see cref="Hunting.Manpower"/>: three
+    /// quarters, so that converting a piece counts above taking it, its points and its prisoner (at half) besides
+    /// (Proposed, on report 13a07656: a Nightrider of 12 taken, 30; converted, 33).
+    /// </summary>
+    private const double ManpowerShare = 0.75;
+
+    /// <summary>
+    /// What the team's pieces on the board that started in an enemy army are worth: none, in a game whose starting
+    /// position is not kept.
+    /// </summary>
+    private static double WonOver(DecisionRequest request, GameState state)
+    {
+        ImmutableDictionary<PieceId, SeatId> started =
+            state.Start?.Occupants.Values.ToImmutableDictionary(piece => piece.Id, piece => piece.Owner)
+            ?? [];
+        return state.Position.Occupants.Values
+            .Where(piece => state.Teams.AreAllied(piece.Owner, request.Seat)
+                && started.TryGetValue(piece.Id, out SeatId first)
+                && !state.Teams.AreAllied(first, request.Seat)
+            )
+            .Sum(piece => (double)request.Rules.WorthOf(piece.Kind));
+    }
 
     /// <summary>
     /// How much the worst an enemy could win next weighs: as the weights say, but never less than such a loss would
