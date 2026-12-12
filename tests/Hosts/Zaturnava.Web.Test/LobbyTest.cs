@@ -2054,6 +2054,30 @@ public sealed class LobbyTest : IDisposable
         );
     }
 
+    [Fact]
+    public void Play_WhenTheBudgetIsOverTheMost_OffersTheMostAndTheRecommendedTogether()
+    {
+        // Arrange - the user's report aa6b2eb1 (2026-12-06): "If I put 9999, I get advised use 1404. Then, if I put
+        // 1404, I get advised use 211!"; both at once, either used in one step
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        this._page.Server.DraftBudgetLimit = 600;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("input.draft-budget").Change("9999");
+        string shown = $"{lobby.Find(".budget-over .budget-limit").TextContent} "
+            + $"{lobby.Find(".budget-over .recommended-budget").TextContent}";
+        lobby.Find(".budget-over button.use-recommended").Click();
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert - the most and the recommended shown, the recommended asked for, nothing left to warn of
+        Assert.Equal(
+            "600 75 75 0",
+            $"{shown} {this._page.Server.Created!.DraftBudget} {lobby.FindAll(".budget-warning").Count}"
+        );
+    }
+
     [Theory]
     [InlineData("57", false)]
     [InlineData("56", true)]

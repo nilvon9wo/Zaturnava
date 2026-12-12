@@ -521,13 +521,21 @@
                                  role="status"
                                  title="More than any army can use on this board. The game holds it to the most">
                                 <span class="warning-icon" aria-hidden="true">⚠</span>
+                                @* the most and the recommended side by side, so that using the most is not then
+                                   followed by a second warning (the user's report aa6b2eb1, 2026-12-06: "If I put
+                                   9999, I get advised use 1404. Then, if I put 1404, I get advised use 211!") *@
                                 <dl>
                                     <dt>Most</dt>
                                     <dd class="budget-limit">@this.BudgetLimit(catalog)</dd>
+                                    <dt>Recommended</dt>
+                                    <dd class="recommended-budget">@this.RecommendedBudget(catalog)</dd>
                                 </dl>
                                 <button type="button"
                                         class="action use-limit"
-                                        @onclick="() => this._budget = this.BudgetLimit(catalog)">Use</button>
+                                        @onclick="() => this._budget = this.BudgetLimit(catalog)">Use most</button>
+                                <button type="button"
+                                        class="action use-recommended"
+                                        @onclick="() => this._budget = this.RecommendedBudget(catalog)">Use recommended</button>
                             </div>
                         }
                         else if (this.IsBudgetDubious(catalog))
@@ -539,6 +547,12 @@
                                 <dl>
                                     <dt>Recommended</dt>
                                     <dd class="recommended-budget">@this.RecommendedBudget(catalog)</dd>
+                                    @if (this._budget.GetValueOrDefault()
+                                         > this.RecommendedBudget(catalog).GetValueOrDefault())
+                                    {
+                                        <dt>Most</dt>
+                                        <dd class="budget-limit">@this.BudgetLimit(catalog)</dd>
+                                    }
                                 </dl>
                                 <button type="button"
                                         class="action use-recommended"
