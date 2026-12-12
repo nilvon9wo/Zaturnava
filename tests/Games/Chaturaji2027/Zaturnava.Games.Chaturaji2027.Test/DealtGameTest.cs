@@ -145,7 +145,10 @@ public sealed class DealtGameTest
             [.. dealt.Position.Occupants.Values.Where(piece => piece.Owner == Black).Select(piece => piece.Id)];
         Assert.Equal(
             (isLifted, true),
-            (dealt.Lifts.Any(lift => blacks.Contains(lift.Piece)), dealt.Lifts.Any(lift => !blacks.Contains(lift.Piece)))
+            (
+                dealt.Lifts.Any(lift => blacks.Contains(lift.Piece)),
+                dealt.Lifts.Any(lift => !blacks.Contains(lift.Piece))
+            )
         );
     }
 
