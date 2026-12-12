@@ -838,7 +838,36 @@ public sealed class GameService(
             );
         }
 
-        return await this._lobby.Wait(bot, wait, cancellationToken);
+        ImmutableList<Invitation>? invitations = await this._lobby.Wait(bot, wait, cancellationToken);
+        if (invitations is null && this._lobby.IsStruckForRefusals(bot))
+        {
+            await this.Strike(bot, Misconduct.TooEager, null, null, cancellationToken);
+        }
+
+        return invitations;
+    }
+
+    /// <summary>
+    /// Strikes the outside bot <paramref name="bot"/> for <paramref name="misconduct"/>, in <paramref name="game"/> if
+    /// it came of one, invited to it at random (<paramref name="isByChance"/> true), by name (false), or either (null);
+    /// a player not an outside bot, or no longer known, is left as it is (<see cref="BotConduct.Struck"/>).
+    /// </summary>
+    private async Task Strike(
+        PlayerId bot,
+        Misconduct misconduct,
+        bool? isByChance,
+        GameId? game,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await this._players.ById(bot, cancellationToken) is { IsBot: true } known)
+        {
+            await this._players.KeepConduct(
+                bot,
+                known.Conduct.Struck(misconduct, isByChance, this._clock.Now, game?.Value),
+                cancellationToken
+            );
+        }
     }
 
     /// <summary>
@@ -932,6 +961,13 @@ public sealed class GameService(
             .Where(seat => record.Controllers[seat] is InvitedSeat { IsNamed: false }))
         {
             this._lobby.Withdraw(id, new SeatId(seat));
+            await this.Strike(
+                ((InvitedSeat)record.Controllers[seat]).Bot,
+                Misconduct.Unanswered,
+                true,
+                id,
+                cancellationToken
+            );
         }
 
         return true;
@@ -961,17 +997,35 @@ public sealed class GameService(
         {
             (-1, _) => throw new NotAPlayerException(id),
             (_, { } away) when away.MayReplace(new SeatId(held)) && free.TryDequeue(out string? bot) =>
-                await this.Reseated(
-                    snapshot,
-                    record.Controllers.SetItem(
-                        away.Absent.Value,
-                        new BotSeat(bot) { IsForPlayers = record.Controllers[away.Absent.Value].IsForPlayers }
-                    ),
-                    cancellationToken
-                ),
+                await this.Replaced(snapshot, away.Absent, bot, cancellationToken),
             (_, { } away) when away.MayReplace(new SeatId(held)) => snapshot,
             _ => throw new TooSoonToReplaceException(id),
         };
+    }
+
+    /// <summary>
+    /// The game with <paramref name="bot"/>, of the server's, in the seat <paramref name="absent"/>; whoever held it,
+    /// if an outside bot, struck for going silent (<see cref="Misconduct.Silent"/>).
+    /// </summary>
+    private async Task<GameSnapshot> Replaced(
+        GameSnapshot snapshot,
+        SeatId absent,
+        string bot,
+        CancellationToken cancellationToken
+    )
+    {
+        SeatController held = snapshot.Record.Controllers[absent.Value];
+        GameSnapshot replaced = await this.Reseated(
+            snapshot,
+            snapshot.Record.Controllers.SetItem(absent.Value, new BotSeat(bot) { IsForPlayers = held.IsForPlayers }),
+            cancellationToken
+        );
+        if (held is HumanSeat { Claimant: { } claimant })
+        {
+            await this.Strike(claimant, Misconduct.Silent, null, snapshot.Record.Id, cancellationToken);
+        }
+
+        return replaced;
     }
 
     /// <exception cref="GameNotFoundException">There is no such game.</exception>
@@ -1006,6 +1060,41 @@ public sealed class GameService(
         GameId id,
         [Required] string token,
         [Required] ActionDescriptor descriptor,
+        ImmutableList<int?>? faked,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await this.Submitted(id, token, descriptor, faked, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IllegalActionException or MalformedActionException)
+        {
+            await this.StrikeIllegal(id, token, cancellationToken);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Strikes the outside bot whose seat <paramref name="token"/> holds for a move not allowed, once a game
+    /// (<see cref="OutsideBotLobby.IsFirstIllegal"/>); anyone else is left as they are.
+    /// </summary>
+    private async Task StrikeIllegal(GameId id, string token, CancellationToken cancellationToken)
+    {
+        GameRecord record = await this.Load(id, cancellationToken);
+        if (record.Controllers.OfType<HumanSeat>().FirstOrDefault(seat => seat.IsHeldBy(token)) is
+                { Claimant: { } claimant }
+            && await this._players.ById(claimant, cancellationToken) is { IsBot: true }
+            && this._lobby.IsFirstIllegal(claimant, id))
+        {
+            await this.Strike(claimant, Misconduct.Illegal, null, id, cancellationToken);
+        }
+    }
+
+    private async Task<GameSnapshot> Submitted(
+        GameId id,
+        string token,
+        ActionDescriptor descriptor,
         ImmutableList<int?>? faked,
         CancellationToken cancellationToken
     )
@@ -1308,22 +1397,37 @@ public sealed class GameService(
     /// <summary>
     /// The game with the seats it waits for filled with bots not yet seated, at random, never one paid for each use:
     /// its open seats, and those of outside bots invited that have not taken them, named by the creator too (the
-    /// user's spec of 2026-12-09, point 5: a named bot that does not accept, the creator may choose other bots).
+    /// user's spec of 2026-12-09, point 5: a named bot that does not accept, the creator may choose other bots). Each
+    /// outside bot so replaced has its invitation withdrawn, and takes a strike for leaving it unanswered.
     /// </summary>
-    private Task<GameSnapshot> Filled(GameSnapshot snapshot, CancellationToken cancellationToken)
+    private async Task<GameSnapshot> Filled(GameSnapshot snapshot, CancellationToken cancellationToken)
     {
         Queue<string> free = this.FreeBots(snapshot.Record);
-        return this.Reseated(
-            snapshot,
-            [
-                .. snapshot.Record.Controllers.Select(controller =>
-                    controller.IsAwaited && free.TryDequeue(out string? bot)
-                        ? new BotSeat(bot) { IsForPlayers = controller.IsForPlayers }
-                        : controller
-                ),
-            ],
-            cancellationToken
-        );
+        ImmutableList<SeatController> controllers =
+        [
+            .. snapshot.Record.Controllers.Select(controller =>
+                controller.IsAwaited && free.TryDequeue(out string? bot)
+                    ? new BotSeat(bot) { IsForPlayers = controller.IsForPlayers }
+                    : controller
+            ),
+        ];
+        GameSnapshot filled = await this.Reseated(snapshot, controllers, cancellationToken);
+        for (int seat = 0; seat < controllers.Count; seat++)
+        {
+            if (snapshot.Record.Controllers[seat] is InvitedSeat invited && controllers[seat] is BotSeat)
+            {
+                this._lobby.Withdraw(snapshot.Record.Id, new SeatId(seat));
+                await this.Strike(
+                    invited.Bot,
+                    Misconduct.Unanswered,
+                    !invited.IsNamed,
+                    filled.Record.Id,
+                    cancellationToken
+                );
+            }
+        }
+
+        return filled;
     }
 
     /// <summary>
@@ -1426,9 +1530,13 @@ public sealed class GameService(
             throw new InvalidGameSetupException("An outside bot is named for two seats.");
         }
 
+        // a bot benched or barred for misbehaving is never invited at random, still by name (BotConduct)
+        ImmutableDictionary<PlayerId, Player> waiting =
+            await this._players.ByIds(this._lobby.Available, cancellationToken);
         Queue<PlayerId> outside = new(
-            this._lobby.Available
-                .Where(bot => !named.Contains(bot.Value))
+            waiting.Values
+                .Where(bot => bot.Conduct.IsPickedAtRandom && !named.Contains(bot.Id.Value))
+                .Select(bot => bot.Id)
                 .OrderBy(_ => Random.Shared.Next())
         );
         Queue<string> free = this.FreeBots(rules, [.. seats.Select(seat => seat.BotId).OfType<string>()]);

@@ -2827,10 +2827,10 @@ public sealed class GameServiceTest
         // Act
         GameSnapshot replaced = await this._paced.ReplaceAway(id, ada, this._cancellation);
 
-        // Assert
-        Assert.Equal<(SeatController, bool)>(
-            (new BotSeat(FirstChoiceBot.BotId), true),
-            (replaced.Record.Controllers[0], replaced.Record.HasChangedHands)
+        // Assert - and struck for going silent (point 9)
+        Assert.Equal<(SeatController, bool, string)>(
+            (new BotSeat(FirstChoiceBot.BotId), true, "Silent"),
+            (replaced.Record.Controllers[0], replaced.Record.HasChangedHands, (await this.ConductOf(bot)).Events[0].Kind)
         );
     }
 
@@ -3502,13 +3502,165 @@ public sealed class GameServiceTest
         // Act
         int replaced = await this._service.ReplaceUnanswered(GameService.InvitationWait, this._cancellation);
 
-        // Assert
+        // Assert - the bot replaced struck for leaving its invitation unanswered, in a game it was invited to at random
         SeatController seated = (await this._service.Get(id, this._cancellation)).Record.Controllers[0];
-        Assert.Equal<(int, SeatController)>(
-            (expected, expected == 1 ? new BotSeat(FirstChoiceBot.BotId) : new InvitedSeat(bot) { IsNamed = isNamed }),
-            (replaced, seated)
+        Assert.Equal<(int, SeatController, int)>(
+            (expected, expected == 1 ? new BotSeat(FirstChoiceBot.BotId) : new InvitedSeat(bot) { IsNamed = isNamed },
+                expected),
+            (replaced, seated, (await this.ConductOf(bot)).ByChance)
         );
     }
+
+    [Fact]
+    public async Task Create_WhenAnyOutsideBotIsAsked_NeverInvitesABotBenchedForMisbehaving()
+    {
+        // Arrange - the user's spec of 2026-12-10, point 9: taken out of random selection, still to be picked by name
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        await this._players.KeepConduct(bot, BotConduct.Clean with { IsBenched = true }, this._cancellation);
+
+        // Act
+        GameId id = await this._service.Create(
+            TinyRules.RulesetId,
+            [new SeatPlan(SeatPlan.AnyOutsideBot), Outside(bot)],
+            this._cancellation
+        );
+
+        // Assert
+        GameRecord record = (await this._service.Get(id, this._cancellation)).Record;
+        Assert.Equal<(SeatController, SeatController)>(
+            (new BotSeat(FirstChoiceBot.BotId), new InvitedSeat(bot) { IsNamed = true }),
+            (record.Controllers[0], record.Controllers[1])
+        );
+    }
+
+    [Fact]
+    public async Task FillOpenSeats_WhenAnInvitedBotIsReplaced_WithdrawsItsInvitationAndStrikesIt()
+    {
+        // Arrange
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        GameId id = await this._service.Create(TinyRules.RulesetId, [SeatPlan.Open, Outside(bot)], this._cancellation);
+        string token = await this._service.Claim(id, First, this._cancellation);
+        _ = await this._service.Get(id, this._cancellation);
+        this._time.Pass(GameServiceSettings.DefaultFillWait);
+
+        // Act
+        _ = await this._service.FillOpenSeats(id, token, this._cancellation);
+
+        // Assert - struck in a game it was picked for by name
+        this._time.Pass(OutsideBotLobby.ShortestGap);
+        ImmutableList<Invitation>? invitations = await this._service.Invitations(bot, TimeSpan.Zero, this._cancellation);
+        BotConduct conduct = await this.ConductOf(bot);
+        Assert.Equal((0, 1, 0, "Unanswered"), (invitations?.Count, conduct.ByName, conduct.ByChance, conduct.Events[0].Kind));
+    }
+
+    [Fact]
+    public async Task FillOpenSeats_WhenNoBotIsLeftForAnInvitedSeat_LeavesItsBotInvitedAndUnstruck()
+    {
+        // Arrange - no server bot at all
+        GameService service = this.Service(GameServiceSettings.Default, bots: []);
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        GameId id = await service.Create(TinyRules.RulesetId, [SeatPlan.Open, Outside(bot)], this._cancellation);
+        string token = await service.Claim(id, First, this._cancellation);
+        _ = await service.Get(id, this._cancellation);
+        this._time.Pass(GameServiceSettings.DefaultFillWait);
+
+        // Act
+        GameSnapshot filled = await service.FillOpenSeats(id, token, this._cancellation);
+
+        // Assert
+        Assert.Equal<(SeatController, int)>(
+            (new InvitedSeat(bot) { IsNamed = true }, 0),
+            (filled.Record.Controllers[1], (await this.ConductOf(bot)).Strikes)
+        );
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task Submit_WhenAnOutsideBotTriesIllegalMoves_StrikesItOnceAGame(bool isBot, int strikes)
+    {
+        // Arrange - a person trying the same is not struck
+        PlayerId player = isBot ? await this.OutsideBot("Deep") : new PlayerId("ada");
+        if (!isBot)
+        {
+            await this._players.Add(new Player(player, "Ada", []), this._cancellation);
+        }
+
+        await this.Arrive(player);
+        GameId id = await this._service.Create(
+            TinyRules.RulesetId,
+            [isBot ? Outside(player) : SeatPlan.Open, Bot],
+            this._cancellation
+        );
+        string token = await this._service.Claim(id, First, player, null, true, this._cancellation);
+        ActionDescriptor illegal = new PassAwayAction(First).Describe();
+
+        // Act - twice
+        _ = await Assert.ThrowsAsync<IllegalActionException>(() =>
+            this._service.Submit(id, token, illegal, this._cancellation)
+        );
+        _ = await Assert.ThrowsAsync<IllegalActionException>(() =>
+            this._service.Submit(id, token, illegal, this._cancellation)
+        );
+
+        // Assert
+        Assert.Equal(strikes, (await this.ConductOf(player)).Strikes);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Submit_WhenAGuestOrNoOneTriesAMoveNotAllowed_StrikesNoOne(bool isSeated, bool isMalformed)
+    {
+        // Arrange - a guest's seat has no player to strike; a token holding no seat, no seat at all
+        PlayerId bot = await this.OutsideBot("Deep");
+        GameId id = await this._service.Create(TinyRules.RulesetId, [SeatPlan.Open, Bot], this._cancellation);
+        string token = isSeated ? await this._service.Claim(id, First, this._cancellation) : "nobody";
+        ActionDescriptor move = isMalformed
+            ? new ActionDescriptor("nonsense", ImmutableSortedDictionary<string, string>.Empty)
+            : new PassAwayAction(First).Describe();
+
+        // Act
+        Exception refused =
+            await Assert.ThrowsAnyAsync<Exception>(() => this._service.Submit(id, token, move, this._cancellation));
+
+        // Assert
+        Assert.Equal(
+            (isMalformed ? typeof(MalformedActionException) : typeof(IllegalActionException), 0),
+            (refused.GetType(), (await this.ConductOf(bot)).Strikes)
+        );
+    }
+
+    [Fact]
+    public async Task Invitations_WhenRefusedRefusalsPerStrikeTimes_StrikesTheBotForAskingTooEagerly()
+    {
+        // Arrange - the first ask answered; each after it, without waiting, too soon
+        PlayerId bot = await this.OutsideBot("Deep");
+        await this.Arrive(bot);
+        for (int refusal = 1; refusal < OutsideBotLobby.RefusalsPerStrike; refusal++)
+        {
+            _ = await this._service.Invitations(bot, TimeSpan.Zero, this._cancellation);
+        }
+
+        int before = (await this.ConductOf(bot)).Strikes;
+
+        // Act
+        ImmutableList<Invitation>? refused = await this._service.Invitations(bot, TimeSpan.Zero, this._cancellation);
+
+        // Assert
+        Assert.Equal<(ImmutableList<Invitation>?, int, int)>(
+            (null, 0, 1),
+            (refused, before, (await this.ConductOf(bot)).Strikes)
+        );
+    }
+
+    /// <summary>How the outside bot <paramref name="bot"/> has behaved, as kept.</summary>
+    private async Task<BotConduct> ConductOf(PlayerId bot) =>
+        (await this._players.ById(bot, this._cancellation))!.Conduct;
 
     /// <summary>The outside bot asks for its invitations, without waiting: it is available.</summary>
     private async Task Arrive(PlayerId bot) => _ = await this._lobby.Wait(bot, TimeSpan.Zero, this._cancellation);

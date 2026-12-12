@@ -73,6 +73,7 @@ public sealed class StandingService(
                 if (this.Replayed(game) is { State.Outcome: { } outcome } snapshot)
                 {
                     await this.Rate(snapshot, outcome, cancellationToken);
+                    await this.CreditBenched(game, cancellationToken);
                 }
             }
             finally
@@ -266,6 +267,27 @@ public sealed class StandingService(
         rules.Id != rules.GameId && rules.SizableBoard is null
             ? [RatedAs(rules.GameId, areDiceOff), RatedAs(rules.Id, areDiceOff)]
             : [RatedAs(rules.GameId, areDiceOff)];
+
+    /// <summary>
+    /// Credits each outside bot benched for misbehaving that held its seat at <paramref name="game"/> to its end with a
+    /// game finished reliably (<see cref="BotConduct.Finished"/>): one whose seat was given to another for its going
+    /// silent no longer holds it.
+    /// </summary>
+    private async Task CreditBenched(GameRecord game, CancellationToken cancellationToken)
+    {
+        ImmutableDictionary<PlayerId, Player> held = await this._players.ByIds(
+            [.. game.Controllers.OfType<HumanSeat>().Select(seat => seat.Claimant).OfType<PlayerId>()],
+            cancellationToken
+        );
+        foreach (Player bot in held.Values.Where(player => player.Conduct.IsBenched))
+        {
+            await this._players.KeepConduct(
+                bot.Id,
+                bot.Conduct.Finished(this._time.GetUtcNow(), game.Id.Value),
+                cancellationToken
+            );
+        }
+    }
 
     private async Task Rate(GameSnapshot snapshot, GameOutcome outcome, CancellationToken cancellationToken)
     {

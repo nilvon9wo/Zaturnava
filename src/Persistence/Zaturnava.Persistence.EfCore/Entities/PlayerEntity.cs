@@ -29,5 +29,8 @@ public sealed class PlayerEntity
     /// <summary>How many times the player has signed in, since this was kept.</summary>
     public int SignIns { get; set; }
 
+    /// <summary>For an outside bot, how it has behaved, as JSON; null for one that has done nothing wrong.</summary>
+    public string? Conduct { get; set; }
+
     public List<LoginEntity> Logins { get; set; } = [];
 }

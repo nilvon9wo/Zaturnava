@@ -107,6 +107,36 @@ public sealed class StandingServiceTest
     }
 
     [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task RateFinished_WhenAnOutsideBotHeldItsSeatToTheEnd_CreditsItOnlyIfBenched(bool isBenched, int reliable)
+    {
+        // Arrange - the user's spec of 2026-12-10, point 9: a benched bot let back in after games finished reliably
+        PlayerId deep = new("deep");
+        await this._players.Add(
+            new Player(deep, "Deep", []) { Owner = Ada, Conduct = BotConduct.Clean with { IsBenched = isBenched } },
+            this._cancellation
+        );
+        await this._games.Add(
+            Record(
+                "g",
+                new HumanSeat("deep", deep, IsAi: true),
+                new BotSeat(FirstChoiceBot.BotId),
+                new BotSeat("gone"),
+                new BotSeat(FirstChoiceBot.BotId)
+            ),
+            this._cancellation
+        );
+        StandingService service = this.Service(new EndedRules(EndedRules.State([Black])), null);
+
+        // Act
+        _ = await service.RateFinished(this._cancellation);
+
+        // Assert
+        Assert.Equal(reliable, (await this._players.ById(deep, this._cancellation))!.Conduct.Reliable);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task RateFinished_WhenAnOutsideBotPlaysItsOwnerOrTheirOtherBot_CountsTheGameButNeverRatesIt(

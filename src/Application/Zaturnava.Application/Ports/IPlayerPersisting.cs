@@ -66,6 +66,9 @@ public interface IPlayerPersisting
         CancellationToken cancellationToken
     );
 
+    /// <summary>Keeps how the outside bot has behaved (<see cref="Player.Conduct"/>), as given.</summary>
+    Task KeepConduct(PlayerId bot, [Required] BotConduct conduct, CancellationToken cancellationToken);
+
     /// <summary>
     /// Keeps what the player's profile shows anyone (<see cref="Player.Description"/>, <see cref="Player.Shown"/>),
     /// as given.

@@ -100,6 +100,9 @@ public sealed class InMemoryPlayerStore : IPlayerPersisting
     ) =>
         this.Change(player, known => known with { Preferences = preferences });
 
+    public Task KeepConduct(PlayerId bot, [Required] BotConduct conduct, CancellationToken cancellationToken) =>
+        this.Change(bot, known => known with { Conduct = conduct });
+
     public Task Describe(
         PlayerId player,
         [Required(AllowEmptyStrings = true)] string description,

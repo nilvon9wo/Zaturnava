@@ -16,6 +16,27 @@
                 {
                     <tr>
                         <th scope="row">@bot.Name</th>
+                        <td class="conduct" title="@ConductTip">
+                            @ConductOf(bot.Conduct)
+                            @if (bot.Conduct is { Events.IsEmpty: false } conduct)
+                            {
+                                <details class="conduct-events">
+                                    <summary>Latest</summary>
+                                    <table>
+                                        <tbody>
+                                            @foreach (ConductEventDto happened in conduct.Events)
+                                            {
+                                                <tr>
+                                                    <td>@happened.At.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                                    <td>@EventOf(happened.Kind)</td>
+                                                    <td>@happened.Game</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </details>
+                            }
+                        </td>
                         <td>
                             <button class="bot-token" @onclick="() => this.IssueToken(bot)">New token</button>
                             <button class="remove-bot" @onclick="() => this._removing = bot">Remove</button>
@@ -68,6 +89,36 @@
     private OutsideBotDto? _removing;
 
     private string? _notice;
+
+    /// <summary>How a bot's standing is kept, for the tooltip.</summary>
+    private const string ConductTip =
+        "A strike for each invitation left unanswered, seat lost by going silent, game with illegal moves, or "
+        + "run of requests refused. 3 strikes bench a bot: left out of random games, still picked by name, until it "
+        + "finishes 3 games. Benched 3 times, or twice by strikes in random games alone, it is barred from them.";
+
+    /// <summary>A bot's standing, at a glance: in good standing, struck, benched, or barred.</summary>
+    private static string ConductOf(ConductDto? conduct) =>
+        conduct switch
+        {
+            { IsBarred: true } => "⛔ Barred from random games",
+            { IsBenched: true } => $"⚠ Benched: {conduct.Reliable}/3 games finished",
+            { Strikes: > 0 } => $"⚠ {conduct.Strikes}/3 strikes",
+            _ => "✓ Good standing",
+        };
+
+    /// <summary>What a strike or penalty was, for people.</summary>
+    private static string EventOf(string kind) =>
+        kind switch
+        {
+            "Unanswered" => "Strike: invitation unanswered",
+            "Silent" => "Strike: went silent, seat given away",
+            "Illegal" => "Strike: illegal moves",
+            "TooEager" => "Strike: asked too often",
+            "Benched" => "⚠ Benched",
+            "Barred" => "⛔ Barred",
+            "Returned" => "✓ Back in random games",
+            _ => kind,
+        };
 
     protected override async Task OnInitializedAsync() =>
         this._notice = await Requests.Attempt(this.List);

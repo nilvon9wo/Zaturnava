@@ -33,6 +33,9 @@ public sealed record Player(PlayerId Id, string Name, ImmutableList<Login> Login
     /// </summary>
     public PlayerId? Owner { get; init; }
 
+    /// <summary>For an outside bot, how it has behaved (<see cref="BotConduct"/>); clean, for a person.</summary>
+    public BotConduct Conduct { get; init; } = BotConduct.Clean;
+
     /// <summary>Whether this is an outside bot (<see cref="Owner"/>), not a person.</summary>
     public bool IsBot => this.Owner is not null;
 
