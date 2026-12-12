@@ -74,10 +74,12 @@ public static class ScenarioStart
     /// hired mercenary goes home to where it was placed (2026-12-11; editions kept again so that games reported replay
     /// as they were played, the user's word of the same day); 18, since the Evangelist is Othello's alone, never dealt
     /// to a Fairy army (the same day); 19, since the Berolina Pawn, the Courier and the Manchu Chariot, pieces of
-    /// chess variants, are Fairy pieces, never dealt a Western or Xiangqi purist (2026-12-12, report fe5753b8). A game
-    /// dealt before says none, and is 0.
+    /// chess variants, are Fairy pieces, never dealt a Western or Xiangqi purist (2026-12-12, report fe5753b8); 20,
+    /// since an army dealt keeps its balance before it spends its budget, lifts before pieces turned into another
+    /// class, its infantry never below its share (2026-12-12, Yi Sun-sin dealt no Soldier). A game dealt before says
+    /// none, and is 0.
     /// </summary>
-    public const int Edition = 19;
+    public const int Edition = 20;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";
