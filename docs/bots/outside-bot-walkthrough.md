@@ -5,7 +5,8 @@ on Windows. The bot runs on your machine; it talks to the game server (`https://
 page on itch.io shows too, so a game set up on either reaches it.
 
 You need: this repository cloned, and the [.NET 10 SDK](https://dotnet.microsoft.com/download) (`dotnet --version`
-says 10 or more).
+says 10 or more). If Windows' **Smart App Control** is on (Windows Security, App & browser control), it will not run
+a bot built on your machine at all: skip to [under WSL](#under-wsl-if-windows-blocks-it) for step 2.
 
 ## 1. Register the bot, and keep its token
 
@@ -92,7 +93,7 @@ one of the server's bots.
 | --- | --- |
 | `Set ZATURNAVA_BOT_TOKEN to your outside bot's token.` | Step 2's first line was not run in this terminal. |
 | `The module 'scripts' could not be loaded` (PowerShell) | Put `.\` in front: `.\scripts\run-sample-bot.cmd`, from the repository's folder. |
-| `An Application Control policy has blocked this file` | Windows' Smart App Control blocks programs it does not know. The script runs the bot through `dotnet` to avoid it; if it is still blocked, run it under WSL (below). |
+| `An Application Control policy has blocked this file` | Windows' Smart App Control blocks any program built on your machine, unsigned, even run through `dotnet`. Run the bot under WSL (below); turning Smart App Control off is not advised, and cannot be undone without reinstalling Windows. |
 | `'dotnet' is not recognized` | Install the .NET 10 SDK, then open a new terminal. |
 | `Asking for invitations failed (...)` | The token is wrong or replaced (step 1, **New token**), or the server is down; it tries again by itself. |
 | Your bot is not in the seat's menu | The bot is not running, or runs with another bot's token; press **Look again**. |
