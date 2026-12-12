@@ -339,7 +339,10 @@ held open at once, all bots together. A request beyond these is refused with `42
 wait the `Retry-After` seconds before asking again.
 
 To set up a game with an outside bot, put `"outside:{the bot's id}"` among `bots` in `POST api/games`, or
-`"outside"` for any outside bot waiting now, picked at random (one of the server's bots, if none is). A bot named
+`"outside"` for any outside bot waiting now, picked at random (one of the server's bots, if none is). The bots
+waiting now are listed, with the names of the players who registered them, by `GET api/outside-bots`:
+`[{"id": "...", "name": "...", "owner": "..."}]`. On the page, they are offered once the player ticks *Include
+outside bots* in a custom game's setup: off by default, and remembered. A bot named
 must have asked for its invitations within the last minute, or the game is refused, `409`. A bot picked at random
 that does not claim its seat within a minute is replaced by one of the server's bots, so that the game goes on; a
 bot named is left for the game's creator to decide what to do.
