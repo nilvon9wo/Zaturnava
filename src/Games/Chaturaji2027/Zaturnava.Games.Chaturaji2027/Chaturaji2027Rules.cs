@@ -52,6 +52,14 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public const int FreeFlightEdition = 16;
 
     /// <summary>
+    /// The edition from which an army dealt a family's pieces only (a purist's: a family bot's) buys no lifts with what
+    /// its pieces leave of its budget, but starts with it as score, so that its pieces stay as their game has them
+    /// (agreed with the user, 2026-12-12; report 2629e224: Sun Tzu and Yi Sun-sin dealt many pieces with lifts). Other
+    /// armies buy lifts as before. A game played before replays as it was played.
+    /// </summary>
+    public const int PureEdition = 21;
+
+    /// <summary>
     /// How many rounds may pass with no piece taken before the game ends on points: fifty, each seat's fifty
     /// turns, as chess counts fifty moves (Stated 2026-11-06).
     /// </summary>
@@ -347,7 +355,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableDictionary<SeatId, int> left = this._variant.BudgetDealer is { } budgetOf
             ? this.KeptOf(initial, position, budgetOf(dealing), edition)
             : [];
-        (ImmutableHashSet<Lift> lifts, ImmutableDictionary<SeatId, int> kept) = this.LiftsBought(position, left);
+        // from PureEdition on, a purist's army keeps what it has left as score, its pieces unlifted
+        bool isPure = edition >= PureEdition && !areAlike;
+        ImmutableHashSet<SeatId> pure =
+        [
+            .. initial.Seats
+                .Where((_, index) => isPure && families?.ElementAtOrDefault(index) is not null)
+                .Select(seat => seat.Id),
+        ];
+        (ImmutableHashSet<Lift> lifts, ImmutableDictionary<SeatId, int> kept) = this.LiftsBought(position, left, pure);
         return initial with
         {
             Lifts = lifts,
@@ -392,17 +408,20 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// The restrictions each army dealt buys off with what its pieces <paramref name="left"/> of its budget, once its
     /// pieces have spent all they could (the user, 2026-11-28: "Dealing should maximize spend on pieces before buying
     /// lifts"): the dearest lift it can still pay for, then the next, its pieces in the order they stand, till none
-    /// fits; and what each army keeps after.
+    /// fits; and what each army keeps after. The <paramref name="pure"/> armies, a purist's, buy none
+    /// (<see cref="PureEdition"/>).
     /// </summary>
     private (ImmutableHashSet<Lift> Lifts, ImmutableDictionary<SeatId, int> Kept) LiftsBought(
         Position position,
-        ImmutableDictionary<SeatId, int> left
+        ImmutableDictionary<SeatId, int> left,
+        ImmutableHashSet<SeatId> pure
     )
     {
         Func<PieceKindId, LiftKind, int?> priceOf = this._variant.Drafting?.LiftPrice ?? ((_, _) => null);
         ImmutableList<(Lift Lift, int Price)> offered =
         [
             .. position.Occupants
+                .Where(occupant => !pure.Contains(occupant.Value.Owner))
                 .OrderBy(occupant => occupant.Key.Value)
                 .SelectMany(occupant =>
                     LiftKinds.Select(restriction => (Piece: occupant.Value, Restriction: restriction))

@@ -76,10 +76,11 @@ public static class ScenarioStart
     /// to a Fairy army (the same day); 19, since the Berolina Pawn, the Courier and the Manchu Chariot, pieces of
     /// chess variants, are Fairy pieces, never dealt a Western or Xiangqi purist (2026-12-12, report fe5753b8); 20,
     /// since an army dealt keeps its balance before it spends its budget, lifts before pieces turned into another
-    /// class, its infantry never below its share (2026-12-12, Yi Sun-sin dealt no Soldier). A game dealt before says
-    /// none, and is 0.
+    /// class, its infantry never below its share (2026-12-12, Yi Sun-sin dealt no Soldier); 21, since a purist's army
+    /// dealt buys no lifts but starts with what its pieces leave as score (2026-12-12, report 2629e224). A game dealt
+    /// before says none, and is 0.
     /// </summary>
-    public const int Edition = 20;
+    public const int Edition = 21;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";
