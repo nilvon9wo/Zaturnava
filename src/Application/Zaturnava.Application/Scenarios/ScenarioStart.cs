@@ -73,9 +73,11 @@ public static class ScenarioStart
     /// since it may leave at any point of its turn, using no die, as a piece is promoted (the same day); 17, since a
     /// hired mercenary goes home to where it was placed (2026-12-11; editions kept again so that games reported replay
     /// as they were played, the user's word of the same day); 18, since the Evangelist is Othello's alone, never dealt
-    /// to a Fairy army (the same day). A game dealt before says none, and is 0.
+    /// to a Fairy army (the same day); 19, since the Berolina Pawn, the Courier and the Manchu Chariot, pieces of
+    /// chess variants, are Fairy pieces, never dealt a Western or Xiangqi purist (2026-12-12, report fe5753b8). A game
+    /// dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 18;
+    public const int Edition = 19;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

@@ -6,6 +6,17 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-12
+
+- **Philidor, the Western purist, was dealt Berolina Pawns and no Western Pawn** (report fe5753b8, game 4e8fdd7f,
+  Grand Legions large). The catalogue counted the Berolina Pawn and the Courier as Western pieces, and the Manchu
+  Chariot as Xiangqi's; the designer's core for every army has the Berolina Pawn as core infantry, the Western Pawn as
+  an outlier, so a Western army's infantry was mostly Berolina Pawns. The user: "That is absolutely wrong. The only
+  infantry a western purist should have is the Pawn (Western)"; purists "should only have pieces from the EXACT game
+  which inspire them". From edition 19 the three are Fairy pieces, as the Chancellor, of Capablanca chess, is: never
+  dealt a Western or Xiangqi purist, nor drafted by one; Oberon, the Fairy purist, may have them. The Berolina Pawn
+  still promotes on the last rank. Games dealt before replay as they were.
+
 ## Asked 2026-12-11
 
 - **The lobby's seat selects show the bots chosen after another size** (report edbfbe18: "I changed from small to

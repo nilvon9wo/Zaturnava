@@ -106,6 +106,15 @@ public static class GrandLegionsPieces
     public const int EvangelistOthellos = 18;
 
     /// <summary>
+    /// The edition the pieces of chess variants became Fairy pieces, as the Chancellor, of Capablanca chess, is: the
+    /// Berolina Pawn, of Berolina chess, and the Courier, of Courier chess, Western pieces before it; the Manchu
+    /// Chariot, of Manchu chess, a Xiangqi piece before it (the user, 2026-12-12, report fe5753b8: "The only infantry a
+    /// western purist should have is the Pawn (Western)"; purists "should only have pieces from the EXACT game which
+    /// inspire them").
+    /// </summary>
+    public const int VariantsFairy = 19;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -199,16 +208,19 @@ public static class GrandLegionsPieces
                 BerolinaPawn,
                 "Pawn (Berolina)",
                 Infantry,
-                Western,
+                Fairy,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
                 ForwardStep.CaptureOnly()
             )
             .Restricted(Moves("Blocked diagonally ahead", 2))
             .Promoting(Queen, Rook, Bishop, Knight)
-            .Since(BerolinaManchuAndCourier),
+            .PromotingOnLastRow()
+            .Since(BerolinaManchuAndCourier)
+            .FairySince(VariantsFairy, Western),
         // Moves exactly as the King does, without a leader's standing (Stated, 2026-11-13).
-        Piece(Courier, "Courier", Infantry, Western, Step(DirectionSets.Any))
-            .Since(BerolinaManchuAndCourier),
+        Piece(Courier, "Courier", Infantry, Fairy, Step(DirectionSets.Any))
+            .Since(BerolinaManchuAndCourier)
+            .FairySince(VariantsFairy, Western),
 
         // Heavy / Slider
         Piece(Lance, "Lance (Shogi)", Heavy, Shogi, MovementRule.Slide(DirectionSets.Forward))
@@ -298,12 +310,13 @@ public static class GrandLegionsPieces
                 ManchuChariot,
                 "Manchu Chariot",
                 Heavy,
-                Xiangqi,
+                Fairy,
                 OrthogonalSlide,
                 KnightLeap,
                 MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue).CaptureOnly()
             )
-            .Since(BerolinaManchuAndCourier),
+            .Since(BerolinaManchuAndCourier)
+            .FairySince(VariantsFairy, Xiangqi),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>
