@@ -36,9 +36,19 @@
 #     pause      stop the step going (as Ctrl+C would) and wait; it goes on where it stopped once the file says run
 #     restart    stop the step going and start this script again, read anew from disk, with the same options: it
 #                rebuilds the bot runner from the code checked out now and goes on where it stopped
+#     stop       stop the step going and end the run (the user, 2026-12-12: the run is endless, and Claude should be
+#                able to stop it); the file is set to run again, so that the next start goes on where it stopped
 #     run        (or no file) go on
 # To change this script under a run: pause, wait for "paused" (the loop it is in was read whole before it began, so
 # the file can change under it), change it, then restart.
+#
+# Arenas come first (the user, 2026-12-12: "prioritizing the order in which tournaments run"): each request in
+# artifacts/overnight/queue/*.json, as artifacts/arena/request.json takes one (tests/Bots/Zaturnava.BotRunner.Test/
+# ArenaRun.cs), is played before the next step of the cycle, in the order of the files' names (so 10-a.json before
+# 20-b.json), through the test runner's Release build, from the code checked out now. Played, the request and its
+# results move to queue/done/<name>.json and <name>.results.json; one that left no results, to queue/failed/. One
+# the control file stops is played again from its start. Queued while a step runs, it waits for that step to end;
+# to put it first, pause and then run.
 #
 # It does not give up on a broken checkout (the user, 2026-12-04: "handle failures and eventually restart if/as/when
 # the solution is restored to a valid state"). If the bot runner will not build, it waits, and builds again once
@@ -78,7 +88,7 @@ watched() {
     step=$!
     while kill -0 "$step" 2>/dev/null; do
         case "$(wanted)" in
-            pause | restart)
+            pause | restart | stop)
                 say "the control file says $(wanted): stopping this step"
                 stop_step
                 interrupted=1
@@ -106,7 +116,41 @@ obey() {
             echo run > "$control"
             exec bash scripts/wsl-overnight.sh "${args[@]}"
             ;;
+        stop)
+            say "stopped by the control file; started again, it goes on where it stopped"
+            echo run > "$control"
+            exit 0
+            ;;
     esac
+}
+
+# Plays the arenas queued, first to last by name, each after obeying the control file; stops at one the control file
+# interrupts, which stays queued (interrupted is then 1).
+queue="artifacts/overnight/queue"
+play_queue() {
+    local request name
+    interrupted=0
+    while true; do
+        request="$(find "$queue" -maxdepth 1 -name '*.json' 2>/dev/null | sort | head -n 1)"
+        [ -n "$request" ] || return 0
+        obey
+        name="$(basename "$request" .json)"
+        say "arena $name: playing"
+        mkdir -p artifacts/arena "$queue/done" "$queue/failed"
+        cp "$request" artifacts/arena/request.json
+        rm -f artifacts/arena/results.json artifacts/arena/failure.txt
+        watched bash scripts/wsl-test.sh --release --filter "*ArenaRun*" Zaturnava.BotRunner.Test
+        [ "$interrupted" -eq 1 ] && return 0
+        if [ -s artifacts/arena/results.json ]; then
+            mv "$request" "$queue/done/$name.json"
+            cp artifacts/arena/results.json "$queue/done/$name.results.json"
+            say "arena $name: done, in $queue/done/$name.results.json"
+        else
+            mv "$request" "$queue/failed/$name.json"
+            [ -e artifacts/arena/failure.txt ] && cp artifacts/arena/failure.txt "$queue/failed/$name.failure.txt"
+            say "ERROR: arena $name left no results; moved to $queue/failed"
+        fi
+    done
 }
 
 cycles=0
@@ -205,6 +249,8 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
         # again from here, each time the control file stops a step: the tournament goes on where it stopped
         while true; do
             obey
+            play_queue
+            [ "$interrupted" -eq 1 ] && continue
             if [ -e "$rated.pairs.json" ] || [ -e "$rated.games" ]; then
                 say "cycle $cycle, $ruleset: going on with its tournament"
             else
