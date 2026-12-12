@@ -22,6 +22,55 @@ public sealed class OutsideBotLobbyTest
     public OutsideBotLobbyTest() => this._lobby = new OutsideBotLobby(this._time);
 
     [Fact]
+    public void IsRetryTolerated_WhenAMoveIsSentAgain_ToleratesItAFewTimesEachMoveAndEachGame()
+    {
+        // Arrange - the user, 2026-12-12: retries "shouldn't be punished... as long as... they aren't going completely
+        // insane with retries"
+        GameId other = new("other");
+        string tolerated = string.Join(
+            ',',
+            Enumerable.Range(0, OutsideBotLobby.MostRetries + 1)
+                .Select(_ => this._lobby.IsRetryTolerated(Deep, Seat.Game, 4))
+        );
+
+        // Act - another move, and the same move in another game
+        (bool, bool) afresh =
+            (this._lobby.IsRetryTolerated(Deep, Seat.Game, 6), this._lobby.IsRetryTolerated(Deep, other, 4));
+
+        // Assert
+        Assert.Equal(
+            ("True,True,True,True,True,False", (true, true)),
+            (tolerated, afresh)
+        );
+    }
+
+    [Theory]
+    [InlineData(null, "gl-small", true)] // never said: every game
+    [InlineData("", "gl-small", true)] // said none: every game
+    [InlineData("gl", "gl-small", true)] // the game: every size of it
+    [InlineData("gl-small", "gl-small", true)] // the ruleset itself
+    [InlineData("gl-large", "gl-small", false)] // another size alone
+    [InlineData("chaturaji-2027", "gl-small", false)] // another game
+    public void Plays_WhenTheBotSaysWhichGamesItPlays_MatchesTheGameOrTheRuleset(
+        string? games,
+        string ruleset,
+        bool expected
+    )
+    {
+        // Arrange - the user, 2026-12-12: "there isn't any way to tell the system which games a bot plays"
+        if (games is not null)
+        {
+            this._lobby.Declare(Deep, [.. games.Split(',', StringSplitOptions.RemoveEmptyEntries)]);
+        }
+
+        // Act
+        bool plays = this._lobby.Plays(Deep, ruleset, "gl");
+
+        // Assert
+        Assert.Equal(expected, plays);
+    }
+
+    [Fact]
     public async Task Wait_WhenInvitedWhileWaiting_AnswersAtOnceAndTheBotIsAvailable()
     {
         // Arrange

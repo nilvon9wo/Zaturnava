@@ -26,6 +26,20 @@ public sealed class GameRoutesTest
         Assert.Equal("api/players/me/invitations?wait=50", route);
     }
 
+    [Theory]
+    [InlineData("", "api/players/me/invitations?wait=5")]
+    [InlineData("gl,chaturaji-2027", "api/players/me/invitations?wait=5&games=gl%2Cchaturaji-2027")]
+    public void InvitationsWaiting_WhenGivenTheGamesTheBotPlays_AsksForThoseAlone(string games, string expected)
+    {
+        // Arrange - the user, 2026-12-12: "there isn't any way to tell the system which games a bot plays"
+
+        // Act
+        string route = GameRoutes.InvitationsWaiting(5, games.Split(',', StringSplitOptions.RemoveEmptyEntries));
+
+        // Assert
+        Assert.Equal(expected, route);
+    }
+
     [Fact]
     public void Leaderboard_WhenTheGameNeedsEscaping_EscapesIt()
     {

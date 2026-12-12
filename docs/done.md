@@ -8,6 +8,22 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-12
 
+- **A move sent again, its answer lost, was refused** (the user: on the cheap host, a move often seems not to
+  respond, then "That move is not allowed now"; bots may retry likewise, and "shouldn't be punished... as long as it is
+  a duplicate of a legitimate move they were allowed to make and they aren't going completely insane with retries").
+  A move not allowed now that is exactly the last action the seat took, sent by whoever holds the seat, is now
+  answered with the game as it stands, as if it had just been taken, and no one is struck. An outside bot may send one
+  move again at most 5 times (`OutsideBotLobby.MostRetries`, *Proposed*); beyond, it is a move not allowed, as before.
+  Left: a retry of a move that happens to be allowed again (a roll, say, once the turn has come round) is still
+  taken again; only the version the client saw would tell them apart.
+- **Which games an outside bot plays** (the user: "there isn't any way to tell the system which games a bot plays or
+  does not play"). A bot says so each time it asks for invitations, `games=` in
+  `GET api/players/me/invitations`: each a game's id, every size of it (`grand-legions`), or a ruleset's, that one
+  alone (`grand-legions-small`); left out, every game, as before. It is invited to no other: named for another, the
+  game is refused (`409`); **Any waiting** never picks it for one. `GET api/outside-bots` lists each bot's games, and
+  the lobby offers a bot only for the games it plays, saying how many waiting play the game chosen; one picked before
+  it said otherwise stays, warned ⚠ (*Proposed*: the bot, not its owner's profile, says it, as its program knows
+  what it can play). The sample takes `--games`, and the scripts `ZATURNAVA_BOT_GAMES`.
 - **Purists were dealt lifts** (report 2629e224, game 45501237, Grand Legions large: "I thought we agreed that
   purist/family-bots wouldn't get lifts and that the points they couldn't use through pieces would remain part of
   their score. However, both Sun Tzu and Yi Sun-sin have many pieces with lifts"). It had been agreed, and was still

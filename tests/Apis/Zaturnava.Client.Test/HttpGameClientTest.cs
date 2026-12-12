@@ -697,6 +697,19 @@ public sealed class HttpGameClientTest
     }
 
     [Fact]
+    public async Task Invitations_WhenTheBotSaysWhichGamesItPlays_AsksForThoseAlone()
+    {
+        // Arrange - the user, 2026-12-12: "there isn't any way to tell the system which games a bot plays"
+        StubServer server = new(HttpStatusCode.OK, "[]");
+
+        // Act
+        _ = await Client(server).Invitations("bot-1", 50, ["chaturaji-2027", "grand-legions"], this._cancellation);
+
+        // Assert
+        Assert.Equal("?wait=50&games=chaturaji-2027%2Cgrand-legions", server.Query);
+    }
+
+    [Fact]
     public async Task WaitingBots_WhenAnswered_AreTheBotsWithTheirOwners()
     {
         // Arrange

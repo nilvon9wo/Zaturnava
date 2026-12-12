@@ -343,10 +343,14 @@ So an idle bot makes about one request a minute, and hears of an invitation at o
 
 | | Request | Answer |
 |---|---|---|
-| The seats it is invited to | `GET api/players/me/invitations?wait=50`, with the bot's token; `wait` in seconds, up to 50, 0 if left out | `[{"gameId": "...", "seat": 1, "rulesetId": "..."}]`, at once if it is invited, else once it is or the wait is up (`[]`); `401`, for any token but an outside bot's; `429`, with `Retry-After`, if asked too eagerly |
+| The seats it is invited to | `GET api/players/me/invitations?wait=50&games=chaturaji-2027,grand-legions`, with the bot's token; `wait` in seconds, up to 50, 0 if left out; `games`, the games it plays, every game if left out | `[{"gameId": "...", "seat": 1, "rulesetId": "..."}]`, at once if it is invited, else once it is or the wait is up (`[]`); `401`, for any token but an outside bot's; `429`, with `Retry-After`, if asked too eagerly |
 
 Asking also tells the server the bot is there to be invited: while its request is held open, and for a minute
-after. It then claims each seat as any seat is claimed, `POST api/games/{id}/seats/{seat}` with its own token, and
+after. With `games`, it says which games it plays, comma-separated: each a game's id from the
+catalog, `GET api/catalog` (a ruleset's `game`), covering every size of it, as `grand-legions`;
+or a ruleset's `id`, that one alone, as `grand-legions-small`. It is invited to no other game, and offered for no
+other in the lobby; left out, it plays every game. Each request says it anew, so a bot changes its mind by asking
+with other games. It then claims each seat as any seat is claimed, `POST api/games/{id}/seats/{seat}` with its own token, and
 plays it; the game begins once every seat is taken. Only the bot invited may claim a seat kept for it.
 
 So that the shared, free server is not worn out (the user, 2026-12-12), a bot may have one request held open at a
@@ -357,9 +361,10 @@ wait the `Retry-After` seconds before asking again.
 To set up a game with an outside bot, put `"outside:{the bot's id}"` among `bots` in `POST api/games`, or
 `"outside"` for any outside bot waiting now, picked at random (one of the server's bots, if none is). The bots
 waiting now are listed, with the names of the players who registered them, by `GET api/outside-bots`:
-`[{"id": "...", "name": "...", "owner": "..."}]`. On the page, they are offered once the player ticks *Include
+`[{"id": "...", "name": "...", "owner": "...", "games": ["..."]}]` (`games` empty for a bot that plays every
+game). A bot picked at random is one that plays the game. On the page, they are offered once the player ticks *Include
 outside bots* in a custom game's setup: off by default, and remembered. A bot named
-must have asked for its invitations within the last minute, or the game is refused, `409`. A bot picked at random
+must have asked for its invitations within the last minute, and play the game, or the game is refused, `409`. A bot picked at random
 that does not claim its seat within a minute is replaced by one of the server's bots, so that the game goes on; a
 bot named is left for the game's creator to decide what to do.
 
