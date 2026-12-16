@@ -34,10 +34,13 @@ public sealed class BotSweepTest(QuickBotSweepServer server) : IClassFixture<Qui
     private async Task<int?> DecidingOf(string gameId) =>
         (await this._client.List(null, this._cancellation)).Games.Single(game => game.Id == gameId).DecidingSeat;
 
-    /// <summary>Whether the condition comes true within a few seconds.</summary>
+    /// <summary>
+    /// Whether the condition comes true within half a minute: as soon as it does, if it does; 5 seconds were too few
+    /// on a busy CI runner (PR 679's Windows job, 2026-12-16).
+    /// </summary>
     private async Task<bool> Eventually(Func<Task<bool>> condition)
     {
-        DateTimeOffset until = DateTimeOffset.UtcNow.AddSeconds(5);
+        DateTimeOffset until = DateTimeOffset.UtcNow.AddSeconds(30);
         bool isTrue = await condition();
         while (!isTrue && DateTimeOffset.UtcNow < until)
         {
