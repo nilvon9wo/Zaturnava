@@ -264,6 +264,7 @@ public static class QuickArmy
         ImmutableDictionary<PieceClass, int> target = TargetOf(game, AimOf(game));
         double[] trio = [.. Trio.Select(each => CoreAverage(eligible, each)).OrderDescending()];
         int others = Trio.Sum(each => target[each]);
+        int wholeTrios = others / Trio.Count; // a piece of each of the three per whole trio; the rest priced apart
         double leader = eligible.Where(piece => piece.Class == Leader && Core.Contains(piece.Id))
             .Select(piece => (double)piece.Value)
             .DefaultIfEmpty(CoreAverage(eligible, Leader))
@@ -272,7 +273,7 @@ public static class QuickArmy
             leader
                 + ((target[Leader] - 1) * CoreAverage(eligible, Leader))
                 + (target[Infantry] * CoreAverage(eligible, Infantry))
-                + (others / Trio.Count * trio.Sum())
+                + (wholeTrios * trio.Sum())
                 + trio.Take(others % Trio.Count).Sum()
         );
     }
@@ -555,7 +556,7 @@ public static class QuickArmy
             int reserve = slots.Skip(at + 1).Sum(each => Reserved(fitting, each));
             int most = game.Budget - army.Sum(piece => piece.Value) - reserve;
             GrandPiece? drawn = Weighted(fitting, ofFamily, slots[at], most, army, random, isForced: true)
-                ?? (slots[at] == Leader && !army.Any(piece => piece.Class == Leader)
+                ?? (slots[at] == Leader && army.All(piece => piece.Class != Leader)
                     ? CheapestOf(fitting, Leader)
                     : null);
             army = drawn is null ? army : army.Add(drawn);
