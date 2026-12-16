@@ -641,8 +641,8 @@ public static class QuickArmy
     /// groups, whatever their pieces cost, so that what the budget leaves does not tilt the draw to the cheap; then a
     /// piece of the group, evenly, each the less likely the more of it <paramref name="army"/> holds already, so that
     /// no few pieces fill an army. If no piece of the group drawn fits, one of another group that does, drawn as the
-    /// groups are, when the piece must be had (<paramref name="isForced"/>, a piece of the army's aim); else none. None,
-    /// if none fits.
+    /// groups are, when the piece must be had (<paramref name="isForced"/>, a piece of the army's aim); else none.
+    /// None, if none fits.
     /// </summary>
     private static GrandPiece? Weighted(
         ImmutableList<GrandPiece> fitting,

@@ -78,8 +78,8 @@ public static class ScenarioStart
     /// since an army dealt keeps its balance before it spends its budget, lifts before pieces turned into another
     /// class, its infantry never below its share (2026-12-12, Yi Sun-sin dealt no Soldier); 21, since a purist's army
     /// dealt buys no lifts but starts with what its pieces leave as score (2026-12-12, report 2629e224); 22, since an
-    /// army is dealt by weight, core pieces 80% of all and the dearest outliers 5%, on a budget that pays for its aim at
-    /// its classes' core prices and no more (2026-12-16, issue 668). A game dealt before says none, and is 0.
+    /// army is dealt by weight, core pieces 80% of all and the dearest outliers 5%, on a budget that pays for its aim
+    /// at its classes' core prices and no more (2026-12-16, issue 668). A game dealt before says none, and is 0.
     /// </summary>
     public const int Edition = 22;
 

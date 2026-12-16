@@ -93,7 +93,9 @@ public sealed class WeightedDealTest
                 dear is > 0.02 and < 0.08,
                 cheap is > 0.08 and < 0.24,
                 infantry is > 0.45 and < 0.6,
-                armies.All(army => army.Count >= QuickArmy.AimOf(game) && army.Sum(piece => piece.Value) <= game.Budget),
+                armies.All(army =>
+                    army.Count >= QuickArmy.AimOf(game) && army.Sum(piece => piece.Value) <= game.Budget
+                ),
                 coreCounts.All(gap => gap <= 0) // no core piece dealt three times as often as another of its class
             )
         );
@@ -172,8 +174,10 @@ public sealed class WeightedDealTest
                     GrandLegionsPieces.ById[piece.Kind].Class == PieceClass.Leader
                     || !SmallBoards.ReachesFrom(game, piece)
                 )),
-                armies.All(army => army.Laid.Sum(piece => GrandLegionsPieces.ById[piece.Kind].Value)
-                    <= army.Picked.Sum(piece => piece.Value))
+                armies.All(army =>
+                    army.Laid.Sum(piece => GrandLegionsPieces.ById[piece.Kind].Value)
+                    <= army.Picked.Sum(piece => piece.Value)
+                )
             )
         );
     }
@@ -184,7 +188,8 @@ public sealed class WeightedDealTest
         // Arrange - a kingdom of 40, which aims at two leaders
         QuickGame game =
             QuickGame.CustomOf(new BoardSize(26, 26, 10, 4))! with { Edition = Edition, Budget = 10 };
-        int cheapest = QuickArmy.Dealable(game).Where(piece => piece.Class == PieceClass.Leader).Min(piece => piece.Value);
+        int cheapest =
+            QuickArmy.Dealable(game).Where(piece => piece.Class == PieceClass.Leader).Min(piece => piece.Value);
 
         // Act
         ImmutableList<GrandPiece> army = QuickArmy.Pick(game, new Random(1));
