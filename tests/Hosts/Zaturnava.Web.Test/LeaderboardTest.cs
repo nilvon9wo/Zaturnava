@@ -537,34 +537,43 @@ public sealed class LeaderboardTest : IDisposable
                 new StandingDto(2, "Blue", 1600, 9, 3, 1, 0) { PlayerId = "blue", Owner = "Bea", IsConfirmed = false },
             ]
         );
+        // a bot of ours too, never on outside bots' board (the user, 2026-12-12: choosing outside bots, "the view does
+        // not change display to show only the outside bots")
+        this._page.Server.BotLeaderboards = this._page.Server.BotLeaderboards.Add(
+            "chaturaji-2027",
+            [new BotStandingDto(1, "Sage", 40, 5, 0, 1) { BotId = "sage", Elo = 1400 }]
+        );
         IRenderedComponent<Leaderboard> board = this.Render();
 
         // Act
         board.Find("select.leaderboard-board").Change("everyone");
         string everyone = Names(board);
-        string kinds = string.Join(",", board.FindAll(".everyone td.kind span").Select(kind => kind.TextContent));
+        string kinds = string.Join(",", board.FindAll(".everyone td.kind span").Select(KindShown));
         board.Find("select.leaderboard-board").Change("outside");
         string confirmed = Names(board);
         board.Find("input.confirmed-only").Change(false);
         string all = Names(board);
         int unconfirmed = board.FindAll("td.rating-unconfirmed").Count;
         board.Find("select.leaderboard-board").Change("everyone");
-        string blue = board.FindAll(".everyone td.kind span")[^1].GetAttribute("aria-label") ?? string.Empty;
+        // Ada, Deep, Blue, then Sage
+        string blue = board.FindAll(".everyone td.kind span")[2].GetAttribute("aria-label") ?? string.Empty;
         board.Find("select.leaderboard-board").Change("players");
 
         // Assert
         Assert.Equal(
-            ("Ada,Deep", "🧑,🔌", "Deep", "Deep,Blue", 1, "Outside bot, Bea's", "Ada"),
+            ("Ada,Deep,Sage", "🧑,🤖°,🤖*", "Deep", "Deep,Blue", 1, "Outside bot, Bea's", "Ada"),
             (everyone, kinds, confirmed, all, unconfirmed, blue, Names(board))
         );
     }
 
     /// <summary>
-    /// An icon as it is drawn: a plain algorithm's robot tinted, by its class; the AI's as drawn (the user,
-    /// 2026-11-20).
+    /// An icon as it is drawn: a plain algorithm's robot tinted, by its class (*); the AI's as drawn (the user,
+    /// 2026-11-20); an outside bot's tinted a colour of its own (°, 2026-12-12).
     /// </summary>
     private static string KindShown(IElement kind) =>
-        $"{kind.TextContent}{(kind.ClassList.Contains("mechanical") ? "*" : "")}";
+        kind.TextContent
+        + (kind.ClassList.Contains("mechanical") ? "*" : "")
+        + (kind.ClassList.Contains("outside") ? "°" : "");
 
     [Fact]
     public void SortBy_WhenAHeaderIsClickedOnceThenTwice_SortsByItMostFirstThenFewestFirst()

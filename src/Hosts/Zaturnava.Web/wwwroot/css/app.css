@@ -636,6 +636,9 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 /* A bot playing by a plain algorithm: the robot of every bot, tinted teal, so that it stays one of them; a bot by an
    AI keeps the robot as drawn, as an AI's own seat does elsewhere (the user's word of 2026-11-20). */
 .leaderboard .leaders td.kind .mechanical { filter: sepia(1) saturate(5) hue-rotate(130deg); }
+/* An outside bot: the same robot, tinted purple, apart from ours, teal or as drawn (the user, 2026-12-12: "a robot
+   face in another distinctive color", not a plug). */
+.leaderboard .leaders td.kind .outside { filter: sepia(1) saturate(5) hue-rotate(240deg); }
 /* The mean Elo a streak beat, under its count rather than beside it, keeping its column narrow. */
 .leaderboard .against { display: block; color: var(--muted); font-size: 0.85em; white-space: nowrap; }
 .leaderboard .leaders { border-collapse: collapse; }
