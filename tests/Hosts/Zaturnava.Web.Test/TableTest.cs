@@ -6207,6 +6207,23 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenAPromotionIsDue_SaysNoOtherPieceMovesUntilItIsAnsweredAndTheDiceWait()
+    {
+        // Arrange - the user's report faf04db0 (issue 666): a Chancellor could not be picked up with a Heavy die
+        // left, as a piece's promotion was due first, and nothing said so
+        this._page.Server.View = Promotions() with { PromotionDue = 2 };
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Assert
+        Assert.Equal(
+            "Promote it or put it off before moving another piece: your dice left wait for you.",
+            table.Find(".promotion .promotion-first").TextContent
+        );
+    }
+
+    [Fact]
     public void Choice_WhenAPawnIsPickedUp_PromotesIt()
     {
         // Arrange

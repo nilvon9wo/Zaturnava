@@ -21,6 +21,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
 - **The leaderboard forgot "Confirmed only", and its key gave amber two meanings** (report 2b4ade3b, issue 667). The
   box is now remembered with the other choices, and amber has a single entry; on everyone's board with the box off,
   that entry explains both what a server bot's amber means and what an outside bot's does.
+- **A Chancellor seemed not to move with the Heavy die left** (report faf04db0, issue 666). Replayed (game 5b7ede7e,
+  action 564): the player's piece had just reached a promotion square, so the game was waiting on that promotion
+  first. The only choices were to promote it to a Gold General or to put it off ("Promote later"); once it was put
+  off, the Chancellor moved with the 4. Nothing said that no other piece could be picked up meanwhile. The offer now
+  says so: "Promote it or put it off before moving another piece: your dice left wait for you."
 
 ## Asked 2026-12-12
 

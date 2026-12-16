@@ -224,7 +224,8 @@ What the program does so far (2026-11-04), and the gaps against the above:
   King most leaders). From 22 each core piece of a class comes about as often as another, on a small board within
   three to one (the Rook and the Chancellor). A purist whose game's pieces are dear cannot fill 80% of its kingdom on
   this budget, and is dealt as it is, on the same budget as every seat, fewer and dearer pieces worth as much
-  (until answered: [open questions](../open-questions.md), Q1). Over 500 deals of
+  (*Stated*, the user, 2026-12-16: "leave them as they are. Every seat gets the same budget, and a dear game fields
+  fewer pieces"). Over 500 deals of
   each size, occupancy from edition 21 to 22: Tafl 65–75% to 44–50% (a King of 74, then Swedes at 14), Western
   83–100% to 71–83% (a King of 70; Pawns and Knights at 8), Fairy 86–100% to 81–87% (its only leader costs 76).
   Othello's army of one or two Evangelists is expected (*Stated*, the user, 2026-12-16: "Maybe we'll consider
