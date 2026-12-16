@@ -92,7 +92,10 @@ internal static class Ending
 
     /// <summary>
     /// Whether <paramref name="piece"/>, on <paramref name="from"/>, could come to take a piece of its owner's enemies,
-    /// move by move, within <see cref="Hope.Rounds"/> of its own moves.
+    /// move by move, within <see cref="Hope.Rounds"/> of its own moves: moving to empty cells, and from one of them
+    /// attacking an enemy piece, however it takes it - a Checkers Man by jumping it, landing beyond (the user's report
+    /// f7c8f376 of 2026-12-12, game 346a6d20: Palamedes, Yellow, its Checkers army whole, agreed to end a game it
+    /// trailed, as if its Men could take nothing, a jump not counted as taking the piece jumped).
     /// </summary>
     private static bool MayTake(DecisionRequest request, CellId from, Piece piece)
     {
@@ -102,6 +105,11 @@ internal static class Ending
         ImmutableList<CellId> frontier = [from];
         for (int step = 0; step < Hope.Rounds && !frontier.IsEmpty; step++)
         {
+            if (frontier.Any(cell => Attacks(request, without, cell, piece)))
+            {
+                return true;
+            }
+
             ImmutableList<CellId> reached =
             [
                 .. frontier.SelectMany(cell => request.Rules
@@ -110,11 +118,6 @@ internal static class Ending
                     .Select(move => move.Target)
                 ),
             ];
-            if (reached.Any(cell => IsEnemyOn(state, cell, piece.Owner)))
-            {
-                return true;
-            }
-
             ImmutableHashSet<CellId> known = seen;
             frontier = [.. reached.Where(cell => !known.Contains(cell) && without.PieceAt(cell) is null).Distinct()];
             seen = seen.Union(frontier);
@@ -122,6 +125,11 @@ internal static class Ending
 
         return false;
     }
+
+    /// <summary>Whether <paramref name="piece"/>, were it on <paramref name="cell"/>, would attack an enemy.</summary>
+    private static bool Attacks(DecisionRequest request, Position without, CellId cell, Piece piece) =>
+        request.Rules.AttacksOf(request.State with { Position = without.Place(cell, piece) }, piece.Owner)
+            .Any(attack => attack.From == cell && IsEnemyOn(request.State, attack.Target, piece.Owner));
 
     private static bool IsEnemyOn(GameState state, CellId cell, SeatId seat) =>
         state.Position.PieceAt(cell) is { } there && !state.Teams.AreAllied(there.Owner, seat);

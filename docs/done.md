@@ -26,6 +26,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
   the lobby offers a bot only for the games it plays, saying how many waiting play the game chosen; one picked before
   it said otherwise stays, warned ⚠ (*Proposed*: the bot, not its owner's profile, says it, as its program knows
   what it can play). The sample takes `--games`, and the scripts `ZATURNAVA_BOT_GAMES`.
+- **Palamedes agreed to end a game its whole Checkers army trailed** (report f7c8f376, game 346a6d20, Grand Legions
+  small: Yellow "agreed even though it still had most of its army intact"). A bot whose ally proposes the end takes
+  its ally's word only if none of its pieces could take an enemy within ten moves. That test counted only a move
+  landing on an enemy, so it missed a Checkers jump, which lands beyond the piece it takes, and every Checkers army
+  looked unable to take anything. It now also counts any attack on an enemy from a cell the piece could reach, a jump
+  included. Pinned on the game itself (`ReportedBlundersTest`): Palamedes refuses. The same report's other points
+  were Morpheus's, the weakest bot, which plays at random 99 turns in 100: taking the Pawn rather than the
+  Evangelist, and promoting into Black's Knight (one of 11 choices), were random. Its proposal followed the rule for
+  a team with no hope left: Red's King was taken and its team trailed 68 to 122.
 - **Purists were dealt lifts** (report 2629e224, game 45501237, Grand Legions large: "I thought we agreed that
   purist/family-bots wouldn't get lifts and that the points they couldn't use through pieces would remain part of
   their score. However, both Sun Tzu and Yi Sun-sin have many pieces with lifts"). It had been agreed, and was still
