@@ -1114,10 +1114,11 @@ public sealed class GameService(
 
     /// <summary>
     /// Whether <paramref name="descriptor"/>, not allowed now, is the last action the seat <paramref name="token"/>
-    /// holds took, sent again: its answer lost on a slow host, the player or bot tried again, and finds it done (the
-    /// user, 2026-12-12: retries of a move they were allowed to make "shouldn't be punished... as long as... they
-    /// aren't going completely insane with retries"). An outside bot may send one move again at most
-    /// <see cref="OutsideBotLobby.MostRetries"/> times; beyond, it is a move not allowed, as any other.
+    /// holds took, sent again: its answer lost on a slow host, the player or bot tried again. It is refused as
+    /// already taken (<see cref="ActionAlreadyTakenException"/>), which is no strike (the user, 2026-12-12: retries of
+    /// a move they were allowed to make "shouldn't be punished... as long as... they aren't going completely insane
+    /// with retries"; a retry should be refused, but not counted as a strike). An outside bot may send one move again
+    /// at most <see cref="OutsideBotLobby.MostRetries"/> times; beyond, it is a move not allowed, as any other.
     /// </summary>
     private async Task<bool> IsRetry(
         GameRecord record,
@@ -1169,7 +1170,7 @@ public sealed class GameService(
         {
             if (await this.IsRetry(snapshot.Record, descriptor, token, cancellationToken))
             {
-                return snapshot;
+                throw new ActionAlreadyTakenException(id, action.Actor);
             }
 
             throw;

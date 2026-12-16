@@ -372,7 +372,9 @@ bot named is left for the game's creator to decide what to do.
 
 A bot that disrupts play takes a *strike* each time (the user's spec of 2026-12-10, wanted from the start): an
 invitation left unanswered; its seat given to another, for its going silent in a game; moves the rules do not allow
-(one strike a game, however many it tries); every 10 requests refused as too eager. At 3 strikes it is **benched**:
+(one strike a game, however many it tries); every 10 requests refused as too eager. Sending its last move again,
+its answer lost, is no strike: refused as already taken (`409`), up to 5 times a move; beyond, it counts as a move
+not allowed. At 3 strikes it is **benched**:
 never invited at random, still to be named; after 3 games finished holding its seat to the end, it is let back in.
 Benched 3 times, or twice with every strike taken in games it was invited to at random, it is **barred** from random
 games for good. A penalized bot is told so each time it asks for invitations, by the header
@@ -421,7 +423,7 @@ A request the server will not do is answered with a [problem](https://www.rfc-ed
 | 400 | `Invalid` | The request makes no sense: an unknown ruleset or bot, a malformed action |
 | 403 | `Forbidden` | The token does not hold the seat that must decide; or, to speak, holds a guest's seat; or is an AI's, asked to change its player's account; or a guest claims a seat for players signed in only |
 | 404 | `NotFound` | There is no such game |
-| 409 | `Conflict` | The seat is taken, or the game changed meanwhile |
+| 409 | `Conflict` | The seat is taken, or the game changed meanwhile, or the action is the seat's last one sent again (its answer lost) and already taken |
 | 410 | `Gone` | The game began under rules that have changed since: it can no longer be shown or played |
 | 422 | `Illegal` | The rules do not allow the action now |
 | 429 | `TooBusy` | Too many requests from the same address of late (600 a minute, 60 new games an hour): wait, and ask again |
