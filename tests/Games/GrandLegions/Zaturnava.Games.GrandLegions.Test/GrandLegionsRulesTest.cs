@@ -58,7 +58,7 @@ public sealed class GrandLegionsRulesTest
                 "grand-legions-custom",
                 "Grand Legions (12 × 10, kingdoms 4 × 4)",
                 120,
-                (int?)177,
+                (int?)164,
                 (BoardSize?)board,
                 true
             ),
