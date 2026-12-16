@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text.Json;
+using Net.NowhereAtAll.Zaturnava.Application.Games;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Chance;
@@ -106,6 +107,13 @@ public static class ScenarioStart
     private const string KingdomDepthArgument = "kingdom-depth";
     private const string ChosenTerrainArgument = "chosen-terrain";
     private const string FamiliesArgument = "families";
+    private const string ReservesArgument = "reserves";
+
+    /// <summary>A coin: one die of two sides, 1 for stronger, 2 for diverse (<see cref="ReservesOf"/>).</summary>
+    private static readonly DiceRequest Coin = new(1, 2);
+
+    /// <summary>One die of four sides, for what <see cref="SurplusUse.Surprise"/> chooses.</summary>
+    private static readonly DiceRequest Surprise = new(1, 4);
 
     /// <summary>The argument of a game's first action keeping what its deal dealt (<see cref="KeptDeal"/>).</summary>
     public const string KeptArgument = "kept";
@@ -243,7 +251,9 @@ public static class ScenarioStart
     /// (<see cref="GameState.PromotesAtSide"/>). Its armies dealt, not drafted, each spending
     /// <paramref name="budget"/>, if its creator set one. Its terrain, as far as they chose it
     /// (<paramref name="terrain"/>), the rest dealt. Each seat's army of the family of pieces
-    /// <paramref name="families"/> names for it, by seat, if any (a bot's own). Set up otherwise as
+    /// <paramref name="families"/> names for it, by seat, if any (a bot's own). Each keeping back what
+    /// <paramref name="reserves"/> says, by seat, of what its pieces leave, to start as its score
+    /// (<see cref="ReservesOf(IDiceRolling, Surplus, int, int)"/>), if any. Set up otherwise as
     /// <paramref name="choices"/> say, if any.
     /// </summary>
     public static ActionDescriptor Dealt(
@@ -255,15 +265,72 @@ public static class ScenarioStart
         int? budget = null,
         GameChoices? choices = null,
         TerrainChoice? terrain = null,
-        ImmutableList<string?>? families = null
+        ImmutableList<string?>? families = null,
+        ImmutableList<int>? reserves = null
     ) =>
         Chosen(
-            Familied(
-                Terrained(DealtWithDice(dice, areAlike, drafting, board, promotesAtSide, budget), terrain),
-                families
+            Reserved(
+                Familied(
+                    Terrained(DealtWithDice(dice, areAlike, drafting, board, promotesAtSide, budget), terrain),
+                    families
+                ),
+                drafting is null ? reserves : null
             ),
             choices ?? GameChoices.None
         );
+
+    /// <summary>The deal, what each seat keeps back told, by seat, if any seat keeps any.</summary>
+    private static ActionDescriptor Reserved(ActionDescriptor deal, ImmutableList<int>? reserves) =>
+        reserves is { } kept && kept.Any(reserve => reserve > 0)
+            ? deal with
+            {
+                Arguments = deal.Arguments.Add(
+                    ReservesArgument,
+                    string.Join(',', kept.Select(reserve => reserve.ToString(CultureInfo.InvariantCulture)))
+                ),
+            }
+            : deal;
+
+    /// <summary>
+    /// What each seat keeps back of what its pieces leave, by seat, as the first of <paramref name="actions"/> dealt
+    /// it; none, if it says none.
+    /// </summary>
+    public static ImmutableList<int>? ReservesOf([Required] ImmutableList<ActionDescriptor> actions) =>
+        actions.FirstOrDefault() is { Kind: DealKind } first
+        && first.Arguments.TryGetValue(ReservesArgument, out string? reserves)
+            ? [.. reserves.Split(',').Select(reserve => int.Parse(reserve, CultureInfo.InvariantCulture))]
+            : null;
+
+    /// <summary>
+    /// What each of <paramref name="seats"/> keeps back of what its pieces leave, as <paramref name="surplus"/> says:
+    /// nothing, for a stronger army; the most starting points (or <see cref="Surplus.RecommendedStartingPoints"/> of
+    /// <paramref name="recommended"/>, the budget recommended for the board), for a diverse one; at random, by a coin,
+    /// once for every seat or for each apart; or by any of those, at random, for a surprise.
+    /// </summary>
+    public static ImmutableList<int> ReservesOf(
+        [Required] IDiceRolling dice,
+        [Required] Surplus surplus,
+        int recommended,
+        int seats
+    )
+    {
+        int most = Math.Max(0, surplus.MostStartingPoints ?? Surplus.RecommendedStartingPoints(recommended));
+        SurplusUse use = surplus.Use == SurplusUse.Surprise
+            ? (SurplusUse)(dice.Roll(Surprise)[0] - 1) // Stronger, Diverse, Random or RandomEach
+            : surplus.Use;
+        int Flipped() => dice.Roll(Coin)[0] == 1 ? 0 : most;
+        int once = use == SurplusUse.Random ? Flipped() : 0;
+        return
+        [
+            .. Enumerable.Range(0, seats).Select(_ => use switch
+            {
+                SurplusUse.Stronger => 0,
+                SurplusUse.Random => once,
+                SurplusUse.RandomEach => Flipped(),
+                _ => most,
+            }),
+        ];
+    }
 
     /// <summary>The deal, each seat's family told, by seat, "-" for none, if any seat has one.</summary>
     private static ActionDescriptor Familied(ActionDescriptor deal, ImmutableList<string?>? families) =>
@@ -633,7 +700,8 @@ public static class ScenarioStart
                 : 0,
             ArmyBudgetOf(actions),
             TerrainOf(actions),
-            FamiliesOf(actions)
+            FamiliesOf(actions),
+            ReservesOf(actions)
         ) with
         {
             PromotesAtSide = PromotesAtSide(actions),

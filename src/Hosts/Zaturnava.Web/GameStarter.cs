@@ -341,6 +341,8 @@ internal static class GameStarter
             ArmiesOf = armies?.Of,
             IsDrafted = armies?.IsDrafted ?? false,
             DraftBudget = armies?.Budget,
+            Surplus = armies?.Surplus,
+            MostStartingPoints = armies?.MostStartingPoints,
             Drafter = armies?.Drafter,
             IsDraftSecret = armies?.IsSecret ?? false,
             IsDraftHiddenFromAllies = armies?.IsHiddenFromAllies ?? false,

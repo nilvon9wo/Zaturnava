@@ -1725,6 +1725,7 @@ public sealed class LobbyTest : IDisposable
     [InlineData("armies=draft-one,budget=9999,side=1", "random-each", 0)]
     [InlineData("armies=random-one,board=12x10x4x3", "random-one", 0)]
     [InlineData("armies=nonsense,players=1", "random-each", 0)]
+    [InlineData("armies=random-each,starting-points=40", "random-each", 0)]
     public void Render_WhenAChoiceRememberedIsNoLongerOffered_LeavesItAsTheGameHasIt(
         string choices,
         string armies,
@@ -2153,6 +2154,104 @@ public sealed class LobbyTest : IDisposable
         Assert.Equal(
             (isWarned, isWarned),
             (lobby.FindAll(".budget-warning").Count == 1, lobby.FindAll(".setup-tab .tab-warning").Count == 1)
+        );
+    }
+
+    [Theory]
+    [InlineData("random-each", null, null, "1 1 0 0 diverse ")]
+    [InlineData("random-one", "stronger", null, "1 0 0 0 stronger ")]
+    [InlineData("random-each", "surprise", "15", "1 1 0 0 surprise 15")]
+    [InlineData("random-each", "diverse", "40", "1 1 1 1 diverse 40")]
+    [InlineData("draft-own", "random", "40", "0 0 0 0  ")]
+    public void Play_WhenTheArmiesAreDealt_AsksWhatTheirPointsLeftOverDoAndWarnsOfStartingPointsFarOff(
+        string armies,
+        string? surplus,
+        string? most,
+        string expected
+    )
+    {
+        // Arrange - the user's issue 675: a budget of 75 recommended, so 15 starting points; expected: the select, the
+        // starting points box, the warnings beside it and on its tab, and the surplus and most asked for
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.armies").Change(armies);
+        if (surplus is not null && lobby.FindAll("select.surplus").Count == 1)
+        {
+            lobby.Find("select.surplus").Change(surplus);
+        }
+
+        if (most is not null && lobby.FindAll("input.most-starting-points").Count == 1)
+        {
+            lobby.Find("input.most-starting-points").Change(most);
+        }
+
+        string shown = $"{lobby.FindAll("select.surplus").Count} {lobby.FindAll("input.most-starting-points").Count} "
+            + $"{lobby.FindAll(".starting-points-warning").Count} {lobby.FindAll(".setup-tab .tab-warning").Count}";
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        CreateGameRequest created = this._page.Server.Created!;
+        Assert.Equal(expected, $"{shown} {created.Surplus} {created.MostStartingPoints}");
+    }
+
+    [Fact]
+    public void Play_WhenTheStartingPointsRecommendedAreUsed_AsksForThemAndWarnsNoMore()
+    {
+        // Arrange - 15 recommended, 40 set
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.armies").Change("random-each");
+        lobby.Find("input.most-starting-points").Change("40");
+        string recommended = lobby.Find(".starting-points-warning .recommended-starting-points").TextContent.Trim();
+        lobby.Find(".starting-points-warning button.use-recommended-starting-points").Click();
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        Assert.Equal(
+            "15 15 0",
+            $"{recommended} {this._page.Server.Created!.MostStartingPoints} "
+                + $"{lobby.FindAll(".starting-points-warning").Count}"
+        );
+    }
+
+    [Theory]
+    [InlineData("surplus=random,starting-points=9", "random 9", true)]
+    [InlineData("surplus=nonsense", "diverse ", false)]
+    public void Render_WhenTheSurplusWasRemembered_RestoresItAndRemembersItOnlyIfNotTheDefault(
+        string choices,
+        string expected,
+        bool isSaved
+    )
+    {
+        // Arrange
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup").SetResult("strength");
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.setup-of.chaturaji-2027")
+            .SetResult("chaturaji-2027;0;-1,1,1,1;,,,;armies=random-each," + choices);
+        IRenderedComponent<Lobby> lobby = this.Render();
+        string shown = $"{lobby.Find("select.surplus").GetAttribute("value")} "
+            + $"{lobby.Find("input.most-starting-points").GetAttribute("value")}";
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        string kept = $"{this._page.JSInterop.Invocations["zaturnava.save"]
+            .Last(save => $"{save.Arguments[0]}" == "zaturnava.setup-of.chaturaji-2027").Arguments[1]}";
+        Assert.Equal(
+            (expected, isSaved, isSaved),
+            (
+                shown,
+                kept.Contains("surplus=random", StringComparison.Ordinal),
+                kept.Contains("starting-points=9", StringComparison.Ordinal)
+            )
         );
     }
 

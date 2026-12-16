@@ -29,6 +29,8 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
     private const string RatedOnlyKey = "rated-only";
     private const string ByRatingKey = "by-rating";
     private const string StrengthsKey = "strengths";
+    private const string SurplusKey = "surplus";
+    private const string StartingPointsKey = "starting-points";
 
     /// <summary>
     /// Each seat's strength by name ("Hard"), empty for a person, the player's own AI or the player's seat: what the
@@ -49,6 +51,12 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
 
     /// <summary>For armies drafted, what each has to spend; the game's own, if none.</summary>
     public int? Budget { get; init; }
+
+    /// <summary>For armies dealt, how each uses what its pieces leave; diverse, if none.</summary>
+    public string? Surplus { get; init; }
+
+    /// <summary>For armies dealt diverse, the most each starts with as score; the recommended, if none.</summary>
+    public int? MostStartingPoints { get; init; }
 
     /// <summary>For armies each drafts their own, whether in secret.</summary>
     public bool IsSecret { get; init; }
@@ -114,6 +122,10 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
         [
             this.Armies is { } armies ? $"{ArmiesKey}={armies}" : null,
             this.Budget is { } budget ? $"{BudgetKey}={budget.ToString(CultureInfo.InvariantCulture)}" : null,
+            this.Surplus is { } surplus ? $"{SurplusKey}={surplus}" : null,
+            this.MostStartingPoints is { } most
+                ? $"{StartingPointsKey}={most.ToString(CultureInfo.InvariantCulture)}"
+                : null,
             this.IsSecret ? $"{SecretKey}=1" : null,
             this.IsHiddenFromAllies ? $"{HiddenKey}=1" : null,
             this.IsForPlayers ? $"{PlayersKey}=1" : null,
@@ -168,6 +180,11 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
             {
                 Armies = choices.GetValueOrDefault(ArmiesKey),
                 Budget = choices.TryGetValue(BudgetKey, out string? budget) ? Number(budget) : null,
+                Surplus = choices.GetValueOrDefault(SurplusKey),
+                MostStartingPoints =
+                    choices.TryGetValue(StartingPointsKey, out string? most) && Number(most) is >= 0 and var points
+                        ? points
+                        : null,
                 IsSecret = choices.ContainsKey(SecretKey),
                 IsHiddenFromAllies = choices.ContainsKey(HiddenKey),
                 IsForPlayers = choices.ContainsKey(PlayersKey),

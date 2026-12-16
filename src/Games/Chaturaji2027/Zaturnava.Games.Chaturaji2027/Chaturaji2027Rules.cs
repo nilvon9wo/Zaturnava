@@ -312,7 +312,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// (<see cref="ArmyDrafting.HasPalaces"/>), or, if <paramref name="dealsEdgePalaces"/>, room for one standing
     /// partly outside it; and the pieces a palace holds in it, if <paramref name="dealsPalacePieces"/> too; from the
     /// pieces as they were at <paramref name="edition"/>, each army spending <paramref name="budget"/>, if set; else as
-    /// it is; each seat's of the family of pieces <paramref name="families"/> names for it, if any.
+    /// it is; each seat's of the family of pieces <paramref name="families"/> names for it, if any; each keeping back
+    /// what <paramref name="reserves"/> says of what its pieces leave, as score, before lifts take any.
     /// </summary>
     public GameState Deal(
         [Required] GameState initial,
@@ -325,7 +326,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         int edition = 0,
         int? budget = null,
         TerrainChoice? terrain = null,
-        ImmutableList<string?>? families = null
+        ImmutableList<string?>? families = null,
+        ImmutableList<int>? reserves = null
     )
     {
         if (this._variant.Dealer is not { } dealer)
@@ -347,6 +349,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             Edition = edition,
             Budget = budget,
             Families = families,
+            Reserves = reserves,
         };
         Chaturaji2027Variant dealt = this._variant with { Start = dealer(dealing) };
         Position position = dealt.InitialPosition(this._grid);
@@ -363,7 +366,18 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 .Where((_, index) => isPure && families?.ElementAtOrDefault(index) is not null)
                 .Select(seat => seat.Id),
         ];
-        (ImmutableHashSet<Lift> lifts, ImmutableDictionary<SeatId, int> kept) = this.LiftsBought(position, left, pure);
+        // what each army keeps back (issue 675) is out of the lifts' reach, and kept with what they leave
+        ImmutableDictionary<SeatId, int> held = left.ToImmutableDictionary(
+            each => each.Key,
+            each => Math.Min(each.Value, reserves?.ElementAtOrDefault(each.Key.Value) ?? 0)
+        );
+        (ImmutableHashSet<Lift> lifts, ImmutableDictionary<SeatId, int> spare) = this.LiftsBought(
+            position,
+            left.ToImmutableDictionary(each => each.Key, each => each.Value - held[each.Key]),
+            pure
+        );
+        ImmutableDictionary<SeatId, int> kept =
+            spare.ToImmutableDictionary(each => each.Key, each => each.Value + held[each.Key]);
         return initial with
         {
             Lifts = lifts,

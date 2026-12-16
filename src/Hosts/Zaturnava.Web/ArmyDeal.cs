@@ -14,6 +14,15 @@ internal sealed record ArmyDeal(bool AreAlike, string? Of = null)
     /// <summary>For armies drafted, what each seat has to spend; the ruleset's own, if none.</summary>
     public int? Budget { get; init; }
 
+    /// <summary>
+    /// For armies dealt, how each uses what its pieces leave (<see cref="CreateGameRequest.Surplus"/>); diverse, if
+    /// none.
+    /// </summary>
+    public string? Surplus { get; init; }
+
+    /// <summary>For armies dealt diverse, the most each starts with as score; the recommended, if none.</summary>
+    public int? MostStartingPoints { get; init; }
+
     /// <summary>For armies drafted, the seat that alone drafts one army for everyone; none, for each its own.</summary>
     public int? Drafter { get; init; }
 

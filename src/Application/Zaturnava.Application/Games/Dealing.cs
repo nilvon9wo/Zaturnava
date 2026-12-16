@@ -32,6 +32,12 @@ public sealed record Dealing(bool AreAlike = false, GameId? ArmiesOf = null)
     public int? Budget { get; init; }
 
     /// <summary>
+    /// How each army dealt, not drafted, uses what its pieces leave (<see cref="Surplus"/>): diverse, with the starting
+    /// points recommended, unless its creator says otherwise.
+    /// </summary>
+    public Surplus Surplus { get; init; } = Surplus.Default;
+
+    /// <summary>
     /// Whether the game is played without dice (<see cref="GameState.AreDiceOff"/>), for a ruleset that rolls them
     /// (<see cref="IRulesApplying.HasDice"/>; it is ignored by one that does not), dealt or not, but never from a
     /// scenario, which has dice of its own.

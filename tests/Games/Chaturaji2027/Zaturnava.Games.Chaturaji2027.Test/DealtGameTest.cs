@@ -152,6 +152,42 @@ public sealed class DealtGameTest
         );
     }
 
+    [Fact]
+    public void Deal_WhenASeatKeepsAReserve_KeepsItAsScoreBeforeLiftsTakeAny()
+    {
+        // Arrange - the user's issue 675: Black keeps all of a budget of 100 its pieces leave as score; every lift
+        // costs 1
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Dealer = _ => Swapped,
+                BudgetDealer = _ => 100,
+                Drafting = new Drafting(100, [], (_, _) => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
+                {
+                    LiftPrice = (_, _) => 1,
+                },
+            }
+        );
+
+        // Act
+        GameState dealt = rules.Deal(rules.CreateInitialState(), 4, edition: 1, reserves: [100]);
+
+        // Assert - Black keeps it all and buys no lift; the others, keeping nothing back, buy lifts
+        ImmutableHashSet<PieceId> blacks =
+            [.. dealt.Position.Occupants.Values.Where(piece => piece.Owner == Black).Select(piece => piece.Id)];
+        Assert.Equal(
+            (false, true, true),
+            (
+                dealt.Lifts.Any(lift => blacks.Contains(lift.Piece)),
+                dealt.Lifts.Any(lift => !blacks.Contains(lift.Piece)),
+                dealt.Unspent[Black] > 0
+            )
+        );
+    }
+
     [Theory]
     [InlineData(false, 0, 3)]
     [InlineData(true, 5, 0)]

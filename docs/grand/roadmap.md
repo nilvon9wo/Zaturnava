@@ -277,6 +277,13 @@ What the program does so far (2026-11-04), and the gaps against the above:
   (migration `RecountStandings`, *Proposed*, accepted by the user 2026-11-12): every standing cleared and every game over rated again, in the
   order the games ended, so that the points and experience given away before are gone. While the creator
   drafts for everyone, the other open seats are held back (`HeldSeat`): no one may claim them, and the lobby does not list the game as waiting for players, until the draft is over.
+  *Done* (2026-12-17, the user's issue 675): an army dealt at random chooses what its points left over do
+  (`CreateGameRequest.Surplus`, the lobby's "Points left over"): *diverse*, the default, keeps up to its most
+  starting points as score (`MostStartingPoints`; *Proposed*: a fifth of the recommended budget, warned of in
+  amber if more than a quarter off) and spends only the rest on dearer pieces and lifts; *stronger* spends it
+  all, as before; *random* flips one coin for every army, *random-each* a coin per army, and *surprise* rolls a
+  d4 among the four. The server's dice decide, and the deal records each seat's reserve (`reserves`), so a game
+  replays as dealt; alike armies all keep the first seat's.
 - The Chaturaji 2027 bonuses are × 10, as is the lead a team needs to win by giving up its turns
   (*Proposed*: 100), each read from a table (`Scoring/grand-legions.json`; Chaturaji 2027's own in
   `Scoring/chaturaji-2027.json`) that can be changed apart from the code. Piece values, each piece's

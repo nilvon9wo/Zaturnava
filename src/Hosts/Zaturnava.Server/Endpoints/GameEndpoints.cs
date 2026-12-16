@@ -349,6 +349,7 @@ internal static class GameEndpoints
                 : null,
             PromotesAtSide = request.PromotesAtSide,
             Budget = request.IsDrafted ? null : request.DraftBudget,
+            Surplus = new Surplus(SurplusOf(request.Surplus), request.MostStartingPoints),
             AreDiceOff = request.AreDiceOff,
             IdleRounds = request.IdleRounds,
             Opener = request.Opener,
@@ -368,6 +369,24 @@ internal static class GameEndpoints
 
         return TypedResults.Created("/" + GameRoutes.Game(id.Value), new GameCreatedDto(id.Value));
     }
+
+    /// <summary>
+    /// How the armies use what their pieces leave, as the request names it (<see cref="CreateGameRequest.Surplus"/>);
+    /// diverse, if it names none.
+    /// </summary>
+    /// <exception cref="InvalidGameSetupException">It names another.</exception>
+    private static SurplusUse SurplusOf(string? named) =>
+        named switch
+        {
+            null or "diverse" => SurplusUse.Diverse,
+            "stronger" => SurplusUse.Stronger,
+            "random" => SurplusUse.Random,
+            "random-each" => SurplusUse.RandomEach,
+            "surprise" => SurplusUse.Surprise,
+            _ => throw new InvalidGameSetupException(
+                "Points left over may be used stronger, diverse, random, random-each or surprise."
+            ),
+        };
 
     private static async Task<GameViewDto> Get(
         string gameId,

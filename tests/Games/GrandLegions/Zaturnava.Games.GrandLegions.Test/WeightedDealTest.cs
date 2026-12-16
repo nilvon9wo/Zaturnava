@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
+using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 
 namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
@@ -142,6 +143,55 @@ public sealed class WeightedDealTest
             (true, true, true, true),
             (isPure, isUnlifted, isFilled, dealt.Any(state => !state.Lifts.IsEmpty))
         );
+    }
+
+    [Fact]
+    public void Deal_WithReserves_KeepsEachAsScoreBeforeLiftsAndDearerPiecesTakeAny()
+    {
+        // Arrange - the user's issue 675: a diverse army keeps up to its most starting points as score; a stronger one
+        // spends all; a budget far above the recommended, so that each kingdom fills and has much left
+        Chaturaji2027Rules rules = GrandLegionsRules.Quick.Single(quick => quick.Id == "grand-legions-large");
+        ImmutableList<int> reserves = [0, 60, 0, 60];
+
+        // Act
+        ImmutableList<(GameState Stronger, GameState Diverse)> dealt =
+        [
+            .. Enumerable.Range(1, 12).Select(seed => (
+                Deal(rules, seed, null),
+                Deal(rules, seed, reserves)
+            )),
+        ];
+
+        // Assert - a diverse seat keeps at least its reserve, a stronger one as before; the diverse armies worth less
+        bool isKept = dealt.All(each => each.Diverse.Unspent[new SeatId(1)] >= 60
+            && each.Diverse.Unspent[new SeatId(3)] >= 60
+            && each.Diverse.Unspent[new SeatId(0)] == each.Stronger.Unspent[new SeatId(0)]
+        );
+        Assert.Equal(
+            (true, true),
+            (isKept, dealt.Sum(each => WorthOf(each.Diverse, 1)) < dealt.Sum(each => WorthOf(each.Stronger, 1)))
+        );
+
+        static GameState Deal(Chaturaji2027Rules rules, int seed, ImmutableList<int>? reserves) =>
+            rules.Deal(
+                rules.CreateInitialState(),
+                seed,
+                false,
+                true,
+                true,
+                true,
+                true,
+                Edition,
+                400,
+                null,
+                null,
+                reserves
+            );
+
+        static int WorthOf(GameState state, int seat) =>
+            state.Position.Occupants.Values
+                .Where(piece => piece.Owner.Value == seat)
+                .Sum(piece => GrandLegionsPieces.ById[piece.Kind].Value);
     }
 
     [Theory]

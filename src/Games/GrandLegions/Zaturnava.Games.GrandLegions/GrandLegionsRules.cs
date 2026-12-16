@@ -192,7 +192,8 @@ public static class GrandLegionsRules
                 dealing.Seed,
                 dealing.AreAlike,
                 dealing.Budget,
-                dealing.Families
+                dealing.Families,
+                dealing.Reserves
             ),
             BudgetDealer = dealing => dealing.Budget ?? QuickArmy.BudgetOf(DealtAs(game, dealing)),
             PalaceDealer = dealing => QuickArmy.PalacesDealt(

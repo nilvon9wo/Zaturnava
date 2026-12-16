@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-16
 
+- **Points left over: stronger or diverse armies** (issue 675). An army dealt at random no longer has to spend all its
+  budget on upgrades and lifts. The creator chooses: start as score (diverse, the default), buy stronger pieces, at
+  random alike, at random per army, or a surprise among the four. A diverse army keeps up to its most starting points
+  (*Proposed*: a fifth of the recommended budget, so small 21, medium 23, large 35), and a most set more than a
+  quarter off is warned of in amber, beside it and on its tab, but still playable. The server's dice decide the random
+  ones, and the deal records each seat's reserve, so the game replays as it was dealt. See the
+  [roadmap](grand/roadmap.md).
 - **Quick armies dealt by issue 668's rules** (edition 22). The aim is 80% of the kingdom. An army has a leader per 20
   squares, half infantry, and the rest even among heavy, cavalry and artillery. Within a class, core pieces come
   about 80% of the time, cheap ones 15% and dear ones 5%, and a piece already held is less likely again. Pieces are

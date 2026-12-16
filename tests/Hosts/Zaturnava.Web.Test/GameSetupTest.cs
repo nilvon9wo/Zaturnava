@@ -34,6 +34,8 @@ public sealed class GameSetupTest
         {
             Armies = "draft-own",
             Budget = 150,
+            Surplus = "surprise",
+            MostStartingPoints = 12,
             IsSecret = true,
             IsHiddenFromAllies = true,
             IsForPlayers = true,
@@ -58,7 +60,8 @@ public sealed class GameSetupTest
         // Assert
         Assert.Equal(
             (
-                "grand-legions-custom;0;1,1,1,1;,,,;armies=draft-own,budget=150,secret=1,hidden=1,players=1,side=1,"
+                "grand-legions-custom;0;1,1,1,1;,,,;armies=draft-own,budget=150,surplus=surprise,starting-points=12,"
+                    + "secret=1,hidden=1,players=1,side=1,"
                     + "dice-off=1,idle=5,opener=2,leaders=1,rated-only=1,strengths=/Hard/Hard/Medium,turn-time=90,"
                     + "start-rows=3,face-off-pause=30,terrain=7:5,"
                     + "board=12x10x4x3",
@@ -87,6 +90,8 @@ public sealed class GameSetupTest
     [InlineData("a;0;1;;board=12x0x4x4")]
     [InlineData("a;0;1;;board")]
     [InlineData("a;0;1;;budget=many")]
+    [InlineData("a;0;1;;starting-points=-1")]
+    [InlineData("a;0;1;;starting-points=many")]
     [InlineData("a;0;1;;idle=0")]
     [InlineData("a;0;1;;idle=many")]
     [InlineData("a;0;1;;opener=-1")]
@@ -107,9 +112,10 @@ public sealed class GameSetupTest
 
         // Assert
         Assert.Equal(
-            (null, null, null, null, 0, 0, null, null, null),
+            (null, null, null, null, 0, 0, null, null, null, null),
             (parsed?.Board, parsed?.Budget, parsed?.IdleRounds, parsed?.Opener, parsed?.TerrainMask,
-                parsed?.TerrainValue, parsed?.IdleSeconds, parsed?.StartRows, parsed?.FaceOffPause)
+                parsed?.TerrainValue, parsed?.IdleSeconds, parsed?.StartRows, parsed?.FaceOffPause,
+                parsed?.MostStartingPoints)
         );
     }
 

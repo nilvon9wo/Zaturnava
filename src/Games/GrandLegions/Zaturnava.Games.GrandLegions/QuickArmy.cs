@@ -388,14 +388,16 @@ public static class QuickArmy
     /// can't set the points to spend without manually drafting the armies"); else <see cref="BudgetOf"/>. A seat
     /// <paramref name="families"/> names a family for (a bot's, which plays that game's pieces) is dealt that family's
     /// pieces only (<see cref="OfFamily"/>; the user's report of 2026-11-20: Naresuan dealt an army of every game's
-    /// pieces); but not if the armies are alike, which no bot's family overrides (the user's word of 2026-11-20).
+    /// pieces); but not if the armies are alike, which no bot's family overrides (the user's word of 2026-11-20). Each
+    /// keeps back what <paramref name="reserves"/> says for its seat from dearer pieces (<see cref="Pick"/>).
     /// </summary>
     public static ImmutableList<Placement> Dealt(
         [Required] QuickGame game,
         int seed,
         bool areAlike = false,
         int? budget = null,
-        ImmutableList<string?>? families = null
+        ImmutableList<string?>? families = null,
+        ImmutableList<int>? reserves = null
     )
     {
         game = game with { Budget = budget ?? BudgetOf(game) };
@@ -406,7 +408,12 @@ public static class QuickArmy
             .. Enumerable.Range(0, Pinwheel.SeatCount).Select(seat =>
                 Layout(
                     game,
-                    Pick(game, random, areAlike ? null : families?.ElementAtOrDefault(seat)),
+                    Pick(
+                        game,
+                        random,
+                        areAlike ? null : families?.ElementAtOrDefault(seat),
+                        reserves?.ElementAtOrDefault(seat) ?? 0
+                    ),
                     random,
                     palaces.IsEmpty ? null : PalaceSquares.Window(palaces[seat]),
                     areAlike ? null : families?.ElementAtOrDefault(seat)
@@ -442,15 +449,21 @@ public static class QuickArmy
         return areAlike ? [.. drawn.Select(_ => drawn[0])] : drawn;
     }
 
+    /// <summary>
+    /// An army for <paramref name="game"/>, of <paramref name="family"/>'s pieces if one is named; from
+    /// <see cref="WeightedEdition"/> on, keeping <paramref name="reserve"/> of what its pieces leave from dearer
+    /// pieces, to start as its score (issue 675), which a game dealt before never sets.
+    /// </summary>
     public static ImmutableList<GrandPiece> Pick(
         [Required] QuickGame game,
         [Required] Random random,
-        string? family = null
+        string? family = null,
+        int reserve = 0
     )
     {
         if (game.Edition >= WeightedEdition)
         {
-            return Weighed(game, random, family);
+            return Weighed(game, random, family, kept: reserve);
         }
 
         if (game.Edition >= CompositionEdition)
@@ -526,9 +539,9 @@ public static class QuickArmy
     /// Then, while its kingdom has a square free, a piece of a class short of its share of one more piece, the class
     /// furthest short first; till none fits. What is left goes to lifts, which a purist's army never buys; only if its
     /// kingdom is full, what they cannot take, to dearer pieces (<see cref="Upgraded"/>, which keeps the army's
-    /// balance).
+    /// balance); <paramref name="kept"/> kept from both, to start as its score.
     /// </summary>
-    private static ImmutableList<GrandPiece> Weighed(QuickGame game, Random random, string? family)
+    private static ImmutableList<GrandPiece> Weighed(QuickGame game, Random random, string? family, int kept)
     {
         ImmutableList<GrandPiece> ofFamily = Led(DealableOf(game, family), Dealable(game));
         ImmutableHashSet<PieceClass>? present = family is null ? null : [.. ofFamily.Select(piece => piece.Class)];
@@ -573,7 +586,7 @@ public static class QuickArmy
         // inexpensive pieces ... simply because money remains")
         int lifts = family is null ? LiftsOf([.. army]) : 0;
         return army.Count < game.Cells ? army : Upgraded(
-            game.Budget - lifts,
+            game.Budget - lifts - kept,
             ofFamily,
             army,
             random,
