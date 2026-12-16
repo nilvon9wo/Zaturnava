@@ -2367,7 +2367,7 @@ public sealed class GameServiceTest
         _ = await this._service.Submit(id, token, Pass(First), this._cancellation);
         _ = await this._service.Submit(id, token, Pass(First), this._cancellation);
 
-        // Act - not the seat's last pass sent again, which is answered with the game over (a retry)
+        // Act - not the seat's last pass sent again, which is refused as already taken (a retry)
         ActionDescriptor vote = new VoteAwayAction(First, Second, Stops: true).Describe();
         Task<GameSnapshot> submitting = this._service.Submit(id, token, vote, this._cancellation);
 
@@ -3667,10 +3667,11 @@ public sealed class GameServiceTest
     [InlineData("player")]
     [InlineData("player since gone")]
     [InlineData("guest")]
-    public async Task Submit_WhenTheLastMoveIsSentAgain_AnswersWithTheGameAsItIsAndStrikesNoOne(string who)
+    public async Task Submit_WhenTheLastMoveIsSentAgain_RefusesItAsAlreadyTakenAndStrikesNoOne(string who)
     {
         // Arrange - the user, 2026-12-12: on a slow host, a move sent again, its answer lost, was refused as "not
-        // allowed now"; retries of a move one was allowed to make "shouldn't be punished"
+        // allowed now"; retries of a move one was allowed to make "shouldn't be punished"; a retry should be refused,
+        // but not counted as a strike
         PlayerId? player = who switch
         {
             "outside bot" => await this.OutsideBot("Deep"),
@@ -3697,17 +3698,26 @@ public sealed class GameServiceTest
         GameSnapshot played = await this._service.Submit(id, token, Pass(First), this._cancellation);
 
         // Act - sent again, as often as a bot may, the second seat now to decide
-        GameSnapshot again = played;
-        foreach (int _ in Enumerable.Range(0, OutsideBotLobby.MostRetries))
+        ImmutableList<GameRequestFailure> refusals = [];
+        for (int sent = 0; sent < OutsideBotLobby.MostRetries; sent++)
         {
-            again = await this._service.Submit(id, token, Pass(First), this._cancellation);
+            ActionAlreadyTakenException refused = await Assert.ThrowsAsync<ActionAlreadyTakenException>(() =>
+                this._service.Submit(id, token, Pass(First), this._cancellation)
+            );
+            refusals = refusals.Add(refused.Failure);
         }
 
-        // Assert - the move taken once, and no strike
+        // Assert - the move taken once, each retry refused as a conflict, and no strike
+        GameSnapshot again = await this._service.Get(id, this._cancellation);
         int strikes = who is "outside bot" or "player" ? (await this.ConductOf(player!.Value)).Strikes : 0;
         Assert.Equal(
-            (played.Record.Version, played.Record.Actions.Count, 0),
-            (again.Record.Version, again.Record.Actions.Count, strikes)
+            (played.Record.Version, played.Record.Actions.Count, OutsideBotLobby.MostRetries, 0),
+            (
+                again.Record.Version,
+                again.Record.Actions.Count,
+                refusals.Count(failure => failure == GameRequestFailure.Conflict),
+                strikes
+            )
         );
     }
 
@@ -3721,10 +3731,11 @@ public sealed class GameServiceTest
         string token = await this._service.Claim(id, First, bot, null, true, this._cancellation);
         _ = await this._service.Claim(id, Second, this._cancellation);
         _ = await this._service.Submit(id, token, Pass(First), this._cancellation);
-        foreach (int retry in Enumerable.Range(0, OutsideBotLobby.MostRetries))
+        for (int sent = 0; sent < OutsideBotLobby.MostRetries; sent++)
         {
-            Assert.True(retry >= 0); // each tolerated
-            _ = await this._service.Submit(id, token, Pass(First), this._cancellation);
+            _ = await Assert.ThrowsAsync<ActionAlreadyTakenException>(() =>
+                this._service.Submit(id, token, Pass(First), this._cancellation)
+            );
         }
 
         // Act

@@ -12,7 +12,9 @@ only in part, what is left is in the backlog, and its history here. The playtest
   respond, then "That move is not allowed now"; bots may retry likewise, and "shouldn't be punished... as long as it is
   a duplicate of a legitimate move they were allowed to make and they aren't going completely insane with retries").
   A move not allowed now that is exactly the last action the seat took, sent by whoever holds the seat, is now
-  answered with the game as it stands, as if it had just been taken, and no one is struck. An outside bot may send one
+  refused as already taken (`409`, "already did that"), and no one is struck (the user, later that day: such a retry
+  "should be refused"; the concern is that it not count "as a strike against an external bot"; at first it was
+  answered with the game as it stood). An outside bot may send one
   move again at most 5 times (`OutsideBotLobby.MostRetries`, *Proposed*); beyond, it is a move not allowed, as before.
   Left: a retry of a move that happens to be allowed again (a roll, say, once the turn has come round) is still
   taken again; only the version the client saw would tell them apart.
