@@ -116,13 +116,18 @@ internal static class Careful
         bool forestalls = false
     )
     {
-        ImmutableDictionary<SeatId, int> turns = ArmyTurnsOf(request, after);
+        ImmutableDictionary<SeatId, int> seatTurns = TurnsOf(request, after);
+        ImmutableDictionary<SeatId, int> turns = ArmyTurnsFrom(request, after, seatTurns);
         ImmutableList<Loss> losses =
         [
             .. after.Position.Occupants
                 .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
                 .GroupBy(occupant => occupant.Value.Owner)
-                .SelectMany(pieces => LossesOfSeat(request, after, turns, pieces, threats, guards, forestalls))
+                .SelectMany(pieces => LossesOfSeat(request, after, turns, pieces, threats, guards, forestalls)
+                    .Select(loss => (Saver: SaverOf(request, after, pieces.Key, seatTurns), Loss: loss))
+                )
+                .GroupBy(loss => loss.Saver, loss => loss.Loss)
+                .SelectMany(Saving)
                 .Where(loss => loss.Worth > 0),
         ];
         double total = losses
@@ -192,14 +197,14 @@ internal static class Careful
     /// which enemy armies could start it, each army's turn coming as <paramref name="turns"/> has it
     /// (<see cref="ArmyTurnsOf"/>; Proposed; the user's play of 2026-11-12, a Rook sent home beside an enemy Raja whose
     /// seat plays after its own): an enemy whose turn comes first may start any exchange; but against one whose turn
-    /// comes later, the seat moves first, and saves the piece it would lose most (by moving it, or by taking its
-    /// attacker), so that only what an earlier enemy could win from that piece counts. If
+    /// comes later, the seat that moves it first may save it (by moving it, or by taking its attacker), so that only
+    /// what an earlier enemy could win from that piece counts, if it is the one saved (<see cref="Saving"/>). If
     /// <paramref name="forestalls"/>, a piece another army of the team may strike first for counts only as likely as
     /// the strike is to fail, its dice not letting it (<see cref="ForestallingOf"/>;
     /// the user's report b253f67c, 2026-12-13, #674: Yellow's Cannon, moved on Red's turn to attack Green's King, the
     /// user, moving before Yellow, able to take it).
     /// </summary>
-    private static IEnumerable<Loss> LossesOfSeat(
+    private static IEnumerable<SavableLoss> LossesOfSeat(
         DecisionRequest request,
         GameState after,
         ImmutableDictionary<SeatId, int> turns,
@@ -210,9 +215,7 @@ internal static class Careful
     )
     {
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
-        ImmutableList<(Loss First, Loss All, double Chance)> losses =
-        [
-            .. pieces.Select(occupant =>
+        return pieces.Select(occupant =>
             {
                 ImmutableList<Retaker> retakers = RetakersOf(request, guards[occupant.Key]);
                 ImmutableList<Attack> seen = [.. threats[occupant.Key]];
@@ -231,7 +234,7 @@ internal static class Careful
                 bool isOnThrone = IsThroneOf(request, after, occupant.Key);
                 ImmutableList<Attack> first =
                     [.. all.Where(attack => turns.GetValueOrDefault(attack.Attacker.Owner) < turn)];
-                return (
+                return new SavableLoss(
                     new Loss(
                         unforestalled * LossOf(request, worth, first, retakers, isOnThrone),
                         ArmiesOf(first)
@@ -239,16 +242,47 @@ internal static class Careful
                     new Loss(unforestalled * LossOf(request, worth, all, retakers, isOnThrone), ArmiesOf(all)),
                     ChanceOf(request, occupant.Value.Kind)
                 );
-            }),
-        ];
-        int worstOfAll = losses
+            });
+    }
+
+    /// <summary>
+    /// What one piece of the team may lose: <see cref="First"/>, if its saver moves first and saves it, to the enemies
+    /// moving before that; else <see cref="All"/>; saved as likely as <see cref="Chance"/> says.
+    /// </summary>
+    private sealed record SavableLoss(Loss First, Loss All, double Chance);
+
+    /// <summary>
+    /// The losses of the pieces one seat moves first to save, on its one turn, whichever armies they are of: the piece
+    /// it would lose most saved (<see cref="Saved"/>), the others not (the user's report bbfcaa5f, 2026-12-13, #670:
+    /// Sage, Green, its Raja gone and its army moved by the user, left its Elephant to be taken while the user's Raja
+    /// was threatened too, "too many threats to deal with", counting on the user to save both).
+    /// </summary>
+    private static IEnumerable<Loss> Saving(IEnumerable<SavableLoss> losses)
+    {
+        ImmutableList<SavableLoss> listed = [.. losses];
+        int worstOfAll = listed
             .Select((loss, index) => (loss.All.Worth, Index: index))
             .MaxBy(loss => loss.Worth)
             .Index;
-        return losses.Select((loss, index) =>
+        return listed.Select((loss, index) =>
             index == worstOfAll ? Saved(loss.First, loss.All, loss.Chance) : loss.All
         );
     }
+
+    /// <summary>
+    /// The seat of the team that moves the army's pieces first (<paramref name="turns"/>, <see cref="TurnsOf"/>): the
+    /// army's own, or another of its side commanding it (<see cref="IRulesApplying.MoversOf"/>).
+    /// </summary>
+    private static SeatId SaverOf(
+        DecisionRequest request,
+        GameState after,
+        SeatId army,
+        ImmutableDictionary<SeatId, int> turns
+    ) =>
+        request.Rules.MoversOf(after, army)
+            .Where(seat => after.Teams.AreAllied(seat, army))
+            .Append(army)
+            .MinBy(seat => turns.GetValueOrDefault(seat, int.MaxValue));
 
     /// <summary>
     /// What a piece the seat moves first to save may still lose: only as sure to be saved as its dice let it move

@@ -47,6 +47,36 @@ public sealed class CarefulTest
         Assert.Equal(exposure, counted);
     }
 
+    [Fact]
+    public void Exposure_WhenOneSeatMovesFirstForTwoArmiesWithAPieceThreatenedEach_CountsOnlyOneSaved()
+    {
+        // Arrange - the ally's Horse on 4 and the bot's on 1, each attacked by a Pawn of the enemy moving after the
+        // ally, who moves the bot's army too: on its one turn, the ally saves one of them, not both (the user's report
+        // bbfcaa5f, 2026-12-13, #670: "too many threats to deal with")
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            (4, LineRules.Horse, Ally),
+            (5, LineRules.Pawn, Second),
+            (1, LineRules.Horse, Mine),
+            (2, LineRules.Pawn, Second)
+        );
+        LineRules commanded = new([.. request.LegalActions])
+        {
+            Movers = ImmutableDictionary<SeatId, ImmutableHashSet<SeatId>>.Empty.Add(Mine, [Mine, Ally]),
+        };
+        DecisionRequest alone = LineRules.Request(
+            [new PassAction(Mine)],
+            (1, LineRules.Horse, Mine),
+            (2, LineRules.Pawn, Second)
+        );
+
+        // Act
+        int counted = Careful.Exposure(request with { Rules = commanded }, request.State);
+
+        // Assert
+        Assert.Equal((Careful.Exposure(alone, alone.State), true), (counted, counted > 0));
+    }
+
     [Theory]
     [InlineData(3, 6)]
     [InlineData(1, 5)]
