@@ -293,6 +293,41 @@ public sealed class ThroneGuardPythia(Random random) : Challenger(
     "defending its throne"
 );
 
+/// <summary>
+/// Pythia, counting what her team could win taking first, before the enemy piece's army moves, for her
+/// (<see cref="PythiaBot.Strikes"/>; report fe7bb866, #677: she would not line her Rook up with Yellow's, for the user,
+/// moving her army before Yellow, to take it).
+/// </summary>
+public sealed class StrikingPythia(Random random) : Challenger(
+    new PythiaBot(random) { Strikes = true },
+    "pythia-striking",
+    "striking first"
+);
+
+/// <summary>Athena, striking first as <see cref="StrikingPythia"/> does.</summary>
+public sealed class StrikingAthena(Random random) : Challenger(
+    new AthenaBot(random) { Strikes = true },
+    "athena-striking",
+    "striking first"
+);
+
+/// <summary>
+/// Pythia counting a piece of the team lost though the team moves first and could take its attacker, as before
+/// 2026-12-17 (<see cref="PythiaBot.IsUntimed"/>): to measure the timing her guard has now.
+/// </summary>
+public sealed class UntimedPythia(Random random) : Challenger(
+    new PythiaBot(random) { IsUntimed = true },
+    "pythia-untimed",
+    "guarding untimed"
+);
+
+/// <summary>Athena guarding untimed, as <see cref="UntimedPythia"/> does.</summary>
+public sealed class UntimedAthena(Random random) : Challenger(
+    new AthenaBot(random) { IsUntimed = true },
+    "athena-untimed",
+    "guarding untimed"
+);
+
 /// <summary>Tactician, closing in as <see cref="ClosingSage"/> does.</summary>
 public sealed class ClosingTactician(Random random) : Challenger(
     new TacticianBot(

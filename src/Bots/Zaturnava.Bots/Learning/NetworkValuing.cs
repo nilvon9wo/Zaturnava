@@ -57,6 +57,13 @@ public sealed class NetworkValuing(PositionEncoder encoder, ValueNetwork network
     /// </summary>
     public bool GuardsThrone { get; init; }
 
+    /// <summary>
+    /// Whether what the team could win taking first, before the enemy piece's army moves, counts for it, as a piece an
+    /// enemy could win next counts against it (<see cref="Careful.Initiative"/>; report fe7bb866): not, unless set, as
+    /// a challenger may.
+    /// </summary>
+    public bool Strikes { get; init; }
+
     public double ValueOf([Required] DecisionRequest request, [Required] GameState state) =>
         state.Outcome is { } ended
             ? (Decided * ResultOf(request.Seat, state, ended))
@@ -66,6 +73,7 @@ public sealed class NetworkValuing(PositionEncoder encoder, ValueNetwork network
                 - (this.GuardsThrone
                     ? Wariness * Careful.ThroneGuard(request, state, Careful.AttacksBy(request, state, isAllied: true))
                     : 0)
+                + (this.Strikes ? Wariness * Careful.Initiative(request, state) : 0)
                 + (Wariness * (LeadOf(request.Seat, state) - LeadOf(request.Seat, request.State)))
                 + (this.Steadied * Appraisal.ValueOf(request, state, this._weights))
                 - (Blocking * Blocked(request, state));

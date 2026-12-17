@@ -148,6 +148,40 @@ internal static class Careful
         return (int)Math.Round(total, MidpointRounding.AwayFromZero) + ThroneThreat(request, after, threats);
     }
 
+    /// <summary>
+    /// The most the bot's team could win by starting an exchange on one enemy piece with a piece of an army that moves
+    /// before the enemy piece's (<see cref="ArmyTurnsOf"/>), each side taking with its cheapest while it pays: a taking
+    /// the enemy cannot forestall, as <see cref="Exposure(DecisionRequest, GameState)"/> counts what the team could
+    /// lose (the user's report fe7bb866, 2026-12-15, #677: Pythia, Green, would not line its Rook up with Yellow's, "so
+    /// I could take it on my turn before yellow could move it").
+    /// </summary>
+    internal static int Initiative(DecisionRequest request, GameState after)
+    {
+        ILookup<CellId, Attack> ours = AttacksBy(request, after, isAllied: true);
+        ILookup<CellId, Attack> theirs = AttacksBy(request, after, isAllied: false);
+        ImmutableDictionary<SeatId, int> turns = ArmyTurnsOf(request, after);
+        return after.Position.Occupants
+            .Where(occupant => !after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
+            .Select(occupant =>
+            {
+                int theirTurn = turns.GetValueOrDefault(occupant.Value.Owner, int.MaxValue);
+                ImmutableList<Attack> first =
+                [
+                    .. ours[occupant.Key]
+                        .Where(attack => turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue) < theirTurn),
+                ];
+                return first.IsEmpty
+                    ? 0
+                    : Exchange(
+                        request.Rules.KeepingWorthOf(occupant.Value.Kind),
+                        WorthsOf(request, first),
+                        WorthsOf(request, theirs[occupant.Key].Where(guard => guard.From != occupant.Key))
+                    );
+            })
+            .Append(0)
+            .Max();
+    }
+
     /// <summary>What an enemy could win from one piece of the team, and the enemy armies that could start it.</summary>
     private sealed record Loss(double Worth, ImmutableHashSet<SeatId> Takers);
 
@@ -993,13 +1027,13 @@ internal static class Careful
     /// move would. Or, if <paramref name="onlyTheMoved"/>, as before 2026-12-04: without the moves that leave the piece
     /// moved unguarded (<see cref="Hangs"/>) instead.
     /// </summary>
-    internal static DecisionRequest Guarded(DecisionRequest request, bool onlyTheMoved = false)
+    internal static DecisionRequest Guarded(DecisionRequest request, bool onlyTheMoved = false, bool isTimed = true)
     {
-        ImmutableHashSet<PieceId> losing = onlyTheMoved ? [] : LosingOf(request, request.State);
+        ImmutableHashSet<PieceId> losing = onlyTheMoved ? [] : LosingOf(request, request.State, isTimed);
         ImmutableList<GameAction> kept =
         [
             .. request.LegalActions.Where(action =>
-                !(onlyTheMoved ? Hangs(request, action) : Exposes(request, action, losing))
+                !(onlyTheMoved ? Hangs(request, action) : Exposes(request, action, losing, isTimed))
                 && !Unblocks(request, action)
             ),
         ];
@@ -1016,19 +1050,26 @@ internal static class Careful
     /// terrible, "that's happened many times"). More than <see cref="Hangs"/>, which sees only the piece moved, and
     /// only unguarded.
     /// </summary>
-    internal static bool Exposes(DecisionRequest request, GameAction action, ImmutableHashSet<PieceId> losing) =>
+    internal static bool Exposes(
+        DecisionRequest request,
+        GameAction action,
+        ImmutableHashSet<PieceId> losing,
+        bool isTimed = true
+    ) =>
         action is MoveAction move
         && request.State.Position.PieceAt(move.To) is null
-        && !LosingOf(request, request.Rules.ApplyLegal(request.State, action).State).IsSubsetOf(losing);
+        && !LosingOf(request, request.Rules.ApplyLegal(request.State, action).State, isTimed).IsSubsetOf(losing);
 
     /// <summary>
     /// The team's pieces, the bot's and its allies', that an enemy would win by starting an exchange on, each side
-    /// taking with its cheapest while it pays, the piece itself not guarding its own cell.
+    /// taking with its cheapest while it pays, the piece itself not guarding its own cell; if
+    /// <paramref name="isTimed"/>, not one the team strikes for first (<see cref="IsForestalled"/>).
     /// </summary>
-    internal static ImmutableHashSet<PieceId> LosingOf(DecisionRequest request, GameState state)
+    internal static ImmutableHashSet<PieceId> LosingOf(DecisionRequest request, GameState state, bool isTimed = true)
     {
         ILookup<CellId, Attack> enemies = AttacksBy(request, state, isAllied: false);
         ILookup<CellId, Attack> guards = AttacksBy(request, state, isAllied: true);
+        ImmutableDictionary<SeatId, int> turns = isTimed ? ArmyTurnsOf(request, state) : [];
         return
         [
             .. state.Position.Occupants
@@ -1040,10 +1081,30 @@ internal static class Careful
                         WorthsOf(request, enemies[occupant.Key]),
                         WorthsOf(request, guards[occupant.Key].Where(guard => guard.From != occupant.Key))
                     ) > 0
+                    && !(isTimed && IsForestalled(enemies[occupant.Key], guards, turns))
                 )
                 .Select(occupant => occupant.Value.Id),
         ];
     }
+
+    /// <summary>
+    /// Whether the team strikes first for a piece its <paramref name="threats"/> attack: one enemy piece attacks it,
+    /// and an army of the team that moves before that piece's (<paramref name="turns"/>, <see cref="ArmyTurnsOf"/>)
+    /// attacks that piece, to take it before it can take, or else to move the piece away (the user's report
+    /// fe7bb866, 2026-12-15, #677: Pythia, Green, its Raja gone, so that the user moved its army on their turn before
+    /// Yellow's, would not line its Rook up with Yellow's, "so I could take it on my turn before yellow could move
+    /// it", as Yellow's Rook would then attack its own).
+    /// </summary>
+    private static bool IsForestalled(
+        IEnumerable<Attack> threats,
+        ILookup<CellId, Attack> guards,
+        ImmutableDictionary<SeatId, int> turns
+    ) =>
+        threats.Select(attack => (attack.From, attack.Attacker.Owner)).Distinct().ToImmutableList() is [var threat]
+        && guards[threat.From].Any(guard =>
+            turns.GetValueOrDefault(guard.Attacker.Owner, int.MaxValue)
+            < turns.GetValueOrDefault(threat.Owner, int.MaxValue)
+        );
 
     /// <summary>
     /// Whether the action moves a piece of the bot's, safe where it stood and taking nothing, out of the way of an

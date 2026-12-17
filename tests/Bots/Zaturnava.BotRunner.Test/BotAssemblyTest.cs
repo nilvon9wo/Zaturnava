@@ -17,7 +17,8 @@ public sealed class BotAssemblyTest
         // Assert
         Assert.Equal(
             [
-                "athena-board", "athena-lenient", "athena-steady", PlainOwnBot.BotId, "pythia-throne-guard",
+                "athena-board", "athena-lenient", "athena-steady", "athena-striking", "athena-untimed",
+                PlainOwnBot.BotId, "pythia-striking", "pythia-throne-guard", "pythia-untimed",
                 "sage-closing", "sage-commanding", "sage-double-points", "sage-gambling", "sage-guarding",
                 "sage-half-points", "sage-hunting", "sage-manpower", "sage-prudent", "sage-regent-wary",
                 "sage-restless",
