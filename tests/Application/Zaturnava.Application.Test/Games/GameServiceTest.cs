@@ -1618,41 +1618,80 @@ public sealed class GameServiceTest
     }
 
     [Fact]
-    public async Task Snapshots_WhenAGameIsOfARulesetNoLongerOffered_ReplaysOnlyTheOthers()
+    public async Task Finished_WhenGamesGoOnOrAreOfARulesetNoLongerOffered_ReplaysOnlyTheOfferedOnesOver()
     {
         // Arrange
         InMemoryGameStore store = new();
         GameService service = this.Service(GameServiceSettings.Default, store);
-        GameId id = await service.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
-        GameRecord kept = (await store.Find(id, this._cancellation))!;
-        await store.Add(kept with { Id = new GameId("retired"), RulesetId = "retired" }, this._cancellation);
+        GameRecord ended = await this.Ended(service, store, "over", 0);
+        GameRecord kept = ended with { Id = new GameId("retired"), RulesetId = "retired" };
+        await store.Add(kept, this._cancellation);
+        GameId over = ended.Id;
 
         // Act
-        ImmutableList<GameSnapshot> snapshots = await service.Snapshots(this._cancellation);
+        ImmutableList<GameSnapshot> finished = await service.Finished(new GameQuery(), this._cancellation);
 
         // Assert
         Assert.Equal(
-            [(id, TinyRules.RulesetId, First)],
-            snapshots.Select(snapshot => (snapshot.Record.Id, snapshot.Rules.Id, snapshot.State.DecidingSeat!.Value))
+            [(over, TinyRules.RulesetId, true)],
+            finished.Select(snapshot => (snapshot.Record.Id, snapshot.Rules.Id, snapshot.State.Outcome is not null))
         );
     }
 
     [Fact]
-    public async Task Snapshots_WhenAGameNoLongerReplays_ListsOnlyTheOthers()
+    public async Task Finished_WhenAGameNoLongerReplays_ListsOnlyTheOthers()
     {
-        // Arrange - a game whose actions its rules no longer allow, as after the rules change
+        // Arrange - a game over whose actions its rules no longer allow, as after the rules change
         InMemoryGameStore store = new();
         GameService service = this.Service(GameServiceSettings.Default, store);
-        GameId id = await service.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
-        GameRecord kept = (await store.Find(id, this._cancellation))!;
+        GameRecord kept = await this.Ended(service, store, "over", 0);
         ActionDescriptor move = new MoveAction(First, new CellId(0), new CellId(1)).Describe();
         await store.Add(kept with { Id = new GameId("broken"), Actions = [move] }, this._cancellation);
+        GameId id = kept.Id;
 
         // Act
-        ImmutableList<GameSnapshot> snapshots = await service.Snapshots(this._cancellation);
+        ImmutableList<GameSnapshot> finished = await service.Finished(new GameQuery(), this._cancellation);
 
         // Assert
-        Assert.Equal([id], snapshots.Select(snapshot => snapshot.Record.Id));
+        Assert.Equal([id], finished.Select(snapshot => snapshot.Record.Id));
+    }
+
+    [Fact]
+    public async Task Finished_WhenAskedForASecondPage_ReplaysOnlyTheGamesOnIt()
+    {
+        // Arrange
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store);
+        GameRecord older = await this.Ended(service, store, "older", 0);
+        _ = await this.Ended(service, store, "newer", 5);
+
+        // Act
+        ImmutableList<GameSnapshot> finished = await service.Finished(
+            new GameQuery(Page: 2, PageSize: 1),
+            this._cancellation
+        );
+
+        // Assert
+        Assert.Equal([older.Id], finished.Select(snapshot => snapshot.Record.Id));
+    }
+
+    /// <summary>
+    /// A game the first seat ended, kept as <paramref name="id"/>, last changed <paramref name="seconds"/> after the
+    /// first such: one game going on stays in the store beside it.
+    /// </summary>
+    private async Task<GameRecord> Ended(GameService service, InMemoryGameStore store, string id, int seconds)
+    {
+        GameId open = await service.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
+        GameRecord kept = (await store.Find(open, this._cancellation))!;
+        GameRecord ended = kept with
+        {
+            Id = new GameId(id),
+            Actions = kept.Actions.Add(new ProposeEndAction(First, false).Describe()),
+            IsOver = true,
+            LastChanged = DateTimeOffset.UnixEpoch.AddSeconds(seconds),
+        };
+        await store.Add(ended, this._cancellation);
+        return ended;
     }
 
     [Fact]

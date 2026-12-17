@@ -195,16 +195,19 @@ public sealed class HttpGameClientTest
     }
 
     [Fact]
-    public async Task Histories_WhenAsked_GetsEveryFinishedGamesHistory()
+    public async Task Histories_WhenAskedForAPage_GetsThatPageOfFinishedGamesHistories()
     {
         // Arrange
         StubServer server = new(HttpStatusCode.OK, $"[{HistoryJson}]");
 
         // Act
-        ImmutableList<GameHistoryDto> histories = await Client(server).Histories(this._cancellation);
+        ImmutableList<GameHistoryDto> histories = await Client(server).Histories(3, 50, this._cancellation);
 
         // Assert
-        Assert.Equal(("GET", "/api/history", "g"), (server.Method, server.Path, histories.Single().GameId));
+        Assert.Equal(
+            ("GET", "/api/history", "?page=3&pageSize=50", "g"),
+            (server.Method, server.Path, server.Query, histories.Single().GameId)
+        );
     }
 
     [Fact]

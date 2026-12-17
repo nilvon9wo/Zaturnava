@@ -45,8 +45,12 @@ public interface IGameServing
     /// </summary>
     Task<GameHistoryDto> History([Required] string gameId, CancellationToken cancellationToken);
 
-    /// <summary>The history of every finished game the server keeps.</summary>
-    Task<ImmutableList<GameHistoryDto>> Histories(CancellationToken cancellationToken);
+    /// <summary>
+    /// The histories of page <paramref name="page"/> (from 1) of the finished games the server keeps,
+    /// <paramref name="pageSize"/> to a page (at most 100), the newest change first, as <c>List</c> pages them over.
+    /// A game its rules no longer replay is left out, so a page may hold fewer; one past the last holds none.
+    /// </summary>
+    Task<ImmutableList<GameHistoryDto>> Histories(int page, int pageSize, CancellationToken cancellationToken);
 
     /// <summary>
     /// Lets the bot whose turn it is make one decision, if the game is still at <paramref name="version"/>;

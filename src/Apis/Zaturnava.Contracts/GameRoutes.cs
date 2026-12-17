@@ -18,8 +18,19 @@ public static class GameRoutes
     /// </summary>
     public const string ScenarioGames = "api/scenario-games";
 
-    /// <summary>The history of every finished game.</summary>
+    /// <summary>
+    /// The histories of a page of the finished games, as <c>api/games?over=true</c> pages them
+    /// (<see cref="HistoryPage"/>): the first 20, if no page is asked for.
+    /// </summary>
     public const string Histories = "api/history";
+
+    /// <summary>
+    /// The histories of page <paramref name="page"/> (from 1) of the finished games, <paramref name="pageSize"/> to a
+    /// page (at most 100), the newest change first.
+    /// </summary>
+    public static string HistoryPage(int page, int pageSize) =>
+        $"{Histories}?page={page.ToString(CultureInfo.InvariantCulture)}"
+        + $"&pageSize={pageSize.ToString(CultureInfo.InvariantCulture)}";
     public const string TokenScheme = "Bearer";
 
     /// <summary>The names of the services a person may sign in with here; none, if none is set up.</summary>

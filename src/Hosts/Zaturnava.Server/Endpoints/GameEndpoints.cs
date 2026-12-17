@@ -414,18 +414,23 @@ internal static class GameEndpoints
             : history;
     }
 
+    /// <summary>
+    /// The histories of a page of the finished games, as <c>api/games?over=true</c> pages them (the first 20, if no
+    /// page is asked for): a game its rules no longer replay left out, so a page may hold fewer.
+    /// </summary>
     private static async Task<ImmutableList<GameHistoryDto>> Histories(
+        int? page,
+        int? pageSize,
         GameService games,
         CancellationToken cancellationToken
     )
     {
-        ImmutableList<GameSnapshot> snapshots = await games.Snapshots(cancellationToken);
-        return
-        [
-            .. snapshots
-                .Where(snapshot => snapshot.State.Outcome is not null)
-                .Select(snapshot => GameViews.HistoryOf(GameHistory.Of(snapshot))),
-        ];
+        GameQuery query = new GameQuery(
+            Page: page ?? 1,
+            PageSize: pageSize ?? GameQuery.DefaultPageSize
+        ).Bounded();
+        ImmutableList<GameSnapshot> finished = await games.Finished(query, cancellationToken);
+        return [.. finished.Select(snapshot => GameViews.HistoryOf(GameHistory.Of(snapshot)))];
     }
 
     private static async Task<GameViewDto> Advance(

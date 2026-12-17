@@ -6,6 +6,13 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-17
+
+- **Every history in one answer.** `GET api/history` replayed every finished game and sent them all at once; with
+  365 kept it answered an empty body (2026-12-17). It now pages them, as `api/games?over=true` does (`page`,
+  `pageSize`, 20 a page unless asked, 100 at most), each game of the page replayed alone, one its rules no longer
+  replay left out (*Proposed*). `fetch-histories.py` fetches each history alone; `dice-check.py` reads the pages.
+
 ## Asked 2026-12-16
 
 - **Points left over: stronger or diverse armies** (issue 675). An army dealt at random no longer has to spend all its

@@ -266,7 +266,7 @@ internal sealed class FakeGameServer : IGameServing
     public Task<GameHistoryDto> History([Required] string gameId, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The page asks for no history.");
 
-    public Task<ImmutableList<GameHistoryDto>> Histories(CancellationToken cancellationToken) =>
+    public Task<ImmutableList<GameHistoryDto>> Histories(int page, int pageSize, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The page asks for no histories.");
 
     public Task<GameViewDto> Advance(
