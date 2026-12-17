@@ -326,6 +326,69 @@ public sealed class GameServiceTest
     }
 
     [Theory]
+    [InlineData(false, null, null, "20|20")]
+    [InlineData(true, null, null, "20|20")]
+    [InlineData(false, 7, null, "7|7")]
+    [InlineData(false, null, 3, "60|60")]
+    public async Task Create_WhenTheArmiesAreDealt_KeepsBackWhatTheSurplusChosenSaysForEachSeat(
+        bool areAlike,
+        int? most,
+        int? width,
+        string expected
+    )
+    {
+        // Arrange - the user's issue 675: diverse by default, a fifth of the budget recommended for the board (100,
+        // or as many times that as a board set to another size is cells across) kept back as starting points; the tiny
+        // rules keep what each seat keeps back as what it has unspent
+        GameService service = this.Service(
+            GameServiceSettings.Default,
+            isDealt: true,
+            sizable: new BoardSize(4, 4, 1, 1),
+            recommended: 100
+        );
+        GameId id = await service.Create(
+            TinyRules.RulesetId,
+            [SeatPlan.Open, SeatPlan.Open],
+            null,
+            new Dealing(areAlike)
+            {
+                Surplus = new Surplus(SurplusUse.Diverse, most),
+                Board = width is { } across ? new BoardSize(across, 4, 1, 1) : null,
+            },
+            this._cancellation
+        );
+
+        // Act
+        GameSnapshot snapshot = await service.Get(id, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            expected,
+            string.Join('|', snapshot.State.Unspent.OrderBy(each => each.Key.Value).Select(each => each.Value))
+        );
+    }
+
+    [Fact]
+    public async Task Create_WhenTheRulesHaveNoBudget_KeepsNothingBack()
+    {
+        // Arrange
+        GameService service = this.Service(GameServiceSettings.Default, isDealt: true);
+        GameId id = await service.Create(
+            TinyRules.RulesetId,
+            [SeatPlan.Open, SeatPlan.Open],
+            null,
+            Dealing.Anew,
+            this._cancellation
+        );
+
+        // Act
+        GameSnapshot snapshot = await service.Get(id, this._cancellation);
+
+        // Assert
+        Assert.Null(ScenarioStart.ReservesOf(snapshot.Record.Actions));
+    }
+
+    [Theory]
     [InlineData(true, true, true)]
     [InlineData(false, true, false)]
     [InlineData(true, false, false)]
@@ -3907,7 +3970,8 @@ public sealed class GameServiceTest
         int? startRows = null,
         int faceOffFrom = 0,
         int? budgetLimit = null,
-        OutsideBotLobby? lobby = null
+        OutsideBotLobby? lobby = null,
+        int? recommended = null
     ) =>
         new(
             new RulesetCatalog(
@@ -3915,6 +3979,7 @@ public sealed class GameServiceTest
                     new TinyRules(GameLength, isDealt, hasFaceOff: hasFaceOff)
                     {
                         DraftBudgetLimit = budgetLimit,
+                        DraftBudget = recommended,
                         FaceOffFrom = faceOffFrom,
                         IsDraftable = isDealt && isDraftable,
                         Filled = filled,

@@ -107,7 +107,8 @@ public sealed class HttpGameClientTest
                 "/api/games",
                 """{"rulesetId":"chaturaji-2027","bots":[null,"random"],"scenario":null,"continuing":null,"""
                     + "\"areArmiesAlike\":false,\"armiesOf\":null,\"isDrafted\":false,"
-                    + "\"draftBudget\":null,\"drafter\":null,\"isDraftSecret\":false,"
+                    + "\"draftBudget\":null,\"surplus\":null,\"mostStartingPoints\":null,\"drafter\":null,"
+                    + "\"isDraftSecret\":false,"
                     + "\"isDraftHiddenFromAllies\":false,\"board\":null,\"promotesAtSide\":false,"
                     + "\"isForPlayers\":false,\"areDiceOff\":false,\"idleRounds\":null,\"opener\":null,"
                     + "\"isLostWithoutLeaders\":false,\"idleSeconds\":null,\"startRows\":null,\"faceOffPause\":null,"

@@ -44,6 +44,24 @@ public sealed record CreateGameRequest([Required] string RulesetId, [Required] I
     public int? DraftBudget { get; init; }
 
     /// <summary>
+    /// For armies dealt, not drafted, whose game has a budget (<see cref="RulesetDto.DraftBudget"/>): how each uses
+    /// what its pieces leave once its kingdom is full. <c>stronger</c>: all of it on dearer pieces and lifts;
+    /// <c>diverse</c>: up to <see cref="MostStartingPoints"/> starts as its score, so that cheaper pieces stay, and
+    /// only the rest buys dearer pieces and lifts; <c>random</c>: one of those two at random, the same for every army;
+    /// <c>random-each</c>: one at random for each army; <c>surprise</c>: any of the four at random. Null, for
+    /// <c>diverse</c>.
+    /// </summary>
+    [RegularExpression("^(stronger|diverse|random|random-each|surprise)$")]
+    public string? Surplus { get; init; }
+
+    /// <summary>
+    /// For armies dealt diverse (<see cref="Surplus"/>): the most points each starts with as its score, before the
+    /// rest buys dearer pieces and lifts. Null, for a fifth of the budget recommended for the board.
+    /// </summary>
+    [Range(0, 100_000)]
+    public int? MostStartingPoints { get; init; }
+
+    /// <summary>
     /// For armies drafted: the seat that alone drafts, one army that every seat then has alike (the game's creator's,
     /// as the lobby asks it); null, for each seat to draft its own.
     /// </summary>

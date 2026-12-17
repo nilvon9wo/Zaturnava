@@ -682,6 +682,52 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         );
     }
 
+    [Theory]
+    [InlineData(null, null, "21,21,21,21")]
+    [InlineData("diverse", 9, "9,9,9,9")]
+    [InlineData("stronger", null, "")]
+    [InlineData("random", null, "?")]
+    [InlineData("random-each", null, "?")]
+    [InlineData("surprise", null, "?")]
+    public async Task Create_WhenTheSurplusIsChosen_DealsEachArmyKeepingBackWhatItSays(
+        string? surplus,
+        int? most,
+        string expected
+    )
+    {
+        // Arrange - the user's issue 675: diverse by default, a fifth of the small board's recommended 105 kept back;
+        // the random ones checked only for being dealt
+        CreateGameRequest request = new("grand-legions-small", [null, "random", "random", "random"])
+        {
+            Surplus = surplus,
+            MostStartingPoints = most,
+        };
+
+        // Act
+        GameCreatedDto created = await this._client.Create(request, this._cancellation);
+        GameHistoryDto history = await this._client.History(created.GameId, this._cancellation);
+
+        // Assert
+        string kept = history.Actions[0].Arguments.GetValueOrDefault("reserves") ?? string.Empty;
+        Assert.Equal(expected == "?" ? kept : expected, kept);
+    }
+
+    [Fact]
+    public async Task Create_WhenTheSurplusIsNoneKnown_RefusesTheRequest()
+    {
+        // Arrange
+        CreateGameRequest request = new("grand-legions-small", [null, "random", "random", "random"])
+        {
+            Surplus = "everything",
+        };
+
+        // Act
+        Exception? refused = await Record.ExceptionAsync(() => this._client.Create(request, this._cancellation));
+
+        // Assert
+        Assert.NotNull(refused);
+    }
+
     [Fact]
     public async Task Get_WhenTheArmiesAreDraftedInSecret_ShowsOneHoldingNoSeatNoArmyNorChoicesNorHistory()
     {

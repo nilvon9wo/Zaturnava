@@ -49,6 +49,7 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
             {
                 IsDraftable = this.IsDraftable,
                 DraftBudgetLimit = this.DraftBudgetLimit * board.Width,
+                DraftBudget = this.DraftBudget * board.Width,
                 Filled = this.Filled,
                 SizableBoard = board,
                 IsSized = true,
@@ -88,6 +89,12 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
     /// that as it is cells across.
     /// </summary>
     public int? DraftBudgetLimit { get; init; }
+
+    /// <summary>
+    /// What an army is recommended to spend, if set: none, unless set; on a board set to another size, as many times
+    /// that as it is cells across.
+    /// </summary>
+    public int? DraftBudget { get; init; }
 
     /// <summary>Whether a game's creator may have pieces promoted at the side too; not, unless set.</summary>
     public bool MayPromoteAtSide { get; init; }
@@ -137,7 +144,8 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
         int edition = 0,
         int? budget = null,
         TerrainChoice? terrain = null,
-        ImmutableList<string?>? families = null
+        ImmutableList<string?>? families = null,
+        ImmutableList<int>? reserves = null
     ) =>
         initial with
         {
@@ -155,6 +163,11 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
             HasPalacePieces = dealsPalacePieces,
             HasEdgePalaces = dealsEdgePalaces,
             Edition = edition,
+            // what each seat keeps back, if told, as what it has unspent, for tests to see
+            Unspent = reserves is null
+                ? initial.Unspent
+                : reserves.Select((reserve, seat) => KeyValuePair.Create(new SeatId(seat), reserve))
+                    .ToImmutableDictionary(),
         };
 
     public ImmutableList<GameAction> LegalActions([Required] GameState state) =>

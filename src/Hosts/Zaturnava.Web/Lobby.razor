@@ -312,6 +312,11 @@
                             {
                                 <span class="tab-warning" title="The points to spend look unusual for this board">⚠</span>
                             }
+                            else if (name == ArmiesTab && this.AreStartingPointsDubious(catalog))
+                            {
+                                <span class="tab-warning"
+                                      title="The most starting points look unusual for this board">⚠</span>
+                            }
                             @if (name == SeatsTab && (this.HasMovedStrength(catalog) || !this._setAside.IsEmpty))
                             {
                                 <span class="tab-warning"
@@ -564,6 +569,49 @@
                                         class="action use-recommended"
                                         @onclick="() => this._budget = this.RecommendedBudget(catalog)">Use</button>
                             </div>
+                        }
+                        @* what a dealt army does with what its pieces leave (the user's issue 675): diverse by
+                           default, its starting points held to a most, the rest on dearer pieces and lifts *@
+                        @if (this._armies is RandomEach or RandomOne)
+                        {
+                            <label class="surplus" title="@SurplusTitle">
+                                <span class="choice-name">Points left over</span>
+                                <select class="surplus" @bind="this._surplus">
+                                    <option value="@DiverseSurplus">Start as score</option>
+                                    <option value="@StrongerSurplus">Buy stronger pieces</option>
+                                    <option value="@RandomSurplus">At random, alike</option>
+                                    <option value="@RandomEachSurplus">At random, each army</option>
+                                    <option value="@SurpriseSurplus">Surprise me</option>
+                                </select>
+                            </label>
+                            @if (this._surplus != StrongerSurplus)
+                            {
+                                <label class="starting-points" title="@StartingPointsTitle">
+                                    <span class="choice-name">Most starting points</span>
+                                    <input type="number"
+                                           class="most-starting-points"
+                                           min="0"
+                                           @bind="this._mostStartingPoints"
+                                           placeholder="@this.RecommendedStartingPoints(catalog)" />
+                                </label>
+                                @if (this.AreStartingPointsDubious(catalog))
+                                {
+                                    <div class="budget-warning starting-points-warning"
+                                         role="status"
+                                         title="Unusual for this board. The game may still be started with it">
+                                        <span class="warning-icon" aria-hidden="true">⚠</span>
+                                        <dl>
+                                            <dt>Recommended</dt>
+                                            <dd class="recommended-starting-points">
+                                                @this.RecommendedStartingPoints(catalog)
+                                            </dd>
+                                        </dl>
+                                        <button type="button"
+                                                class="action use-recommended-starting-points"
+                                                @onclick="() => this._mostStartingPoints = this.RecommendedStartingPoints(catalog)">Use</button>
+                                    </div>
+                                }
+                            }
                         }
                     }
                 </div>
@@ -1280,6 +1328,8 @@
             Strengths = [.. this.AskedNow().Select((name, seat) => seat == this._colour ? string.Empty : name ?? string.Empty)],
             Armies = this.Ruleset(catalog).IsDealt ? this._armies : null,
             Budget = this.Ruleset(catalog).IsDealt ? this.BudgetAsked(catalog) : null,
+            Surplus = this.Ruleset(catalog).IsDealt && this._surplus != DiverseSurplus ? this._surplus : null,
+            MostStartingPoints = this.Ruleset(catalog).IsDealt ? this._mostStartingPoints : null,
             IsSecret = this._isSecret,
             IsHiddenFromAllies = this._isHiddenFromAllies,
             IsForPlayers = this._isForPlayers,
@@ -1558,6 +1608,8 @@
             ({ } budget, _) => Math.Min(budget, this.BudgetLimit(catalog)),
             _ => this._budget,
         };
+        this._surplus = setup.Surplus is { } surplus && Surpluses.Contains(surplus) ? surplus : DiverseSurplus;
+        this._mostStartingPoints = setup.MostStartingPoints;
         this._isSecret = setup.IsSecret;
         this._isHiddenFromAllies = setup.IsHiddenFromAllies;
         this._isForPlayers = setup.IsForPlayers;
@@ -2530,6 +2582,52 @@
         && this.RecommendedBudget(catalog) is { } recommended
         && (budget * 4 < recommended * 3 || budget * 4 > recommended * 5);
 
+    private const string DiverseSurplus = "diverse";
+    private const string StrongerSurplus = "stronger";
+    private const string RandomSurplus = "random";
+    private const string RandomEachSurplus = "random-each";
+    private const string SurpriseSurplus = "surprise";
+
+    /// <summary>Every choice of what an army does with the points its pieces leave, as the lobby offers them.</summary>
+    private static readonly ImmutableHashSet<string> Surpluses =
+        [DiverseSurplus, StrongerSurplus, RandomSurplus, RandomEachSurplus, SurpriseSurplus];
+
+    private const string SurplusTitle =
+        "What an army does with the points its pieces leave once its kingdom is full: start with them as score, up "
+        + "to a most, so that cheaper pieces stay in the game; or buy stronger pieces and lifts with all of them";
+
+    private const string StartingPointsTitle =
+        "The most points an army starts with as score; any more buy stronger pieces and lifts";
+
+    /// <summary>How each army dealt uses what its pieces leave: diverse, until the player says (issue 675).</summary>
+    private string _surplus = DiverseSurplus;
+
+    /// <summary>For armies dealt diverse, the most each starts with as score; the recommended, if none.</summary>
+    private int? _mostStartingPoints;
+
+    /// <summary>
+    /// The most starting points recommended for the board as set: a fifth of its recommended budget, and all that the
+    /// budget asked is above it (Proposed, as the server's own default: the user, 2026-12-17, "If the budget is above
+    /// the recommendations, then it isn't a real problem if there is an excess on starting score"); none, for a game
+    /// with no budget.
+    /// </summary>
+    private int? RecommendedStartingPoints(CatalogDto catalog) =>
+        this.RecommendedBudget(catalog) is { } recommended
+            ? (recommended / 5) + Math.Max(0, (this.BudgetAsked(catalog) ?? recommended) - recommended)
+            : null;
+
+    /// <summary>
+    /// Whether the most starting points set is more than a quarter off the recommended (as
+    /// <see cref="IsBudgetDubious"/>), for armies dealt that may start with them: warned of, on its tab and beside it,
+    /// but allowed (issue 675: "Warn when the configured value differs significantly from the recommendation").
+    /// </summary>
+    private bool AreStartingPointsDubious(CatalogDto catalog) =>
+        this._armies is RandomEach or RandomOne
+        && this._surplus != StrongerSurplus
+        && this._mostStartingPoints is { } most
+        && this.RecommendedStartingPoints(catalog) is { } recommended
+        && (most * 4 < recommended * 3 || most * 4 > recommended * 5);
+
     /// <summary>
     /// The player's colour. A seat they take keeps no bot chosen for it, which another seat might have chosen
     /// since, nor any error; the seat they leave is played as it was, unless its strength's bots all have seats by
@@ -2648,8 +2746,18 @@
                 IsHiddenFromAllies = this._isSecret && this._isHiddenFromAllies,
             },
             DraftOne => new ArmyDeal(false) { IsDrafted = true, Budget = this.BudgetAsked(catalog), Drafter = this._colour },
-            RandomOne => new ArmyDeal(true) { Budget = this.BudgetAsked(catalog) },
-            _ => new ArmyDeal(false) { Budget = this.BudgetAsked(catalog) },
+            RandomOne => new ArmyDeal(true)
+            {
+                Budget = this.BudgetAsked(catalog),
+                Surplus = this._surplus,
+                MostStartingPoints = this._mostStartingPoints,
+            },
+            _ => new ArmyDeal(false)
+            {
+                Budget = this.BudgetAsked(catalog),
+                Surplus = this._surplus,
+                MostStartingPoints = this._mostStartingPoints,
+            },
         } with
         {
             Board = this.BoardAsked(catalog),

@@ -277,6 +277,28 @@ What the program does so far (2026-11-04), and the gaps against the above:
   (migration `RecountStandings`, *Proposed*, accepted by the user 2026-11-12): every standing cleared and every game over rated again, in the
   order the games ended, so that the points and experience given away before are gone. While the creator
   drafts for everyone, the other open seats are held back (`HeldSeat`): no one may claim them, and the lobby does not list the game as waiting for players, until the draft is over.
+  *Done* (2026-12-17, the user's issue 675): an army dealt at random chooses what its points left over do
+  (`CreateGameRequest.Surplus`, the lobby's "Points left over"). *Diverse*, the default, fills its kingdom with
+  pieces, then buys lifts, and only then keeps up to its most starting points as score rather than make its pieces
+  dearer. *Stated* (2026-12-17): "points should only be kept as score if they can't be spent on any pieces or lifts
+  that the player is allowed to have"; "Lifts should be bought LAST, not first, only after there is no more space
+  for pieces"; a purist, who gets no lifts, keeps its reserve whole. The most starting points (`MostStartingPoints`)
+  default to a fifth of the recommended budget, and all that the budget asked is above it (*Proposed*, on the
+  user's word: "If the budget is above the recommendations, then it isn't a real problem if there is an excess on
+  starting score"); a most more than a quarter off that is warned of in amber. Measured over 1,600 mixed armies per
+  size: at the recommended budget, scores average 0.1–1.8; at 1.5× and 2×, the core stays at 80–81% and the dear at
+  4–5%, the rest kept as score (about 48 at 1.5× on small, 125 at 2× on large), where a fifth alone had let the
+  core fall to 6–34%. *Stronger* spends it all, as before; *random* flips one coin for every army, *random-each* a
+  coin per army, and *surprise* rolls a d4 among the four. The server's dice decide, and the deal records each
+  seat's reserve (`reserves`), so a game replays as dealt; alike armies all keep the first seat's.
+  *Done* (2026-12-17, edition 23): the classes' shares are the least of each, not the most (*Stated*: "Those are
+  for the minimum numbers of pieces of each class filling the 80%. For the other 20%, armies can have more of any
+  class to fill the excess space and spend down the budget"; "Try to keep a comparable disposition in the last
+  20%"): beyond its aim, an army adds pieces of the classes furthest short of their share first, then of any class,
+  till its kingdom is full or nothing fits (mixed armies left a square free with the points for a piece: 13–28%
+  before, none now). An upgrade never takes a class below the least the army was dealt, not only the infantry
+  ("The main thing to be sure of with high budgets is that the army fills the minimimum amount of space and has the
+  suggested minimum number of pieces for each class").
 - The Chaturaji 2027 bonuses are × 10, as is the lead a team needs to win by giving up its turns
   (*Proposed*: 100), each read from a table (`Scoring/grand-legions.json`; Chaturaji 2027's own in
   `Scoring/chaturaji-2027.json`) that can be changed apart from the code. Piece values, each piece's

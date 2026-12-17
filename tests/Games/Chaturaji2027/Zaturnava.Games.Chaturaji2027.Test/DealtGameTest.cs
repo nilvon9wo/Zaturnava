@@ -152,6 +152,40 @@ public sealed class DealtGameTest
         );
     }
 
+    [Fact]
+    public void Deal_WhenASeatKeepsAReserve_StillBuysItsLiftsFirst()
+    {
+        // Arrange - the user's issue 675, as the user put it on 2026-12-17: "points should only be kept as score if
+        // they can't be spent on any pieces or lifts that the player is allowed to have"; Black would keep all of a
+        // budget of 100 back from dearer pieces; every lift costs 1
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Dealer = _ => Swapped,
+                BudgetDealer = _ => 100,
+                Drafting = new Drafting(100, [], (_, _) => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
+                {
+                    LiftPrice = (_, _) => 1,
+                },
+            }
+        );
+
+        // Act
+        GameState dealt = rules.Deal(rules.CreateInitialState(), 4, edition: 1, reserves: [100]);
+
+        // Assert - Black buys its lifts, keeping only what they leave, just as with nothing kept back
+        GameState unreserved = rules.Deal(rules.CreateInitialState(), 4, edition: 1);
+        ImmutableHashSet<PieceId> blacks =
+            [.. dealt.Position.Occupants.Values.Where(piece => piece.Owner == Black).Select(piece => piece.Id)];
+        Assert.Equal(
+            (true, unreserved.Unspent[Black], unreserved.Lifts.Count),
+            (dealt.Lifts.Any(lift => blacks.Contains(lift.Piece)), dealt.Unspent[Black], dealt.Lifts.Count)
+        );
+    }
+
     [Theory]
     [InlineData(false, 0, 3)]
     [InlineData(true, 5, 0)]

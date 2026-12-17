@@ -8,6 +8,20 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-16
 
+- **Points left over: stronger or diverse armies** (issue 675). An army dealt at random no longer has to spend all its
+  budget on upgrades and lifts. The creator chooses: start as score (diverse, the default), buy stronger pieces, at
+  random alike, at random per army, or a surprise among the four. A diverse army fills its kingdom with pieces, then
+  buys lifts, and only then keeps up to its most starting points rather than upgrade (the user, 2026-12-17). The
+  default most is a fifth of the recommended budget (small 21, medium 23, large 35) plus all that the budget asked
+  is above it (*Proposed*), so a raised budget keeps the core near 80% and leaves the excess as score. A most set
+  more than a quarter off is warned of in amber, beside it and on its tab, but still playable. The server's dice
+  decide the random ones, and the deal records each seat's reserve, so the game replays as it was dealt. See the
+  [roadmap](grand/roadmap.md).
+- **The classes' shares are minimums** (edition 23, the user 2026-12-17). Beyond the 80% aim, an army fills its
+  kingdom with any class, those furthest short of their share first, till it is full or nothing fits; before, 13–28%
+  of mixed armies kept a square free with the points for a piece. Upgrades no longer take any class below the least
+  the army was dealt (before, only the infantry was held; at twice the budget a large army could be left one
+  artillery piece of two).
 - **Quick armies dealt by issue 668's rules** (edition 22). The aim is 80% of the kingdom. An army has a leader per 20
   squares, half infantry, and the rest even among heavy, cavalry and artillery. Within a class, core pieces come
   about 80% of the time, cheap ones 15% and dear ones 5%, and a piece already held is less likely again. Pieces are

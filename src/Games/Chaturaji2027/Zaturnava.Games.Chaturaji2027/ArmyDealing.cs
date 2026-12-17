@@ -35,4 +35,11 @@ public sealed record ArmyDealing(int Seed, bool AreAlike, int Terrain, bool HasP
     /// Makruk pieces); none, for any.
     /// </summary>
     public ImmutableList<string?>? Families { get; init; }
+
+    /// <summary>
+    /// What each seat's army keeps back of what its pieces leave, by seat, to start as its score before any of it goes
+    /// to dearer pieces or lifts (issue 675: "excess budget as initial score"); none, for a game dealt before, whose
+    /// armies keep nothing back.
+    /// </summary>
+    public ImmutableList<int>? Reserves { get; init; }
 }

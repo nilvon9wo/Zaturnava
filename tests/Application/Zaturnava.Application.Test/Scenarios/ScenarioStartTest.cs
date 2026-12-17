@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Net.NowhereAtAll.Zaturnava.Application.Games;
 using Net.NowhereAtAll.Zaturnava.Application.Scenarios;
 using Net.NowhereAtAll.Zaturnava.Application.Test.Fakes;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
@@ -221,6 +222,65 @@ public sealed class ScenarioStartTest
                 ScenarioStart.FamiliesOf([new PassAction(First).Describe()]) is null
             )
         );
+    }
+
+    [Fact]
+    public void ReservesOf_ADealKeepingSomeBackOrNone_GivesThemBackBySeat()
+    {
+        // Arrange - the user's issue 675: the second and fourth seats keep 20 back; none keeps any; a draft keeps none
+        ActionDescriptor kept = ScenarioStart.Dealt(new LoadedDice(4), reserves: [0, 20, 0, 20]);
+        ActionDescriptor none = ScenarioStart.Dealt(new LoadedDice(4), reserves: [0, 0, 0, 0]);
+        ActionDescriptor drafted =
+            ScenarioStart.Dealt(new LoadedDice(4), drafting: new DraftSettings(100), reserves: [0, 20, 0, 20]);
+
+        // Act
+        ImmutableList<int>? reserves = ScenarioStart.ReservesOf([kept]);
+
+        // Assert
+        Assert.Equal(
+            ("0|20|0|20", true, true, true, true),
+            (
+                string.Join('|', reserves!),
+                ScenarioStart.ReservesOf([none]) is null,
+                ScenarioStart.ReservesOf([drafted]) is null,
+                ScenarioStart.ReservesOf([]) is null,
+                ScenarioStart.ReservesOf([new PassAction(First).Describe()]) is null
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(SurplusUse.Stronger, null, new int[0], "0|0|0|0")]
+    [InlineData(SurplusUse.Diverse, null, new int[0], "20|20|20|20")]
+    [InlineData(SurplusUse.Diverse, 7, new int[0], "7|7|7|7")]
+    [InlineData(SurplusUse.Diverse, -3, new int[0], "0|0|0|0")]
+    [InlineData(SurplusUse.Random, null, new[] { 1 }, "0|0|0|0")]
+    [InlineData(SurplusUse.Random, null, new[] { 2 }, "20|20|20|20")]
+    [InlineData(SurplusUse.RandomEach, null, new[] { 1, 2, 2, 1 }, "0|20|20|0")]
+    [InlineData(SurplusUse.Surprise, null, new[] { 1 }, "0|0|0|0")]
+    [InlineData(SurplusUse.Surprise, null, new[] { 2 }, "20|20|20|20")]
+    [InlineData(SurplusUse.Surprise, null, new[] { 4, 2, 1, 1, 2 }, "20|0|0|20")]
+    [InlineData(SurplusUse.Diverse, null, new int[0], "65|65|65|65", 145)]
+    [InlineData(SurplusUse.Diverse, null, new int[0], "20|20|20|20", 80)]
+    [InlineData(SurplusUse.Diverse, 30, new int[0], "30|30|30|30", 145)]
+    public void ReservesOf_EachUse_KeepsBackWhatItSaysForEachSeat(
+        SurplusUse use,
+        int? most,
+        int[] rolls,
+        string expected,
+        int? asked = null
+    )
+    {
+        // Arrange - the user's issue 675, on a budget of 100 recommended, so 20 starting points recommended, and all a
+        // budget asked is above it (the user, 2026-12-17: "it isn't a real problem if there is an excess on starting
+        // score")
+        Surplus surplus = new(use, most);
+
+        // Act
+        ImmutableList<int> reserves = ScenarioStart.ReservesOf(new ScriptedDice(rolls), surplus, 100, 4, asked);
+
+        // Assert
+        Assert.Equal(expected, string.Join('|', reserves));
     }
 
     [Fact]
