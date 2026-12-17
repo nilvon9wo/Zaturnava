@@ -735,6 +735,30 @@ public sealed class ReportedBlundersTest
         Assert.Equal(new PieceId(2), Assert.IsType<PromoteAction>(action).Into);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Athena_WhenKeepingHeaviesFreeAndAMoveWouldShutAnAllysElephantIn_MakesItNot(int seed)
+    {
+        // Arrange - the user's report a2db4bd8, 2026-12-08, #564 (game 42373bb6, Chaturaji 2027): Athena, Green,
+        // moved her Horse from 25 to 40, leaving the user's Elephant in its corner on 56 three cells of nine
+        GameAction shutting = new MoveAction(Green, new CellId(25), new CellId(40));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "42373bb6.json",
+            (rules, _, action) => action.Kind == "move" && rules.Parse(action) == shutting,
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        AthenaBot athena = new(new Random(seed)) { KeepsFree = true };
+
+        // Act
+        GameAction action = await athena.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal((true, false), (request.LegalActions.Contains(shutting), action == shutting));
+    }
+
     /// <summary>In report 8f7b5d77's game, the state without Yellow's Pawn on 42.</summary>
     private static GameState WithoutYellowsPawn(GameState state) =>
         state with { Position = new Position(state.Position.Occupants.Remove(new CellId(42))) };

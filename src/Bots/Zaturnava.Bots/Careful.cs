@@ -1081,21 +1081,60 @@ internal static class Careful
     /// the way of an enemy Pawn near promoting (<see cref="Unblocks"/>), for a bot whose network may judge one well,
     /// all but won or lost (the user's reports of 2026-11-28, #430, 2026-12-01, #434 and #448); as it is, if every
     /// move would. Or, if <paramref name="onlyTheMoved"/>, as before 2026-12-04: without the moves that leave the piece
-    /// moved unguarded (<see cref="Hangs"/>) instead.
+    /// moved unguarded (<see cref="Hangs"/>) instead. If <paramref name="keepsFree"/>, without the moves that shut a
+    /// heavy of the team in (<see cref="Boxes"/>) too.
     /// </summary>
-    internal static DecisionRequest Guarded(DecisionRequest request, bool onlyTheMoved = false, bool isTimed = true)
+    internal static DecisionRequest Guarded(
+        DecisionRequest request,
+        bool onlyTheMoved = false,
+        bool isTimed = true,
+        bool keepsFree = false
+    )
     {
         ImmutableHashSet<PieceId> losing = onlyTheMoved ? [] : LosingOf(request, request.State, isTimed);
+        ImmutableDictionary<PieceId, int> freedom = keepsFree ? FreedomOf(request, request.State) : [];
         ImmutableList<GameAction> kept =
         [
             .. request.LegalActions.Where(action =>
                 !(onlyTheMoved ? Hangs(request, action) : Exposes(request, action, losing, isTimed))
                 && !Unblocks(request, action)
+                && !(keepsFree && Boxes(request, action, freedom))
             ),
         ];
         return kept.IsEmpty
             ? request
             : request with { LegalActions = kept };
+    }
+
+    /// <summary>
+    /// The most cells a heavy of the team may have to move to and count as shut in (<see cref="Boxes"/>): three, the
+    /// user's Elephant in report a2db4bd8 left two empty cells and a capture. Not leaders, whose palaces often hold
+    /// them to as few.
+    /// </summary>
+    internal const int Boxed = 3;
+
+    /// <summary>
+    /// Whether the move leaves a heavy of the team, the bot's own or an ally's, with no more than
+    /// <see cref="Boxed"/> cells to move to, where it had more before (<paramref name="freedom"/>,
+    /// <see cref="FreedomOf"/>): a weapon shut in, lost without a capture (the user's report a2db4bd8, 2026-12-08,
+    /// #564, game 42373bb6: Athena, Green, moved her Horse from 25 to 40, leaving the user's Elephant in its corner
+    /// on 56 three cells of nine, "now trapping my own rook!").
+    /// </summary>
+    internal static bool Boxes(DecisionRequest request, GameAction action, ImmutableDictionary<PieceId, int> freedom) =>
+        action is MoveAction
+        && FreedomOf(request, request.Rules.ApplyLegal(request.State, action).State)
+            .Any(after => after.Value <= Boxed && freedom.GetValueOrDefault(after.Key) > Boxed);
+
+    /// <summary>How many cells each heavy of the team could move to, as the rules let it.</summary>
+    internal static ImmutableDictionary<PieceId, int> FreedomOf(DecisionRequest request, GameState state)
+    {
+        ILookup<PieceId, CellId> targets = state.Seats
+            .Where(seat => state.Teams.AreAllied(seat.Id, request.Seat))
+            .SelectMany(seat => request.Rules.MovesOf(state, seat.Id))
+            .ToLookup(move => move.Attacker.Id, move => move.Target);
+        return state.Position.Occupants.Values
+            .Where(piece => state.Teams.AreAllied(piece.Owner, request.Seat) && request.Rules.IsHeavy(piece.Kind))
+            .ToImmutableDictionary(piece => piece.Id, piece => targets[piece.Id].Distinct().Count());
     }
 
     /// <summary>
