@@ -673,6 +673,53 @@ public sealed class ReportedBlundersTest
         Assert.Equal(TakingTheChancellor, action);
     }
 
+    [Fact]
+    public void Appraisal_WhenAnAllyMovingFirstWouldTakeAnEnemyLeaderThatAttacksItsPawn_CountsTheThreat()
+    {
+        // Arrange - the user's report 8f7b5d77, 2026-12-13, #672: Green, Sage, moving the user's army, its dice
+        // letting it step the user's Pawn from 25 to 33, beside Yellow's Raja on 40, which could take the Pawn; but the
+        // user moves before Yellow ("I would have been able to take the raja before yellow could move!")
+        (IRulesApplying rules, GameState state) = Replayed("a270d386.json", Green, 38, 21);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        // without Yellow's Pawn on 42, the stepped Pawn's other target, so that the Raja is all it threatens
+        GameState stepped = WithoutYellowsPawn(
+            rules.ApplyLegal(state, new MoveAction(Green, new CellId(25), new CellId(33))).State
+        );
+        GameState passed = WithoutYellowsPawn(rules.ApplyLegal(state, new PassAction(Green)).State);
+        SageWeights onlyChances = new(0, 0, 0, 0, 0, Exposure: 0, Chances: 1);
+
+        // Act
+        double chances = Appraisal.ValueOf(request, stepped, onlyChances);
+
+        // Assert
+        Assert.True(
+            chances > Appraisal.ValueOf(request, passed, onlyChances),
+            $"chances {chances} counted no more than standing still"
+        );
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Athena_WhenStrikingAndAnAllyMovingFirstWouldTakeTheEnemyRaja_StepsItsPawnUp(int seed)
+    {
+        // Arrange - the user's report 8f7b5d77, as above
+        (IRulesApplying rules, GameState state) = Replayed("a270d386.json", Green, 38, 21);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        AthenaBot athena = new(new Random(seed)) { Strikes = true };
+
+        // Act
+        GameAction action = await athena.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(new MoveAction(Green, new CellId(25), new CellId(33)), action);
+    }
+
+    /// <summary>In report 8f7b5d77's game, the state without Yellow's Pawn on 42.</summary>
+    private static GameState WithoutYellowsPawn(GameState state) =>
+        state with { Position = new Position(state.Position.Occupants.Remove(new CellId(42))) };
+
     /// <summary>What the team could lose next, a piece it may strike first for, as likely as it fails to.</summary>
     private static int ForestalledExposure(DecisionRequest request, GameState state) =>
         Careful.Exposure(

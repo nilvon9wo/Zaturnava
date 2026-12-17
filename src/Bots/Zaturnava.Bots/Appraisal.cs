@@ -304,11 +304,18 @@ internal static class Appraisal
                 .SelectMany(occupant => theirs[occupant.Key])
                 .Select(attack => attack.Attacker.Id),
         ];
+        // unless a piece of the team attacking it moves first, and takes it before it can take (the user's report
+        // 8f7b5d77, 2026-12-13, #672: Sage, Green, would not step the user's Pawn up to Yellow's Raja, which could
+        // take the Pawn, though the user, moving before Yellow, would take the Raja first)
+        bool IsForestalled(CellId cell, Piece piece) =>
+            ours[cell].Any(attack => turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue)
+                < turns.GetValueOrDefault(piece.Owner, int.MaxValue)
+            );
         ImmutableList<(CellId Cell, Piece Piece, int Won)> threatened =
         [
             .. state.Position.Occupants
                 .Where(occupant => !state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
-                    && !takers.Contains(occupant.Value.Id)
+                    && (!takers.Contains(occupant.Value.Id) || IsForestalled(occupant.Key, occupant.Value))
                 )
                 .Select(occupant => (occupant.Key, occupant.Value, Careful.Exchange(
                     request.Rules.WorthOf(occupant.Value.Kind),
