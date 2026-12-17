@@ -25,26 +25,30 @@ internal static class SelfPlayCommand
 
     private static readonly JsonSerializerOptions Indented = new(JsonSerializerOptions.Web) { WriteIndented = true };
 
-    private static readonly RulesetCatalog Rulesets = new([new Chaturaji2027Rules(), .. GrandLegionsRules.Quick]);
+    /// <summary>The rulesets the runner plays.</summary>
+    internal static RulesetCatalog Rulesets { get; } = new([new Chaturaji2027Rules(), .. GrandLegionsRules.Quick]);
 
-    private static readonly ImmutableList<IBotPlaying> Bots =
+    private static readonly ImmutableList<IBotPlaying> Bots = BotsWith(Random.Shared);
+
+    /// <summary>Our bots, each choosing by <paramref name="random"/> where it chooses at random.</summary>
+    internal static ImmutableList<IBotPlaying> BotsWith(Random random) =>
     [
-        new AthenaBot(Random.Shared),
-        new PythiaBot(Random.Shared),
-        new TacticianBot(Random.Shared),
-        new SageBot(Random.Shared),
-        new MetisBot(Random.Shared),
-        .. FamilyBot.All(Random.Shared),
-        new ArgusBot(Random.Shared),
-        new CroesusBot(Random.Shared),
-        new MidasBot(Random.Shared),
-        new SolomonBot(Random.Shared),
-        NoviceBot.Icarus(Random.Shared),
-        NoviceBot.Echo(Random.Shared),
-        .. NoviceBot.Faint(Random.Shared),
-        StumblerBot.Epimetheus(Random.Shared),
-        StumblerBot.Narcissus(Random.Shared),
-        new RandomBot(Random.Shared),
+        new AthenaBot(random),
+        new PythiaBot(random),
+        new TacticianBot(random),
+        new SageBot(random),
+        new MetisBot(random),
+        .. FamilyBot.All(random),
+        new ArgusBot(random),
+        new CroesusBot(random),
+        new MidasBot(random),
+        new SolomonBot(random),
+        NoviceBot.Icarus(random),
+        NoviceBot.Echo(random),
+        .. NoviceBot.Faint(random),
+        StumblerBot.Epimetheus(random),
+        StumblerBot.Narcissus(random),
+        new RandomBot(random),
     ];
 
     public static async Task<int> Run(

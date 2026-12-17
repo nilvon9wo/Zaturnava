@@ -523,6 +523,32 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [InlineData(3)]
+    public async Task Metis_WhenAnAllysBishopCouldTakeAMinisterAttackedThreeTimes_LeavesIt(int seed)
+    {
+        // Arrange - the user's report ccd533f0 of 2026-12-06 (game d4a0f510, Grand Legions large): Metis, Green,
+        // moving the user's army, took Yellow's Minister (5) with the user's Bishop (12) from 77 to 110, where Yellow's
+        // Minister and Chancellor and Red's Dragon Horse attacked it; Red's Dragon Horse took it ("WTF did Metis
+        // sacrifice my bishop for a minister?")
+        GameAction sacrifice = new MoveAction(Green, new CellId(77), new CellId(110));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "d4a0f510.json",
+            (rules, _, action) => action.Kind == "move" && rules.Parse(action) == sacrifice,
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        MetisBot metis = new(new Random(seed));
+
+        // Act
+        GameAction action = await metis.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal((true, false), (request.LegalActions.Contains(sacrifice), action == sacrifice));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
     public async Task Palamedes_WhenItsAllysTaflPiecesMayStillTakeByCustody_ProposesNoEnd(int seed)
     {
         // Arrange - the user's report fdd33720 of 2026-12-06 (game 001c0f4e, Grand Legions large): Palamedes, Red,

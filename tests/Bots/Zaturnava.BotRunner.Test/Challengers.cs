@@ -553,3 +553,38 @@ public sealed class HuntingTactician(Random random) : Challenger(
     "tactician-hunting",
     "hunting heavies"
 );
+
+/// <summary>
+/// Metis, valuing a piece as a weapon and as a target, not for existing (the user, 2026-12-04: "we don't get points
+/// for existence. It's only worth more as a target or as a weapon"; 2026-12-17: "playing for points is just 2D
+/// backgammon and short term gains will often lead to long term losses"): each piece on the board counts a quarter of
+/// its price, every cell each side attacks a point, and what an enemy could take next at its full price, as Metis
+/// counts it. Metis counts every piece at its price and attacks at nothing, so it promotes for the price (#559, #560:
+/// a Silver General on an enemy throne, the user's Shogi Knight a Gold General "with limited mobility and no support
+/// surrounded by enemies") and trades a strong piece for a weak leader (#664).
+/// </summary>
+public sealed class ArmedMetis(Random random) : Challenger(
+    new SageBot(
+        random,
+        Armed(SageWeights.Default),
+        SageWeights.Learned.ToImmutableDictionary(learned => learned.Key, learned => Armed(learned.Value))
+    ),
+    "metis-armed",
+    "as weapons and targets"
+)
+{
+    private const double Existing = 0.25;
+
+    private static SageWeights Armed(SageWeights weights) =>
+        weights with
+        {
+            Score = Sided.Alike(0),
+            Material = new Sided(
+                weights.Material.Own * Existing,
+                weights.Material.Ally * Existing,
+                weights.Material.Enemy * Existing
+            ),
+            Mobility = Sided.Alike(1),
+            Exposure = Math.Max(weights.Exposure, Math.Max(weights.Material.Own, weights.Material.Ally)),
+        };
+}

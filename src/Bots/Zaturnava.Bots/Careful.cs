@@ -1093,18 +1093,52 @@ internal static class Careful
     {
         ImmutableHashSet<PieceId> losing = onlyTheMoved ? [] : LosingOf(request, request.State, isTimed);
         ImmutableDictionary<PieceId, int> freedom = keepsFree ? FreedomOf(request, request.State) : [];
+        ILookup<CellId, Attack> threats = AttacksBy(request, request.State, isAllied: false);
+        double trapped = TrapThreat(
+            request,
+            request.State,
+            threats,
+            AttacksBy(request, request.State, isAllied: true)
+        );
         ImmutableList<GameAction> kept =
         [
             .. request.LegalActions.Where(action =>
                 !(onlyTheMoved ? Hangs(request, action) : Exposes(request, action, losing, isTimed))
                 && !Unblocks(request, action)
                 && !(keepsFree && Boxes(request, action, freedom))
+                && !Doubles(request, action, trapped, threats)
             ),
         ];
         return kept.IsEmpty
             ? request
             : request with { LegalActions = kept };
     }
+
+    /// <summary>
+    /// Whether the move, taking nothing, leaves the team more to lose to an enemy's two moves in one turn than it had
+    /// (<see cref="TrapThreat"/>, which was <paramref name="trapped"/>): a leader or heavy stepped, or left, where an
+    /// enemy army moving before it may come and take it on a lucky roll (the user's report 3788f725, 2026-12-06, game
+    /// ffd8fbd2: Pythia, Green, moved the user's Elephant from beside her Raja to 32, "where Red's Elephant, on 23,
+    /// took it with its next turn's two moves": "from where her king was defending it to somewhere it was defenseless
+    /// and useless"). Not a piece fleeing, attacked where it stands (<paramref name="threats"/>): a chance of being
+    /// caught is better than being taken where it is.
+    /// </summary>
+    private static bool Doubles(
+        DecisionRequest request,
+        GameAction action,
+        double trapped,
+        ILookup<CellId, Attack> threats
+    ) =>
+        action is MoveAction move
+        && request.State.Position.PieceAt(move.To) is null
+        && !threats.Contains(move.From)
+        && request.Rules.ApplyLegal(request.State, action).State is var after
+        && TrapThreat(
+            request,
+            after,
+            AttacksBy(request, after, isAllied: false),
+            AttacksBy(request, after, isAllied: true)
+        ) > trapped;
 
     /// <summary>
     /// The most cells a heavy of the team may have to move to and count as shut in (<see cref="Boxes"/>): three, the
