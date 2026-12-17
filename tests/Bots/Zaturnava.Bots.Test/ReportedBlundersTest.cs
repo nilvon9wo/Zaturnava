@@ -524,6 +524,36 @@ public sealed class ReportedBlundersTest
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
+    public async Task Athena_WhenTheEnemyRajaIsNearerHerThroneThanHersWouldBe_KeepsHerRajaFromWanderingFurther(int seed)
+    {
+        // Arrange - the user's report 503714f3 of 2026-12-17 (game c56dea38, Chaturaji 2027): Green, Athena, walked her
+        // Raja from her throne on 60 through 51, 44 and 35 to 26, 17 and 9, deep in Black's side, while Red's Raja
+        // came 31, 38, 46, 54, 53, and took her throne on 60; "Again green abandoned the throne to go wondering in
+        // black territory, letting red destroy its army and take its throne!". At 35 her Raja was three steps from her
+        // throne and Red's on 38 three too: 26 is four
+        SeatId green = new(2);
+        CellId throne = new(60);
+        (IRulesApplying rules, GameState state) = Replayed("c56dea38.json", green, 35, 26);
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new AthenaBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.False(
+            action is MoveAction { From.Value: 35 } move && StepsOf(move.To, throne) > StepsOf(move.From, throne),
+            $"{action}"
+        );
+    }
+
+    /// <summary>How many steps a Raja takes between two cells of the Chaturaji board, eight to a row.</summary>
+    private static int StepsOf(CellId from, CellId to) =>
+        Math.Max(Math.Abs((from.Value % 8) - (to.Value % 8)), Math.Abs((from.Value / 8) - (to.Value / 8)));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
     public async Task Metis_WhenAnAllysBishopCouldTakeAMinisterAttackedThreeTimes_LeavesIt(int seed)
     {
         // Arrange - the user's report ccd533f0 of 2026-12-06 (game d4a0f510, Grand Legions large): Metis, Green,

@@ -111,7 +111,8 @@ where they choose differently, plays each choice out `rollouts` times with the `
 dice for each pair of play-outs). With `games` (a file or a folder of histories), it also finds positions where the
 two bots choose differently, every `every`th decision, up to `found` of them. `artifacts/positions/results.json`
 tells, position by position, how each choice fared (won, lost, the final lead) and, over them all, whether the
-challenger chose better. With no request, it is skipped, as on CI.
+challenger chose better. Once done, the request is renamed `request.json.done`, so the next run of the tests does
+not play it again. With no request, it is skipped, as on CI.
 
 ### Blunders in games played
 

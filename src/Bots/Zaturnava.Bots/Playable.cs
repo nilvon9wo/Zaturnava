@@ -52,6 +52,7 @@ internal static class Playable
         [
             .. playable.Where(action => !FreesForTheOccupier(request, action)
                 && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
+                && !Strays(request, action)
             ),
         ];
         ImmutableList<GameAction> kept = [.. useful.Where(action => !TradesDown(request, action))];
@@ -62,6 +63,51 @@ internal static class Playable
             (_, true) => useful,
             _ => kept,
         };
+    }
+
+    /// <summary>
+    /// Whether the move takes the bot's own leader further from its throne, not held by an enemy, to where it is as far
+    /// from it as the nearest enemy leader is, or further: a race home it could no longer win (the user's reports
+    /// 07acb743, 2026-12-05, Pythia, and 503714f3, 2026-12-17, Athena: Green's Raja walked from its throne into Black's
+    /// corner, and Red's took the throne and Green's army; "it had no business in that area to begin with"; "Again
+    /// green abandoned the throne to go wondering in black territory, letting red destroy its army and take its
+    /// throne!"; and 2026-12-10: "The raja needs to be taken _before_ it takes the throne"). Not a move taking an
+    /// enemy leader, nor one onto an enemy throne: racing for a throne is risk and reward, for the bot to weigh. Steps
+    /// are counted as a king steps, across the board's layout.
+    /// </summary>
+    private static bool Strays(DecisionRequest request, GameAction action)
+    {
+        GameState state = request.State;
+        if (action is not MoveAction move
+            || state.Position.PieceAt(move.From) is not { } leader
+            || leader.Owner != request.Seat
+            || !request.Rules.IsLeader(leader.Kind)
+            || !request.Rules.ThronesOf(state).TryGetValue(request.Seat, out CellId throne)
+            || (state.Position.PieceAt(throne) is { } held && !state.Teams.AreAllied(held.Owner, request.Seat))
+            || (state.Position.PieceAt(move.To) is { } taken && request.Rules.IsLeader(taken.Kind))
+            || request.Rules.ThronesOf(state).Any(other => other.Value == move.To
+                && !state.Teams.AreAllied(other.Key, request.Seat)
+            ))
+        {
+            return false;
+        }
+
+        int Steps(CellId from) => StepsBetween(request.Rules, from, throne);
+        int after = Steps(move.To);
+        return after > Steps(move.From)
+            && state.Position.Occupants
+                .Where(occupant => request.Rules.IsLeader(occupant.Value.Kind)
+                    && !state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                )
+                .Any(occupant => Steps(occupant.Key) <= after);
+    }
+
+    /// <summary>How many steps a king would take between the two cells, across the board's layout.</summary>
+    private static int StepsBetween(IRulesApplying rules, CellId from, CellId to)
+    {
+        CellLayout one = rules.Topology.LayoutOf(from);
+        CellLayout other = rules.Topology.LayoutOf(to);
+        return (int)Math.Round(Math.Max(Math.Abs(one.X - other.X), Math.Abs(one.Y - other.Y)));
     }
 
     /// <summary>

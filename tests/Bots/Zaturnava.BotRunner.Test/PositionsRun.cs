@@ -52,6 +52,9 @@ public sealed class PositionsRun
             );
         }
 
+        // the request answered, set aside, so that the next run of the tests does not play it again
+        File.Move(requestPath, requestPath + ".done", overwrite: true);
+
         // Assert
         Assert.NotEmpty(judged);
     }
@@ -343,7 +346,7 @@ public sealed class PositionsRun
     }
 
     /// <summary>
-    /// The challenger and its base bot; the bot that plays every seat in the play-outs (Athena, quick, unless named), how
+    /// The challenger and its base bot; the bot that plays every seat in the play-outs (Athena, unless named), how
     /// many play-outs each choice gets, the most steps in each, and how many play at once; the seed of both bots'
     /// choices and of each play-out's dice; the positions named; and a file of games, or a folder of them, to find more
     /// in, of the ruleset named or any, every so many decisions, up to so many found.
