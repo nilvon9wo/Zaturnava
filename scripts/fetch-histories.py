@@ -1,11 +1,15 @@
 """Download the server's finished games, for the bots to be checked against (BlunderRun):
 
     py -3 scripts/fetch-histories.py [--server https://zaturnava.runasp.net/] [--out artifacts/blunders/histories.json]
+                                     [--most N]
     py -3 scripts/fetch-histories.py --game GAME_ID       (one game, finished or not)
     py -3 scripts/fetch-histories.py --report REPORT_ID   (a bug report, and its game)
     py -3 scripts/fetch-histories.py --reports            (every bug report, and each one's game)
 
-Writes every finished game's history (api/history) as one JSON array. With the file there, the BotRunner tests'
+Writes every finished game's history as one JSON array: the finished games listed a page at a time (api/games), each
+one's history then fetched alone, a little apart, as the shared server asks; api/history, which sends them all in one
+answer, answered nothing at all once there were a few hundred (2026-12-17). --most keeps to the newest so many games.
+With the file there, the BotRunner tests'
 BlunderRun replays each game and looks for bots' moves that lost a piece at once; without it, BlunderRun is skipped.
 With --game, that one game's history, as a one-game array, to artifacts/reports/GAME_ID.json; with --report, the
 report (api/bug-reports/REPORT_ID) to artifacts/reports/REPORT_ID.report.json, and its game's history, cut to the
@@ -16,15 +20,28 @@ so, and the list of them as artifacts/reports/reports.json.
 import argparse
 import json
 import os
+import time
 import urllib.error
 import urllib.request
+
+# The most games the server lists at once (GameQuery.MaximumPageSize).
+PAGE_SIZE = 100
+# Seconds between requests, so that a long fetch stays well within the server's limits.
+PAUSE = 0.25
 
 
 def fetched(server, path):
     """The JSON the server answers at the path."""
     request = urllib.request.Request(server.rstrip("/") + "/" + path, headers={"User-Agent": "histories"})
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return json.load(response)
+    for wait in (5, 15, 45, None):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            # too busy (429), or the server between deploys (503): wait, and ask again
+            if error.code not in (429, 503) or wait is None:
+                raise
+            time.sleep(wait)
 
 
 def written(path, value):
@@ -54,6 +71,7 @@ def main():
     parser.add_argument("--game")
     parser.add_argument("--report")
     parser.add_argument("--reports", action="store_true")
+    parser.add_argument("--most", type=int, help="only the newest so many finished games")
     arguments = parser.parse_args()
     folder = os.path.join("artifacts", "reports")
     if arguments.reports:
@@ -70,9 +88,28 @@ def main():
         path = written(os.path.join(folder, arguments.game + ".json"), [history])
         print(f"{len(history['actions'])} actions written to {path}")
         return
-    games = fetched(arguments.server, "api/history")
+    games = []
+    for game_id in finished(arguments.server, arguments.most):
+        try:
+            games.append(fetched(arguments.server, f"api/games/{game_id}/history"))
+        except urllib.error.HTTPError as error:
+            print(f"game {game_id[:8]}: {error.code}, skipped")
+        time.sleep(PAUSE)
     written(arguments.out, games)
     print(f"{len(games)} finished games written to {arguments.out}")
+
+
+def finished(server, most):
+    """The ids of the server's finished games, newest first, at most `most` of them (every one, if none)."""
+    ids, page = [], 1
+    while most is None or len(ids) < most:
+        listed = fetched(server, f"api/games?over=true&page={page}&pageSize={PAGE_SIZE}")
+        ids += [game["id"] for game in listed["games"]]
+        if not listed["games"] or page * PAGE_SIZE >= listed["total"]:
+            break
+        page += 1
+        time.sleep(PAUSE)
+    return ids if most is None else ids[:most]
 
 
 if __name__ == "__main__":

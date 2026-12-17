@@ -22,7 +22,8 @@ public sealed class QuickArmyTest
 
     /// <summary>
     /// Budgets from the recommended one to the cap (every square of the kingdom at the dearest piece's price), in
-    /// quarters of the way between, and the 211 the user set on the small board (their report of 2026-12-04).
+    /// quarters of the way between, and the 211 the user set on the small board (their report of 2026-12-04). The cap
+    /// is the one of the edition dealt from, whose dearest piece is the Dragon King, not the Prophet that came later.
     /// </summary>
     public static TheoryData<string, int> GamesAndBudgets
     {
@@ -32,7 +33,7 @@ public sealed class QuickArmyTest
             foreach (QuickGame quick in QuickGame.All)
             {
                 int recommended = QuickArmy.BudgetOf(quick with { Edition = QuickArmy.PalacesAnywhereEdition });
-                int cap = GrandLegionsRules.RulesOf(quick).DraftBudgetLimit!.Value;
+                int cap = CapAt(quick, Chaturaji2027Rules.FreeFlightEdition);
                 IEnumerable<int> budgets = Enumerable.Range(0, 5)
                     .Select(step => recommended + ((cap - recommended) * step / 4))
                     .Append(211)
@@ -46,6 +47,17 @@ public sealed class QuickArmyTest
             return data;
         }
     }
+
+    /// <summary>
+    /// The game's cap (every square of its kingdom at the dearest piece's price) as it was in a game of
+    /// <paramref name="edition"/>: its dearest piece then, the Dragon King, before the Prophet came (edition 24).
+    /// </summary>
+    private static int CapAt(QuickGame quick, int edition) =>
+        GrandLegionsRules.RulesOf(quick).DraftBudgetLimit!.Value
+        / GrandLegionsPieces.Catalogue.Max(piece => piece.Value)
+        * GrandLegionsPieces.Catalogue
+            .Where(piece => piece.Edition <= edition)
+            .Max(piece => piece.ValueAt(edition));
 
     [Theory]
     [MemberData(nameof(GamesAndBudgets))]
@@ -76,7 +88,7 @@ public sealed class QuickArmyTest
     {
         // Arrange - the small board at the cap, every square at the dearest leader's price
         QuickGame played = QuickGame.Small with { Edition = QuickArmy.PalacesAnywhereEdition };
-        int cap = GrandLegionsRules.RulesOf(QuickGame.Small).DraftBudgetLimit!.Value;
+        int cap = CapAt(QuickGame.Small, played.Edition);
         QuickGame game = played with { Budget = cap };
 
         // Act
@@ -625,7 +637,7 @@ public sealed class QuickArmyTest
         {
             Edition = QuickArmy.PalacesAnywhereEdition,
         };
-        int most = GrandLegionsRules.RulesOf(huge).DraftBudgetLimit!.Value;
+        int most = CapAt(huge, huge.Edition);
 
         // Act
         string dealt = string.Join(
@@ -795,6 +807,25 @@ public sealed class QuickArmyTest
 
         // Assert
         Assert.Equal(isDealt, pieces.Any(piece => piece.Id == GrandLegionsPieces.Evangelist));
+    }
+
+    [Theory]
+    [InlineData(GrandLegionsPieces.ConvertersAdded, "abbot|apostle|evangelist|missionary|prophet")]
+    [InlineData(GrandLegionsPieces.ConvertersAdded - 1, "evangelist")]
+    public void OfFamily_ForOthello_IsTheEvangelistAndItsKinFromTheirEdition(int edition, string expected)
+    {
+        // Arrange - the user, 2026-12-17: the Evangelist's kin "will all be available to Desdemona for drafting"; a
+        // game dealt before still deals as then
+        QuickGame game = QuickGame.Large with { Edition = edition };
+
+        // Act
+        ImmutableList<GrandPiece> pieces = QuickArmy.OfFamily(QuickArmy.Eligible(game), "Othello", game.Edition);
+
+        // Assert
+        Assert.Equal(
+            expected,
+            string.Join('|', pieces.Select(piece => piece.Id.Value).Order(StringComparer.Ordinal))
+        );
     }
 
     [Theory]

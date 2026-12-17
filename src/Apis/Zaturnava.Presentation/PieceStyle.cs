@@ -62,15 +62,24 @@ public static partial class PieceStyle
         "M-0.46 0.02L-0.3 -0.08L-0.27 -0.03L-0.43 0.07Z"
             + "M-0.46 0.08A0.04 0.04 0 1 1 -0.38 0.08A0.04 0.04 0 1 1 -0.46 0.08Z";
 
+    /// <summary>The Evangelist's cross.</summary>
+    private const string Cross = "M-0.05 -0.3H0.05V-0.14H0.2V-0.04H0.05V0.3H-0.05V-0.04H-0.2V-0.14H-0.05Z";
+
+    /// <summary>A diagonal cross, as the Abbot slides.</summary>
+    private const string Saltire =
+        "M-0.26 -0.2L-0.2 -0.26L0.26 0.2L0.2 0.26Z" + "M0.2 -0.26L0.26 -0.2L-0.2 0.26L-0.26 0.2Z";
+
     /// <summary>
     /// SVG path data for each symbol a marked piece is drawn with (Proposed), about the piece's centre as a shape is,
     /// alike for pieces alike (Stated): a star for every General; a shield for the Guard, a fan for the Advisor, a
     /// scroll for the Minister, a tiara for the Noble, a plumed cap for the Courtier, a sword for a Soldier; a lance
     /// with its pennant; a camel, an elephant, a giraffe, three dots for the Threeleaper, a catapult for the War
     /// Engine; a cannon on its wheel, and a grasshopper; a draughtsman for the Man of Checkers, a horned helmet for
-    /// the Swede; a messenger's winged hat for the Courier; a cross for the Evangelist. A piece drawn as a chess
-    /// piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon and
-    /// Chancellor a small horseshoe, as they leap as a Knight does too, and the Manchu Chariot a small cannon
+    /// the Swede; a messenger's winged hat for the Courier; a cross for the Evangelist, and for its kin a cross of how
+    /// each moves: the Missionary's arrow-tipped, along the lines it slides; the Abbot's a saltire, diagonal; the
+    /// Apostle's the Evangelist's with the Knight's horseshoe; the Prophet's both crosses at once. A piece drawn as a
+    /// chess piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon
+    /// and Chancellor a small horseshoe, as they leap as a Knight does too, and the Manchu Chariot a small cannon
     /// besides, as it also takes as a Cannon does; and the Knight's kin the mark of how they differ: the Knightrider
     /// speed lines, as it rides on, the Zebra stripes, the Xiangqi Horse a block, as its leap may be blocked, and the
     /// Shogi Knight an arrow pointing ahead, as it leaps only forward.
@@ -170,10 +179,19 @@ public static partial class PieceStyle
                     + "M-0.14 -0.02L-0.38 -0.26L-0.32 -0.16L-0.42 -0.18L-0.32 -0.08L-0.4 -0.06L-0.15 0.03Z"
                     + "M0.15 0.03L0.4 -0.06L0.32 -0.08L0.42 -0.18L0.32 -0.16L0.38 -0.26L0.14 -0.02Z"
             )
+            .Add("cross", Cross)
             .Add(
-                "cross",
-                "M-0.05 -0.3H0.05V-0.14H0.2V-0.04H0.05V0.3H-0.05V-0.04H-0.2V-0.14H-0.05Z"
+                "compass-cross",
+                "M-0.04 -0.2H0.04V0.2H-0.04Z"
+                    + "M-0.2 -0.04H0.2V0.04H-0.2Z"
+                    + "M0 -0.32L0.1 -0.2H-0.1Z"
+                    + "M0 0.32L-0.1 0.2H0.1Z"
+                    + "M0.32 0L0.2 0.1V-0.1Z"
+                    + "M-0.32 0L-0.2 -0.1V0.1Z"
             )
+            .Add("saltire", Saltire)
+            .Add("leaping-cross", Cross + KnightsLeap)
+            .Add("star-cross", "M-0.04 -0.3H0.04V0.3H-0.04Z" + "M-0.3 -0.04H0.3V0.04H-0.3Z" + Saltire)
             .Add(
                 "viking-helmet",
                 "M-0.2 0.1Q-0.2 -0.2 0 -0.2Q0.2 -0.2 0.2 0.1Z"

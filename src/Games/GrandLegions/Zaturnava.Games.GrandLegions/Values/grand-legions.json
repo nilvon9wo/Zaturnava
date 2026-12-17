@@ -46,5 +46,9 @@
   "berolina-pawn": 5,
   "manchu-chariot": 24,
   "courier": 9,
-  "evangelist": 70
+  "evangelist": 70,
+  "missionary": 76,
+  "abbot": 74,
+  "apostle": 78,
+  "prophet": 89
 }

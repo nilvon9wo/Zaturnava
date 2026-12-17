@@ -14,7 +14,8 @@ Each round:
 3. tells how she did: won, lost and drawn (a game that reached --max-steps going to the team with more
    points), and her share, a draw counting half. Each round is a line of rounds.jsonl; the network with the
    best share so far is copied to best.json. A share of at least 55% over 400 games is the bar for calling
-   her stronger than Sage: a round of fewer games that meets it plays on to 400, to confirm it;
+   her stronger than Sage, or 50% at a ruleset with no network shipped yet, so that she plays it at all: a round of
+   fewer games that meets it plays on to 400, to confirm it;
 4. with --ship, a network that meets the bar, and beats the one these rounds last shipped (shipped.json), is
    shipped (scripts/ship-network.py) for the next build, and the overnight run told to rebuild its runner
    (artifacts/overnight/rebuild), so that its tournament rates her by it. A network shipped by hand, with no
@@ -42,6 +43,10 @@ rate_bots = importlib.import_module("rate-bots")
 ship_network = importlib.import_module("ship-network")
 
 BAR = 0.55
+# The bar at a ruleset with no network shipped at all: holding even with Sage, so that Athena plays it and is rated
+# there (the user, 2026-12-17, of Athena never offered at Grand Legions medium and large: "Why ... hasn't she been
+# playing at those size?"); a network replacing one shipped still has to meet BAR.
+FIRST_BAR = 0.5
 # The games a share must hold to meet the bar: a round of fewer that meets it plays on to so many (confirming it).
 BAR_GAMES = 400
 # Left for the overnight run, once a network is shipped: it rebuilds its bot runner before its next step.
@@ -170,13 +175,18 @@ def played(parts):
     return count
 
 
+def bar_for(ruleset):
+    """The share a network must hold to ship at the ruleset: FIRST_BAR if none is shipped there yet, else BAR."""
+    return BAR if os.path.exists(os.path.join(ship_network.NETWORKS, ruleset + ".json")) else FIRST_BAR
+
+
 def confirmed(runner, folder, number, network, options, won, lost, drawn):
     """
     The round's wins, losses and draws, played on to BAR_GAMES if its share meets the bar on fewer: the overnight
     run's rounds play 200 games each, which alone could never meet it (the user, 2026-12-09: train every size).
     """
     games = won + lost + drawn
-    if (won + drawn / 2) / max(1, games) < BAR or games >= BAR_GAMES:
+    if (won + drawn / 2) / max(1, games) < bar_for(options.ruleset) or games >= BAR_GAMES:
         return won, lost, drawn
     more = argparse.Namespace(**vars(options))
     more.games = -(-(BAR_GAMES - games) // len(SIDES))
@@ -257,7 +267,7 @@ def main():
             log.write(json.dumps(record) + "\n")
         if best is None or share > best:
             shutil.copyfile(network, os.path.join(options.folder, "best.json"))
-        meets = share >= BAR and won + lost + drawn >= BAR_GAMES
+        meets = share >= bar_for(options.ruleset) and won + lost + drawn >= BAR_GAMES
         verdict = "meets the bar" if meets else "below the bar"
         print(f"round {number}: won {won}, lost {lost}, drawn {drawn}; share {share:.1%}, {verdict}", flush=True)
         if meets and options.ship and shipped(options.folder, options.ruleset, number, network, share):

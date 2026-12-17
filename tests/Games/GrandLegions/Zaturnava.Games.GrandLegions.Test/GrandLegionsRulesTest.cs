@@ -1114,6 +1114,34 @@ public sealed class GrandLegionsRulesTest
         return new CellId(((side - 1 - rows) * side) + 2);
     }
 
+    [Fact]
+    public void ApplyLegal_WhenAMissionarySlidesUpToCloseALine_ConvertsItAndTakesNothing()
+    {
+        // Arrange - the user, 2026-12-17: the Evangelist's kin, "Everything the same as Evangelist except
+        // movement"; on the small board, 6 × 6, Black's Missionary on f1 slides to f4, next to Yellow's Rook on f5,
+        // Black's Minister beyond on f6
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        CellId from = new(5);
+        CellId to = new((3 * side) + 5);
+        CellId rook = new((4 * side) + 5);
+        GameState state = BlackDeciding(
+            rules,
+            (from, BlackPiece(GrandLegionsPieces.Missionary)),
+            (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1))),
+            (new CellId((5 * side) + 5), new Piece(new PieceId(3), GrandLegionsPieces.Minister, new SeatId(0)))
+        );
+        GameAction slide = rules.LegalActions(state)
+            .OfType<MoveAction>()
+            .Single(move => move.From == from && move.To == to);
+
+        // Act
+        GameState after = rules.ApplyLegal(state, slide).State;
+
+        // Assert
+        Assert.Equal((new SeatId(0), 4), (after.Position.PieceAt(rook)?.Owner, after.Position.Occupants.Count));
+    }
+
     private static Piece BlackPiece(PieceKindId kind) => new(new PieceId(1), kind, new SeatId(0));
 
     /// <summary>
@@ -1141,6 +1169,10 @@ public sealed class GrandLegionsRulesTest
     [InlineData("janggi-general", "Face-off: ")]
     [InlineData("tafl-king", "Takes by custody, ")]
     [InlineData("evangelist", "Converts, ")]
+    [InlineData("missionary", "Converts, ")]
+    [InlineData("abbot", "Converts, ")]
+    [InlineData("apostle", "Converts, ")]
+    [InlineData("prophet", "Converts, ")]
     public void GuideOf_WhenALeaderWithAPowerOfItsOwn_TellsItAsSpecialApartFromLeading(string leader, string power)
     {
         // Arrange

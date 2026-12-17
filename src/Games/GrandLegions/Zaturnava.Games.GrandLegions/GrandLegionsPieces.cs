@@ -74,6 +74,10 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId ManchuChariot = new("manchu-chariot");
     public static readonly PieceKindId Courier = new("courier");
     public static readonly PieceKindId Evangelist = new("evangelist");
+    public static readonly PieceKindId Missionary = new("missionary");
+    public static readonly PieceKindId Abbot = new("abbot");
+    public static readonly PieceKindId Apostle = new("apostle");
+    public static readonly PieceKindId Prophet = new("prophet");
 
     /// <summary>The edition of the catalogue the Checkers and Tafl pieces came with (2026-11-13).</summary>
     private const int CheckersAndTafl = 1;
@@ -113,6 +117,13 @@ public static class GrandLegionsPieces
     /// inspire them").
     /// </summary>
     public const int VariantsFairy = 19;
+
+    /// <summary>
+    /// The edition of the catalogue the Evangelist's kin came with, converting leaders that move otherwise: the
+    /// Missionary, the Abbot, the Apostle and the Prophet (the user, 2026-12-17: "variations on the Evangelist ...
+    /// Everything the same as Evangelist except movement", for Desdemona's mobility).
+    /// </summary>
+    public const int ConvertersAdded = 24;
 
     /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
@@ -168,6 +179,18 @@ public static class GrandLegionsPieces
         Piece(Evangelist, "Evangelist", Leader, Othello, Step(DirectionSets.Any).MoveOnly())
             .Since(EvangelistAdded)
             .AlsoBefore(EvangelistOthellos, Fairy),
+        // The Evangelist's kin: each converts as it does, never takes, and leads; only its move differs (the user,
+        // 2026-12-17): the Missionary slides as the Rook does, the Abbot as the Bishop does, the Apostle steps as the
+        // King does or leaps as the Knight does, the Prophet slides as the Queen does.
+        Piece(Missionary, "Missionary", Leader, Othello, OrthogonalSlide.MoveOnly())
+            .Since(ConvertersAdded),
+        Piece(Abbot, "Abbot", Leader, Othello, DiagonalSlide.MoveOnly())
+            .Restricted(ColourBound(OneColour))
+            .Since(ConvertersAdded),
+        Piece(Apostle, "Apostle", Leader, Othello, Step(DirectionSets.Any).MoveOnly(), KnightLeap.MoveOnly())
+            .Since(ConvertersAdded),
+        Piece(Prophet, "Prophet", Leader, Othello, MovementRule.Slide(DirectionSets.Any).MoveOnly())
+            .Since(ConvertersAdded),
 
         // Infantry
         // Unlike the Western Pawn, it takes the piece directly ahead, as it moves (Stated, 2026-11-12): nothing ahead
@@ -384,7 +407,11 @@ public static class GrandLegionsPieces
             .Add(BerolinaPawn, "pawn")
             .Add(ManchuChariot, "manchu-chariot")
             .Add(Courier, "winged-hat")
-            .Add(Evangelist, "cross");
+            .Add(Evangelist, "cross")
+            .Add(Missionary, "compass-cross")
+            .Add(Abbot, "saltire")
+            .Add(Apostle, "leaping-cross")
+            .Add(Prophet, "star-cross");
 
     /// <summary>
     /// The abbreviation every piece bears beneath its symbol, beside its class's emblem, each its own (Stated: an
@@ -441,7 +468,11 @@ public static class GrandLegionsPieces
             .Add(BerolinaPawn, "Be")
             .Add(ManchuChariot, "MC")
             .Add(Courier, "Co")
-            .Add(Evangelist, "Ev");
+            .Add(Evangelist, "Ev")
+            .Add(Missionary, "Ms")
+            .Add(Abbot, "Ab")
+            .Add(Apostle, "Ap")
+            .Add(Prophet, "Pr");
 
     /// <summary>
     /// What sort of beast each Cavalry piece is, for people sorting them (Proposed): the Knight's kin, horses; the

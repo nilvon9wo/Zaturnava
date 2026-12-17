@@ -67,6 +67,10 @@ public sealed class GrandLegionsPiecesTest
         { "manchu-chariot", 22 },
         { "courier", 8 },
         { "evangelist", 8 },
+        { "missionary", 14 },
+        { "abbot", 13 },
+        { "apostle", 16 },
+        { "prophet", 27 },
     };
 
     [Fact]
@@ -136,6 +140,10 @@ public sealed class GrandLegionsPiecesTest
     [InlineData("manchu-chariot", "manchu-chariot", "MC", "heavy")]
     [InlineData("courier", "winged-hat", "Co", "infantry")]
     [InlineData("evangelist", "cross", "Ev", "leader")]
+    [InlineData("missionary", "compass-cross", "Ms", "leader")]
+    [InlineData("abbot", "saltire", "Ab", "leader")]
+    [InlineData("apostle", "leaping-cross", "Ap", "leader")]
+    [InlineData("prophet", "star-cross", "Pr", "leader")]
     public void Marks_WhenAPieceIsMarked_AreItsSymbolAnyLettersAndItsClass(
         string kind,
         string emblem,
@@ -290,7 +298,7 @@ public sealed class GrandLegionsPiecesTest
 
         // Assert
         Assert.Equal(
-            (48, 10, 12, 10, 12, 4),
+            (52, 14, 12, 10, 12, 4),
             (
                 GrandLegionsPieces.ById.Count,
                 counts[PieceClass.Leader],
