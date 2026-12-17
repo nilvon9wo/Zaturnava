@@ -146,10 +146,11 @@ public sealed class WeightedDealTest
     }
 
     [Fact]
-    public void Deal_WithReserves_KeepsEachAsScoreBeforeLiftsAndDearerPiecesTakeAny()
+    public void Deal_WithReserves_KeepsEachFromDearerPiecesAsScore()
     {
-        // Arrange - the user's issue 675: a diverse army keeps up to its most starting points as score; a stronger one
-        // spends all; a budget far above the recommended, so that each kingdom fills and has much left
+        // Arrange - the user's issue 675: a diverse army keeps up to its most starting points as score, rather than
+        // turn its pieces dearer; a stronger one spends all; a budget far above the recommended, so that each kingdom
+        // fills and has much left once its lifts are bought
         Chaturaji2027Rules rules = GrandLegionsRules.Quick.Single(quick => quick.Id == "grand-legions-large");
         ImmutableList<int> reserves = [0, 60, 0, 60];
 
@@ -162,14 +163,24 @@ public sealed class WeightedDealTest
             )),
         ];
 
-        // Assert - a diverse seat keeps at least its reserve, a stronger one as before; the diverse armies worth less
-        bool isKept = dealt.All(each => each.Diverse.Unspent[new SeatId(1)] >= 60
-            && each.Diverse.Unspent[new SeatId(3)] >= 60
-            && each.Diverse.Unspent[new SeatId(0)] == each.Stronger.Unspent[new SeatId(0)]
-        );
+        // Assert - a diverse seat keeps about its reserve, now and then a point or so less where its lifts cost more
+        // than its dealer reckoned, as they come first; a stronger one as before; the diverse armies worth less
+        ImmutableList<int> diverse =
+        [
+            .. dealt.SelectMany(each =>
+                new[] { each.Diverse.Unspent[new SeatId(1)], each.Diverse.Unspent[new SeatId(3)] }
+            ),
+        ];
+        bool isFirstAsBefore =
+            dealt.All(each => each.Diverse.Unspent[new SeatId(0)] == each.Stronger.Unspent[new SeatId(0)]);
         Assert.Equal(
-            (true, true),
-            (isKept, dealt.Sum(each => WorthOf(each.Diverse, 1)) < dealt.Sum(each => WorthOf(each.Stronger, 1)))
+            (true, true, true, true),
+            (
+                diverse.All(kept => kept >= 50),
+                diverse.Average() >= 60,
+                isFirstAsBefore,
+                dealt.Sum(each => WorthOf(each.Diverse, 1)) < dealt.Sum(each => WorthOf(each.Stronger, 1))
+            )
         );
 
         static GameState Deal(Chaturaji2027Rules rules, int seed, ImmutableList<int>? reserves) =>
@@ -192,6 +203,47 @@ public sealed class WeightedDealTest
             state.Position.Occupants.Values
                 .Where(piece => piece.Owner.Value == seat)
                 .Sum(piece => GrandLegionsPieces.ById[piece.Kind].Value);
+    }
+
+    [Fact]
+    public void Deal_WithAReserveForAPurist_KeepsItFromDearerPiecesAndBuysNoLifts()
+    {
+        // Arrange - the user, 2026-12-17: "the reserve should be held back from lifts for the purists who don't get
+        // lifts"; Xiangqi's pieces for the second seat, which keeps 60 back, on a budget far above the recommended
+        Chaturaji2027Rules rules = GrandLegionsRules.Quick.Single(quick => quick.Id == "grand-legions-large");
+
+        // Act
+        ImmutableList<GameState> dealt =
+        [
+            .. Enumerable.Range(1, 8).Select(seed =>
+                rules.Deal(
+                    rules.CreateInitialState(),
+                    seed,
+                    false,
+                    true,
+                    true,
+                    true,
+                    true,
+                    Edition,
+                    400,
+                    null,
+                    [null, "Xiangqi", null, null],
+                    [0, 60, 0, 0]
+                )
+            ),
+        ];
+
+        // Assert - no lift on the purist's pieces, and at least its reserve kept as score
+        Assert.Equal(
+            (false, true),
+            (
+                dealt.Any(state => state.Lifts.Any(lift => state.Position.Occupants.Values
+                    .Single(piece => piece.Id == lift.Piece)
+                    .Owner.Value == 1
+                )),
+                dealt.All(state => state.Unspent[new SeatId(1)] >= 60)
+            )
+        );
     }
 
     [Theory]

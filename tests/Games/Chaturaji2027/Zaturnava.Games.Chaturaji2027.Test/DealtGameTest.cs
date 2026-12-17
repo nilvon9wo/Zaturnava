@@ -153,10 +153,11 @@ public sealed class DealtGameTest
     }
 
     [Fact]
-    public void Deal_WhenASeatKeepsAReserve_KeepsItAsScoreBeforeLiftsTakeAny()
+    public void Deal_WhenASeatKeepsAReserve_StillBuysItsLiftsFirst()
     {
-        // Arrange - the user's issue 675: Black keeps all of a budget of 100 its pieces leave as score; every lift
-        // costs 1
+        // Arrange - the user's issue 675, as the user put it on 2026-12-17: "points should only be kept as score if
+        // they can't be spent on any pieces or lifts that the player is allowed to have"; Black would keep all of a
+        // budget of 100 back from dearer pieces; every lift costs 1
         Chaturaji2027Rules rules = new(
             DiceProfile.WeightedSixSided,
             Chaturaji2027Rules.DefaultIdleRounds,
@@ -175,16 +176,13 @@ public sealed class DealtGameTest
         // Act
         GameState dealt = rules.Deal(rules.CreateInitialState(), 4, edition: 1, reserves: [100]);
 
-        // Assert - Black keeps it all and buys no lift; the others, keeping nothing back, buy lifts
+        // Assert - Black buys its lifts, keeping only what they leave, just as with nothing kept back
+        GameState unreserved = rules.Deal(rules.CreateInitialState(), 4, edition: 1);
         ImmutableHashSet<PieceId> blacks =
             [.. dealt.Position.Occupants.Values.Where(piece => piece.Owner == Black).Select(piece => piece.Id)];
         Assert.Equal(
-            (false, true, true),
-            (
-                dealt.Lifts.Any(lift => blacks.Contains(lift.Piece)),
-                dealt.Lifts.Any(lift => !blacks.Contains(lift.Piece)),
-                dealt.Unspent[Black] > 0
-            )
+            (true, unreserved.Unspent[Black], unreserved.Lifts.Count),
+            (dealt.Lifts.Any(lift => blacks.Contains(lift.Piece)), dealt.Unspent[Black], dealt.Lifts.Count)
         );
     }
 
