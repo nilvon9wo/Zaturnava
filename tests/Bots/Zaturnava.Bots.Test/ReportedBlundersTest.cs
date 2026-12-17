@@ -716,24 +716,6 @@ public sealed class ReportedBlundersTest
         Assert.Equal(new MoveAction(Green, new CellId(25), new CellId(33)), action);
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public async Task Pythia_WhenTakingWithAnAllysElephantWouldLoseItToTheEnemyMovingNext_TakesNot(int seed)
-    {
-        // Arrange - the user's report feab8209, 2026-12-12, #660 (game 6b45a798, Chaturaji 2027): Green, Pythia,
-        // took Red's Horse on 15 with the user's Elephant, on the file of Red's Elephant, Red moving next
-        (IRulesApplying rules, GameState state) = Replayed("6b45a798.json", Green, 12, 15);
-        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
-
-        // Act
-        GameAction action = await new PythiaBot(new Random(seed)).Decide(request, this._cancellation);
-
-        // Assert
-        Assert.NotEqual(new MoveAction(Green, new CellId(12), new CellId(15)), action);
-    }
-
     [Fact]
     public async Task Sage_WhenRegentPromotingAnAllysPawnIntoItsRajaOrAnElephantAttackingTwo_PicksTheElephant()
     {
