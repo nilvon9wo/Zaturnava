@@ -1099,12 +1099,13 @@ internal static class Careful
     }
 
     /// <summary>
-    /// Whether the action, a move taking nothing, leaves a piece of the team - the one moved, or another it uncovers;
-    /// the bot's own, or an ally's - where an enemy would win by starting an exchange on it (<see cref="Exchange"/>),
-    /// though it would not before (<paramref name="losing"/>, <see cref="LosingOf"/>): a piece given away, even
-    /// guarded, or one left to its owner to rescue (the user, 2026-12-03: bots forcing their human ally into something
-    /// terrible, "that's happened many times"). More than <see cref="Hangs"/>, which sees only the piece moved, and
-    /// only unguarded.
+    /// Whether the action leaves a piece of the team - the one moved, or another it uncovers; the bot's own, or an
+    /// ally's - where an enemy would win by starting an exchange on it (<see cref="Exchange"/>), though it would not
+    /// before (<paramref name="losing"/>, <see cref="LosingOf"/>): a piece given away, even guarded, or one left to its
+    /// owner to rescue (the user, 2026-12-03: bots forcing their human ally into something terrible, "that's happened
+    /// many times"); a capture, only for more than it takes (the user's report feab8209, 2026-12-12, #660: Pythia,
+    /// Green, took Red's Horse with its ally's Elephant, where Red's Elephant, moving next, took it back). More than
+    /// <see cref="Hangs"/>, which sees only the piece moved, and only unguarded.
     /// </summary>
     internal static bool Exposes(
         DecisionRequest request,
@@ -1113,34 +1114,45 @@ internal static class Careful
         bool isTimed = true
     ) =>
         action is MoveAction move
-        && request.State.Position.PieceAt(move.To) is null
-        && !LosingOf(request, request.Rules.ApplyLegal(request.State, action).State, isTimed).IsSubsetOf(losing);
+        && LossesOf(request, request.Rules.ApplyLegal(request.State, action).State, isTimed)
+            .Where(loss => !losing.Contains(loss.Key))
+            .Sum(loss => loss.Value)
+        > (request.State.Position.PieceAt(move.To) is { } taken ? request.Rules.WorthOf(taken.Kind) : 0);
+
+    /// <summary>The team's pieces an enemy would win by starting an exchange on (<see cref="LossesOf"/>).</summary>
+    internal static ImmutableHashSet<PieceId> LosingOf(DecisionRequest request, GameState state, bool isTimed = true) =>
+        [.. LossesOf(request, state, isTimed).Keys];
 
     /// <summary>
     /// The team's pieces, the bot's and its allies', that an enemy would win by starting an exchange on, each side
-    /// taking with its cheapest while it pays, the piece itself not guarding its own cell; if
-    /// <paramref name="isTimed"/>, not one the team strikes for first (<see cref="IsForestalled"/>).
+    /// taking with its cheapest while it pays, the piece itself not guarding its own cell, with what the enemy would
+    /// win by it; if <paramref name="isTimed"/>, not one the team strikes for first (<see cref="IsForestalled"/>).
     /// </summary>
-    internal static ImmutableHashSet<PieceId> LosingOf(DecisionRequest request, GameState state, bool isTimed = true)
+    internal static ImmutableDictionary<PieceId, int> LossesOf(
+        DecisionRequest request,
+        GameState state,
+        bool isTimed = true
+    )
     {
         ILookup<CellId, Attack> enemies = AttacksBy(request, state, isAllied: false);
         ILookup<CellId, Attack> guards = AttacksBy(request, state, isAllied: true);
         ImmutableDictionary<SeatId, int> turns = isTimed ? ArmyTurnsOf(request, state) : [];
-        return
-        [
-            .. state.Position.Occupants
-                .Where(occupant =>
-                    state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
-                    && enemies.Contains(occupant.Key)
-                    && Exchange(
-                        request.Rules.WorthOf(occupant.Value.Kind),
-                        WorthsOf(request, enemies[occupant.Key]),
-                        WorthsOf(request, guards[occupant.Key].Where(guard => guard.From != occupant.Key))
-                    ) > 0
-                    && !(isTimed && IsForestalled(enemies[occupant.Key], guards, turns))
+        return state.Position.Occupants
+            .Where(occupant =>
+                state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                && enemies.Contains(occupant.Key)
+                && !(isTimed && IsForestalled(enemies[occupant.Key], guards, turns))
+            )
+            .Select(occupant => (
+                occupant.Value.Id,
+                Lost: Exchange(
+                    request.Rules.WorthOf(occupant.Value.Kind),
+                    WorthsOf(request, enemies[occupant.Key]),
+                    WorthsOf(request, guards[occupant.Key].Where(guard => guard.From != occupant.Key))
                 )
-                .Select(occupant => occupant.Value.Id),
-        ];
+            ))
+            .Where(each => each.Lost > 0)
+            .ToImmutableDictionary(each => each.Id, each => each.Lost);
     }
 
     /// <summary>

@@ -741,21 +741,25 @@ public sealed class CarefulTest
     [InlineData("guarded, losing", true)]
     [InlineData("guarded, even", false)]
     [InlineData("uncovering an ally's", true)]
-    [InlineData("taking", false)]
+    [InlineData("taking less", true)]
+    [InlineData("taking as much", false)]
     [InlineData("already losing", false)]
     [InlineData("passing", false)]
     public void Exposes_WhenAMoveLeavesAPieceOfTheTeamAnEnemyWouldWin_SaysItExposesIt(string how, bool exposes)
     {
         // Arrange - the bot's Horse from 2 to 4, beside the enemy Pawn on 5; its Elephant there instead, its Pawn on 3
         // guarding 4, so Elephant for Pawn; its Pawn, guarded so, even; its Pawn on 5 leaping to 0, uncovering the
-        // ally's Elephant on 4 to the enemy Boat on 7; taking the enemy Pawn on 4; from 6, beside that Pawn already
+        // ally's Elephant on 4 to the enemy Boat on 7; taking an enemy Pawn on 4, so Horse for Pawn (the user's report
+        // feab8209, #660), or a Horse, so even; from 6, beside that Pawn already
         (int From, int To, (int, PieceKindId, SeatId)[] Pieces) setup = how switch
         {
             "guarded, losing" => (2, 4, [(2, LineRules.Elephant, Mine), EnemyPawn, (3, LineRules.Pawn, Mine)]),
             "guarded, even" => (2, 4, [(2, LineRules.Pawn, Mine), EnemyPawn, (3, LineRules.Pawn, Mine)]),
             "uncovering an ally's" =>
                 (5, 0, [(5, LineRules.Pawn, Mine), (4, LineRules.Elephant, Ally), EnemyBoat]),
-            "taking" => (2, 4, [(2, LineRules.Horse, Mine), EnemyPawn, (4, LineRules.Pawn, LineRules.Enemy)]),
+            "taking less" => (2, 4, [(2, LineRules.Horse, Mine), EnemyPawn, (4, LineRules.Pawn, LineRules.Enemy)]),
+            "taking as much" =>
+                (2, 4, [(2, LineRules.Horse, Mine), EnemyPawn, (4, LineRules.Horse, LineRules.Enemy)]),
             "already losing" => (6, 4, [(6, LineRules.Horse, Mine), EnemyPawn]),
             _ => (2, 4, [(2, LineRules.Horse, Mine), EnemyPawn]),
         };

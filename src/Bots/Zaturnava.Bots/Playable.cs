@@ -311,10 +311,13 @@ internal static class Playable
 
         /// <summary>
         /// How the promotion ranks among a piece's others, most use first: keeping command, then winning it, then not
-        /// attacked, then the leaders given back, then the enemies attacked, then the further reach; never the worth.
+        /// attacked, then the enemies attacked, then the further reach, then the leaders given back; never the worth. A
+        /// weapon before a leader (the user's report 09f8c389, 2026-12-11, #634: Green, regent of the user's army,
+        /// promoted the user's Pawn into the user's Raja, not their Elephant, which would have attacked two enemy
+        /// pieces; "Why ... is green still giving me a king instead of a rook!").
         /// </summary>
         public (bool, int, bool, int, int, int) Rank =>
-            (!this.LosesCommand, this.Won, !this.IsAttacked, this.Leaders, this.Enemies, this.Further);
+            (!this.LosesCommand, this.Won, !this.IsAttacked, this.Enemies, this.Further, this.Leaders);
     }
 
     /// <summary>The armies whose pieces the seat deciding may move, as <paramref name="legal"/> lets it.</summary>

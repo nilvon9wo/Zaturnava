@@ -79,6 +79,8 @@ lifts... the difference between having a playable game or not." The plans:
 | Bots that spend | To do | Buying upgrades, promotions and lifts in play, once those exist | Stage 5 |
 | OpenSpiel | Idea | Evaluate an adapter: many players, chance, MCTS, AlphaZero, CFR | 2026-11-12 |
 | A bot that likes to roll | Idea | A mechanical bot that rolls rather than always moving without dice | — |
+| The last threat | To do | The user's report 22b6fab3 (#661, game 6b45a798, action 135): Green's Raja took a Pawn rather than Yellow's Elephant, the last enemy piece able to do harm, though the Raja would be lost for it. Every bot prices a piece taken at its worth, never at the threat it still poses. Left: count an enemy piece by what it can still attack, the more so the fewer such are left; a challenger, an arena, and this position replayed as a test | 2026-12-17 |
+| Batteries | Idea | The user's report d91e32d5 (#662, game 5b7ede7e): Red, with three Rooks, retreated rather than double them on an open file. No bot counts pieces backing one another along a line. Left: a feature for heavy pieces lined up on an open line, as a challenger, measured in the arena | 2026-12-17 |
 
 ## 2. Grand Legions rules
 
