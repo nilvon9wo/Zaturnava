@@ -81,10 +81,11 @@ public static class ScenarioStart
     /// dealt buys no lifts but starts with what its pieces leave as score (2026-12-12, report 2629e224); 22, since an
     /// army is dealt by weight, core pieces 80% of all and the dearest outliers 5%, on a budget that pays for its aim
     /// at its classes' core prices and no more (2026-12-16, issue 668); 23, since an army fills its kingdom beyond its
-    /// aim with pieces of any class while any fits, its classes' shares the least it has (2026-12-17). A game dealt
+    /// aim with pieces of any class while any fits, its classes' shares the least it has (2026-12-17); 24, since it
+    /// gained the Evangelist's kin, the Missionary, the Abbot, the Apostle and the Prophet (the same day). A game dealt
     /// before says none, and is 0.
     /// </summary>
-    public const int Edition = 23;
+    public const int Edition = 24;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

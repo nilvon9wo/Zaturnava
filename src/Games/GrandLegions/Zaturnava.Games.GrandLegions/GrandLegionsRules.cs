@@ -238,7 +238,11 @@ public static class GrandLegionsRules
             FlyingCapturers = [GrandLegionsPieces.XiangqiGeneral],
             FaceOffCallers = [GrandLegionsPieces.JanggiGeneral],
             Custodians = [GrandLegionsPieces.TaflKing, GrandLegionsPieces.Swede],
-            Converters = [GrandLegionsPieces.Evangelist],
+            Converters =
+            [
+                GrandLegionsPieces.Evangelist, GrandLegionsPieces.Missionary, GrandLegionsPieces.Abbot,
+                GrandLegionsPieces.Apostle, GrandLegionsPieces.Prophet,
+            ],
             Fleers = [GrandLegionsPieces.TaflKing],
             Mercenaries =
             [

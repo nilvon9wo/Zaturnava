@@ -204,6 +204,10 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Silver General (Shogi) | One square diagonally, or straight forward | — | → Gold General in the far three ranks | 65 | — / — |
 | King (Checkers) | One square diagonally; takes only by jumping | One colour (by its move) | [Jump chains](#jumping-and-custody) | 67 | — / — |
 | Evangelist | One square in any direction; never takes | — | [Conversion](#the-evangelist) | 70 | — / — |
+| Missionary | Any distance orthogonally; never takes | — | [Conversion](#the-evangelists-kin) | 76 | — / — |
+| Abbot | Any distance diagonally; never takes | One colour (by its move) | [Conversion](#the-evangelists-kin) | 74 | — / — |
+| Apostle | One square in any direction, or leaps 2+1; never takes | — | [Conversion](#the-evangelists-kin) | 78 | — / — |
+| Prophet | Any distance in any direction; never takes | — | [Conversion](#the-evangelists-kin) | 89 | — / — |
 
 ### Infantry
 
@@ -453,6 +457,38 @@ Its value, by the sheet's columns:
   converted averages 15 points, since it is gained as well as lost to the enemy, though it scores nothing. A
   leader risked so near the enemy has it about 8 times a game. The product is 6.0, so +6.
 
+### The Evangelist's kin
+
+Four leaders added on 2026-12-17 at the designer's word: "variations on the Evangelist ... Both convert instead of
+capture. Both will also be leaders. (Everything the same as Evangelist except movement)", the first two sliding as the
+Rook and the Bishop do, and others that "combine jumping or leaping". All are Othello's, so Desdemona drafts and is
+dealt them, as the Evangelist; they came with [edition 24](#editions). Names and symbols are *Proposed*:
+
+| Piece | Moves as | Symbol | Letters |
+|---|---|---|---|
+| Missionary | the Rook | a cross, arrow-tipped | Ms |
+| Abbot | the Bishop, keeping to one colour | a saltire (a diagonal cross) | Ab |
+| Apostle | the Fairy General: the King's step or the Knight's leap | the Evangelist's cross with the Knight's horseshoe | Ap |
+| Prophet | the Queen | both crosses at once | Pr |
+
+Their values, by the sheet's columns:
+
+| Piece | Leader | Reach | Premium | Powers | Limits | Value |
+|---|---|---|---|---|---|---|
+| Missionary | 60 | 14 | 0 | +6 | −4 | 76 |
+| Abbot | 60 | 13 | 0 | +6 | −5 | 74 |
+| Apostle | 60 | 16 | 0 | +6 | −4 | 78 |
+| Prophet | 60 | 27 | 0 | +6 | −4 | 89 |
+
+- **Reach:** the Rook's, the Bishop's, the Fairy General's and the Queen's, as each moves.
+- **Powers and limits:** the Evangelist's, conversion +6 and never taking −4, unchanged by the move, as the Tafl King's
+  custody is priced as the Swede's whatever their reach. The Abbot's colour binding takes 1 more, as the Bishop's does
+  ([Binding](#binding)). So each costs 2 more than a leader moving as it does with no power: the Apostle (78) than
+  the Fairy General (76), the Missionary (76) than the Tafl King (74), whose custody nets nothing (+4 −4); as the
+  Evangelist (70) stands to the Western King (70), whose castling is worth 2.
+- The Prophet, at 89, is now the dearest piece, so a game's budget cap (every square of a kingdom at the dearest
+  piece's price) rises with it: from 78 a square to 89.
+
 ### The Shogi Knight
 
 Shogi's Keima, row 49 of the sheet, added on 2026-11-20 at the designer's word, the one piece of the families'
@@ -484,7 +520,7 @@ Its symbol is the Knight's, with an arrow pointing ahead; its letters "Ke".
 A game stored before these pieces came must replay as it was played, and an army is dealt or offered from
 the pieces there are. So every piece carries the edition it came in (0 for the catalogue as it was, 1 for
 the four Checkers and Tafl pieces, 4 for the Berolina Pawn, the Manchu Chariot and the Courier, 11 for the
-Evangelist), and every
+Evangelist, 24 for the Missionary, the Abbot, the Apostle and the Prophet), and every
 game records the edition it was started in. A game deals and offers only the pieces of
 its edition or before; a game started before editions were recorded is of edition 0. New games are of the
 latest edition.
