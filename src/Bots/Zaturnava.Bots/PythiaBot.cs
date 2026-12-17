@@ -59,6 +59,18 @@ public sealed class PythiaBot(
     /// </summary>
     public bool GuardsThrone { get; init; }
 
+    /// <summary>
+    /// Whether it counts a piece of the team as lost to an enemy though the team moves first and could take the
+    /// attacker (<see cref="Careful.LosingOf"/>), as before 2026-12-17: not, unless set, as a challenger may.
+    /// </summary>
+    public bool IsUntimed { get; init; }
+
+    /// <summary>
+    /// Whether it counts what its team could win taking first for it (<see cref="NetworkValuing.Strikes"/>): not,
+    /// unless set, as a challenger may.
+    /// </summary>
+    public bool Strikes { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Pythia",
@@ -102,7 +114,7 @@ public sealed class PythiaBot(
             request,
             ending,
             valuing,
-            deciding => search.Choose(Careful.Guarded(deciding), this._random)
+            deciding => search.Choose(Careful.Guarded(deciding, isTimed: !this.IsUntimed), this._random)
         );
     }
 
@@ -116,6 +128,7 @@ public sealed class PythiaBot(
             ? new NetworkValuing(encoder, ValueNetwork.From(data), WeightsFor(rules))
             {
                 GuardsThrone = this.GuardsThrone,
+                Strikes = this.Strikes,
             }
             : null;
 

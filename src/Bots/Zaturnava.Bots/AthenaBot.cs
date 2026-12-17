@@ -51,6 +51,18 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
     /// </summary>
     public bool GuardsOnlyTheMoved { get; init; }
 
+    /// <summary>
+    /// Whether it counts a piece of the team as lost to an enemy though the team moves first and could take the
+    /// attacker (<see cref="Careful.LosingOf"/>), as before 2026-12-17: not, unless set, as a challenger may.
+    /// </summary>
+    public bool IsUntimed { get; init; }
+
+    /// <summary>
+    /// Whether she counts what her team could win taking first for her (<see cref="NetworkValuing.Strikes"/>): not,
+    /// unless set, as a challenger may.
+    /// </summary>
+    public bool Strikes { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Athena",
@@ -99,7 +111,7 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             ending,
             valuing,
             deciding => SageBot.OnBoard(
-                Careful.Guarded(deciding, this.GuardsOnlyTheMoved),
+                Careful.Guarded(deciding, this.GuardsOnlyTheMoved, !this.IsUntimed),
                 valuing,
                 this._random,
                 Endgame.SageLimit,
@@ -118,7 +130,11 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
     private NetworkValuing? Valuing(IRulesApplying rules) =>
         this._networks.TryGetValue(rules.Id, out ValueNetworkData? data)
             && PositionEncoder.Fitting(rules, data.Inputs) is { } encoder
-            ? new NetworkValuing(encoder, ValueNetwork.From(data), WeightsFor(rules)) { Steadied = this.Steadiness }
+            ? new NetworkValuing(encoder, ValueNetwork.From(data), WeightsFor(rules))
+            {
+                Steadied = this.Steadiness,
+                Strikes = this.Strikes,
+            }
             : null;
 
     private static SageWeights WeightsFor(IRulesApplying rules) =>

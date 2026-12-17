@@ -293,6 +293,83 @@ public sealed class ThroneGuardPythia(Random random) : Challenger(
     "defending its throne"
 );
 
+/// <summary>
+/// Sage, weighing each side's Pawns near promoting (the ruleset's <c>pawns-near-promotion</c> measure: one over the
+/// rows each has still to go) at <see cref="Weight"/> a unit, for every side, the enemy's against it (Proposed: less
+/// than a Pawn gains promoting, 3 points of material, as the measure ends when it promotes, so that the last step
+/// still gains; report f7440292, 2026-12-13, #671: "Why isn't green moving its pawns to the promotion squares!?", Sage
+/// passing over a Pawn three rows from promoting, the far rows empty, for a Horse's step).
+/// </summary>
+public sealed class PromotingSage(Random random) : Challenger(
+    new SageBot(
+        random,
+        Promoting(SageWeights.Default),
+        SageWeights.Learned.ToImmutableDictionary(learned => learned.Key, learned => Promoting(learned.Value))
+    ),
+    "sage-promoting",
+    "pushing Pawns"
+)
+{
+    private const string NearPromotion = "pawns-near-promotion";
+
+    /// <summary>How much a unit of the measure counts, on every side (Proposed).</summary>
+    public const double Weight = 2;
+
+    internal static SageWeights Promoting(SageWeights weights) =>
+        weights with { Measures = weights.Measures.SetItem(NearPromotion, new Sided(Weight, Weight, Weight)) };
+}
+
+/// <summary>Tactician, pushing Pawns as <see cref="PromotingSage"/> does.</summary>
+public sealed class PromotingTactician(Random random) : Challenger(
+    new TacticianBot(
+        random,
+        TacticianBot.Budget,
+        TacticianBot.Width,
+        PromotingSage.Promoting(SageWeights.Default),
+        SageWeights.Learned.ToImmutableDictionary(
+            learned => learned.Key,
+            learned => PromotingSage.Promoting(learned.Value)
+        )
+    ),
+    "tactician-promoting",
+    "pushing Pawns"
+);
+
+/// <summary>
+/// Pythia, counting what her team could win taking first, before the enemy piece's army moves, for her
+/// (<see cref="PythiaBot.Strikes"/>; report fe7bb866, #677: she would not line her Rook up with Yellow's, for the user,
+/// moving her army before Yellow, to take it).
+/// </summary>
+public sealed class StrikingPythia(Random random) : Challenger(
+    new PythiaBot(random) { Strikes = true },
+    "pythia-striking",
+    "striking first"
+);
+
+/// <summary>Athena, striking first as <see cref="StrikingPythia"/> does.</summary>
+public sealed class StrikingAthena(Random random) : Challenger(
+    new AthenaBot(random) { Strikes = true },
+    "athena-striking",
+    "striking first"
+);
+
+/// <summary>
+/// Pythia counting a piece of the team lost though the team moves first and could take its attacker, as before
+/// 2026-12-17 (<see cref="PythiaBot.IsUntimed"/>): to measure the timing her guard has now.
+/// </summary>
+public sealed class UntimedPythia(Random random) : Challenger(
+    new PythiaBot(random) { IsUntimed = true },
+    "pythia-untimed",
+    "guarding untimed"
+);
+
+/// <summary>Athena guarding untimed, as <see cref="UntimedPythia"/> does.</summary>
+public sealed class UntimedAthena(Random random) : Challenger(
+    new AthenaBot(random) { IsUntimed = true },
+    "athena-untimed",
+    "guarding untimed"
+);
+
 /// <summary>Tactician, closing in as <see cref="ClosingSage"/> does.</summary>
 public sealed class ClosingTactician(Random random) : Challenger(
     new TacticianBot(

@@ -20,6 +20,7 @@ namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
 public sealed class ReportedBlundersTest
 {
     private static readonly SeatId Yellow = new(1);
+    private static readonly SeatId Green = new(2);
 
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
 
@@ -576,6 +577,54 @@ public sealed class ReportedBlundersTest
         // Assert
         Assert.Equal(expected, threat, 9);
     }
+
+    [Fact]
+    public void Guarded_WhenTheTeamMovesFirstAndCouldTakeTheAttacker_KeepsTheMovesLiningARookUpWithAnEnemys()
+    {
+        // Arrange - the user's report fe7bb866 of 2026-12-15 (#677, game 5452e5ff, Chaturaji 2027): Pythia, Green, its
+        // Raja gone, so that the user, Black, moved Green's army too, on their own turn, before Yellow's; Green rolled
+        // rather than line its Rook up with Yellow's, "so I could take it on my turn before yellow could move it". Both
+        // moves lining it up were dropped before Pythia weighed them, as if Yellow's Rook could take first
+        (IRulesApplying rules, GameState state) = GreensRoll();
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        ImmutableHashSet<GameAction> lineUps =
+        [
+            new MoveAction(Green, new CellId(47), new CellId(63)),
+            new MoveAction(Green, new CellId(47), new CellId(46)),
+        ];
+
+        // Act
+        DecisionRequest timed = Careful.Guarded(request);
+        DecisionRequest untimed = Careful.Guarded(request, isTimed: false);
+
+        // Assert
+        Assert.Equal(
+            (true, false),
+            (lineUps.IsSubsetOf(timed.LegalActions), lineUps.Overlaps(untimed.LegalActions))
+        );
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Athena_WhenStrikingAndHerAllyMovesHerArmyBeforeTheEnemy_LinesHerRookUpWithTheEnemys(int seed)
+    {
+        // Arrange - the user's report fe7bb866, as above: what the team could win taking first counted for it
+        (IRulesApplying rules, GameState state) = GreensRoll();
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        AthenaBot athena = new(new Random(seed)) { Strikes = true };
+
+        // Act
+        GameAction action = await athena.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(new MoveAction(Green, new CellId(47), new CellId(63)), action);
+    }
+
+    /// <summary>Report fe7bb866's game, as it stood when Green, its Raja gone, rolled the last time.</summary>
+    private static (IRulesApplying Rules, GameState State) GreensRoll() =>
+        Replayed("5452e5ff.json", (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "2");
 
     /// <summary>
     /// The state once each step there is only one of is taken (passing at the end of a turn, say), as a search judges a
