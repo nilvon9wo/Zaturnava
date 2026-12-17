@@ -23,3 +23,12 @@ Report 28a6dc4b (#664, game 5b7ede7e, action 265): Green's Dragon Bishop (21) to
 The designer's answer on converting (report 13a07656, 2026-12-12: "a relatively powerful piece ... would have been more useful as part of our army"; backlog, "Converting rather than taking") leans to B for pieces won over; whether it holds for leaders taken is what is asked here.
 
 Until answered: A. Wanted: A or B, and for B, roughly how much of the price should still count. The ruling of 2026-11-27, that enemy heavies come before enemy leaders, governs hunting in the endgame; does it also govern trades?
+
+The same question for the bots' own pieces, made leaders by promotion. In game d4a0f510 (Grand Legions large), Metis, Green, twice promoted for the points:
+
+| Report | Action | Promotion | Appraisal gained |
+|---|---|---|---|
+| 707125d4 (#559) | 136 | Field promotion on an enemy throne, to Silver General | 63 over passing |
+| 10b85f79 (#560) | 248 | The user's Shogi Knight, to Gold General | 65 over passing |
+
+In #560, the user: "If he ... left the Knight (Shogi) as a knight, I would have been able to use it to take the Chancellor ... it wouldn't be worth much when the guard takes him. Instead, he is a leader who has limited mobility and no support surrounded by enemies!" Under B, a promotion into a leader would count what the piece can still do there, and the leader's price as a target, not only the points banked. Every thinking bot (Sage, Tactician, Metis) makes both promotions today.
