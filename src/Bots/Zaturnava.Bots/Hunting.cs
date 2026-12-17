@@ -81,6 +81,16 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool GuardsThrone { get; init; }
 
     /// <summary>
+    /// Whether a piece of the team that an enemy piece alone attacks counts as lost only as likely as another of the
+    /// team's armies, moving before that enemy piece's, fails to take it first, its dice not letting it
+    /// (<see cref="Careful.ForestallingOf"/>; the user's report b253f67c,
+    /// 2026-12-13, #674: Tactician would not take Yellow's Chancellor with the user's, as Yellow's Cannon, moved on
+    /// Red's turn, could then attack its King, though the user, moving before Yellow, could take the Cannon). Unset,
+    /// it counts in full.
+    /// </summary>
+    public bool Forestalls { get; init; }
+
+    /// <summary>
     /// What each step between a hunted piece and the team's nearest piece counts against the team, by the piece's
     /// share, in an endgame (<see cref="Endgame.Pressure"/>): so that closing in pays before any attack lands, where a
     /// piece far off otherwise gains nothing by drawing nearer and wanders (X3, playtest 2026-11-15: meandering on a
