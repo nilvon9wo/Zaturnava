@@ -80,9 +80,11 @@ public static class ScenarioStart
     /// class, its infantry never below its share (2026-12-12, Yi Sun-sin dealt no Soldier); 21, since a purist's army
     /// dealt buys no lifts but starts with what its pieces leave as score (2026-12-12, report 2629e224); 22, since an
     /// army is dealt by weight, core pieces 80% of all and the dearest outliers 5%, on a budget that pays for its aim
-    /// at its classes' core prices and no more (2026-12-16, issue 668). A game dealt before says none, and is 0.
+    /// at its classes' core prices and no more (2026-12-16, issue 668); 23, since an army fills its kingdom beyond its
+    /// aim with pieces of any class while any fits, its classes' shares the least it has (2026-12-17). A game dealt
+    /// before says none, and is 0.
     /// </summary>
-    public const int Edition = 22;
+    public const int Edition = 23;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";
@@ -304,17 +306,19 @@ public static class ScenarioStart
     /// <summary>
     /// What each of <paramref name="seats"/> keeps back of what its pieces leave, as <paramref name="surplus"/> says:
     /// nothing, for a stronger army; the most starting points (or <see cref="Surplus.RecommendedStartingPoints"/> of
-    /// <paramref name="recommended"/>, the budget recommended for the board), for a diverse one; at random, by a coin,
-    /// once for every seat or for each apart; or by any of those, at random, for a surprise.
+    /// <paramref name="recommended"/>, the budget recommended for the board, and <paramref name="asked"/>, the one
+    /// asked, if any), for a diverse one; at random, by a coin, once for every seat or for each apart; or by any of
+    /// those, at random, for a surprise.
     /// </summary>
     public static ImmutableList<int> ReservesOf(
         [Required] IDiceRolling dice,
         [Required] Surplus surplus,
         int recommended,
-        int seats
+        int seats,
+        int? asked = null
     )
     {
-        int most = Math.Max(0, surplus.MostStartingPoints ?? Surplus.RecommendedStartingPoints(recommended));
+        int most = Math.Max(0, surplus.MostStartingPoints ?? Surplus.RecommendedStartingPoints(recommended, asked));
         SurplusUse use = surplus.Use == SurplusUse.Surprise
             ? (SurplusUse)(dice.Roll(Surprise)[0] - 1) // Stronger, Diverse, Random or RandomEach
             : surplus.Use;

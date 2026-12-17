@@ -2605,10 +2605,15 @@
     private int? _mostStartingPoints;
 
     /// <summary>
-    /// The most starting points recommended for the board as set: a fifth of its recommended budget (Proposed, as the
-    /// server's own default); none, for a game with no budget.
+    /// The most starting points recommended for the board as set: a fifth of its recommended budget, and all that the
+    /// budget asked is above it (Proposed, as the server's own default: the user, 2026-12-17, "If the budget is above
+    /// the recommendations, then it isn't a real problem if there is an excess on starting score"); none, for a game
+    /// with no budget.
     /// </summary>
-    private int? RecommendedStartingPoints(CatalogDto catalog) => this.RecommendedBudget(catalog) / 5;
+    private int? RecommendedStartingPoints(CatalogDto catalog) =>
+        this.RecommendedBudget(catalog) is { } recommended
+            ? (recommended / 5) + Math.Max(0, (this.BudgetAsked(catalog) ?? recommended) - recommended)
+            : null;
 
     /// <summary>
     /// Whether the most starting points set is more than a quarter off the recommended (as

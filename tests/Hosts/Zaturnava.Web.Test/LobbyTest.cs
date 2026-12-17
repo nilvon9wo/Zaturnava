@@ -2198,6 +2198,30 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenTheBudgetIsRaised_RecommendsKeepingAllItIsAboveTheRecommendedToo()
+    {
+        // Arrange - 75 recommended, so 15 starting points; a budget of 100 is 25 above it (the user, 2026-12-17: "it
+        // isn't a real problem if there is an excess on starting score")
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.armies").Change("random-each");
+        lobby.Find("input.draft-budget").Change("100");
+
+        // Act
+        lobby.Find("input.most-starting-points").Change("40");
+
+        // Assert - the 40 recommended, so not warned of
+        Assert.Equal(
+            ("40", 0),
+            (
+                lobby.Find("input.most-starting-points").GetAttribute("placeholder"),
+                lobby.FindAll(".starting-points-warning").Count
+            )
+        );
+    }
+
+    [Fact]
     public void Play_WhenTheStartingPointsRecommendedAreUsed_AsksForThemAndWarnsNoMore()
     {
         // Arrange - 15 recommended, 40 set

@@ -205,6 +205,58 @@ public sealed class WeightedDealTest
                 .Sum(piece => GrandLegionsPieces.ById[piece.Kind].Value);
     }
 
+    [Theory]
+    [InlineData("grand-legions-small", QuickArmy.FilledEdition, 0)]
+    [InlineData("grand-legions-medium", QuickArmy.FilledEdition, 0)]
+    [InlineData("grand-legions-large", QuickArmy.FilledEdition, 0)]
+    [InlineData("grand-legions-large", QuickArmy.WeightedEdition, 1)]
+    [InlineData("grand-legions-small", QuickArmy.WeightedEdition, 1)]
+    [InlineData("grand-legions-small", QuickArmy.FilledEdition, 0, 2)]
+    [InlineData("grand-legions-large", QuickArmy.FilledEdition, 0, 2)]
+    public void Pick_FromTheFilledEdition_FillsTheKingdomWhileAnyPieceFitsAndKeepsEachClassAtItsLeast(
+        string id,
+        int edition,
+        int leftUnfilled,
+        int times = 1
+    )
+    {
+        // Arrange - the user, 2026-12-17: the classes' shares are "for the minimum numbers of pieces of each class
+        // filling the 80%. For the other 20%, armies can have more of any class to fill the excess space and spend
+        // down the budget"; before, an army was left squares free with the points for its cheapest piece; on a budget
+        // the recommended, or some times that ("The main thing to be sure of with high budgets is that the army fills
+        // the minimimum amount of space and has the suggested minimum number of pieces for each class")
+        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { Edition = edition };
+        QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) * times };
+        int cheapest = QuickArmy.Dealable(game).Min(piece => piece.Value);
+        ImmutableDictionary<PieceClass, int> least = QuickArmy.TargetOf(game, QuickArmy.AimOf(game));
+        Random random = new(675);
+
+        // Act
+        ImmutableList<ImmutableList<GrandPiece>> armies =
+            [.. Enumerable.Range(0, 300).Select(_ => QuickArmy.Pick(game, random))];
+
+        // Assert - no army with a square free and the points for a piece; every class at least its share of the aim
+        int unfilled = armies.Count(army =>
+            army.Count < game.Cells && game.Budget - army.Sum(piece => piece.Value) >= cheapest
+        );
+        Assert.Equal(
+            (leftUnfilled == 0, true),
+            (unfilled == 0, armies.All(army => HasItsLeast(army, least)))
+        );
+
+        // the leaders and infantry at least their shares; heavies, cavalry and artillery at least their shares
+        // together, each at least a third of them, what does not divide by three falling to any (issue 668)
+        static bool HasItsLeast(ImmutableList<GrandPiece> army, ImmutableDictionary<PieceClass, int> least)
+        {
+            PieceClass[] trio = [PieceClass.Heavy, PieceClass.Cavalry, PieceClass.Artillery];
+            int trioLeast = trio.Sum(each => least[each]);
+            return army.Count(piece => piece.Class == PieceClass.Leader) >= least[PieceClass.Leader]
+                && army.Count(piece => piece.Class == PieceClass.Infantry) >= least[PieceClass.Infantry]
+                && army.Count(piece => trio.Contains(piece.Class)) >= trioLeast
+                && trio.All(each => army.Count(piece => piece.Class == each) >= trioLeast / 3);
+        }
+    }
+
     [Fact]
     public void Deal_WithAReserveForAPurist_KeepsItFromDearerPiecesAndBuysNoLifts()
     {
