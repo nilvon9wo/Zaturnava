@@ -1608,10 +1608,7 @@
             ({ } budget, _) => Math.Min(budget, this.BudgetLimit(catalog)),
             _ => this._budget,
         };
-        this._surplus = setup.Surplus is DiverseSurplus or StrongerSurplus or RandomSurplus or RandomEachSurplus
-            or SurpriseSurplus
-            ? setup.Surplus
-            : DiverseSurplus;
+        this._surplus = setup.Surplus is { } surplus && Surpluses.Contains(surplus) ? surplus : DiverseSurplus;
         this._mostStartingPoints = setup.MostStartingPoints;
         this._isSecret = setup.IsSecret;
         this._isHiddenFromAllies = setup.IsHiddenFromAllies;
@@ -2590,6 +2587,10 @@
     private const string RandomSurplus = "random";
     private const string RandomEachSurplus = "random-each";
     private const string SurpriseSurplus = "surprise";
+
+    /// <summary>Every choice of what an army does with the points its pieces leave, as the lobby offers them.</summary>
+    private static readonly ImmutableHashSet<string> Surpluses =
+        [DiverseSurplus, StrongerSurplus, RandomSurplus, RandomEachSurplus, SurpriseSurplus];
 
     private const string SurplusTitle =
         "What an army does with the points its pieces leave once its kingdom is full: start with them as score, up "
