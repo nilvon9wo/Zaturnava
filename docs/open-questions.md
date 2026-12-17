@@ -20,6 +20,6 @@ Report 28a6dc4b (#664, game 5b7ede7e, action 265): Green's Dragon Bishop (21) to
 - **A. By its price (as now).** A leader taken is worth what it scores. The bots trade pieces for enemy leaders whenever the points favour it.
 - **B. By what it does.** A leader taken counts for its moves and command, like any other piece, plus a share of its price. The bots would rather keep a strong piece than trade it for a weak leader, even at a loss in points.
 
-A related case, report 13a07656 (#609, game 31b0e042, action 64): Green could take Red's Knightrider (12 points, now) or convert it with its Evangelist (a 12-point piece that fights for Green but scores nothing, and gives the enemy points if taken back). The bots rate taking it 9.46 and converting it 3.61, so they take. Under B, converting a strong piece would usually win.
+The designer's answer on converting (report 13a07656, 2026-12-12: "a relatively powerful piece ... would have been more useful as part of our army"; backlog, "Converting rather than taking") leans to B for pieces won over; whether it holds for leaders taken is what is asked here.
 
 Until answered: A. Wanted: A or B, and for B, roughly how much of the price should still count. The ruling of 2026-11-27, that enemy heavies come before enemy leaders, governs hunting in the endgame; does it also govern trades?
