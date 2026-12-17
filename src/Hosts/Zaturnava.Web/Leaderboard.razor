@@ -164,15 +164,15 @@
                 <dl class="rating-key">
                     <dt class="@Confirmed.Class">1500</dt>
                     <dd>@ConfirmedKey</dd>
+                    @* one amber entry: on everyone's board, outside bots unconfirmed shown, it says both what a server
+                       bot's and an outside bot's amber mean (the user's report 2b4ade3b, issue 667: two definitions for
+                       amber were confusing); the bots' board has no outside bots *@
                     <dt class="@Unconfirmed.Class">1500</dt>
-                    <dd>@UnconfirmedKey</dd>
+                    <dd>
+                        @(this._board == EveryoneBoard && !this._confirmedOnly ? EveryUnconfirmedKey : UnconfirmedKey)
+                    </dd>
                     <dt class="@Unrated.Class"><span class="unknown">?</span></dt>
                     <dd>@UnratedKey</dd>
-                    @if (!this._confirmedOnly)
-                    {
-                        <dt class="@OutsideUnconfirmed.Class">1500</dt>
-                        <dd>@OutsideUnconfirmedKey</dd>
-                    }
                 </dl>
             }
             else if (this._board == OutsideBoard && !this._confirmedOnly)
@@ -331,6 +331,19 @@
 
     private const string OutsideUnconfirmedKey =
         "Unconfirmed outside bot: fewer than 20 of its last 50 rated games were against trusted players";
+
+    /// <summary>
+    /// What amber means on everyone's board with outside bots unconfirmed shown: a server bot's, an outside bot's.
+    /// </summary>
+    private const string EveryUnconfirmedKey =
+        "Unconfirmed: a server bot's from the few games the server has had it play so far, or at some sizes only, or "
+        + "drifted more than 200 by its games here; an outside bot's, fewer than 20 of its last 50 rated games against "
+        + "trusted players; it may change";
+
+    /// <summary>The name the box showing outside bots unconfirmed is remembered by, and its value when ticked off.</summary>
+    private const string ConfirmedChoice = "confirmed";
+
+    private const string ShowAll = "all";
 
     /// <summary>An outside bot's rating unconfirmed, in amber, as a server bot's is.</summary>
     private static readonly Mark OutsideUnconfirmed = new("rating-unconfirmed", OutsideUnconfirmedKey);
@@ -634,6 +647,7 @@
             ? view[BoardChoice]!
             : EveryoneBoard;
         this._sizeId = view[SizeChoice] ?? string.Empty;
+        this._confirmedOnly = view[ConfirmedChoice] != ShowAll;
         this._sortKey = view.Sort;
         int sort = this.Columns.All.FindIndex(column => column.Key == view.Sort);
         this._sort = Math.Max(0, sort);
@@ -662,11 +676,15 @@
         await this.Resorted();
     }
 
-    /// <summary>Outside bots unconfirmed left out, or shown, from the first page.</summary>
-    private void ChooseConfirmedOnly(ChangeEventArgs change)
+    /// <summary>
+    /// Outside bots unconfirmed left out, or shown, from the first page, remembered (the user's report 2b4ade3b, issue
+    /// 667: the leaderboard did not remember the box).
+    /// </summary>
+    private async Task ChooseConfirmedOnly(ChangeEventArgs change)
     {
         this._confirmedOnly = Equals(change.Value, true);
         this._page = 0;
+        await this.Remember();
     }
 
     /// <summary>The games at the size chosen alone, or at all sizes, by the first column, from the first page.</summary>
@@ -695,11 +713,16 @@
         await this.Remember();
     }
 
-    /// <summary>Remembers the board shown, its size, if one, and how it is sorted, to show it so again.</summary>
+    /// <summary>
+    /// Remembers the board shown, its size, if one, whether outside bots unconfirmed are shown, if they are, and how it
+    /// is sorted, to show it so again.
+    /// </summary>
     private ValueTask Remember()
     {
-        ImmutableDictionary<string, string> choices =
+        ImmutableDictionary<string, string> chosen =
             ImmutableDictionary<string, string>.Empty.Add(BoardChoice, this._board).Add(RatingChoice, this._rating);
+        ImmutableDictionary<string, string> choices =
+            this._confirmedOnly ? chosen : chosen.Add(ConfirmedChoice, ShowAll);
         this._sortKey = this.Columns.All[this._sort].Key;
         return this.Browser.SetLeaderboard(
             new ListView(

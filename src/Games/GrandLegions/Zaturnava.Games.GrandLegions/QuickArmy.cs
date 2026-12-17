@@ -88,6 +88,21 @@ public static class QuickArmy
     /// </summary>
     public const int BalancedEdition = 20;
 
+    /// <summary>
+    /// The edition (<see cref="QuickGame.Edition"/>) from which an army is dealt by weight (<see cref="Weighed"/>), on
+    /// a budget that pays for its aim at its classes' core prices (<see cref="TargetBudget"/>), with nothing more (the
+    /// user's issue 668, 2026-12-16: the dealer raised pieces to their class's dearest, the cheap ones all but gone,
+    /// armies alike). A game dealt before replays as it was.
+    /// </summary>
+    public const int WeightedEdition = 22;
+
+    /// <summary>
+    /// How much of a class's draws go to its dear outliers, those above its core's average price; the rest of the
+    /// outliers' share (<see cref="CoreShare"/>) to its cheap ones (the user's issue 668: "Most expensive outliers: 5%
+    /// of all pieces").
+    /// </summary>
+    private const double DearShare = 0.05;
+
     /// <summary>How much of its kingdom, in hundredths, an army aims to fill (Stated, E2: at least 80%).</summary>
     public const int OccupiedPercent = 80;
 
@@ -130,6 +145,7 @@ public static class QuickArmy
     public static int BudgetOf([Required] QuickGame game) =>
         game.Edition switch
         {
+            >= WeightedEdition => TargetBudget(game),
             >= CompositionEdition => CompositionBudget(game),
             >= FormulaEdition => FormulaBudget(game),
             _ => game.Budget,
@@ -137,10 +153,13 @@ public static class QuickArmy
 
     /// <summary>
     /// How many pieces an army aims at (E2): <see cref="OccupiedPercent"/> of its kingdom, rounded up; or, if more,
-    /// the game's minimums.
+    /// the game's minimums, before <see cref="WeightedEdition"/>.
     /// </summary>
-    public static int AimOf([Required] QuickGame game) =>
-        Math.Max(game.Minimums.Values.Sum(), ((game.Cells * OccupiedPercent) + 99) / 100);
+    public static int AimOf([Required] QuickGame game)
+    {
+        int occupied = ((game.Cells * OccupiedPercent) + 99) / 100;
+        return game.Edition >= WeightedEdition ? occupied : Math.Max(game.Minimums.Values.Sum(), occupied);
+    }
 
     /// <summary>
     /// How many of each class an army of <paramref name="count"/> pieces aims at (E1): a leader for each
@@ -150,7 +169,7 @@ public static class QuickArmy
     /// <paramref name="present"/>: what the others would have had shared evenly among the classes present but the
     /// leaders, in the order of <see cref="Classes"/>; among the leaders, if it has nothing else, as an Othello army of
     /// Evangelists (Proposed, 2026-11-20: so that its army fills its kingdom as another would, the budget allowing; a
-    /// Checkers army, its Kings and a host of Men).
+    /// Checkers army, its Kings and a host of Men). From <see cref="WeightedEdition"/> on, <see cref="Proportioned"/>.
     /// </summary>
     public static ImmutableDictionary<PieceClass, int> TargetOf(
         [Required] QuickGame game,
@@ -158,6 +177,11 @@ public static class QuickArmy
         ImmutableHashSet<PieceClass>? present = null
     )
     {
+        if (game.Edition >= WeightedEdition)
+        {
+            return present is null ? Proportioned(count) : Shared(Proportioned(count), present);
+        }
+
         int leaders = (count + PiecesPerLeader - 1) / PiecesPerLeader;
         int infantry = (count + 1) / 2;
         int rest = Math.Max(0, count - leaders - infantry);
@@ -198,6 +222,71 @@ public static class QuickArmy
                 var (_, at) => each.Value + (spare / takers.Count) + (at < spare % takers.Count ? 1 : 0),
             }
         );
+    }
+
+    /// <summary>
+    /// How many of each class an army of <paramref name="count"/> pieces aims at, by the user's formula (issue 668):
+    /// leaders, a twentieth, rounded, but at least one; infantry, half, rounded; of the rest, a third heavies and a
+    /// third cavalry, each rounded, the artillery what remains. Halves round up.
+    /// </summary>
+    private static ImmutableDictionary<PieceClass, int> Proportioned(int count)
+    {
+        int leaders = Math.Max(1, Rounded(count / (double)PiecesPerLeader));
+        int infantry = Rounded(count / 2.0);
+        int rest = Math.Max(0, count - leaders - infantry);
+        int third = Rounded(rest / 3.0);
+        return ImmutableDictionary.CreateRange([
+            KeyValuePair.Create(Leader, leaders),
+            KeyValuePair.Create(Heavy, third),
+            KeyValuePair.Create(Artillery, rest - third - third),
+            KeyValuePair.Create(Cavalry, third),
+            KeyValuePair.Create(Infantry, infantry),
+        ]);
+    }
+
+    private static int Rounded(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// What the composition an army aims at (<see cref="TargetOf"/>, of <see cref="AimOf"/> pieces) costs, each piece
+    /// at the average price of its class's core pieces (<see cref="CoreAverage"/>; with no rivers, nor pieces a
+    /// palace holds), to the nearest point, and nothing more (the user's issue 668: "remove the existing additional 10%
+    /// budget allowance"). The heavies, cavalry and artillery, which each army shares out among those classes at
+    /// random (<see cref="Weighed"/>), as many of each as a third of them makes; any that do not divide by three at the
+    /// dearest of those classes, so that an army dealt a heavy for one can pay for a core heavy (the measure of
+    /// 2026-12-16: priced at the three's average, a small army's heavy was all but always a Lance or a Bishop); and its
+    /// first leader at its core's dearest, so that whichever is drawn, the rest of a small army is paid for as averaged
+    /// (a Tafl King of 74 left a small army's heavy no Chancellor).
+    /// </summary>
+    public static int TargetBudget([Required] QuickGame game)
+    {
+        ImmutableList<GrandPiece> eligible =
+            Dealable(game with { Rivers = Rivers.None, HasPalacePieces = false, HasEdgePalaces = false });
+        ImmutableDictionary<PieceClass, int> target = TargetOf(game, AimOf(game));
+        double[] trio = [.. Trio.Select(each => CoreAverage(eligible, each)).OrderDescending()];
+        int others = Trio.Sum(each => target[each]);
+        int wholeTrios = others / Trio.Count; // a piece of each of the three per whole trio; the rest priced apart
+        double leader = eligible.Where(piece => piece.Class == Leader && Core.Contains(piece.Id))
+            .Select(piece => (double)piece.Value)
+            .DefaultIfEmpty(CoreAverage(eligible, Leader))
+            .Max();
+        return Rounded(
+            leader
+                + ((target[Leader] - 1) * CoreAverage(eligible, Leader))
+                + (target[Infantry] * CoreAverage(eligible, Infantry))
+                + (wholeTrios * trio.Sum())
+                + trio.Take(others % Trio.Count).Sum()
+        );
+    }
+
+    /// <summary>
+    /// The average price of the core pieces of the class among <paramref name="eligible"/> (<see cref="Core"/>); of
+    /// all of them, if none is core; 0, if there are none.
+    /// </summary>
+    private static double CoreAverage(ImmutableList<GrandPiece> eligible, PieceClass pieceClass)
+    {
+        ImmutableList<GrandPiece> ofClass = [.. eligible.Where(piece => piece.Class == pieceClass)];
+        ImmutableList<GrandPiece> core = [.. ofClass.Where(piece => Core.Contains(piece.Id))];
+        return (core.IsEmpty ? ofClass : core).Select(piece => (double)piece.Value).DefaultIfEmpty().Average();
     }
 
     /// <summary>
@@ -254,6 +343,9 @@ public static class QuickArmy
         Average(eligible, pieceClass) * (100 + LeftOverPercent) / 100;
 
     private static readonly ImmutableList<PieceClass> Classes = [Leader, Heavy, Artillery, Cavalry, Infantry];
+
+    /// <summary>The classes an army's pieces but its leaders and infantry are shared among evenly.</summary>
+    private static readonly ImmutableList<PieceClass> Trio = [Heavy, Cavalry, Artillery];
 
     /// <summary>
     /// The pieces a quick army may have: any not confined to a palace, though one may have powers along palace lines
@@ -356,6 +448,11 @@ public static class QuickArmy
         string? family = null
     )
     {
+        if (game.Edition >= WeightedEdition)
+        {
+            return Weighed(game, random, family);
+        }
+
         if (game.Edition >= CompositionEdition)
         {
             ImmutableList<GrandPiece> dealable = Dealable(game);
@@ -422,6 +519,214 @@ public static class QuickArmy
     }
 
     /// <summary>
+    /// An army dealt by weight, from <see cref="WeightedEdition"/> on (the user's issue 668). First its aim
+    /// (<see cref="TargetOf"/> of <see cref="AimOf"/>): its leaders, its heavies, cavalry and artillery in a random
+    /// order, then its infantry, each piece drawn by <see cref="Weighted"/> for no more than the budget leaves once
+    /// the pieces still to come are paid for at their classes' cheapest; a leader, if none fits, its class's cheapest.
+    /// Then, while its kingdom has a square free, a piece of a class short of its share of one more piece, the class
+    /// furthest short first; till none fits. What is left goes to lifts, which a purist's army never buys; only if its
+    /// kingdom is full, what they cannot take, to dearer pieces (<see cref="Upgraded"/>, which keeps the army's
+    /// balance).
+    /// </summary>
+    private static ImmutableList<GrandPiece> Weighed(QuickGame game, Random random, string? family)
+    {
+        ImmutableList<GrandPiece> ofFamily = Led(DealableOf(game, family), Dealable(game));
+        ImmutableHashSet<PieceClass>? present = family is null ? null : [.. ofFamily.Select(piece => piece.Class)];
+        ImmutableDictionary<PieceClass, int> aim = TargetOf(game, AimOf(game), present);
+        // the heavies', cavalry's and artillery's counts shared among those classes at random, so that what does not
+        // divide by three falls to each as often (issue 668: "divided approximately equally"), in a random order
+        PieceClass[] trio = [.. Trio.Where(each => ofFamily.Any(piece => piece.Class == each))];
+        int[] counts = [.. trio.Select(each => aim[each])];
+        random.Shuffle(counts);
+        PieceClass[] others = [.. trio.SelectMany((each, at) => Enumerable.Repeat(each, counts[at]))];
+        random.Shuffle(others);
+        // the infantry last, where any squeeze on what is left falls on the class whose core prices differ least (4 or
+        // 5), not on the heavies' (14 to 22)
+        ImmutableList<PieceClass> slots =
+        [
+            .. Enumerable.Repeat(Leader, aim[Leader]),
+            .. others,
+            .. Enumerable.Repeat(Infantry, aim[Infantry]),
+        ];
+        int room = RoomOf(game);
+        ImmutableList<GrandPiece> army = [];
+        for (int at = 0; at < slots.Count; at++)
+        {
+            ImmutableList<GrandPiece> fitting = Fitting(ofFamily, army, room, game.Edition);
+            int reserve = slots.Skip(at + 1).Sum(each => Reserved(fitting, each));
+            int most = game.Budget - army.Sum(piece => piece.Value) - reserve;
+            GrandPiece? drawn = Weighted(fitting, ofFamily, slots[at], most, army, random, isForced: true)
+                ?? (slots[at] == Leader && army.All(piece => piece.Class != Leader)
+                    ? CheapestOf(fitting, Leader)
+                    : null);
+            army = drawn is null ? army : army.Add(drawn);
+        }
+
+        while (army.Count < game.Cells && Added(game, ofFamily, army, room, present, random) is { } added)
+        {
+            army = army.Add(added);
+        }
+
+        // a piece raised only once the kingdom is full (issue 668: "Only after the kingdom is full, spend remaining
+        // budget on upgrades and lifts"), and only with what its lifts cannot take: what is left goes to them first,
+        // or starts as score, rather than turn the cheaper core pieces into the dearer ("Do not automatically replace
+        // inexpensive pieces ... simply because money remains")
+        int lifts = family is null ? LiftsOf([.. army]) : 0;
+        return army.Count < game.Cells ? army : Upgraded(
+            game.Budget - lifts,
+            ofFamily,
+            army,
+            random,
+            TargetOf(game, army.Count, present),
+            IsAboveRecommended(game),
+            isBalanced: true,
+            hasLifts: false // what the lifts can take is kept from the budget already
+        );
+    }
+
+    /// <summary>
+    /// What a piece of the class still to come is kept for: the cheapest of <paramref name="fitting"/> no palace holds,
+    /// as the palace may be full by then (an Advisor of 2 kept for, and a Soldier of 4 dealt, left a huge army short of
+    /// its aim); the cheapest that fits, if a palace holds them all; 0, if none does.
+    /// </summary>
+    private static int Reserved(ImmutableList<GrandPiece> fitting, PieceClass pieceClass)
+    {
+        IEnumerable<int> prices = fitting.Where(piece => piece.Class == pieceClass).Select(piece => piece.Value);
+        int cheapest = prices.DefaultIfEmpty().Min();
+        return fitting
+            .Where(piece => piece.Class == pieceClass && !PalaceConfinement.Confined.Contains(piece.Id))
+            .Select(piece => piece.Value)
+            .DefaultIfEmpty(cheapest)
+            .Min();
+    }
+
+    /// <summary>
+    /// The piece added to <paramref name="army"/> while its kingdom has a square free: of the classes it has fewer of
+    /// than its share of one more piece (<see cref="TargetOf"/>), the furthest short first, any tie at random, the
+    /// first of which a piece fits what the budget leaves (<see cref="Weighted"/>); none, if none does, so that the
+    /// army keeps its balance rather than filling its squares with whatever is cheap. But an army short of its aim,
+    /// whose pieces the budget could not all pay for as drawn (a purist's, whose game's pieces are dear), takes a
+    /// piece of any class and group that fits, those short first: the kingdom filled to 80% comes before the balance
+    /// (issue 668: "At least 80% of available spaces").
+    /// </summary>
+    private static GrandPiece? Added(
+        QuickGame game,
+        ImmutableList<GrandPiece> ofFamily,
+        ImmutableList<GrandPiece> army,
+        int room,
+        ImmutableHashSet<PieceClass>? present,
+        Random random
+    )
+    {
+        ImmutableDictionary<PieceClass, int> next = TargetOf(game, army.Count + 1, present);
+        ImmutableList<GrandPiece> fitting = Fitting(ofFamily, army, room, game.Edition);
+        int left = game.Budget - army.Sum(piece => piece.Value);
+        bool isShort = army.Count < AimOf(game);
+        PieceClass[] shuffled = [.. Classes];
+        random.Shuffle(shuffled);
+        return shuffled
+            .Select(pieceClass => (
+                Class: pieceClass,
+                Short: next[pieceClass] - army.Count(piece => piece.Class == pieceClass)
+            ))
+            .Where(each => isShort || each.Short > 0)
+            .OrderByDescending(each => each.Short)
+            .Select(each => Weighted(fitting, ofFamily, each.Class, left, army, random, isForced: isShort))
+            .FirstOrDefault(piece => piece is not null);
+    }
+
+    /// <summary>
+    /// A piece of the class among <paramref name="fitting"/> costing no more than <paramref name="most"/>, drawn by
+    /// weight (the user's issue 668: core pieces 80% of all, the dearest outliers 5%, the cheap the rest, neither
+    /// disappearing): first its group, core, cheap or dear (<see cref="GroupOf"/>), by its share among the class's
+    /// groups, whatever their pieces cost, so that what the budget leaves does not tilt the draw to the cheap; then a
+    /// piece of the group, evenly, each the less likely the more of it <paramref name="army"/> holds already, so that
+    /// no few pieces fill an army. If no piece of the group drawn fits, one of another group that does, drawn as the
+    /// groups are, when the piece must be had (<paramref name="isForced"/>, a piece of the army's aim); else none.
+    /// None, if none fits.
+    /// </summary>
+    private static GrandPiece? Weighted(
+        ImmutableList<GrandPiece> fitting,
+        ImmutableList<GrandPiece> ofFamily,
+        PieceClass pieceClass,
+        int most,
+        ImmutableList<GrandPiece> army,
+        Random random,
+        bool isForced
+    )
+    {
+        double average = CoreAverage(ofFamily, pieceClass);
+        bool hasCore = ofFamily.Any(piece => piece.Class == pieceClass && Core.Contains(piece.Id));
+        ImmutableList<IGrouping<Group, GrandPiece>> fits =
+            Grouped(fitting.Where(piece => piece.Class == pieceClass && piece.Value <= most));
+        if (fits.IsEmpty)
+        {
+            return null;
+        }
+
+        Group drawn = PickedBy(Grouped(fitting.Where(piece => piece.Class == pieceClass)), Share, random).Key;
+        IGrouping<Group, GrandPiece>? group =
+            fits.FirstOrDefault(each => each.Key == drawn) ?? (isForced ? PickedBy(fits, Share, random) : null);
+        return group is null
+            ? null
+            : PickedBy([.. group], piece => 1.0 / (1 + army.Count(held => held.Id == piece.Id)), random);
+
+        ImmutableList<IGrouping<Group, GrandPiece>> Grouped(IEnumerable<GrandPiece> pieces) =>
+            [.. pieces.GroupBy(piece => GroupOf(piece, hasCore, average))];
+
+        static double Share(IGrouping<Group, GrandPiece> group) => ShareOf(group.Key);
+    }
+
+    /// <summary>
+    /// One of <paramref name="choices"/>, each as likely as its <paramref name="weight"/> against theirs together.
+    /// </summary>
+    private static T PickedBy<T>(ImmutableList<T> choices, Func<T, double> weight, Random random)
+    {
+        double roll = random.NextDouble() * choices.Sum(weight);
+        int at = 0;
+        while (at < choices.Count - 1 && roll >= weight(choices[at]))
+        {
+            roll -= weight(choices[at]);
+            at++;
+        }
+
+        return choices[at];
+    }
+
+    /// <summary>The groups a class's pieces are dealt by (<see cref="Weighted"/>).</summary>
+    private enum Group
+    {
+        Core,
+        Cheap,
+        Dear,
+    }
+
+    /// <summary>
+    /// The piece's group: core, if it is (<see cref="Core"/>), or if its class has no core piece to be dealt; else
+    /// dear, if it costs more than <paramref name="average"/>, its class's core's average, and cheap if not.
+    /// </summary>
+    private static Group GroupOf(GrandPiece piece, bool hasCore, double average) =>
+        (!hasCore || Core.Contains(piece.Id), piece.Value > average) switch
+        {
+            (true, _) => Group.Core,
+            (_, true) => Group.Dear,
+            _ => Group.Cheap,
+        };
+
+    /// <summary>What share of a class's draws the group has.</summary>
+    private static double ShareOf(Group group) =>
+        group switch
+        {
+            Group.Core => CoreShare,
+            Group.Dear => DearShare,
+            _ => 1 - CoreShare - DearShare,
+        };
+
+    /// <summary>The cheapest piece of the class among <paramref name="eligible"/>; none, if it has none.</summary>
+    private static GrandPiece? CheapestOf(ImmutableList<GrandPiece> eligible, PieceClass pieceClass) =>
+        eligible.Where(piece => piece.Class == pieceClass).MinBy(piece => piece.Value);
+
+    /// <summary>
     /// Of <paramref name="eligible"/>, for an army of <paramref name="family"/>'s pieces, only that family's game's
     /// (<see cref="GrandPiece.IsOf(string, int)"/>, as in a game of <paramref name="edition"/>), none of a class it has
     /// none of: a Western army has no artillery, a Checkers
@@ -482,7 +787,9 @@ public static class QuickArmy
     /// class", kept as balanced as can be without leaving it unspent. What is left after buys lifts
     /// (<see cref="Chaturaji2027Variant.BudgetDealer"/>). From <see cref="BalancedEdition"/> on
     /// (<paramref name="isBalanced"/>), the army's balance comes before spending across classes: what its lifts can
-    /// take is left for them, and no piece rises across classes so that its infantry falls below the aim's.
+    /// take is left for them, and no piece rises across classes so that its infantry falls below the aim's; unless the
+    /// budget given leaves them out already (<paramref name="hasLifts"/> false, from <see cref="WeightedEdition"/> on,
+    /// where the lifts are kept first, and a purist buys none).
     /// </summary>
     internal static ImmutableList<GrandPiece> Upgraded(
         int budget,
@@ -492,9 +799,10 @@ public static class QuickArmy
         [Required] ImmutableDictionary<PieceClass, int> aim,
         bool isAboveRecommended = false,
         bool isBalanced = false,
-        bool isWithinOnly = false
+        bool isWithinOnly = false,
+        bool hasLifts = true
     ) =>
-        Raised(budget, eligible, army, random, aim, isAboveRecommended, isBalanced, isWithinOnly);
+        Raised(budget, eligible, army, random, aim, isAboveRecommended, isBalanced, isWithinOnly, hasLifts);
 
     /// <summary>
     /// Whether the game's budget is above the one recommended for it (<see cref="BudgetOf"/>): its armies then rise
@@ -526,7 +834,8 @@ public static class QuickArmy
         ImmutableDictionary<PieceClass, int> aim,
         bool isAboveRecommended,
         bool isBalanced,
-        bool isWithinOnly
+        bool isWithinOnly,
+        bool hasLifts
     )
     {
         Rung[] all = [.. eligible.Select(piece => new Rung(piece, PalaceConfinement.Confined.Contains(piece.Id)))];
@@ -542,7 +851,7 @@ public static class QuickArmy
         {
             int left = budget - held.Sum(each => each.Value);
             // what the lifts cannot take, from BalancedEdition on, which alone may be spent across classes
-            int across = isBalanced ? left - LiftsOf(held) : left;
+            int across = isBalanced && hasLifts ? left - LiftsOf(held) : left;
             List<(int At, GrandPiece Piece)> every = RisesWithin(rungs, held, left);
 
             // a core piece rises to a core piece, an outlier to an outlier, so the share the draw gave stays (the

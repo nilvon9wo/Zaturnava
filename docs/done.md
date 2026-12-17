@@ -6,6 +6,27 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-16
+
+- **Quick armies dealt by issue 668's rules** (edition 22). The aim is 80% of the kingdom. An army has a leader per 20
+  squares, half infantry, and the rest even among heavy, cavalry and artillery. Within a class, core pieces come
+  about 80% of the time, cheap ones 15% and dear ones 5%, and a piece already held is less likely again. Pieces are
+  upgraded only once the kingdom is full, and only with what the lifts cannot take. The budget pays for the aim at
+  core prices, with no tenth on top: small 105, medium 118, large 176. Measured over 2,000 mixed armies per size:
+  core 78–80%, dear 4–5%, cheap 16–17%, infantry 50–53%, kingdoms 87–96% full. Under edition 21 the Minister and the
+  Berolina Pawn had each been nearly a fifth of all pieces, and the Rook and the Swede next to none. Purists are in
+  the [roadmap](grand/roadmap.md). Issues #657 and #658 had been fixed already (editions 19 and 21).
+- **Bug reports reached GitHub 9 to 16 hours late** (issue 669). GitHub ran the hourly schedule only that often. The
+  sync now runs every 10 minutes, after every push to main and after every server deploy, one at a time.
+- **The leaderboard forgot "Confirmed only", and its key gave amber two meanings** (report 2b4ade3b, issue 667). The
+  box is now remembered with the other choices, and amber has a single entry; on everyone's board with the box off,
+  that entry explains both what a server bot's amber means and what an outside bot's does.
+- **A Chancellor seemed not to move with the Heavy die left** (report faf04db0, issue 666). Replayed (game 5b7ede7e,
+  action 564): the player's piece had just reached a promotion square, so the game was waiting on that promotion
+  first. The only choices were to promote it to a Gold General or to put it off ("Promote later"); once it was put
+  off, the Chancellor moved with the 4. Nothing said that no other piece could be picked up meanwhile. The offer now
+  says so: "Promote it or put it off before moving another piece: your dice left wait for you."
+
 ## Asked 2026-12-12
 
 - **A move sent again, its answer lost, was refused** (the user: on the cheap host, a move often seems not to

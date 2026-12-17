@@ -413,6 +413,10 @@
                                         @this.Named(ActionLabels.LabelOf(action))
                                     </button>
                                 }
+                                @* no other piece can be picked up until this is answered, which nothing said (the
+                                   user's report faf04db0, issue 666: a Chancellor seemed not to move with the Heavy
+                                   die left) *@
+                                <p class="hint promotion-first">@PromotionFirst</p>
                             }
                         </div>
                     }
@@ -793,6 +797,9 @@
     private const string PalaceKind = "palace";
     private const string DraftKind = "draft";
     private const string PassKind = "pass";
+
+    private const string PromotionFirst =
+        "Promote it or put it off before moving another piece: your dice left wait for you.";
     private const string HandOverKind = "hand-over";
     private const string RegentArgument = "regent";
     private const string PieceArgument = "piece";

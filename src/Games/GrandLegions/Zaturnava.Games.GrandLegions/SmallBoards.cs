@@ -80,7 +80,8 @@ public static class SmallBoards
     /// piece of its class among <paramref name="dealable"/> that does not, costing no more than it and what
     /// <paramref name="budget"/> still leaves, a core piece if any, the nearest its price (the designer: such pieces
     /// are never dealt "from their starting position"). Then what the budget leaves is spent as before
-    /// (<see cref="Respent"/>). Leaders, on the throne, and the pieces a palace holds stay put.
+    /// (<see cref="Respent"/>), before <see cref="QuickArmy.WeightedEdition"/>. Leaders, on the throne, and the pieces
+    /// a palace holds stay put.
     /// </summary>
     public static ImmutableList<ArmyPiece> Placed(
         [Required] QuickGame game,
@@ -96,7 +97,9 @@ public static class SmallBoards
 
         ImmutableList<ArmyPiece> placed = Enumerable.Range(0, army.Count)
             .Aggregate(army, (laid, at) => Moved(game, laid, at, dealable, budget));
-        return Respent(game, placed, dealable, budget);
+        // from WeightedEdition on, what the exchanges free goes to lifts, or starts as score, as any other points left
+        // (issue 668: pieces are not raised "simply because money remains")
+        return game.Edition >= QuickArmy.WeightedEdition ? placed : Respent(game, placed, dealable, budget);
     }
 
     /// <summary>

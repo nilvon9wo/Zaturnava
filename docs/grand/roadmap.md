@@ -191,6 +191,46 @@ What the program does so far (2026-11-04), and the gaps against the above:
   On a small board, the points freed by the swaps that keep pieces out of enemy kingdoms are spent again the same
   way. The most a game's creator may set is the dearest piece's price for every square of the kingdom.
 
+  From edition 22 (the user's issue 668, 2026-12-16: pieces raised to their class's dearest, the cheap ones all but
+  gone, armies alike), an army is dealt by weight. Its aim is 80% of its kingdom, rounded up: leaders a twentieth
+  (at least one), infantry half, the rest a third heavies, a third cavalry and the remainder artillery, the counts
+  shared among those three at random for each army, so that a remainder falls to each as often. The budget is that
+  aim at each class's core average price, with no tenth on top; but the first leader at its core's dearest (the
+  Tafl King, 74) and a remainder of the three at the dearest of them, so that whichever leader and class an army is
+  dealt, its other pieces are paid for as averaged (measured: otherwise a small army's heavy was all but never a
+  Dragon Bishop or a Chancellor). The dealer deals the leaders first, then the heavies, cavalry and artillery in a
+  random order, then the infantry, so that any squeeze on what is left falls on the class whose core prices differ
+  least (4 or 5). Each piece is drawn by group first: core 80%, cheap outliers 15% and dear outliers 5% (dear: above
+  the core's average price). Then it draws a piece of the group evenly, each the less likely the more of it the army
+  holds. Each piece spends no more than leaves the pieces still to come their classes' cheapest, not counting those a
+  palace holds. A group that has no piece the slot can pay for passes its turn to another. Squares still free take a
+  piece only of a class short of its share, and only of the group drawn, unless the army is short of 80%. What is
+  left goes to lifts, which a purist never buys. Only if the kingdom is full does what the lifts cannot take make
+  pieces dearer, within their group. On a small board, the points the exchanges free are no longer spent again.
+  Measured over 2,000 armies of each size, any game's pieces:
+
+  | Size | Budget, 21 | Budget, 22 | Core | Cheap outliers | Dear outliers | Occupancy (least) | Infantry |
+  |---|---|---|---|---|---|---|---|
+  | Small, 3 × 2 | 121 | 105 | 79% | 16% | 5% | 95% (83%) | 53% |
+  | Medium, 4 × 2 | 135 | 118 | 78% | 17% | 5% | 94% (88%) | 53% |
+  | Custom 10 × 10, 4 × 3 | 159 | 147 | 79% | 17% | 4% | 96% (83%) | 50% |
+  | Large, 6 × 3 | 211 | 176 | 79% | 17% | 4% | 90% (83%) | 52% |
+  | Custom 20 × 20, 8 × 4 | 382 | 265 | 80% | 16% | 4% | 87% (81%) | 51% |
+
+  The teams' armies, lifts included, differ by under 4 points on average.
+
+  Edition 21 dealt the core 76–80% too, but piled each class onto a few pieces (the Minister and the Berolina Pawn
+  each nearly a fifth of all pieces; the Rook, the Swede, the Camel and most core infantry next to none; the Tafl
+  King most leaders). From 22 each core piece of a class comes about as often as another, on a small board within
+  three to one (the Rook and the Chancellor). A purist whose game's pieces are dear cannot fill 80% of its kingdom on
+  this budget, and is dealt as it is, on the same budget as every seat, fewer and dearer pieces worth as much
+  (*Stated*, the user, 2026-12-16: "leave them as they are. Every seat gets the same budget, and a dear game fields
+  fewer pieces"). Over 500 deals of
+  each size, occupancy from edition 21 to 22: Tafl 65–75% to 44–50% (a King of 74, then Swedes at 14), Western
+  83–100% to 71–83% (a King of 70; Pawns and Knights at 8), Fairy 86–100% to 81–87% (its only leader costs 76).
+  Othello's army of one or two Evangelists is expected (*Stated*, the user, 2026-12-16: "Maybe we'll consider
+  giving her some weaker, non-leader pieces later").
+
   On a small board, kingdoms two ranks deep (the small and medium games; Proposed), the designer's conjectures of
   2026-12-03 (Stated): a piece whose movement is overly restricted ("can't leave palace, can't cross river") is
   never dealt at random; nor is one that can leap into an enemy kingdom from where it starts ("e.g. Giraffe"): such

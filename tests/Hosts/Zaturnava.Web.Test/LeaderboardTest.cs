@@ -566,6 +566,43 @@ public sealed class LeaderboardTest : IDisposable
         );
     }
 
+    [Fact]
+    public void ChooseConfirmedOnly_WhenTickedOff_RemembersItAndKeysAmberOnceForBothKinds()
+    {
+        // Arrange - the user's report 2b4ade3b (issue 667): the box was not remembered, and with it off the key gave
+        // amber two definitions; Blue, Bea's outside bot, unconfirmed
+        this._page.Server.Leaderboards = this._page.Server.Leaderboards.Add(
+            "chaturaji-2027",
+            [
+                new StandingDto(1, "Ada", 1700, 30, 4, 1, 0) { PlayerId = "ada" },
+                new StandingDto(2, "Blue", 1600, 9, 3, 1, 0) { PlayerId = "blue", Owner = "Bea", IsConfirmed = false },
+            ]
+        );
+        IRenderedComponent<Leaderboard> board = this.Render();
+        board.Find("select.leaderboard-board").Change("everyone");
+
+        // Act
+        board.Find("input.confirmed-only").Change(false);
+        string saved = $"{this._page.JSInterop.Invocations["zaturnava.save"]
+            .Last(each => $"{each.Arguments[0]}" == "zaturnava.leaderboard")
+            .Arguments[1]}";
+        _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.leaderboard").SetResult(saved);
+        IRenderedComponent<Leaderboard> again = this.Render();
+
+        // Assert - remembered: Blue shown again, the box off; one amber entry, saying both
+        ImmutableList<string> amber =
+            [.. again.FindAll(".rating-key dt.rating-unconfirmed + dd").Select(key => key.TextContent.Trim())];
+        Assert.Equal(
+            ("Ada,Blue", false, 1, true),
+            (
+                Names(again),
+                again.Find("input.confirmed-only").HasAttribute("checked"),
+                amber.Count,
+                amber[0].Contains("outside bot's", StringComparison.Ordinal)
+            )
+        );
+    }
+
     /// <summary>
     /// An icon as it is drawn: a plain algorithm's robot tinted, by its class (*); the AI's as drawn (the user,
     /// 2026-11-20); an outside bot's tinted a colour of its own (°, 2026-12-12).
