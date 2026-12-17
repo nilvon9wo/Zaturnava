@@ -91,6 +91,28 @@ To see which bots suit each other as allies, add `"teams"`, such as
 team's two bots sit as allies against `against` (Sage, unless named) in both enemy seats, each way round with the
 same dice. A pair is more than its parts if it does better than both bots do with themselves as allies.
 
+### A challenger judged on positions
+
+Games often never reach the position a feature is for, so an arena of hundreds of games can end with no clear
+difference (the user, 2026-12-16: test on "scenarios where we can better understand the outcomes"). Write
+`artifacts/positions/request.json`, such as
+
+```json
+{
+  "challenger": "athena-freeing", "base": "athena", "rollout": "tactician", "rollouts": 20,
+  "positions": [{ "name": "#564", "history": "tests/Bots/Zaturnava.Bots.Test/Histories/42373bb6.json",
+                  "before": { "kind": "move", "actor": "2", "from": "25", "to": "40" } }],
+  "games": "artifacts/blunders/histories.json", "ruleset": "chaturaji-2027", "every": 4, "found": 20
+}
+```
+
+and run the BotRunner's tests. `PositionsRun` cuts each game named before the action described, asks both bots, and,
+where they choose differently, plays each choice out `rollouts` times with the `rollout` bot in every seat (the same
+dice for each pair of play-outs). With `games` (a file or a folder of histories), it also finds positions where the
+two bots choose differently, every `every`th decision, up to `found` of them. `artifacts/positions/results.json`
+tells, position by position, how each choice fared (won, lost, the final lead) and, over them all, whether the
+challenger chose better. With no request, it is skipped, as on CI.
+
 ### Blunders in games played
 
 `py -3 scripts/fetch-histories.py` downloads the server's finished games to `artifacts/blunders/histories.json`.
