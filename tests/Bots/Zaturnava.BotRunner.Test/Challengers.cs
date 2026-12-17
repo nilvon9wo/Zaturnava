@@ -286,6 +286,32 @@ public sealed class ThroneGuardTactician(Random random) : Challenger(
     "defending its throne"
 );
 
+/// <summary>
+/// Sage, counting a piece of the team an enemy piece alone attacks as lost only as likely as another army of the team,
+/// moving first, fails to take that enemy piece (<see cref="Hunting.Forestalls"/>; report b253f67c, #674).
+/// </summary>
+public sealed class ForestallingSage(Random random) : Challenger(
+    new SageBot(random, Fallback(Forestalling), Learned(Forestalling)),
+    "sage-forestalling",
+    "counting on allies to strike first"
+)
+{
+    internal static Hunting Forestalling => Hunting.OfLeaders with { Forestalls = true };
+}
+
+/// <summary>Tactician, counting on allies to strike first as <see cref="ForestallingSage"/> does.</summary>
+public sealed class ForestallingTactician(Random random) : Challenger(
+    new TacticianBot(
+        random,
+        TacticianBot.Budget,
+        TacticianBot.Width,
+        Fallback(ForestallingSage.Forestalling),
+        Learned(ForestallingSage.Forestalling)
+    ),
+    "tactician-forestalling",
+    "counting on allies to strike first"
+);
+
 /// <summary>Pythia, keeping her throne defended as <see cref="ThroneGuardSage"/> does, in her own judgement.</summary>
 public sealed class ThroneGuardPythia(Random random) : Challenger(
     new PythiaBot(random) { GuardsThrone = true },

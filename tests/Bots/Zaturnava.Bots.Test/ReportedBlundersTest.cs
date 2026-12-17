@@ -622,6 +622,73 @@ public sealed class ReportedBlundersTest
         Assert.Equal(new MoveAction(Green, new CellId(47), new CellId(63)), action);
     }
 
+    [Fact]
+    public void Exposure_WhenAnEnemyTurnIsOverAndAnAllyMovesBeforeTheLoneAttackersArmy_CountsOnlyAsLikelyAsItsDiceFail()
+    {
+        // Arrange - the user's report b253f67c, 2026-12-13, #674, the large game: had Green taken Yellow's Chancellor
+        // with the user's, Red, on its turn, could move Yellow's Cannon to attack Green's King; but Red's turn is then
+        // over, and the user, who moves before Yellow, could take the Cannon, if the dice let their Giraffe move
+        (IRulesApplying rules, GameState state) = GreensMove();
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        GameState taken = Settled(rules, rules.ApplyLegal(state, TakingTheChancellor).State);
+        GameState attacked = rules.ApplyLegal(
+            taken,
+            new MoveAction(new SeatId(3), new CellId(66), new CellId(68))
+        ).State;
+        GameState unanswered = attacked with { IsRansomWindow = false };
+
+        // Act
+        int exposure = ForestalledExposure(request, attacked);
+
+        // Assert
+        Assert.InRange(exposure, 1, ForestalledExposure(request, unanswered) - 1);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Tactician_WhenForestallingAndItCanTakeAnEnemysChancellorWithItsAllys_TakesIt(int seed)
+    {
+        // Arrange - the user's report b253f67c, as above: "green should have taken yellow's chancellor with my
+        // remaining chancellor"; Tactician moved a Giraffe instead
+        (IRulesApplying rules, GameState state) = GreensMove();
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        Hunting forestalling = Hunting.OfLeaders with { Forestalls = true };
+        TacticianBot tactician = new(
+            new Random(seed),
+            TacticianBot.Budget,
+            TacticianBot.Width,
+            SageWeights.Default with { Hunting = forestalling },
+            SageWeights.Learned.ToImmutableDictionary(
+                learned => learned.Key,
+                learned => learned.Value with { Hunting = forestalling }
+            )
+        );
+
+        // Act
+        GameAction action = await tactician.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(TakingTheChancellor, action);
+    }
+
+    /// <summary>What the team could lose next, a piece it may strike first for, as likely as it fails to.</summary>
+    private static int ForestalledExposure(DecisionRequest request, GameState state) =>
+        Careful.Exposure(
+            request,
+            state,
+            Careful.AttacksBy(request, state, isAllied: false),
+            Careful.AttacksBy(request, state, isAllied: true),
+            forestalls: true
+        );
+
+    /// <summary>In report b253f67c's game, the user's Chancellor, moved by Green, taking Yellow's.</summary>
+    private static MoveAction TakingTheChancellor => new(Green, new CellId(3), new CellId(111));
+
+    /// <summary>Report b253f67c's game, as it stood when Green moved the user's Giraffe instead.</summary>
+    private static (IRulesApplying Rules, GameState State) GreensMove() => Replayed("ba1e6b5f.json", Green, 76, 92);
+
     /// <summary>Report fe7bb866's game, as it stood when Green, its Raja gone, rolled the last time.</summary>
     private static (IRulesApplying Rules, GameState State) GreensRoll() =>
         Replayed("5452e5ff.json", (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "2");

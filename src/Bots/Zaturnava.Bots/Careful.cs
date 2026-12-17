@@ -105,13 +105,15 @@ internal static class Careful
 
     /// <summary>
     /// The worst an enemy could do to the bot's team in reply, the enemies' attacks (<paramref name="threats"/>) and
-    /// the team's (<paramref name="guards"/>) counted already.
+    /// the team's (<paramref name="guards"/>) counted already; a piece the team may strike first for, as likely as
+    /// the strike is to fail, if <paramref name="forestalls"/> (<see cref="Hunting.Forestalls"/>).
     /// </summary>
     internal static int Exposure(
         DecisionRequest request,
         GameState after,
         ILookup<CellId, Attack> threats,
-        ILookup<CellId, Attack> guards
+        ILookup<CellId, Attack> guards,
+        bool forestalls = false
     )
     {
         ImmutableDictionary<SeatId, int> turns = ArmyTurnsOf(request, after);
@@ -120,7 +122,7 @@ internal static class Careful
             .. after.Position.Occupants
                 .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
                 .GroupBy(occupant => occupant.Value.Owner)
-                .SelectMany(pieces => LossesOfSeat(request, after, turns, pieces, threats, guards))
+                .SelectMany(pieces => LossesOfSeat(request, after, turns, pieces, threats, guards, forestalls))
                 .Where(loss => loss.Worth > 0),
         ];
         double total = losses
@@ -191,7 +193,11 @@ internal static class Careful
     /// (<see cref="ArmyTurnsOf"/>; Proposed; the user's play of 2026-11-12, a Rook sent home beside an enemy Raja whose
     /// seat plays after its own): an enemy whose turn comes first may start any exchange; but against one whose turn
     /// comes later, the seat moves first, and saves the piece it would lose most (by moving it, or by taking its
-    /// attacker), so that only what an earlier enemy could win from that piece counts.
+    /// attacker), so that only what an earlier enemy could win from that piece counts. If
+    /// <paramref name="forestalls"/>, a piece another army of the team may strike first for counts only as likely as
+    /// the strike is to fail, its dice not letting it (<see cref="ForestallingOf"/>;
+    /// the user's report b253f67c, 2026-12-13, #674: Yellow's Cannon, moved on Red's turn to attack Green's King, the
+    /// user, moving before Yellow, able to take it).
     /// </summary>
     private static IEnumerable<Loss> LossesOfSeat(
         DecisionRequest request,
@@ -199,7 +205,8 @@ internal static class Careful
         ImmutableDictionary<SeatId, int> turns,
         IGrouping<SeatId, KeyValuePair<CellId, Piece>> pieces,
         ILookup<CellId, Attack> threats,
-        ILookup<CellId, Attack> guards
+        ILookup<CellId, Attack> guards,
+        bool forestalls
     )
     {
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
@@ -209,6 +216,14 @@ internal static class Careful
             {
                 ImmutableList<Retaker> retakers = RetakersOf(request, guards[occupant.Key]);
                 ImmutableList<Attack> seen = [.. threats[occupant.Key]];
+                double unforestalled = forestalls
+                    ? 1 - ForestallingOf(
+                        seen,
+                        guards,
+                        turns,
+                        guard => guard.Attacker.Owner == pieces.Key ? 0 : ChanceOf(request, guard.Attacker.Kind)
+                    )
+                    : 1;
                 ImmutableList<Attack> all = seen.IsEmpty || retakers.IsEmpty
                     ? seen
                     : seen.AddRange(Revealed(request, after, occupant.Key, seen));
@@ -217,8 +232,11 @@ internal static class Careful
                 ImmutableList<Attack> first =
                     [.. all.Where(attack => turns.GetValueOrDefault(attack.Attacker.Owner) < turn)];
                 return (
-                    new Loss(LossOf(request, worth, first, retakers, isOnThrone), ArmiesOf(first)),
-                    new Loss(LossOf(request, worth, all, retakers, isOnThrone), ArmiesOf(all)),
+                    new Loss(
+                        unforestalled * LossOf(request, worth, first, retakers, isOnThrone),
+                        ArmiesOf(first)
+                    ),
+                    new Loss(unforestalled * LossOf(request, worth, all, retakers, isOnThrone), ArmiesOf(all)),
                     ChanceOf(request, occupant.Value.Kind)
                 );
             }),
@@ -283,20 +301,23 @@ internal static class Careful
     /// ruleset so far has it). An ally about to play its own turn moves first (the user's report 970541ce, 2026-12-05:
     /// Tactician, looking ahead to a position with the user to move, counted a Rook of Red's next to the user's
     /// Minister as free to take it, as though the user had moved already, and gave its Dragon Horse away to block
-    /// that Rook; the user would have taken the Rook).
+    /// that Rook; the user would have taken the Rook). So does any seat whose turn is over, only its ransoms left to
+    /// offer before it passes (<see cref="GameState.IsRansomWindow"/>; the user's report b253f67c, 2026-12-13, #674:
+    /// Tactician, Green, looking ahead to Red having moved Yellow's Cannon to attack its King, counted the Cannon as
+    /// free to take it before the user, who moves next, could take the Cannon, and so would not take Yellow's
+    /// Chancellor with the user's).
     /// </summary>
     private static ImmutableDictionary<SeatId, int> TurnsOf(DecisionRequest request, GameState state)
     {
         SeatId? now = state.ActingFor ?? state.DecidingSeat;
         int count = state.Seats.Count;
         int at = state.Seats.FindIndex(seat => seat.Id == now);
-        bool isHad = state.DecidingSeat == request.Seat;
+        bool isHad = state.IsRansomWindow
+            || (state.DecidingSeat == request.Seat && state.Teams.AreAllied(now!.Value, request.Seat));
         return state.Seats
-            .Select((seat, index) => (seat.Id, Turn: seat.Id == now
-                && isHad
-                && state.Teams.AreAllied(seat.Id, request.Seat)
-                    ? count
-                    : (index - at + count) % count
+            .Select((seat, index) => (seat.Id, Turn: seat.Id == now && isHad
+                ? count
+                : (index - at + count) % count
             ))
             .ToImmutableDictionary(seat => seat.Id, seat => seat.Turn);
     }
@@ -603,7 +624,8 @@ internal static class Careful
     /// The team's pieces guarding the cell stop it only if their army moves in between, and a piece attacked flees
     /// only if its own army does: the piece wins the dearest left, less itself if that is guarded, as likely as the
     /// dice let it move both times. What the piece attacks already counts elsewhere
-    /// (<see cref="Exposure(DecisionRequest, GameState, ILookup{CellId, Attack}, ILookup{CellId, Attack})"/>), so only
+    /// (<see cref="Exposure(DecisionRequest, GameState, ILookup{CellId, Attack}, ILookup{CellId, Attack}, bool)"/>), so
+    /// only
     /// what it newly attacks counts here.
     /// </summary>
     internal static double RegentThreat(
@@ -1100,11 +1122,28 @@ internal static class Careful
         ILookup<CellId, Attack> guards,
         ImmutableDictionary<SeatId, int> turns
     ) =>
+        ForestallingOf(threats, guards, turns, _ => 1) > 0;
+
+    /// <summary>
+    /// How likely the team is to strike first for a piece its <paramref name="threats"/> attack, as
+    /// <see cref="IsForestalled"/> has it: as likely as the surest of the team's pieces that could, each as its
+    /// <paramref name="chance"/> says; none, if none could.
+    /// </summary>
+    internal static double ForestallingOf(
+        IEnumerable<Attack> threats,
+        ILookup<CellId, Attack> guards,
+        ImmutableDictionary<SeatId, int> turns,
+        Func<Attack, double> chance
+    ) =>
         threats.Select(attack => (attack.From, attack.Attacker.Owner)).Distinct().ToImmutableList() is [var threat]
-        && guards[threat.From].Any(guard =>
-            turns.GetValueOrDefault(guard.Attacker.Owner, int.MaxValue)
-            < turns.GetValueOrDefault(threat.Owner, int.MaxValue)
-        );
+            ? guards[threat.From]
+                .Where(guard => turns.GetValueOrDefault(guard.Attacker.Owner, int.MaxValue)
+                    < turns.GetValueOrDefault(threat.Owner, int.MaxValue)
+                )
+                .Select(chance)
+                .Append(0)
+                .Max()
+            : 0;
 
     /// <summary>
     /// Whether the action moves a piece of the bot's, safe where it stood and taking nothing, out of the way of an
