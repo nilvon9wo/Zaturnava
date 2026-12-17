@@ -8,6 +8,10 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-17
 
+- **The Evangelist's kin in the workbook.** Rows 50 to 53 of `docs/Other Potential Pieces.xlsx`: the Missionary
+  (76), Abbot (74, its one colour −1 with the −4 for never taking), Apostle (78) and Prophet (89), as
+  [pieces.md](grand/pieces.md#the-evangelists-kin) prices them.
+
 - **Every history in one answer.** `GET api/history` replayed every finished game and sent them all at once; with
   365 kept it answered an empty body (2026-12-17). It now pages them, as `api/games?over=true` does (`page`,
   `pageSize`, 20 a page unless asked, 100 at most), each game of the page replayed alone, one its rules no longer
