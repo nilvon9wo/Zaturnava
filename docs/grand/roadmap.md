@@ -278,10 +278,12 @@ What the program does so far (2026-11-04), and the gaps against the above:
   order the games ended, so that the points and experience given away before are gone. While the creator
   drafts for everyone, the other open seats are held back (`HeldSeat`): no one may claim them, and the lobby does not list the game as waiting for players, until the draft is over.
   *Done* (2026-12-17, the user's issue 675): an army dealt at random chooses what its points left over do
-  (`CreateGameRequest.Surplus`, the lobby's "Points left over"): *diverse*, the default, keeps up to its most
-  starting points as score (`MostStartingPoints`; *Proposed*: a fifth of the recommended budget, warned of in
-  amber if more than a quarter off) and spends only the rest on dearer pieces and lifts; *stronger* spends it
-  all, as before; *random* flips one coin for every army, *random-each* a coin per army, and *surprise* rolls a
+  (`CreateGameRequest.Surplus`, the lobby's "Points left over"): *diverse*, the default, fills its kingdom and buys
+  its lifts first, then keeps up to its most starting points as score rather than make its pieces dearer
+  (`MostStartingPoints`; *Proposed*: a fifth of the recommended budget, warned of in amber if more than a quarter
+  off; see [open question 1](../open-questions.md)); *Stated* (2026-12-17): "points should only be kept as score
+  if they can't be spent on any pieces or lifts that the player is allowed to have", and a purist, who gets no
+  lifts, keeps its reserve whole; *stronger* spends it all, as before; *random* flips one coin for every army, *random-each* a coin per army, and *surprise* rolls a
   d4 among the four. The server's dice decide, and the deal records each seat's reserve (`reserves`), so a game
   replays as dealt; alike armies all keep the first seat's.
 - The Chaturaji 2027 bonuses are × 10, as is the lead a team needs to win by giving up its turns
