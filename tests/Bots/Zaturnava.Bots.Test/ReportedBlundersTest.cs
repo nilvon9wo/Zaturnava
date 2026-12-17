@@ -523,6 +523,29 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    public async Task Palamedes_WhenItsAllysTaflPiecesMayStillTakeByCustody_ProposesNoEnd(int seed)
+    {
+        // Arrange - the user's report fdd33720 of 2026-12-06 (game 001c0f4e, Grand Legions large): Palamedes, Red,
+        // one of its two Kings taken, 13 points to 143, proposed ending the game after 25 actions ("Why did Palamedes
+        // give up so soon?"), as if its ally Ragnar's Tafl King and eight Swedes, free to move, could take nothing
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "001c0f4e.json",
+            (_, action) => action.Kind == "propose-end"
+        );
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        FamilyBot palamedes = FamilyBot.All(new Random(seed)).Single(bot => bot.Profile.Id == "palamedes");
+
+        // Act
+        GameAction action = await palamedes.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.IsNotType<ProposeEndAction>(action);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
     public async Task Palamedes_WhenItsAllyProposesEndingAGameItsWholeCheckersArmyTrails_Refuses(int seed)
     {
         // Arrange - the user's report f7c8f376 of 2026-12-12 (game 346a6d20, Grand Legions small): Morpheus, Red, its
