@@ -111,7 +111,10 @@ public static class ScenarioStart
     private const string FamiliesArgument = "families";
     private const string ReservesArgument = "reserves";
 
-    /// <summary>A coin: one die of two sides, 1 for stronger, 2 for diverse (<see cref="ReservesOf"/>).</summary>
+    /// <summary>
+    /// A coin: one die of two sides, 1 for stronger, 2 for diverse
+    /// (<see cref="ReservesOf(IDiceRolling, Surplus, int, int, int?)"/>).
+    /// </summary>
     private static readonly DiceRequest Coin = new(1, 2);
 
     /// <summary>One die of four sides, for what <see cref="SurplusUse.Surprise"/> chooses.</summary>
@@ -255,7 +258,7 @@ public static class ScenarioStart
     /// (<paramref name="terrain"/>), the rest dealt. Each seat's army of the family of pieces
     /// <paramref name="families"/> names for it, by seat, if any (a bot's own). Each keeping back what
     /// <paramref name="reserves"/> says, by seat, of what its pieces leave, to start as its score
-    /// (<see cref="ReservesOf(IDiceRolling, Surplus, int, int)"/>), if any. Set up otherwise as
+    /// (<see cref="ReservesOf(IDiceRolling, Surplus, int, int, int?)"/>), if any. Set up otherwise as
     /// <paramref name="choices"/> say, if any.
     /// </summary>
     public static ActionDescriptor Dealt(

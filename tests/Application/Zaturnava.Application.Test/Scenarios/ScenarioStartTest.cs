@@ -231,7 +231,7 @@ public sealed class ScenarioStartTest
         ActionDescriptor kept = ScenarioStart.Dealt(new LoadedDice(4), reserves: [0, 20, 0, 20]);
         ActionDescriptor none = ScenarioStart.Dealt(new LoadedDice(4), reserves: [0, 0, 0, 0]);
         ActionDescriptor drafted =
-            ScenarioStart.Dealt(new LoadedDice(4), drafting: new DraftSettings(100, null), reserves: [0, 20, 0, 20]);
+            ScenarioStart.Dealt(new LoadedDice(4), drafting: new DraftSettings(100), reserves: [0, 20, 0, 20]);
 
         // Act
         ImmutableList<int>? reserves = ScenarioStart.ReservesOf([kept]);

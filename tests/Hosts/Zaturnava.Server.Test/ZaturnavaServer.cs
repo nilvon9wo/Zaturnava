@@ -71,7 +71,8 @@ public class ZaturnavaServer : WebApplicationFactory<Program>
 /// <summary>
 /// Dice that let the first of every four seats to roll off win, and otherwise always come up
 /// <see cref="ZaturnavaServer.DieValue"/>. A roll-off is the only roll of a single six-sided die; a single die of
-/// more sides seeds a game dealt anew, always with 1.
+/// more sides seeds a game dealt anew, always with 1; a single die of fewer, a coin or a d4 choosing how an army uses
+/// what its pieces leave (issue 675), always comes up 1 too, never counted as a roll-off.
 /// </summary>
 file sealed class LoadedDice : IDiceRolling
 {
@@ -83,8 +84,8 @@ file sealed class LoadedDice : IDiceRolling
     public ImmutableList<int> Roll([Required] DiceRequest request) =>
         request switch
         {
-            { Count: 1, Sides: > Sides } => [1],
-            { Count: 1 } => [this.RollOff()],
+            { Count: 1, Sides: Sides } => [this.RollOff()],
+            { Count: 1 } => [1],
             _ => [.. Enumerable.Repeat(ZaturnavaServer.DieValue, request.Count)],
         };
 
