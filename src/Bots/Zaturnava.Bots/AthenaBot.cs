@@ -63,6 +63,12 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
     /// </summary>
     public bool Strikes { get; init; }
 
+    /// <summary>
+    /// Whether she makes no move that shuts a heavy of her team in (<see cref="Careful.Boxes"/>), if she has another:
+    /// not, unless set, as a challenger may.
+    /// </summary>
+    public bool KeepsFree { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Athena",
@@ -111,7 +117,7 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
             ending,
             valuing,
             deciding => SageBot.OnBoard(
-                Careful.Guarded(deciding, this.GuardsOnlyTheMoved, !this.IsUntimed),
+                Careful.Guarded(deciding, this.GuardsOnlyTheMoved, !this.IsUntimed, this.KeepsFree),
                 valuing,
                 this._random,
                 Endgame.SageLimit,

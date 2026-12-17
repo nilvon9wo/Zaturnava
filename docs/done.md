@@ -61,6 +61,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
   the lobby offers a bot only for the games it plays, saying how many waiting play the game chosen; one picked before
   it said otherwise stays, warned ⚠ (*Proposed*: the bot, not its owner's profile, says it, as its program knows
   what it can play). The sample takes `--games`, and the scripts `ZATURNAVA_BOT_GAMES`.
+- **Palamedes proposed ending a game its ally's Tafl army could still turn** (report fdd33720, game 001c0f4e,
+  Grand Legions large: "Why did Palamedes give up so soon?"). Red, one of its two Kings taken, 13 points to 143
+  after 25 actions, judged its team hopeless: a team has hope while a leader or heavy piece could come to take an
+  enemy, but Ragnar's Tafl King and Swedes take by custody, flanking, and attack no cell as other pieces do, so
+  they counted for nothing. The check now also counts a piece taken elsewhere than where the move goes, as the
+  rules report for the board's hints (`EffectsAt`): custody, and a jump too. Pinned on the game itself
+  (`ReportedBlundersTest`): Palamedes no longer proposes the end there.
 - **Palamedes agreed to end a game its whole Checkers army trailed** (report f7c8f376, game 346a6d20, Grand Legions
   small: Yellow "agreed even though it still had most of its army intact"). A bot whose ally proposes the end takes
   its ally's word only if none of its pieces could take an enemy within ten moves. That test counted only a move

@@ -11,4 +11,15 @@ written.
 
 Each question says what it asks, the choices, what is done until it is answered, and what answer is wanted.
 
-None is open now.
+## Enemy leaders as targets (Grand Legions)
+
+Should the bots value capturing an enemy leader by its price, or by what it does?
+
+Report 28a6dc4b (#664, game 5b7ede7e, action 265): Green's Dragon Bishop (21) took Red's Western King (70) and was taken back. The King, which only steps, does far less than the Bishop. The bots count a leader taken at its price, which is also the points the capture scores, so the King was Green's best capture: +49 net, against −7 for a guarded Rook.
+
+- **A. By its price (as now).** A leader taken is worth what it scores. The bots trade pieces for enemy leaders whenever the points favour it.
+- **B. By what it does.** A leader taken counts for its moves and command, like any other piece, plus a share of its price. The bots would rather keep a strong piece than trade it for a weak leader, even at a loss in points.
+
+The designer's answer on converting (report 13a07656, 2026-12-12: "a relatively powerful piece ... would have been more useful as part of our army"; backlog, "Converting rather than taking") leans to B for pieces won over; whether it holds for leaders taken is what is asked here.
+
+Until answered: A. Wanted: A or B, and for B, roughly how much of the price should still count. The ruling of 2026-11-27, that enemy heavies come before enemy leaders, governs hunting in the endgame; does it also govern trades?

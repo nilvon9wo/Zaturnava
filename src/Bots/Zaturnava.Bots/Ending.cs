@@ -105,7 +105,8 @@ internal static class Ending
         ImmutableList<CellId> frontier = [from];
         for (int step = 0; step < Hope.Rounds && !frontier.IsEmpty; step++)
         {
-            if (frontier.Any(cell => Attacks(request, without, cell, piece)))
+            if (frontier.Any(cell => Attacks(request, without, cell, piece))
+                || frontier.Any(cell => TakesBeyond(request, without, cell, piece)))
             {
                 return true;
             }
@@ -130,6 +131,26 @@ internal static class Ending
     private static bool Attacks(DecisionRequest request, Position without, CellId cell, Piece piece) =>
         request.Rules.AttacksOf(request.State with { Position = without.Place(cell, piece) }, piece.Owner)
             .Any(attack => attack.From == cell && IsEnemyOn(request.State, attack.Target, piece.Owner));
+
+    /// <summary>
+    /// Whether <paramref name="piece"/>, were it on <paramref name="cell"/>, would take an enemy elsewhere than where
+    /// it goes, by a move of its own (<see cref="IRulesApplying.EffectsAt"/>): a Tafl King or Swede closing custody on
+    /// one beside a piece of its team (the user's report fdd33720 of 2026-12-06, game 001c0f4e: Palamedes, Red, its
+    /// ally Ragnar's King and eight Swedes free to move, proposed ending the game as hopeless, Tafl pieces attacking no
+    /// cell as other pieces do).
+    /// </summary>
+    private static bool TakesBeyond(DecisionRequest request, Position without, CellId cell, Piece piece)
+    {
+        GameState there = request.State with { Position = without.Place(cell, piece) };
+        return request.Rules
+            .EffectsAt(
+                there,
+                cell,
+                request.Rules.MovesOf(there, piece.Owner).Where(move => move.From == cell).Select(move => move.Target)
+            )
+            .Taken
+            .Any(taken => IsEnemyOn(request.State, taken, piece.Owner));
+    }
 
     private static bool IsEnemyOn(GameState state, CellId cell, SeatId seat) =>
         state.Position.PieceAt(cell) is { } there && !state.Teams.AreAllied(there.Owner, seat);

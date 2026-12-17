@@ -71,6 +71,12 @@ public sealed class PythiaBot(
     /// </summary>
     public bool Strikes { get; init; }
 
+    /// <summary>
+    /// Whether it makes no move that shuts a heavy of its team in (<see cref="Careful.Boxes"/>), if it has another:
+    /// not, unless set, as a challenger may.
+    /// </summary>
+    public bool KeepsFree { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Pythia",
@@ -114,7 +120,10 @@ public sealed class PythiaBot(
             request,
             ending,
             valuing,
-            deciding => search.Choose(Careful.Guarded(deciding, isTimed: !this.IsUntimed), this._random)
+            deciding => search.Choose(
+                Careful.Guarded(deciding, isTimed: !this.IsUntimed, keepsFree: this.KeepsFree),
+                this._random
+            )
         );
     }
 

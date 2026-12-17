@@ -372,6 +372,23 @@ public sealed class StrikingPythia(Random random) : Challenger(
     "striking first"
 );
 
+/// <summary>
+/// Pythia, making no move that shuts a heavy of her team in (<see cref="PythiaBot.KeepsFree"/>; report a2db4bd8, #564:
+/// Athena shut the user's Elephant into its corner).
+/// </summary>
+public sealed class FreeingPythia(Random random) : Challenger(
+    new PythiaBot(random) { KeepsFree = true },
+    "pythia-freeing",
+    "keeping heavies free"
+);
+
+/// <summary>Athena, keeping heavies free as <see cref="FreeingPythia"/> does.</summary>
+public sealed class FreeingAthena(Random random) : Challenger(
+    new AthenaBot(random) { KeepsFree = true },
+    "athena-freeing",
+    "keeping heavies free"
+);
+
 /// <summary>Athena, striking first as <see cref="StrikingPythia"/> does.</summary>
 public sealed class StrikingAthena(Random random) : Challenger(
     new AthenaBot(random) { Strikes = true },

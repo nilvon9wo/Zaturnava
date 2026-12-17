@@ -354,15 +354,15 @@ public sealed class StrategicPositionsTest
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Sage_WhenAPromotionIntoAnAllysRajaWouldStandAttackedOrNot_PromotesOnlyIntoWhatSurvives(
+    public async Task Sage_WhenPromotingIntoAnAllysRajaOrItsOwnElephantAttackedOrNot_TakesTheElephantOnlyIfSafe(
         bool isAttacked
     )
     {
         // Arrange - plan step 2, "promotion with eyes open" (seen 2026-11-25: a Pawn promoted into a Raja under
         // attack, taken at once): Black's Pawn on d8, its far edge, may become Green's Raja or Black's own Elephant
         // (the Rook), both held by Red; Red's Elephant on h8 attacks d8 along the empty row; Black's Raja holds Red's
-        // throne, and Yellow's
-        // Pawns, far off, keep it from being an endgame
+        // throne, and Yellow's Pawns, far off, keep it from being an endgame. A weapon before a leader given back (the
+        // user's report 09f8c389, 2026-12-11, #634), the ally's army in the bot's regency meanwhile
         CellId pawn = CellAt(3, 7);
         Piece greenRaja = new(new PieceId(4), Chaturaji2027Pieces.Raja, Green);
         Piece blackRook = new(new PieceId(5), Chaturaji2027Pieces.Elephant, Black);
@@ -386,13 +386,14 @@ public sealed class StrategicPositionsTest
         // Act
         GameAction action = await new SageBot(new Random(7)).Decide(request, this._cancellation);
 
-        // Assert - offered either way; the Raja not brought back where it would be taken at once, but promoted into
-        // when safe, an ally's leader back on the board (the Elephant on h7 attacks the seventh row, not d8)
+        // Assert - the Raja offered either way, never brought back; the Elephant promoted into when safe (Red's
+        // Elephant on h7 attacks the seventh row, not d8)
         Assert.Equal(
-            (true, !isAttacked),
+            (true, false, !isAttacked),
             (
                 request.LegalActions.Contains(new PromoteAction(Black, pawn, greenRaja.Id)),
-                action == new PromoteAction(Black, pawn, greenRaja.Id)
+                action == new PromoteAction(Black, pawn, greenRaja.Id),
+                action == new PromoteAction(Black, pawn, blackRook.Id)
             )
         );
     }
