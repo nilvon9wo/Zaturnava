@@ -57,12 +57,32 @@ public sealed class NeglectRun
                 Unseen = made.Count(neglect => neglect.Kind == "unseen"),
                 Horizon = made.Count(neglect => neglect.Kind == "horizon"),
                 WhileItsRajaMoved = made.Count(neglect => neglect.RajaMoved),
-                RajaMovedSeen = made.Count(neglect => neglect.RajaMoved && neglect.Kind == "seen"),
+                RajaMovedSeen = made.Count(neglect => neglect is { RajaMoved: true, Kind: "seen" }),
             })
             .OrderByDescending(made => made.Points);
         await File.WriteAllTextAsync(
             Path.Combine(folder, "neglect.json"),
-            JsonSerializer.Serialize(new { Summary = summary, Each = found }, Json),
+            JsonSerializer.Serialize(
+                new
+                {
+                    Summary = summary,
+                    Each = found.Select(neglect => new
+                    {
+                        neglect.Game,
+                        neglect.At,
+                        neglect.Bot,
+                        neglect.Piece,
+                        neglect.Points,
+                        neglect.WasAttacked,
+                        neglect.IsAttacked,
+                        neglect.Exposure,
+                        neglect.Kind,
+                        neglect.RajaMoved,
+                        neglect.Moves,
+                    }),
+                },
+                Json
+            ),
             TestContext.Current.CancellationToken
         );
 
