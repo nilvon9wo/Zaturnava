@@ -329,7 +329,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
-    public async Task Tactician_JudgingWholeTurns_WhenItsRajaWouldStepBesideAnEnemyPawn_KeepsItOnItsThrone()
+    public async Task Tactician_JudgingWholeTurns_WhenAStepWouldLeaveItsRajaToAnEnemyPawn_DoesNotTakeIt()
     {
         // Arrange - game ffd8fbd2, action 37, found by the blunder scan of 2026-12-18: Yellow, Tactician, rolled 4 and
         // 6 and stepped its Raja from its throne on 32 to 25, beside Black's Pawn on 16, which took it before Yellow
@@ -349,7 +349,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
-    public async Task Tactician_PlanningTheWholeTurn_WhenItsRajaWouldStepBesideAnEnemyPawn_KeepsItOnItsThrone()
+    public async Task Tactician_PlanningTheWholeTurn_WhenAStepWouldLeaveItsRajaToAnEnemyPawn_DoesNotTakeIt()
     {
         // Arrange - as above, Tactician planning both its moves before the first (the user, 2026-12-18: "When it
         // rolls the dice, both movements should be decided concurrently before moving the first piece")

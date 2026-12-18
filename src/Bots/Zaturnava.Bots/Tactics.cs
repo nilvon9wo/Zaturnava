@@ -54,8 +54,8 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     /// <summary>
     /// Whether a seat's further decisions in the same turn take the look no further, so that every line is judged at
     /// the end of a turn, not one at the bot's own next move and another at an enemy's reply (Proposed; game
-    /// ffd8fbd2, action 37, 2026-12-18: Tactician, Yellow, rolled 4 and 6 and stepped its Raja off its throne beside a
-    /// Black Pawn, which took it; looking two decisions ahead, the step was followed by its own second move, the
+    /// ffd8fbd2, action 37, 2026-12-18: Tactician, Yellow, rolled 4 and 6 and stepped its Raja beside a Black Pawn,
+    /// which took it for nothing; looking two decisions ahead, the step was followed by its own second move, the
     /// best it could make of it, and passing by Green's reply, the worst for it, so the step looked the better; at a
     /// budget too small for that look, or large enough for the next, it passed).
     /// </summary>
@@ -68,8 +68,8 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     /// before moving the first piece"). Without it, the first look judges each move alone, and a budget spent before
     /// the second look ends leaves only the moves that looked best alone, so a pair whose first move looks poor
     /// alone is never seen. A roll is judged as before. Past its turn, it looks turn-wise (<see cref="IsTurnWise"/>):
-    /// planning alone, it still stepped its Raja off its throne at ffd8fbd2, action 37, the line after the step
-    /// ending at its own second move and the line after passing at an enemy's reply.
+    /// planning alone, it still stepped its Raja where an enemy Pawn took it for nothing at ffd8fbd2, action 37, the
+    /// line after the step ending at its own second move and the line after passing at an enemy's reply.
     /// </summary>
     public bool PlansTheTurn { get; init; }
 
