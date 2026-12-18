@@ -58,7 +58,7 @@ public sealed class HistoryApiTest(ZaturnavaServer server) : IClassFixture<Zatur
         );
 
         // Act
-        ImmutableList<GameHistoryDto> histories = await this._client.Histories(this._cancellation);
+        ImmutableList<GameHistoryDto> histories = await this._client.Histories(1, 100, this._cancellation);
 
         // Assert
         GameHistoryDto history = histories.Single(listed => listed.GameId == ended.Id.Value);
@@ -78,7 +78,7 @@ public sealed class HistoryApiTest(ZaturnavaServer server) : IClassFixture<Zatur
         );
     }
 
-    /// <summary>A game Argus played out on every seat, kept as the server keeps games.</summary>
+    /// <summary>A game Argus played out on every seat, kept as the server keeps games, known to be over.</summary>
     private async Task<GameRecord> EndedGame()
     {
         ImmutableList<IDeciding> players =
@@ -96,7 +96,11 @@ public sealed class HistoryApiTest(ZaturnavaServer server) : IClassFixture<Zatur
             [.. Enumerable.Repeat<SeatController>(new BotSeat(ArgusBot.BotId), 4)],
             played.Actions,
             0
-        );
+        )
+        {
+            IsOver = true,
+            LastChanged = DateTimeOffset.UtcNow,
+        };
         await this._server.Services.GetRequiredService<IGamePersisting>().Add(record, this._cancellation);
         return record;
     }

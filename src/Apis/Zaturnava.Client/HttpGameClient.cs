@@ -74,8 +74,14 @@ public sealed class HttpGameClient(HttpClient http) : IGameServing
     public Task<GameHistoryDto> History([Required] string gameId, CancellationToken cancellationToken) =>
         this.Send<GameHistoryDto>(HttpMethod.Get, GameRoutes.History(gameId), null, null, cancellationToken);
 
-    public Task<ImmutableList<GameHistoryDto>> Histories(CancellationToken cancellationToken) =>
-        this.Send<ImmutableList<GameHistoryDto>>(HttpMethod.Get, GameRoutes.Histories, null, null, cancellationToken);
+    public Task<ImmutableList<GameHistoryDto>> Histories(int page, int pageSize, CancellationToken cancellationToken) =>
+        this.Send<ImmutableList<GameHistoryDto>>(
+            HttpMethod.Get,
+            GameRoutes.HistoryPage(page, pageSize),
+            null,
+            null,
+            cancellationToken
+        );
 
     public Task<GameViewDto> Advance([Required] string gameId, int version, CancellationToken cancellationToken) =>
         this.Advance(gameId, version, null, cancellationToken);

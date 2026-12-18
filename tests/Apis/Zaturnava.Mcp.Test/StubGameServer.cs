@@ -94,7 +94,7 @@ internal sealed class StubGameServer : IGameServing
             gameId
         );
 
-    public Task<ImmutableList<GameHistoryDto>> Histories(CancellationToken cancellationToken) =>
+    public Task<ImmutableList<GameHistoryDto>> Histories(int page, int pageSize, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The tools offer no histories in bulk.");
 
     public Task<GameViewDto> Advance(
