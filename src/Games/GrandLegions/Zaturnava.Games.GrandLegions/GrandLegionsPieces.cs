@@ -136,11 +136,11 @@ public static class GrandLegionsPieces
 
     /// <summary>
     /// The edition the Tafl and Checkers pieces were repriced by what they earned (the user, 2026-12-18: "prioritizing
-    /// checking the values for both the Tafl and checker pieces"; pieces.md, The Tafl and Checkers prices): in 40 mixed
-    /// medium games, a Swede took as the 7s do and was lost six times as often as a Rook; the Tafl King took as the
-    /// Western King does and was lost fifteen times as often; the Checkers King took less than a Silver General; the
-    /// Man took as a Makruk Pawn and was lost far more. Before it: the Swede 14, the Tafl King 74, the Checkers King
-    /// 67, the Man 4 before its premium.
+    /// checking the values for both the Tafl and checker pieces"; pieces.md, The Tafl and Checkers prices): in 200
+    /// mixed medium games, a Swede took what a Noble or a Zebra takes, an eighth of a Rook's; the Tafl King about what
+    /// the Western King takes, and was lost more often; the Checkers King less than a Silver General; the Man what a
+    /// Makruk Pawn takes. Before it: the Swede 14, the Tafl King 74, the Checkers King 67, the Man 4 before its
+    /// premium.
     /// </summary>
     public const int TaflAndCheckersRepriced = 26;
 

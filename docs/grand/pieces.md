@@ -384,15 +384,16 @@ A game of an earlier edition still prices and scores them as before. The Man's l
 
 The user, 2026-12-18: "prioritizing checking the values for both the Tafl and checker pieces"; "The outliers are
 defined by their price which should follow their value as pieces." So, *Proposed*, their prices follow what they
-earned in 40 mixed games on the medium board (Ragnar, Palamedes, Philidor, Sage and Tactician; per piece dealt, the
-points it took and the times it was taken, a piece taken by custody credited to its custodian):
+earned in 200 mixed games on the medium board (Ragnar, Palamedes, Philidor, Sage and Tactician; per piece and game
+it was dealt in, the points it took, and how often it was taken; a piece taken by custody credited to the
+custodian that moved, the points of those whose partner moved, 1,607 in all, to neither):
 
-| Piece | Price before | Points taken | Times lost | Earns as | Price from edition 26 |
+| Piece | Price before | Points taken | Lost | Earns as | Price from edition 26 |
 |---|---|---|---|---|---|
-| Swede | 14 | 26.7 | 6.6 | the 7s (Camel 32.0, Horse 32.7); the Rook, at 14, 141.3, lost 0.9 | 7 |
-| King (Tafl) | 74 | 32.3 | 4.7 | the Western King (70): 36.6, lost 0.3 | 68 |
-| King (Checkers) | 67 | 3.3 | 4.5 | between the Gold General (66), 1.7, and the Silver (65), 14.8 | 63 |
-| Man | 5 | 22.6 | 5.2 | the Makruk Pawn (4), 20.8, lost 0.3 | 4 |
+| Swede | 14 | 7.4 | 72% | the Noble (6), 6.2, and the Zebra (8), 8.4; the Rook, at 14, 58.6 | 7 |
+| King (Tafl) | 74 | 11.6 | 89% | the Western King (70), 10.3, lost 65% | 68 |
+| King (Checkers) | 67 | 3.7 | 99% | below the Silver General (65), 4.6; the Gold (66), 13.7 | 63 |
+| Man | 5 | 4.1 | 53% | the Makruk Pawn (4), 4.9, and the Courtier (4), 5.4 | 4 |
 
 The difference is taken from their limits: a custodian, which never takes alone, and a jumper, which needs the cell
 beyond empty, are held back more than first guessed. The Man stays an outlier among the infantry, by its price.
