@@ -86,10 +86,11 @@ public static class ScenarioStart
     /// army of one family's pieces draws each class's pieces evenly, none set apart as core (2026-12-18, report
     /// 3b02ce43), has at least one of each of its pieces but its leaders where its kingdom holds them, on a budget that
     /// pays for that, no piece is raised away unless another of its kind stays but in an army dealt for stronger
-    /// pieces, and every piece is at least a hundredth of its class's draws (the same day). A game dealt before says
-    /// none, and is 0.
+    /// pieces, and every piece is at least a hundredth of its class's draws (the same day); 26, since the Man is
+    /// infantry, moving on the infantry's die and promoted at the far edge as they are, artillery before (the same
+    /// day). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 25;
+    public const int Edition = 26;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

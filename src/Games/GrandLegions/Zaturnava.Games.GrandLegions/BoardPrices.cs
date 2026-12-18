@@ -38,11 +38,18 @@ public static class BoardPrices
     public static ImmutableDictionary<PieceKindId, int> On(int edition = int.MaxValue) =>
         Priced.GetOrAdd(edition, PricesIn);
 
-    /// <summary>The catalogue, each piece at its price, in a game of <paramref name="edition"/>.</summary>
+    /// <summary>
+    /// The catalogue, each piece at its price and of its class, in a game of <paramref name="edition"/>.
+    /// </summary>
     public static ImmutableList<GrandPiece> Catalogue(int edition = int.MaxValue)
     {
         ImmutableDictionary<PieceKindId, int> prices = On(edition);
-        return [.. GrandLegionsPieces.Catalogue.Select(piece => piece with { Value = prices[piece.Id] })];
+        return
+        [
+            .. GrandLegionsPieces.Catalogue.Select(piece =>
+                piece with { Value = prices[piece.Id], Class = piece.ClassAt(edition) }
+            ),
+        ];
     }
 
     private static ImmutableDictionary<PieceKindId, int> PricesIn(int edition) =>
@@ -69,7 +76,8 @@ public static class BoardPrices
             - (GrandLegionsPieces.ById[kind].Class == PieceClass.Leader ? LeaderWorth : 0);
         int unpromoted = piece.ValueAt(edition) - Premiums.GetValueOrDefault(piece.Id);
         int own = piece.PromotesTo.Count == 0 ? 0 : Scaled(piece.PromotesTo.Max(DoesOf) - unpromoted);
-        int farEdge = piece.Class == PieceClass.Infantry && !piece.Restrictions.Any(limit => limit.IsConfining)
+        int farEdge = piece.ClassAt(edition) == PieceClass.Infantry
+                      && !piece.Restrictions.Any(limit => limit.IsConfining)
             ? Scaled(DoesOf(GrandLegionsPieces.Rook) - unpromoted)
             : 0;
         return Math.Min(MostPremium, Math.Max(own, farEdge));

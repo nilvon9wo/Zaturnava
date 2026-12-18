@@ -26,6 +26,7 @@ echo "queued arenas: $(find artifacts/overnight/queue -maxdepth 1 -name '*.json'
 [ -e artifacts/arena/request.json ] && echo "arena request in play: $(tr -d '\n' < artifacts/arena/request.json)"
 echo "latest done: $(ls -t artifacts/overnight/queue/done 2>/dev/null | head -n 1)"
 echo "latest failed: $(ls -t artifacts/overnight/queue/failed 2>/dev/null | head -n 1)"
+echo "latest cancelled: $(ls -t artifacts/overnight/queue/cancelled 2>/dev/null | head -n 1)"
 [ -n "$runs" ] || exit 0
 
 # Every process under the run: its own, its step's, and theirs.

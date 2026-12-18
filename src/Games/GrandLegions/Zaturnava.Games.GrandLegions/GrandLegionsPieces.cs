@@ -126,6 +126,15 @@ public static class GrandLegionsPieces
     public const int ConvertersAdded = 24;
 
     /// <summary>
+    /// The edition the Man became infantry, as its move is a Pawn's, artillery before it, as its capture hops a
+    /// piece (the user, 2026-12-18: "Maybe they should be infantry, as per their normal movement instead of
+    /// cavalry/artillary as per their abnormal capture movement ... Let's make it infantry"): so it moves on the
+    /// infantry's die, stands with the infantry, and may promote at the far edge into a piece taken, as all infantry
+    /// may.
+    /// </summary>
+    public const int ManInfantry = 26;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -314,10 +323,12 @@ public static class GrandLegionsPieces
         Piece(Grasshopper, "Grasshopper", Artillery, Fairy, MovementRule.Hop(DirectionSets.Any, 1))
             // lifted, it steps as the King too: eight cells' reach more, and a point, as every lift (2026-11-26)
             .Restricted(Moves("Must hop, landing just beyond", 9)),
+        // Infantry since ManInfantry, artillery before; kept in its place among the artillery, so that the catalogue's
+        // order, and so the armies dealt before, stay as they were.
         Piece(
                 Man,
                 "Man",
-                Artillery,
+                Infantry,
                 Checkers,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
                 MovementRule.Jump(DirectionSets.ForwardDiagonals)
@@ -325,7 +336,8 @@ public static class GrandLegionsPieces
             .Restricted(ColourBound(OneColour))
             .Promoting(CheckersKing)
             .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 54),
+            .ValuedBefore(MultipleCapturesRepriced, 54)
+            .ClassedBefore(ManInfantry, Artillery),
         // Manchu chess's Chariot (its Banner): the Chariot's slide, a Knight's leap (unblocked, Proposed, as the
         // designer's sheet has it), and the Cannon's capture, hopping one piece. A heavy piece, as the Chariot it
         // grows from is, not artillery (the designer, 2026-11-27); listed here, last, as it came into the catalogue.

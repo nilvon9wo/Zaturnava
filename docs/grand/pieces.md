@@ -70,7 +70,7 @@ board alike since 2026-11-29 ([Prices for each game](#prices-for-each-game)):
 | Pawn (Berolina) | Queen | 25 | 3 | 5 | 6 |
 | Pawn (Makruk), Soldier (Xiangqi) | the far edge (Rook) | 12 | 2 | 4 | 4 |
 | Noble, Soldier (Janggi), Minister, Courtier, Courier | the far edge (Rook) | 6 to 11 | 1 | 6, 6, 5, 4, 9 | 7, 7, 6, 5, 9 |
-| Man | King (Checkers) | 3 | 0 | 4 | 13 |
+| Man | King (Checkers); the far edge (Rook), from edition 26 | 3; 10 | 0; 1 | 5 | 13 |
 
 The gain is the promoted piece's value less a leader's 60 and less the piece's own value without its premium; the
 premium is the gain over 8, rounded. Every Infantry piece not confined to its palace may also promote at the far edge
@@ -225,9 +225,16 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Advisor (Xiangqi) | One square diagonally | Area: its 3 × 3 palace | — | 2 | — / 5 |
 | Courier | One square in any direction | — | — | 9 | — / — |
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
+| Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward | One colour (by its move) | → King (Checkers) on the last rank | 5 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
 Chaturaji 2027.
+
+The Man is infantry from [edition](#editions) 26, *Stated* (2026-12-18: "Maybe they should be infantry, as per their
+normal movement instead of cavalry/artillary as per their abnormal capture movement ... Let's make it infantry"):
+it moves as a Pawn does, and its capture, a hop over the piece taken, is a power, priced as one. So it moves on the
+infantry's die, stands with the infantry, and may be promoted at the far edge into a captured piece; that premium
+(the Rook's 14 less its 4, over 8: 1) makes it 5. Before, it was artillery, at 4.
 
 ### Heavy / Slider
 
@@ -265,7 +272,6 @@ Chaturaji 2027.
 
 | Piece | Moves | Captures | Restrictions | Value | Lifts |
 |---|---|---|---|---|---|
-| Man (Checkers) | One square diagonally forward | By [jumping](#jumping-and-custody), diagonally forward; → King (Checkers) on the last rank | One colour (by its move) | 4 | — / — |
 | Cannon (Xiangqi) | Any distance orthogonally | By hopping one piece, at any distance beyond | — | 10 | — / — |
 | Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 8 | 3 / — |
 | Grasshopper | Along any line, over the first piece met, to the cell just beyond | Same | Move: must hop, landing just beyond | 8 | 9 / — |
@@ -529,7 +535,9 @@ A piece repriced since keeps its old value for a game of an earlier edition, in 
 budget and in what capturing it scores. Edition 5 repriced the four pieces that take several at once
 ([above](#jumping-and-custody)). From it, a quick army's budget is the designer's formula
 ([roadmap](roadmap.md)). From edition 6, a chain of jumps is played jump by jump. Edition 7 repriced the Guard
-([below](#the-guards-palace-lines)).
+([below](#the-guards-palace-lines)). From edition 26, the Man is infantry, artillery before
+([above](#infantry)): a piece whose class changed keeps its old class for a game of an earlier edition, in the dice,
+the deal and its price.
 
 ### The Guard's palace lines
 

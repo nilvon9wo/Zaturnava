@@ -35,6 +35,25 @@ public sealed record GrandPiece(
     /// </summary>
     public ImmutableSortedDictionary<int, int> EarlierValues { get; init; } = ImmutableSortedDictionary<int, int>.Empty;
 
+    /// <summary>
+    /// The class it was of before a change of class: by the edition it changed in, its class in a game of an edition
+    /// before that (the Man, artillery till 26); so that a game stored before moves, deals and prices it as it did.
+    /// </summary>
+    public ImmutableSortedDictionary<int, PieceClass> EarlierClasses { get; init; } =
+        ImmutableSortedDictionary<int, PieceClass>.Empty;
+
+    /// <summary>Its class in a game of <paramref name="edition"/>: its earlier class, if it changed since.</summary>
+    public PieceClass ClassAt(int edition) =>
+        this.EarlierClasses.Where(earlier => edition < earlier.Key).Select(earlier => earlier.Value)
+            .Append(this.Class)
+            .First();
+
+    /// <summary>
+    /// The same piece, of <paramref name="earlier"/>'s class in a game of an edition before <paramref name="edition"/>.
+    /// </summary>
+    public GrandPiece ClassedBefore(int edition, PieceClass earlier) =>
+        this with { EarlierClasses = this.EarlierClasses.SetItem(edition, earlier) };
+
     public PieceKind Kind => new(this.Id, this.Movement);
 
     /// <summary>

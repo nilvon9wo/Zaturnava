@@ -112,6 +112,26 @@ public sealed record Chaturaji2027Variant(
     }
 
     /// <summary>
+    /// The edition from which a kind of the <see cref="Promotables"/> is one, for a kind that became one later (the
+    /// Man, Grand Legions' infantry from 26), so that a game stored before promotes as it did; every other, always.
+    /// </summary>
+    public ImmutableDictionary<PieceKindId, int> PromotableSince { get; init; } = [];
+
+    /// <summary>
+    /// Whether <paramref name="kind"/> is one of the <see cref="Promotables"/> in a game of <paramref name="edition"/>.
+    /// </summary>
+    public bool IsPromotable(PieceKindId kind, int edition) =>
+        this.Promotables.Contains(kind) && edition >= this.PromotableSince.GetValueOrDefault(kind);
+
+    /// <summary>
+    /// The dice as they were in a game of an edition before each key, where a kind moved on other faces then (the Man,
+    /// on Grand Legions' artillery face till 26): so that a game stored before replays as it was played. The earliest
+    /// key above a game's edition rules it; the rules' own dice, past every key. None, for most.
+    /// </summary>
+    public ImmutableSortedDictionary<int, DiceProfile> DiceBefore { get; init; } =
+        ImmutableSortedDictionary<int, DiceProfile>.Empty;
+
+    /// <summary>
     /// The kinds that swap back to back with an ally's piece of these kinds directly ahead, facing them (rules.md §3):
     /// the <see cref="Pawns"/>, unless set.
     /// </summary>

@@ -1834,7 +1834,7 @@ public sealed class GrandLegionsRulesTest
 
         // Assert
         Assert.Equal(
-            (6, 4),
+            (6, 3),
             (dice.Sides, dice.KindsOf(1).Count)
         );
         Assert.Contains(GrandLegionsPieces.Grasshopper, dice.KindsOf(1));

@@ -298,7 +298,7 @@ public sealed class GrandLegionsPiecesTest
 
         // Assert
         Assert.Equal(
-            (52, 14, 12, 10, 12, 4),
+            (52, 14, 13, 10, 12, 3), // the Man infantry since 2026-12-18, artillery before
             (
                 GrandLegionsPieces.ById.Count,
                 counts[PieceClass.Leader],

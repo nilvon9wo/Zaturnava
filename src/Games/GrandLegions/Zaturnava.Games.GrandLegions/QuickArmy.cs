@@ -1768,9 +1768,9 @@ public static class QuickArmy
         ];
         ImmutableList<ArmyPiece> balanced = Enumerable.Range(0, laid.Count).Aggregate(
             laid,
-            (spread, index) => game.Edition >= ThroneKeptEdition && ClassOf(spread[index]) == Leader
+            (spread, index) => game.Edition >= ThroneKeptEdition && ClassOf(spread[index], game.Edition) == Leader
                 ? spread
-                : Balanced(spread, index)
+                : Balanced(spread, index, game.Edition)
         );
         return SmallBoards.Placed(
             game,
@@ -1865,15 +1865,17 @@ public static class QuickArmy
     /// bound to dark squares). It changes places with the first piece of its own part of the army - the rear, or the
     /// infantry - on the other colour, neither the leader nor kept to one colour itself; it stays, if there is none.
     /// </summary>
-    private static ImmutableList<ArmyPiece> Balanced(ImmutableList<ArmyPiece> army, int index)
+    private static ImmutableList<ArmyPiece> Balanced(ImmutableList<ArmyPiece> army, int index, int edition)
     {
+        bool IsInfantry(ArmyPiece each) => ClassOf(each, edition) == Infantry;
+
         ArmyPiece piece = army[index];
         ImmutableList<ArmyPiece> before = [.. army.Take(index).Where(IsSpread)];
         int same = before.Count(other => IsDark(other) == IsDark(piece));
         int? partner = IsSpread(piece) && same > before.Count - same
             ? Enumerable.Range(0, army.Count)
                 .Where(other => IsDark(army[other]) != IsDark(piece))
-                .Where(other => !IsColourBound(army[other]) && ClassOf(army[other]) != Leader)
+                .Where(other => !IsColourBound(army[other]) && ClassOf(army[other], edition) != Leader)
                 .Where(other => !IsHeld(GrandLegionsPieces.ById[army[other].Kind]))
                 .Where(other => IsInfantry(army[other]) == IsInfantry(piece))
                 .Select(other => (int?)other)
@@ -1893,9 +1895,8 @@ public static class QuickArmy
 
     private static bool IsDark(ArmyPiece piece) => int.IsEvenInteger(piece.Column + piece.Row);
 
-    private static PieceClass ClassOf(ArmyPiece piece) => GrandLegionsPieces.ById[piece.Kind].Class;
-
-    private static bool IsInfantry(ArmyPiece piece) => ClassOf(piece) == Infantry;
+    private static PieceClass ClassOf(ArmyPiece piece, int edition) =>
+        GrandLegionsPieces.ById[piece.Kind].ClassAt(edition);
 
     private static GrandPiece Drawn(IEnumerable<GrandPiece> pieces, Random random)
     {
