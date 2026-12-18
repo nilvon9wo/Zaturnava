@@ -204,6 +204,19 @@ public sealed class ArmyDraftingTest
     }
 
     [Fact]
+    public void CheapestDraftable_WhenKindsAreOffered_IsTheCheapestKindsPrice()
+    {
+        // Arrange - Pawns (1), Boats (2) and Rajas (5); report a5338989: an army dealt is recommended to start with
+        // less than that as score
+
+        // Act
+        int? cheapest = this._rules.CheapestDraftable;
+
+        // Assert
+        Assert.Equal(1, cheapest);
+    }
+
+    [Fact]
     public void Apply_WhenTheOneDrafterIsDone_GivesEverySeatItsArmyAliveAndBeginsTheGame()
     {
         // Arrange - Yellow drafts for all, and has its army filled: a Pawn on its second square, throne on its first
@@ -304,8 +317,8 @@ public sealed class ArmyDraftingTest
 
         // Assert
         Assert.Equal(
-            (false, dealt, (int?)null, (int?)null),
-            (rules.IsDraftable, drafted, rules.DraftBudget, rules.DraftBudgetLimit)
+            (false, dealt, (int?)null, (int?)null, (int?)null),
+            (rules.IsDraftable, drafted, rules.DraftBudget, rules.DraftBudgetLimit, rules.CheapestDraftable)
         );
     }
 

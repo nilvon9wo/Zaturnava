@@ -251,33 +251,31 @@ public sealed class ScenarioStartTest
 
     [Theory]
     [InlineData(SurplusUse.Stronger, null, new int[0], "0|0|0|0")]
-    [InlineData(SurplusUse.Diverse, null, new int[0], "20|20|20|20")]
+    [InlineData(SurplusUse.Diverse, null, new int[0], "3|3|3|3")]
     [InlineData(SurplusUse.Diverse, 7, new int[0], "7|7|7|7")]
     [InlineData(SurplusUse.Diverse, -3, new int[0], "0|0|0|0")]
     [InlineData(SurplusUse.Random, null, new[] { 1 }, "0|0|0|0")]
-    [InlineData(SurplusUse.Random, null, new[] { 2 }, "20|20|20|20")]
-    [InlineData(SurplusUse.RandomEach, null, new[] { 1, 2, 2, 1 }, "0|20|20|0")]
+    [InlineData(SurplusUse.Random, null, new[] { 2 }, "3|3|3|3")]
+    [InlineData(SurplusUse.RandomEach, null, new[] { 1, 2, 2, 1 }, "0|3|3|0")]
     [InlineData(SurplusUse.Surprise, null, new[] { 1 }, "0|0|0|0")]
-    [InlineData(SurplusUse.Surprise, null, new[] { 2 }, "20|20|20|20")]
-    [InlineData(SurplusUse.Surprise, null, new[] { 4, 2, 1, 1, 2 }, "20|0|0|20")]
-    [InlineData(SurplusUse.Diverse, null, new int[0], "65|65|65|65", 145)]
-    [InlineData(SurplusUse.Diverse, null, new int[0], "20|20|20|20", 80)]
-    [InlineData(SurplusUse.Diverse, 30, new int[0], "30|30|30|30", 145)]
+    [InlineData(SurplusUse.Surprise, null, new[] { 2 }, "3|3|3|3")]
+    [InlineData(SurplusUse.Surprise, null, new[] { 4, 2, 1, 1, 2 }, "3|0|0|3")]
+    [InlineData(SurplusUse.Diverse, null, new int[0], "0|0|0|0", 0)]
+    [InlineData(SurplusUse.Diverse, 30, new int[0], "30|30|30|30")]
     public void ReservesOf_EachUse_KeepsBackWhatItSaysForEachSeat(
         SurplusUse use,
         int? most,
         int[] rolls,
         string expected,
-        int? asked = null
+        int cheapest = 4
     )
     {
-        // Arrange - the user's issue 675, on a budget of 100 recommended, so 20 starting points recommended, and all a
-        // budget asked is above it (the user, 2026-12-17: "it isn't a real problem if there is an excess on starting
-        // score")
+        // Arrange - the user's issue 675, the cheapest piece on offer at 4, so 3 starting points recommended (report
+        // a5338989, 2026-12-18: "something less than the least expensive piece"), none below nothing
         Surplus surplus = new(use, most);
 
         // Act
-        ImmutableList<int> reserves = ScenarioStart.ReservesOf(new ScriptedDice(rolls), surplus, 100, 4, asked);
+        ImmutableList<int> reserves = ScenarioStart.ReservesOf(new ScriptedDice(rolls), surplus, cheapest, 4);
 
         // Assert
         Assert.Equal(expected, string.Join('|', reserves));

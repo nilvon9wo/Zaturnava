@@ -107,6 +107,15 @@ public static class QuickArmy
     public const int FilledEdition = 23;
 
     /// <summary>
+    /// The edition (<see cref="QuickGame.Edition"/>) from which an army of one family's pieces draws each class's
+    /// pieces evenly, none of its game's set apart as core or outlier, each the less likely the more of it the army
+    /// holds (<see cref="Weighted"/>; report 3b02ce43, 2026-12-18: Philidor dealt "nothing but pawns, rooks, knights,
+    /// and a king ... Where the fuck are the bishops and queens?", the Rook, the Western heavies' one core piece,
+    /// drawn four times in five). A game dealt before replays as it was.
+    /// </summary>
+    public const int FamilyEvenEdition = 25;
+
+    /// <summary>
     /// How much of a class's draws go to its dear outliers, those above its core's average price; the rest of the
     /// outliers' share (<see cref="CoreShare"/>) to its cheap ones (the user's issue 668: "Most expensive outliers: 5%
     /// of all pieces").
@@ -572,13 +581,14 @@ public static class QuickArmy
             .. Enumerable.Repeat(Infantry, aim[Infantry]),
         ];
         int room = RoomOf(game);
+        bool isEven = family is not null && game.Edition >= FamilyEvenEdition;
         ImmutableList<GrandPiece> army = [];
         for (int at = 0; at < slots.Count; at++)
         {
             ImmutableList<GrandPiece> fitting = Fitting(ofFamily, army, room, game.Edition);
             int reserve = slots.Skip(at + 1).Sum(each => Reserved(fitting, each));
             int most = game.Budget - army.Sum(piece => piece.Value) - reserve;
-            GrandPiece? drawn = Weighted(fitting, ofFamily, slots[at], most, army, random, isForced: true)
+            GrandPiece? drawn = Weighted(fitting, ofFamily, slots[at], most, army, random, isForced: true, isEven)
                 ?? (slots[at] == Leader && army.All(piece => piece.Class != Leader)
                     ? CheapestOf(fitting, Leader)
                     : null);
@@ -665,7 +675,16 @@ public static class QuickArmy
             ))
             .Where(each => isShort || each.Short > 0)
             .OrderByDescending(each => each.Short)
-            .Select(each => Weighted(fitting, ofFamily, each.Class, left, army, random, isForced: isShort))
+            .Select(each => Weighted(
+                fitting,
+                ofFamily,
+                each.Class,
+                left,
+                army,
+                random,
+                isForced: isShort,
+                isEven: present is not null && game.Edition >= FamilyEvenEdition
+            ))
             .FirstOrDefault(piece => piece is not null);
     }
 
@@ -677,7 +696,8 @@ public static class QuickArmy
     /// piece of the group, evenly, each the less likely the more of it <paramref name="army"/> holds already, so that
     /// no few pieces fill an army. If no piece of the group drawn fits, one of another group that does, drawn as the
     /// groups are, when the piece must be had (<paramref name="isForced"/>, a piece of the army's aim); else none.
-    /// None, if none fits.
+    /// None, if none fits. If <paramref name="isEven"/> (<see cref="FamilyEvenEdition"/>), the class's pieces are all
+    /// one group, as a class with no core piece's are.
     /// </summary>
     private static GrandPiece? Weighted(
         ImmutableList<GrandPiece> fitting,
@@ -686,11 +706,12 @@ public static class QuickArmy
         int most,
         ImmutableList<GrandPiece> army,
         Random random,
-        bool isForced
+        bool isForced,
+        bool isEven = false
     )
     {
         double average = CoreAverage(ofFamily, pieceClass);
-        bool hasCore = ofFamily.Any(piece => piece.Class == pieceClass && Core.Contains(piece.Id));
+        bool hasCore = !isEven && ofFamily.Any(piece => piece.Class == pieceClass && Core.Contains(piece.Id));
         ImmutableList<IGrouping<Group, GrandPiece>> fits =
             Grouped(fitting.Where(piece => piece.Class == pieceClass && piece.Value <= most));
         if (fits.IsEmpty)

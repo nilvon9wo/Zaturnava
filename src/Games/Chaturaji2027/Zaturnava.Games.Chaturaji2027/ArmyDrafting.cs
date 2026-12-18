@@ -71,6 +71,11 @@ internal sealed class ArmyDrafting
                 .Select(kind => priceOf(int.MaxValue, kind))
                 .DefaultIfEmpty()
                 .Max();
+        this.Cheapest = drafting.Terrains
+            .SelectMany(terrain => drafting.Offered(terrain, int.MaxValue))
+            .Select(kind => priceOf(int.MaxValue, kind))
+            .DefaultIfEmpty()
+            .Min();
         this._kingdoms = Enumerable.Range(0, Pinwheel.SeatCount).ToImmutableDictionary(
             seat => new SeatId(seat),
             seat => CellsOf(grid, (width, height), seat, drafting.Kingdom)
@@ -204,6 +209,9 @@ internal sealed class ArmyDrafting
     /// kind offered on any terrain, so that a game's points are earned in play, none given away unspendable.
     /// </summary>
     public int Limit { get; }
+
+    /// <summary>The price of the cheapest kind offered on any terrain.</summary>
+    public int Cheapest { get; }
 
     /// <summary>
     /// The game <paramref name="dealt"/> (its terrain), its board emptied for its armies to be drafted, every seat with

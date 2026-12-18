@@ -355,6 +355,33 @@ public sealed class WeightedDealTest
         );
     }
 
+    [Theory]
+    [InlineData(QuickArmy.FamilyEvenEdition - 1, false)]
+    [InlineData(QuickArmy.FamilyEvenEdition, true)]
+    public void Pick_WesternArmiesOnTheLargeBoard_DealsEachHeavyAlikeFromTheFamilyEvenEdition(int edition, bool isEven)
+    {
+        // Arrange - report 3b02ce43, 2026-12-18: Philidor, a Western purist, dealt Rooks for all three heavies ("Where
+        // the fuck are the bishops and queens?"); the large board at the report's budget, 211 (at the recommended 176,
+        // the King's 70 and the Pawns leave too little for a Queen of 27)
+        QuickGame game = QuickGame.Large with { Edition = edition, Budget = 211 };
+        Random random = new(3);
+
+        // Act
+        GrandPiece[] heavies =
+        [
+            .. Enumerable.Range(0, 300)
+                .SelectMany(_ => QuickArmy.Pick(game, random, "Western"))
+                .Where(piece => piece.Class == PieceClass.Heavy),
+        ];
+
+        // Assert - Queen, Rook and Bishop each a fifth of the heavies or more; before, the Rook four in five
+        Assert.Equal(
+            isEven,
+            new[] { GrandLegionsPieces.Queen, GrandLegionsPieces.Rook, GrandLegionsPieces.Bishop }
+                .All(kind => Share(heavies, piece => piece.Id == kind) >= 0.2)
+        );
+    }
+
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>
         string.Join(' ', Order.Select(pieceClass => target[pieceClass]));
 

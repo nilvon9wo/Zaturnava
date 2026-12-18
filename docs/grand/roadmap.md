@@ -283,9 +283,10 @@ What the program does so far (2026-11-04), and the gaps against the above:
   dearer. *Stated* (2026-12-17): "points should only be kept as score if they can't be spent on any pieces or lifts
   that the player is allowed to have"; "Lifts should be bought LAST, not first, only after there is no more space
   for pieces"; a purist, who gets no lifts, keeps its reserve whole. The most starting points (`MostStartingPoints`)
-  default to a fifth of the recommended budget, and all that the budget asked is above it (*Proposed*, on the
-  user's word: "If the budget is above the recommendations, then it isn't a real problem if there is an excess on
-  starting score"); a most more than a quarter off that is warned of in amber. Measured over 1,600 mixed armies per
+  default, since 2026-12-18, to one less than the cheapest piece on offer (*Stated*, report a5338989: "something
+  less than the least expensive piece"); a most that could buy a piece is warned of in amber. Before, they were a
+  fifth of the recommended budget and all the budget asked was above it, which left 70 of a 211-point army as score.
+  Measured, with that earlier default, over 1,600 mixed armies per
   size: at the recommended budget, scores average 0.1–1.8; at 1.5× and 2×, the core stays at 80–81% and the dear at
   4–5%, the rest kept as score (about 48 at 1.5× on small, 125 at 2× on large), where a fifth alone had let the
   core fall to 6–34%. *Stronger* spends it all, as before; *random* flips one coin for every army, *random-each* a

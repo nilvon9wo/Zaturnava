@@ -77,6 +77,13 @@ public sealed record RulesetDto(string Id, string Name, int SeatCount)
     public int? DraftBudgetLimit { get; init; }
 
     /// <summary>
+    /// For a game whose players may draft: the price of the cheapest piece on offer, which the most an army dealt
+    /// should start with as score stays below (<see cref="CreateGameRequest.MostStartingPoints"/>). Null, for a game
+    /// whose players may not.
+    /// </summary>
+    public int? CheapestDraftable { get; init; }
+
+    /// <summary>
     /// For a game whose creator may set its board's size (<see cref="CreateGameRequest.Board"/>): its size, unless they
     /// do, at which <see cref="DraftBudget"/> is for each army; null, for a game played at its size only. The budget
     /// grows with the kingdom, cell for cell.

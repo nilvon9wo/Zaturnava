@@ -35,15 +35,11 @@ public sealed record Surplus(SurplusUse Use = SurplusUse.Diverse, int? MostStart
     public static Surplus Default { get; } = new();
 
     /// <summary>
-    /// The most starting points recommended for a diverse army on <paramref name="asked"/> (none: the budget
-    /// <paramref name="recommended"/> for the board): a fifth of the one recommended (Proposed; the user, issue 675: a
-    /// default "which should result in 20% of pieces being less expensive", and a recommended budget pays for the
-    /// kingdom's aim at core prices, so a fifth more before any cheaper piece is raised), and all that the budget asked
-    /// is above it (Proposed, on the user's word of 2026-12-17: "If the budget is above the recommendations, then it
-    /// isn't a real problem if there is an excess on starting score ... there isn't anywhere for the money to go if the
-    /// dealer should fill the space with a diverse army"; a fifth alone let a budget half again the recommended raise
-    /// all but a few of a small army's core pieces).
+    /// The most starting points recommended for a diverse army, where the cheapest piece on offer costs
+    /// <paramref name="cheapest"/>: one less, none below nothing (Stated, report a5338989, 2026-12-18: "The recommended
+    /// starting points should be something less than the least expensive piece and we should still get the prefered
+    /// distribution for any non-family bot at the recommended points to spend"; a fifth of the recommended budget,
+    /// and all the budget asked was above it, had left 70 points of a 211-point army to start as score).
     /// </summary>
-    public static int RecommendedStartingPoints(int recommended, int? asked = null) =>
-        (recommended / 5) + Math.Max(0, (asked ?? recommended) - recommended);
+    public static int RecommendedStartingPoints(int cheapest) => Math.Max(0, cheapest - 1);
 }

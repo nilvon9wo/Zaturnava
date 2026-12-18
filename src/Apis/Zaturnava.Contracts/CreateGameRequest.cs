@@ -56,7 +56,8 @@ public sealed record CreateGameRequest([Required] string RulesetId, [Required] I
 
     /// <summary>
     /// For armies dealt diverse (<see cref="Surplus"/>): the most points each starts with as its score, before the
-    /// rest buys dearer pieces and lifts. Null, for a fifth of the budget recommended for the board.
+    /// rest buys dearer pieces and lifts. Null, for one less than the cheapest piece on offer
+    /// (<see cref="RulesetDto.CheapestDraftable"/>).
     /// </summary>
     [Range(0, 100_000)]
     public int? MostStartingPoints { get; init; }

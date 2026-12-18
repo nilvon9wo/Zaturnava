@@ -82,10 +82,11 @@ public static class ScenarioStart
     /// army is dealt by weight, core pieces 80% of all and the dearest outliers 5%, on a budget that pays for its aim
     /// at its classes' core prices and no more (2026-12-16, issue 668); 23, since an army fills its kingdom beyond its
     /// aim with pieces of any class while any fits, its classes' shares the least it has (2026-12-17); 24, since it
-    /// gained the Evangelist's kin, the Missionary, the Abbot, the Apostle and the Prophet (the same day). A game dealt
-    /// before says none, and is 0.
+    /// gained the Evangelist's kin, the Missionary, the Abbot, the Apostle and the Prophet (the same day); 25, since an
+    /// army of one family's pieces draws each class's pieces evenly, none set apart as core (2026-12-18, report
+    /// 3b02ce43). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 24;
+    public const int Edition = 25;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";
@@ -114,7 +115,7 @@ public static class ScenarioStart
 
     /// <summary>
     /// A coin: one die of two sides, 1 for stronger, 2 for diverse
-    /// (<see cref="ReservesOf(IDiceRolling, Surplus, int, int, int?)"/>).
+    /// (<see cref="ReservesOf(IDiceRolling, Surplus, int, int)"/>).
     /// </summary>
     private static readonly DiceRequest Coin = new(1, 2);
 
@@ -259,7 +260,7 @@ public static class ScenarioStart
     /// (<paramref name="terrain"/>), the rest dealt. Each seat's army of the family of pieces
     /// <paramref name="families"/> names for it, by seat, if any (a bot's own). Each keeping back what
     /// <paramref name="reserves"/> says, by seat, of what its pieces leave, to start as its score
-    /// (<see cref="ReservesOf(IDiceRolling, Surplus, int, int, int?)"/>), if any. Set up otherwise as
+    /// (<see cref="ReservesOf(IDiceRolling, Surplus, int, int)"/>), if any. Set up otherwise as
     /// <paramref name="choices"/> say, if any.
     /// </summary>
     public static ActionDescriptor Dealt(
@@ -310,19 +311,17 @@ public static class ScenarioStart
     /// <summary>
     /// What each of <paramref name="seats"/> keeps back of what its pieces leave, as <paramref name="surplus"/> says:
     /// nothing, for a stronger army; the most starting points (or <see cref="Surplus.RecommendedStartingPoints"/> of
-    /// <paramref name="recommended"/>, the budget recommended for the board, and <paramref name="asked"/>, the one
-    /// asked, if any), for a diverse one; at random, by a coin, once for every seat or for each apart; or by any of
-    /// those, at random, for a surprise.
+    /// <paramref name="cheapest"/>, the price of the cheapest piece on offer), for a diverse one; at random, by a coin,
+    /// once for every seat or for each apart; or by any of those, at random, for a surprise.
     /// </summary>
     public static ImmutableList<int> ReservesOf(
         [Required] IDiceRolling dice,
         [Required] Surplus surplus,
-        int recommended,
-        int seats,
-        int? asked = null
+        int cheapest,
+        int seats
     )
     {
-        int most = Math.Max(0, surplus.MostStartingPoints ?? Surplus.RecommendedStartingPoints(recommended, asked));
+        int most = Math.Max(0, surplus.MostStartingPoints ?? Surplus.RecommendedStartingPoints(cheapest));
         SurplusUse use = surplus.Use == SurplusUse.Surprise
             ? (SurplusUse)(dice.Roll(Surprise)[0] - 1) // Stronger, Diverse, Random or RandomEach
             : surplus.Use;

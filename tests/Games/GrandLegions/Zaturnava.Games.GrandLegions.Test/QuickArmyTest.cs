@@ -84,6 +84,21 @@ public sealed class QuickArmyTest
     }
 
     [Fact]
+    public void CheapestDraftable_OnEveryQuickGame_IsTheCataloguesCheapestPiece()
+    {
+        // Arrange - report a5338989, 2026-12-18: the most starting points recommended "should be something less than
+        // the least expensive piece"
+        int cheapest = GrandLegionsPieces.Catalogue.Min(piece => piece.Value);
+
+        // Act
+        ImmutableHashSet<int?> told =
+            [.. QuickGame.All.Select(quick => GrandLegionsRules.RulesOf(quick).CheapestDraftable)];
+
+        // Assert
+        Assert.Equal([cheapest], told);
+    }
+
+    [Fact]
     public void Pick_WhenTheBudgetIsTheCap_SpendsItAllKeepingALeader()
     {
         // Arrange - the small board at the cap, every square at the dearest leader's price

@@ -165,6 +165,12 @@ public interface IRulesApplying
     int? DraftBudgetLimit => null;
 
     /// <summary>
+    /// The price of the cheapest piece a player may draft, so that what an army dealt starts with as score may stay
+    /// below it; none, for a ruleset whose players may not draft.
+    /// </summary>
+    int? CheapestDraftable => null;
+
+    /// <summary>
     /// The game <paramref name="dealt"/> (its terrain, say), but with its armies to be drafted by its players before
     /// play begins (<see cref="GameState.Draft"/>), as <paramref name="settings"/> set
     /// (<see cref="DraftSettings.Default"/>, if none), any army filled at random drafted by <paramref name="seed"/>. As
