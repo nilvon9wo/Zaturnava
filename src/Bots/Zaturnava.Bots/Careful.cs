@@ -217,7 +217,9 @@ internal static class Careful
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
         return pieces.Select(occupant =>
             {
-                ImmutableList<Retaker> retakers = RetakersOf(request, guards[occupant.Key]);
+                ImmutableList<Retaker> retakers = IsSeatedOnAnEnemysThrone(request, after, occupant)
+                    ? []
+                    : RetakersOf(request, guards[occupant.Key]);
                 ImmutableList<Attack> seen = [.. threats[occupant.Key]];
                 double unforestalled = forestalls
                     ? 1 - ForestallingOf(
@@ -234,12 +236,26 @@ internal static class Careful
                 bool isOnThrone = IsThroneOf(request, after, occupant.Key);
                 ImmutableList<Attack> first =
                     [.. all.Where(attack => turns.GetValueOrDefault(attack.Attacker.Owner) < turn)];
+                ImmutableList<(SeatId Army, double Chance)> lucky = IsSeatedOnAnEnemysThrone(request, after, occupant)
+                    ? LuckyStrikes(request, after, occupant)
+                    : [];
+                ImmutableList<(SeatId Army, double Chance)> luckyFirst =
+                    [.. lucky.Where(strike => turns.GetValueOrDefault(strike.Army) < turn)];
                 return new SavableLoss(
                     new Loss(
-                        unforestalled * LossOf(request, worth, first, retakers, isOnThrone),
-                        ArmiesOf(first)
+                        unforestalled * Math.Max(
+                            LossOf(request, worth, first, retakers, isOnThrone),
+                            worth * luckyFirst.Select(strike => strike.Chance).Append(0).Max()
+                        ),
+                        ArmiesOf(first).Union(luckyFirst.Select(strike => strike.Army))
                     ),
-                    new Loss(unforestalled * LossOf(request, worth, all, retakers, isOnThrone), ArmiesOf(all)),
+                    new Loss(
+                        unforestalled * Math.Max(
+                            LossOf(request, worth, all, retakers, isOnThrone),
+                            worth * lucky.Select(strike => strike.Chance).Append(0).Max()
+                        ),
+                        ArmiesOf(all).Union(lucky.Select(strike => strike.Army))
+                    ),
                     ChanceOf(request, occupant.Value.Kind)
                 );
             });
@@ -448,6 +464,57 @@ internal static class Careful
         retakers.IsEmpty
             ? 0
             : retakers[0].Chance * Math.Max(0, target - Lost(retakers[0].Worth, takers, retakers.RemoveAt(0)));
+
+    /// <summary>
+    /// Whether the piece is a leader sitting on the throne of a seat not its ally's: guarded there by nothing that can
+    /// only take back, as the throne's own seat gives a piece gladly to unseat it (the user, 2026-12-18: "protecting a
+    /// raja on the throne really means being able to prevent pieces from attacking the throne to begin with. An
+    /// intelligent bot should generally sacrafice pieces to get an enemy king off its throne, so just being able to
+    /// take back is not an effective guard").
+    /// </summary>
+    private static bool IsSeatedOnAnEnemysThrone(
+        DecisionRequest request,
+        GameState after,
+        KeyValuePair<CellId, Piece> occupant
+    ) =>
+        request.Rules.IsLeader(occupant.Value.Kind)
+        && request.Rules.ThronesOf(after).Any(throne => throne.Value == occupant.Key
+            && !after.Teams.AreAllied(throne.Key, occupant.Value.Owner)
+        );
+
+    /// <summary>
+    /// The armies that could strike the leader seated on an enemy's throne with the second move of a lucky turn, each
+    /// with how likely its dice are to let it: the first move anything its pieces may make, taking whatever stands
+    /// there or stepping aside to open a lane, and then a piece attacking the throne (the user, 2026-12-18: "A rook may
+    /// not need a completely open lane since with a lucky roll it can turn once... and with a very lucky roll there
+    /// could be a piece for it to take exactly where it needs to turn (or similarly it might take a piece and continue
+    /// in the same direction)"; "Even a boat can be just two rolls - one lucky turn - away"). One piece moving twice
+    /// needs a second move as well (<see cref="AtLeast"/>); two pieces, each its own die. None in a game without dice,
+    /// whose turns are one move each.
+    /// </summary>
+    private static ImmutableList<(SeatId Army, double Chance)> LuckyStrikes(
+        DecisionRequest request,
+        GameState after,
+        KeyValuePair<CellId, Piece> seated
+    ) =>
+    [
+        .. after.Seats
+            .Where(_ => !after.AreDiceOff)
+            .Where(seat => !after.Teams.AreAllied(seat.Id, seated.Value.Owner))
+            .SelectMany(seat => request.Rules.MovesOf(after, seat.Id)
+                .Where(move => move.Target != seated.Key)
+                .SelectMany(move => request.Rules
+                    .AttacksOf(Moved(after, move.From, move.Target), seat.Id)
+                    .Where(attack => attack.Target == seated.Key)
+                    .Select(attack => (
+                        Army: seat.Id,
+                        Chance: attack.Attacker.Id == move.Attacker.Id
+                            ? AtLeast(2, 1, request.Rules.MovesPerTurn(attack.Attacker.Kind))
+                            : ChanceOf(request, move.Attacker.Kind) * ChanceOf(request, attack.Attacker.Kind)
+                    ))
+                )
+            ),
+    ];
 
     private static bool IsThroneOf(DecisionRequest request, GameState after, CellId cell) =>
         request.Rules.ThronesOf(after).Contains(new KeyValuePair<SeatId, CellId>(request.Seat, cell));

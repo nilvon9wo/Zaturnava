@@ -43,6 +43,17 @@ public sealed class StrategicPositionsTest
         (5, 0, Chaturaji2027Pieces.Elephant, Black),
     ];
 
+    /// <summary>
+    /// Red's Pawns, far off in the h8 corner with three more there, keeping a position from being an endgame, so that
+    /// a bot judges it by its ordinary look, not its endgame search.
+    /// </summary>
+    private static readonly (CellId Cell, Piece Piece)[] FarPawns =
+    [
+        (CellAt(5, 7), new Piece(new PieceId(13), Chaturaji2027Pieces.Pawn, Red)),
+        (CellAt(5, 6), new Piece(new PieceId(14), Chaturaji2027Pieces.Pawn, Red)),
+        (CellAt(6, 6), new Piece(new PieceId(15), Chaturaji2027Pieces.Pawn, Red)),
+    ];
+
     private readonly Chaturaji2027Rules _rules = new();
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
 
@@ -814,6 +825,166 @@ public sealed class StrategicPositionsTest
         // and keep it (strategy-plan, "A throne is worth what it controls")
         GameState after = this._rules.ApplyLegal(state, action).State;
         Assert.False(this.ReachesThrone(after, Yellow), $"{action} left {raja} by the throne");
+    }
+
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(TacticianBot.BotId)]
+    [InlineData(AthenaBot.BotId)]
+    [InlineData(PythiaBot.BotId)]
+    public async Task Strong_WhenItsRajaCouldTakeAnEnemyThroneAloneAndBeTakenThere_DoesNotGo(string bot)
+    {
+        // Arrange - the user, 2026-12-18: "Marching to the throne without backup makes little sense. Aside from the
+        // fact it usually fails, if it succeeded, the points granted for stepping on a throne are not worth the cost of
+        // the raja. And no other piece is clearing the area or offering a defense, the raja is lucky to last a round on
+        // the throne." Black's Raja on b6, a step from Yellow's empty throne, a5, which Yellow's Elephant on a1 sweeps,
+        // nothing of Black's guarding it; Black's own Elephant on f2 may take Yellow's Pawn on f6, unguarded
+        Piece raja = new(new PieceId(1), Chaturaji2027Pieces.Raja, Black);
+        GameState state = this.BlackDeciding(
+        [
+            (CellAt(1, 5), raja),
+            (CellAt(5, 1), new Piece(new PieceId(2), Chaturaji2027Pieces.Elephant, Black)),
+            (CellAt(0, 0), new Piece(new PieceId(3), Chaturaji2027Pieces.Elephant, Yellow)),
+            (CellAt(5, 5), new Piece(new PieceId(4), Chaturaji2027Pieces.Pawn, Yellow)),
+            (CellAt(4, 7), new Piece(new PieceId(5), Chaturaji2027Pieces.Raja, Yellow)),
+            (this._rules.Thrones[Red], new Piece(new PieceId(6), Chaturaji2027Pieces.Raja, Red)),
+            (this._rules.Thrones[Green], new Piece(new PieceId(7), Chaturaji2027Pieces.Raja, Green)),
+            (CellAt(7, 7), new Piece(new PieceId(10), Chaturaji2027Pieces.Pawn, Red)),
+            (CellAt(6, 7), new Piece(new PieceId(11), Chaturaji2027Pieces.Pawn, Red)),
+            (CellAt(7, 6), new Piece(new PieceId(12), Chaturaji2027Pieces.Pawn, Red)),
+            .. FarPawns,
+        ]);
+        DecisionRequest request = new(this._rules, state, Black, this._rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> actions =
+        [
+            .. await Task.WhenAll(
+                Enumerable.Range(1, 5).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
+            ),
+        ];
+
+        // Assert - the Raja not onto the throne
+        Assert.True(
+            actions.All(action =>
+                this._rules.ApplyLegal(state, action).State.Position.PieceAt(this._rules.Thrones[Yellow]) != raja
+            ),
+            "Assert. " + string.Join(" | ", actions)
+        );
+    }
+
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(AthenaBot.BotId)] // Tactician and Pythia not yet: docs/backlog.md, "Seated Rajas"
+    public async Task Strong_WhenItsRajaOnAnEnemyThroneIsAttackedThoughGuarded_LeavesItAttackedByNothing(string bot)
+    {
+        // Arrange - the user, 2026-12-18: "protecting a raja on the throne really means being able to prevent pieces
+        // from attacking the throne to begin with. An intelligent bot should generally sacrafice pieces to get an enemy
+        // king off its throne, so just being able to take back is not an effective guard". Black's Raja holds Yellow's
+        // throne, a5, commanding Yellow's army; Red's Elephant on a1, which Black does not command, attacks it up the
+        // open file; Black's Elephant on b5 could only take back
+        Piece raja = new(new PieceId(1), Chaturaji2027Pieces.Raja, Black);
+        CellId throne = this._rules.Thrones[Yellow];
+        GameState state = this.BlackDeciding(
+        [
+            (throne, raja),
+            (CellAt(1, 4), new Piece(new PieceId(2), Chaturaji2027Pieces.Elephant, Black)),
+            (CellAt(0, 0), new Piece(new PieceId(3), Chaturaji2027Pieces.Elephant, Red)),
+            (CellAt(4, 7), new Piece(new PieceId(5), Chaturaji2027Pieces.Raja, Yellow)),
+            (this._rules.Thrones[Red], new Piece(new PieceId(6), Chaturaji2027Pieces.Raja, Red)),
+            (this._rules.Thrones[Green], new Piece(new PieceId(7), Chaturaji2027Pieces.Raja, Green)),
+            (CellAt(7, 7), new Piece(new PieceId(10), Chaturaji2027Pieces.Pawn, Red)),
+            (CellAt(6, 7), new Piece(new PieceId(11), Chaturaji2027Pieces.Pawn, Red)),
+            (CellAt(7, 6), new Piece(new PieceId(12), Chaturaji2027Pieces.Pawn, Red)),
+            .. FarPawns,
+        ]);
+        DecisionRequest request = new(this._rules, state, Black, this._rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> actions =
+        [
+            .. await Task.WhenAll(
+                Enumerable.Range(1, 5).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
+            ),
+        ];
+
+        // Assert - off the throne, or the throne attacked by no enemy (the file blocked, or the Elephant taken)
+        Assert.True(
+            actions.All(action =>
+            {
+                GameState after = this._rules.ApplyLegal(state, action).State;
+                return after.Position.PieceAt(throne) != raja
+                    || !after.Seats.Where(seat => !after.Teams.AreAllied(seat.Id, Black))
+                        .Any(seat => this._rules.AttacksOf(after, seat.Id).Any(attack => attack.Target == throne));
+            }),
+            "Assert. " + string.Join(" | ", actions)
+        );
+    }
+
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(TacticianBot.BotId)]
+    [InlineData(AthenaBot.BotId)] // Pythia not yet: docs/backlog.md, "Seated Rajas"
+    public async Task Strong_WhenAnEnemyRookCouldTurnOntoItsRajasEnemyThroneInOneLuckyTurn_LeavesItSafe(string bot) =>
+        await this.LeavesTheThroneSafe(bot, Red);
+
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(AthenaBot.BotId)] // Tactician and Pythia not yet: docs/backlog.md, "Seated Rajas"
+    public async Task Strong_WhenTheThronesOwnRookCouldTurnOntoItsRajaInOneLuckyTurn_LeavesItSafe(string bot) =>
+        // the user, 2026-12-18: "black only has partial control... depending upon particulars, black may not be able to
+        // completely prevent the attack, particularly if doubles are rolled or if there are multiple attack vectors":
+        // Black may move Yellow's Elephant on its own turn, but Yellow moves it again on its own
+        await this.LeavesTheThroneSafe(bot, Yellow);
+
+    /// <summary>
+    /// Black's Raja on Yellow's throne, a5, and <paramref name="owner"/>'s Elephant on b1, attacking nothing there but
+    /// able to slide to a1 and then up the open file onto it in one turn of two moves: played with dice, Black yet to
+    /// roll or move, every seed of <paramref name="bot"/> moves the Raja off, or rolls to (none stands pat).
+    /// </summary>
+    private async Task LeavesTheThroneSafe(string bot, SeatId owner)
+    {
+        // Arrange - the user, 2026-12-18: "A rook may not need a completely open lane since with a lucky roll it can
+        // turn once"; two moves of one turn on its owner's dice, so played with dice
+        Piece raja = new(new PieceId(1), Chaturaji2027Pieces.Raja, Black);
+        CellId throne = this._rules.Thrones[Yellow];
+        (CellId Cell, Piece Piece)[] pieces =
+        [
+            (throne, raja),
+            (CellAt(1, 0), new Piece(new PieceId(3), Chaturaji2027Pieces.Elephant, owner)),
+            (CellAt(4, 7), new Piece(new PieceId(5), Chaturaji2027Pieces.Raja, Yellow)),
+            (this._rules.Thrones[Red], new Piece(new PieceId(6), Chaturaji2027Pieces.Raja, Red)),
+            (this._rules.Thrones[Green], new Piece(new PieceId(7), Chaturaji2027Pieces.Raja, Green)),
+            (CellAt(7, 7), new Piece(new PieceId(10), Chaturaji2027Pieces.Pawn, Red)),
+            (CellAt(6, 7), new Piece(new PieceId(11), Chaturaji2027Pieces.Pawn, Red)),
+            (CellAt(7, 6), new Piece(new PieceId(12), Chaturaji2027Pieces.Pawn, Red)),
+            .. FarPawns,
+        ];
+        GameState state = this._rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = Black,
+            Dice = [],
+            Position = pieces.Aggregate(Position.Empty, (board, placed) => board.Place(placed.Cell, placed.Piece)),
+        };
+        DecisionRequest request = new(this._rules, state, Black, this._rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> actions =
+        [
+            .. await Task.WhenAll(
+                Enumerable.Range(1, 5).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
+            ),
+        ];
+
+        // Assert - the Raja off the throne, or rolling to move it (not standing pat)
+        Assert.True(
+            actions.All(action => action is RollAction
+                || this._rules.ApplyLegal(state, action).State.Position.PieceAt(throne) != raja
+            ),
+            "Assert. " + string.Join(" | ", actions)
+        );
     }
 
     /// <summary>Whether the seat's Raja is on the board a king's step from its throne.</summary>
