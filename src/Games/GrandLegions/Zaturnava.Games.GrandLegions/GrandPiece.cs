@@ -30,6 +30,12 @@ public sealed record GrandPiece(
     public int Edition { get; init; }
 
     /// <summary>
+    /// Whether it is one of its class's core pieces in dealing, as the catalogue of a game's edition has it
+    /// (<see cref="BoardPrices.Catalogue"/>, by <see cref="QuickArmy.CoreAt"/>); none, as the bare catalogue gives it.
+    /// </summary>
+    public bool? IsCore { get; init; }
+
+    /// <summary>
     /// What it was worth before a repricing: by the edition it was repriced in, its value in a game of an edition
     /// before that; so that a game stored before scores and buys it as it did.
     /// </summary>

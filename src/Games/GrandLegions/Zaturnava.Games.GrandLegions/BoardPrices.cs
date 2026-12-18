@@ -47,7 +47,12 @@ public static class BoardPrices
         return
         [
             .. GrandLegionsPieces.Catalogue.Select(piece =>
-                piece with { Value = prices[piece.Id], Class = piece.ClassAt(edition) }
+                piece with
+                {
+                    Value = prices[piece.Id],
+                    Class = piece.ClassAt(edition),
+                    IsCore = QuickArmy.CoreAt(edition).Contains(piece.Id),
+                }
             ),
         ];
     }
