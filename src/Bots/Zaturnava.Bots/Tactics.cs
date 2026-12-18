@@ -61,6 +61,18 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     /// </summary>
     public bool IsTurnWise { get; init; }
 
+    /// <summary>
+    /// Whether, before looking past its turn, it plans the whole of it: each move worth the best the rest of its turn
+    /// could make of it, every way of going on looked at, none cut for looking poor alone, and judged where the turn
+    /// ends (Proposed; the user, 2026-12-18: "When it rolls the dice, both movements should be decided concurrently
+    /// before moving the first piece"). Without it, the first look judges each move alone, and a budget spent before
+    /// the second look ends leaves only the moves that looked best alone, so a pair whose first move looks poor
+    /// alone is never seen. A roll is judged as before. Past its turn, it looks turn-wise (<see cref="IsTurnWise"/>):
+    /// planning alone, it still stepped its Raja off its throne at ffd8fbd2, action 37, the line after the step
+    /// ending at its own second move and the line after passing at an enemy's reply.
+    /// </summary>
+    public bool PlansTheTurn { get; init; }
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         ImmutableList<GameAction> playable = Playable.Of(request);
@@ -75,15 +87,17 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         {
             Remembered = this.Remembered,
             Hand = this.Hand,
-            IsTurnWise = this.IsTurnWise,
+            IsTurnWise = this.IsTurnWise || this.PlansTheTurn,
         };
         ImmutableList<(GameAction Action, GameState After)> children =
         [
             .. playable.Select(action => (action, search.Apply(request.State, action))),
         ];
-        ImmutableList<(GameAction Action, GameState After, double Worth)> worths =
+        ImmutableList<(GameAction Action, GameState After, double Worth)> now =
             [.. children.Select(child => (child.Action, child.After, search.Judge(child.After)))];
-        ImmutableList<(GameAction Action, GameState After, double Worth)> now = worths;
+        ImmutableList<(GameAction Action, GameState After, double Worth)> worths = this.PlansTheTurn
+            ? Planned(search, now)
+            : now;
         bool isCut = children.Any(child => child.After.Outcome is null);
         for (int depth = 2; isCut && !search.IsSpent; depth++)
         {
@@ -100,6 +114,28 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             [.. worths.Where(worth => worth.Worth >= best - Tolerance).Select(worth => worth.Action)];
         return Careful.StandingIfAsGood(request, Sooner(top, now), random, this.IsRestless);
     }
+
+    /// <summary>
+    /// Each move worth the best the rest of the bot's turn could make of it (<see cref="PlansTheTurn"/>), a roll as it
+    /// stands: the moves worth most alone planned first, so that should the time run out, those left are the least
+    /// promising, each worth what it is alone. Worth most alone are the moves that take, or save, or guard what is
+    /// dear, as the bot's judgement counts every piece's safety, its own and the enemy's.
+    /// </summary>
+    private static ImmutableList<(GameAction Action, GameState After, double Worth)> Planned(
+        Search search,
+        ImmutableList<(GameAction Action, GameState After, double Worth)> alone
+    ) =>
+    [
+        .. alone
+            .OrderByDescending(each => each.Worth)
+            .Select(each => (
+                each.Action,
+                each.After,
+                search.IsRoll(each.After)
+                    ? each.Worth
+                    : search.TurnEnd(each.After)
+            )),
+    ];
 
     /// <summary>
     /// Of the actions worth the same looking ahead, those worth the most as they stand (<paramref name="now"/>): a
@@ -217,7 +253,14 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         /// Whether the action that led to the state was the bot's roll: a gamble, weighed against the best it could
         /// do for certain (<see cref="Foresight.Weighed"/>).
         /// </summary>
-        private bool IsRoll(GameState state) =>
+        /// <summary>
+        /// Whether the turn is still the bot's to plan: its own move, the game going on (none waits on a game over),
+        /// no dice awaited, and time left.
+        /// </summary>
+        private bool IsPlanning(GameState state) =>
+            state.AwaitedDice is null && state.DecidingSeat.Equals(this._request.Seat) && !this._deadline.IsPast;
+
+        public bool IsRoll(GameState state) =>
             state.AwaitedDice is not null && state.DecidingSeat.Equals(this._request.Seat);
 
         /// <summary>What each way the bot's dice could fall is worth, looking <paramref name="depth"/> ahead.</summary>
@@ -242,6 +285,29 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
 
         /// <summary>What the state is worth to the bot, as it stands.</summary>
         public double Judge(GameState state) => this.JudgeFor(this._request, state);
+
+        /// <summary>
+        /// What the state is worth to the bot where its turn ends, played as well as it can be (<see
+        /// cref="Tactics.PlansTheTurn"/>): the best of every way it could go on, or of the state as it stands, as
+        /// Sage's look counts it (<see cref="Foresight"/>), while it decides; past that, or once
+        /// the time is up, or where it waits on dice, as it stands (<see cref="Leaf"/>).
+        /// </summary>
+        public double TurnEnd(GameState state)
+        {
+            if (!this.IsPlanning(state))
+            {
+                return this.Leaf(state);
+            }
+
+            DecisionRequest deciding = this._request with
+            {
+                State = state,
+                LegalActions = this._request.Rules.LegalActions(state),
+            };
+            ImmutableList<GameState> next =
+                [.. Playable.Of(deciding).Where(IsPlay).Select(action => this.Apply(state, action))];
+            return next.Select(this.TurnEnd).Append(this.Judge(state)).Max();
+        }
 
         /// <summary>What the state is worth to the seat deciding <paramref name="deciding"/>, as it stands.</summary>
         private double JudgeFor(DecisionRequest deciding, GameState state)

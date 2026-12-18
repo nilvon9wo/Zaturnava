@@ -349,6 +349,24 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public async Task Tactician_PlanningTheWholeTurn_WhenItsRajaWouldStepBesideAnEnemyPawn_KeepsItOnItsThrone()
+    {
+        // Arrange - as above, Tactician planning both its moves before the first (the user, 2026-12-18: "When it
+        // rolls the dice, both movements should be decided concurrently before moving the first piece")
+        SeatId yellow = new(1);
+        GameAction blunder = new MoveAction(yellow, new CellId(32), new CellId(25));
+        (IRulesApplying rules, GameState state) = Replayed("ffd8fbd2.json", yellow, 32, 25);
+        DecisionRequest request = new(rules, state, yellow, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new TacticianBot(new Random(1)) { PlansTheTurn = true }
+            .Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(blunder, action);
+    }
+
+    [Fact]
     public async Task Pythia_WhenAnAllysElephantStandsGuardedByHerRaja_LeavesItThere()
     {
         // Arrange - the user's report 3788f725 of 2026-12-06 (game ffd8fbd2): Green, Pythia, moved the user's
