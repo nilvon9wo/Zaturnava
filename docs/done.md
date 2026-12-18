@@ -6,6 +6,31 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-18
+
+- **Starting points below the cheapest piece** (report a5338989). *Stated*: "The recommended starting points should
+  be something less than the least expensive piece and we should still get the prefered distribution for any
+  non-family bot at the recommended points to spend"; a budget of 211 on the large board had 70 recommended. The
+  most an army dealt diverse starts with as score now defaults to one less than the cheapest piece on offer
+  (`IRulesApplying.CheapestDraftable`, told the lobby as `RulesetDto.CheapestDraftable`), whatever the budget; the
+  lobby warns, in amber, of a most that could buy a piece. Supersedes the fifth of the recommended budget, plus all
+  the budget asked above it, of 2026-12-16 above.
+- **A family's heavies all alike** (report 3b02ce43, edition 25). *Stated*: "Why ... does Philidor have nothing but
+  pawns, rooks, knights, and a king? Where ... are the bishops and queens?" The dealer drew each class's core pieces
+  four times in five, and the Rook is the Western heavies' only core piece. An army of one family's pieces now draws
+  each class's pieces evenly, each the less likely the more of it the army holds; a game dealt before replays as it
+  was.
+
+## Asked 2026-12-17
+
+- **The Evangelist's kin in the pieces workbook.** The Missionary (14), the Abbot (13, restricted to one square
+  colour), the Apostle (16, jumps) and the Prophet (27) have their rows in `docs/Other Potential Pieces.xlsx` (rows
+  50–53), priced by its formulas, as the catalogue has them since edition 24.
+- **Every history in one answer** (#689). `api/history` replayed every finished game and sent them all at once; with
+  365 games kept it answered an empty body. It now takes `page` and `pageSize` (20 a page unless asked, 100 at most),
+  newest change first, each game of the page replayed alone, one its rules no longer replay left out;
+  `scripts/dice-check.py` pages through it.
+
 ## Asked 2026-12-16
 
 - **Points left over: stronger or diverse armies** (issue 675). An army dealt at random no longer has to spend all its
