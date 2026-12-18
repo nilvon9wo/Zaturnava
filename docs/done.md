@@ -29,9 +29,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
   extra; a Western army never dealt a Queen below a 40-square kingdom; 26 pieces under 1% of all pieces, most of them
   leaders. *Stated*, on a first cut that priced only each family's own class shares: "A minimum of one of each
   piece, yes... but it should still have at least 80% of its kingdom full"; that made Tafl's King and Swedes set the
-  large board's budget at 270, and Tafl was set aside: "It should probably be set aside". Done:
-  `QuickArmy.PuristBudget` (148 small, 154 medium, Fairy's; 211 large, Western's), `Pinned`, the kinds kept in
-  `Upgraded`, the 1% floor in `Weighted`, `StartingPointsOf` (the gap and a tenth: 48, 40, 39),
+  large board's budget at 270, and Tafl was set aside: "It should probably be set aside"; Fairy's, at 148 small and
+  154 medium, too: "it isn't a singular traditional game with a fixed army and some of the piece costs skew high.
+  As long as the army is diverse and all the pieces show up at least 1% of the time, it is enough". Done:
+  `QuickArmy.PuristBudget` (129 small, 137 medium, 211 large, all Western's), `Pinned`, the kinds kept in
+  `Upgraded`, the 1% floor in `Weighted`, `StartingPointsOf` (the gap and a tenth: 27, 21, 39),
   `IRulesApplying.RecommendedStartingPoints` and `StrongerReserve` (-1, recorded in the deal), the lobby's "Armies
   dealt for: More diverse armies / More powerful pieces".
 - **A family's heavies all alike** (report 3b02ce43, edition 25). *Stated*: "Why ... does Philidor have nothing but

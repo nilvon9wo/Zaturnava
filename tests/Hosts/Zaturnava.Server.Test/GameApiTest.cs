@@ -683,7 +683,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Theory]
-    [InlineData(null, null, "48,48,48,48")]
+    [InlineData(null, null, "27,27,27,27")]
     [InlineData("diverse", 9, "9,9,9,9")]
     [InlineData("stronger", null, "-1,-1,-1,-1")]
     [InlineData("random", null, "?")]
@@ -696,7 +696,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     )
     {
         // Arrange - the user's issue 675: diverse by default, the small board's recommended starting points kept back
-        // (2026-12-18: the purists' budget of 148 less the mixed army's 105, and a tenth more); stronger told as -1;
+        // (2026-12-18: the purists' budget of 129 less the mixed army's 105, and a tenth more); stronger told as -1;
         // the random ones checked only for being dealt
         CreateGameRequest request = new("grand-legions-small", [null, "random", "random", "random"])
         {

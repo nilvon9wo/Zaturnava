@@ -366,9 +366,11 @@ public static class QuickArmy
     /// <summary>
     /// The families whose armies the budget recommended need not pay for (<see cref="PuristBudget"/>): Tafl's, a King
     /// and a kingdom of Swedes at 14 each, which would have set the large board's at 270, a mixed army's at 176 (the
-    /// user, 2026-12-18: "It should probably be set aside"); it may fill less than 80% of its kingdom.
+    /// user, 2026-12-18: "It should probably be set aside"); it may fill less than 80% of its kingdom. And Fairy's, no
+    /// one game's fixed army, its dearest pieces dear (the user, the same day: "As long as the army is diverse and all
+    /// the pieces show up at least 1% of the time, it is enough"), which had set the small and medium boards'.
     /// </summary>
-    private static readonly ImmutableHashSet<Tradition> SetAside = [Tradition.Tafl];
+    private static readonly ImmutableHashSet<Tradition> SetAside = [Tradition.Tafl, Tradition.Fairy];
 
     /// <summary>
     /// What an army of <paramref name="family"/>'s pieces costs at its least, as the user set it (2026-12-18: each
@@ -943,8 +945,8 @@ public static class QuickArmy
         ImmutableList<IGrouping<Group, GrandPiece>> Grouped(IEnumerable<GrandPiece> pieces) =>
             [.. pieces.GroupBy(piece => GroupOf(piece, hasCore, average))];
 
-        double Share(IGrouping<Group, GrandPiece> group) =>
-            hasFloor ? Math.Max(ShareOf(group.Key), FloorShare * group.Count()) : ShareOf(group.Key);
+        double Share(IGrouping<Group, GrandPiece> pieces) =>
+            hasFloor ? Math.Max(ShareOf(pieces.Key), FloorShare * pieces.Count()) : ShareOf(pieces.Key);
     }
 
     /// <summary>
@@ -1089,7 +1091,7 @@ public static class QuickArmy
 
     /// <summary>How <see cref="Raised"/> raises an army's pieces, as <see cref="Upgraded"/> tells.</summary>
     private sealed record Raising(
-        bool IsAboveRecommended,
+        bool IsAboveBudgetRecommended,
         bool IsBalanced,
         bool IsWithinOnly,
         bool HasLifts,

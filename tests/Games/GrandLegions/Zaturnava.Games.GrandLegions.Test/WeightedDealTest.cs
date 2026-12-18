@@ -515,9 +515,9 @@ public sealed class WeightedDealTest
     public void BudgetOf_TheQuickBoards_PaysForThePuristsArmies()
     {
         // Arrange - the user, 2026-12-18: the budget for any board the larger of the mixed army's and "the cheapest
-        // reasonable army of the dearest-needing purist", filling 80% of its kingdom; Fairy's on small and medium, an
-        // Amazon among its heavies, Western's on large, its Queen, Rook and Bishop; Tafl's set aside ("It should
-        // probably be set aside"), which would have made the large board's 270
+        // reasonable army of the dearest-needing purist", filling 80% of its kingdom; Western's, its Queen, Rook and
+        // Bishop; Tafl's set aside ("It should probably be set aside"), which would have made the large board's 270,
+        // and Fairy's ("As long as the army is diverse ... it is enough"), which had made small's 148, medium's 154
         ImmutableList<QuickGame> games =
             [.. QuickGame.All.Select(quick => quick with { Edition = QuickArmy.OneOfEachEdition })];
 
@@ -526,7 +526,7 @@ public sealed class WeightedDealTest
             string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
 
         // Assert
-        Assert.Equal("105/148 118/154 176/211 147/179", budgets);
+        Assert.Equal("105/129 118/137 176/211 147/179", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>
