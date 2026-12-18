@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
@@ -353,6 +354,179 @@ public sealed class WeightedDealTest
             (2, 1, cheapest),
             (QuickArmy.TargetOf(game, QuickArmy.AimOf(game))[PieceClass.Leader], army.Count, army[0].Value)
         );
+    }
+
+    [Theory]
+    [InlineData(QuickArmy.FamilyEvenEdition - 1, false)]
+    [InlineData(QuickArmy.FamilyEvenEdition, true)]
+    public void Pick_WesternArmiesOnTheLargeBoard_DealsEachHeavyAlikeFromTheFamilyEvenEdition(int edition, bool isEven)
+    {
+        // Arrange - report 3b02ce43, 2026-12-18: Philidor, a Western purist, dealt Rooks for all three heavies ("Where
+        // the fuck are the bishops and queens?"); the large board at the report's budget, 211 (at the recommended 176,
+        // the King's 70 and the Pawns leave too little for a Queen of 27)
+        QuickGame game = QuickGame.Large with { Edition = edition, Budget = 211 };
+        Random random = new(3);
+
+        // Act
+        GrandPiece[] heavies =
+        [
+            .. Enumerable.Range(0, 300)
+                .SelectMany(_ => QuickArmy.Pick(game, random, "Western"))
+                .Where(piece => piece.Class == PieceClass.Heavy),
+        ];
+
+        // Assert - Queen, Rook and Bishop each a fifth of the heavies or more; before, the Rook four in five
+        Assert.Equal(
+            isEven,
+            new[] { GrandLegionsPieces.Queen, GrandLegionsPieces.Rook, GrandLegionsPieces.Bishop }
+                .All(kind => Share(heavies, piece => piece.Id == kind) >= 0.2)
+        );
+    }
+
+    [Theory]
+    [InlineData("Western")]
+    [InlineData("Xiangqi")]
+    [InlineData("Janggi")]
+    [InlineData("Shogi")]
+    [InlineData("Makruk")]
+    [InlineData("Checkers")]
+    [InlineData("Tafl")]
+    public void Pick_AFamilysArmyOnTheLargeBoard_HasOneOfEachOfItsPiecesButItsLeaders(string family)
+    {
+        // Arrange - the user, 2026-12-18: "For all family-bots, they should be able to start with at least one of each
+        // of their pieces, except the leaders, in the large game"; at the budget recommended, as the server deals by
+        // default, keeping its starting points recommended; palace pieces too
+        QuickGame sized = QuickGame.Large with { Edition = QuickArmy.OneOfEachEdition, HasPalacePieces = true };
+        QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
+        ImmutableList<PieceKindId> kinds =
+            [.. QuickArmy.DealableOf(game, family).Where(piece => piece.Class != PieceClass.Leader).Select(p => p.Id)];
+        Random random = new(11);
+
+        // Act
+        ImmutableList<ImmutableList<GrandPiece>> armies =
+        [
+            .. Enumerable.Range(0, 100)
+                .Select(_ => QuickArmy.Pick(game, random, family, QuickArmy.StartingPointsOf(game))),
+        ];
+
+        // Assert
+        Assert.All(armies, army => Assert.All(kinds, kind => Assert.Contains(army, piece => piece.Id == kind)));
+    }
+
+    [Fact]
+    public void Pick_AWesternArmyOnTheSmallBoard_HasAHeavyEveryTimeAndAnyOfItsHeavies()
+    {
+        // Arrange - the user, 2026-12-18: "It always need to have at least one heavy and all of these should be
+        // possible!"; a Western army on the small board had a Knight, never a Queen, Rook or Bishop
+        QuickGame sized = QuickGame.Small with { Edition = QuickArmy.OneOfEachEdition };
+        QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
+        Random random = new(13);
+
+        // Act
+        ImmutableList<ImmutableList<GrandPiece>> armies =
+        [
+            .. Enumerable.Range(0, 300)
+                .Select(_ => QuickArmy.Pick(game, random, "Western", QuickArmy.StartingPointsOf(game))),
+        ];
+
+        // Assert - each heavy in a fifth of the armies or more
+        Assert.Equal(
+            (true, true),
+            (
+                armies.All(army => army.Any(piece => piece.Class == PieceClass.Heavy)),
+                new[] { GrandLegionsPieces.Queen, GrandLegionsPieces.Rook, GrandLegionsPieces.Bishop }.All(kind =>
+                    armies.Count(army => army.Any(piece => piece.Id == kind)) >= armies.Count / 5
+                )
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(QuickArmy.Stronger, false)]
+    public void Pick_AtTwiceTheBudget_TradesUpTheLastOfAKindOnlyForStrongerPieces(int reserve, bool keepsKinds)
+    {
+        // Arrange - the user, 2026-12-18: "Never upgrade away the last piece of a kind", "except for games configured
+        // for more powerful pieces instead of more diverse armies"; Western armies on the large board at twice the
+        // budget, keeping nothing back
+        QuickGame sized = QuickGame.Large with { Edition = QuickArmy.OneOfEachEdition };
+        QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) * 2 };
+        ImmutableList<PieceKindId> kinds =
+        [
+            .. QuickArmy.DealableOf(game, "Western").Where(piece => piece.Class != PieceClass.Leader).Select(p => p.Id),
+        ];
+        Random random = new(17);
+
+        // Act
+        ImmutableList<ImmutableList<GrandPiece>> armies =
+            [.. Enumerable.Range(0, 100).Select(_ => QuickArmy.Pick(game, random, "Western", reserve))];
+
+        // Assert
+        Assert.Equal(
+            keepsKinds,
+            armies.All(army => kinds.All(kind => army.Any(piece => piece.Id == kind)))
+        );
+    }
+
+    [Fact]
+    public void Pick_MixedArmiesOnEveryQuickBoard_DealEveryPieceAHundredthOfItsClassOrMore()
+    {
+        // Arrange - the user, 2026-12-18: "Every piece should appear at least one percent of all times a piece of its
+        // class is selected", across many games, "not necessarily counting piece selection for family-bots"
+        ImmutableList<QuickGame> games =
+        [
+            .. QuickGame.All
+                .Select(quick => quick with { Edition = QuickArmy.OneOfEachEdition, HasPalacePieces = true })
+                .Select(sized => sized with { Budget = QuickArmy.BudgetOf(sized) }),
+        ];
+        Random random = new(19);
+
+        // Act
+        ImmutableList<(ImmutableList<GrandPiece> Dealable, GrandPiece[] Dealt)> boards =
+        [
+            .. games.Select(game => (
+                QuickArmy.Dealable(game),
+                (GrandPiece[])[
+                    .. Enumerable.Range(0, 700)
+                        .SelectMany(_ => QuickArmy.Pick(game, random, null, QuickArmy.StartingPointsOf(game))),
+                ]
+            )),
+        ];
+
+        // Assert - each piece counted on the boards that may deal it (the small board sets some apart)
+        Assert.All(
+            boards.SelectMany(board => board.Dealable).DistinctBy(piece => piece.Id),
+            piece =>
+            {
+                GrandPiece[] dealt =
+                [
+                    .. boards.Where(board => board.Dealable.Any(each => each.Id == piece.Id))
+                        .SelectMany(board => board.Dealt),
+                ];
+                Assert.True(
+                    dealt.Count(each => each.Id == piece.Id) >= 0.01 * dealt.Count(each => each.Class == piece.Class),
+                    piece.Name
+                );
+            }
+        );
+    }
+
+    [Fact]
+    public void BudgetOf_TheQuickBoards_PaysForThePuristsArmies()
+    {
+        // Arrange - the user, 2026-12-18: the budget for any board the larger of the mixed army's and "the cheapest
+        // reasonable army of the dearest-needing purist", filling 80% of its kingdom; Western's, its Queen, Rook and
+        // Bishop; Tafl's set aside ("It should probably be set aside"), which would have made the large board's 270,
+        // and Fairy's ("As long as the army is diverse ... it is enough"), which had made small's 148, medium's 154
+        ImmutableList<QuickGame> games =
+            [.. QuickGame.All.Select(quick => quick with { Edition = QuickArmy.OneOfEachEdition })];
+
+        // Act
+        string budgets =
+            string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
+
+        // Assert
+        Assert.Equal("105/129 118/137 176/211 147/179", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>

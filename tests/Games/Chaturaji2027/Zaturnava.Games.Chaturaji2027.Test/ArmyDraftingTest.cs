@@ -204,6 +204,44 @@ public sealed class ArmyDraftingTest
     }
 
     [Fact]
+    public void RecommendedStartingPoints_WhenTheVariantSetsNone_IsOneLessThanTheCheapestKindsPrice()
+    {
+        // Arrange - Pawns (1), Boats (2) and Rajas (5); report a5338989: an army dealt is recommended to start with
+        // less than the cheapest as score
+
+        // Act
+        int? recommended = this._rules.RecommendedStartingPoints;
+
+        // Assert
+        Assert.Equal(0, recommended);
+    }
+
+    [Fact]
+    public void RecommendedStartingPoints_WhenTheVariantSetsThem_AreTheVariants()
+    {
+        // Arrange - the user, 2026-12-18: Grand Legions recommends the gap between the purists' budget and a mixed
+        // army's, and a tenth more; here, 7
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Drafting = new Drafting(100, [], (_, _) => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
+                {
+                    StartingPointsAt = _ => 7,
+                },
+            }
+        );
+
+        // Act
+        int? recommended = rules.RecommendedStartingPoints;
+
+        // Assert
+        Assert.Equal(7, recommended);
+    }
+
+    [Fact]
     public void Apply_WhenTheOneDrafterIsDone_GivesEverySeatItsArmyAliveAndBeginsTheGame()
     {
         // Arrange - Yellow drafts for all, and has its army filled: a Pawn on its second square, throne on its first
@@ -304,8 +342,8 @@ public sealed class ArmyDraftingTest
 
         // Assert
         Assert.Equal(
-            (false, dealt, (int?)null, (int?)null),
-            (rules.IsDraftable, drafted, rules.DraftBudget, rules.DraftBudgetLimit)
+            (false, dealt, (int?)null, (int?)null, (int?)null),
+            (rules.IsDraftable, drafted, rules.DraftBudget, rules.DraftBudgetLimit, rules.RecommendedStartingPoints)
         );
     }
 

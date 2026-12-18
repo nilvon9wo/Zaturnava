@@ -84,6 +84,26 @@ public sealed class QuickArmyTest
     }
 
     [Fact]
+    public void RecommendedStartingPoints_OnEveryQuickGame_IsTheGapToThePuristBudgetAndATenthMore()
+    {
+        // Arrange - the user, 2026-12-18: a mixed army keeps as score "up to the gap between the two prices", the
+        // purists' budget and its own, by default, "with a little margin for error"
+        ImmutableList<QuickGame> games = [.. QuickGame.All.Select(quick => quick with { Edition = int.MaxValue })];
+
+        // Act
+        ImmutableList<int?> told =
+            [.. QuickGame.All.Select(quick => GrandLegionsRules.RulesOf(quick).RecommendedStartingPoints)];
+
+        // Assert
+        Assert.Equal(
+            [.. games.Select(game => (int?)Gapped(QuickArmy.BudgetOf(game) - QuickArmy.TargetBudget(game)))],
+            told
+        );
+
+        static int Gapped(int gap) => gap + (int)Math.Ceiling(gap / 10.0);
+    }
+
+    [Fact]
     public void Pick_WhenTheBudgetIsTheCap_SpendsItAllKeepingALeader()
     {
         // Arrange - the small board at the cap, every square at the dearest leader's price

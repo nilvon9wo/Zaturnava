@@ -2160,8 +2160,9 @@ public sealed class LobbyTest : IDisposable
     [Theory]
     [InlineData("random-each", null, null, "1 1 0 0 diverse ")]
     [InlineData("random-one", "stronger", null, "1 0 0 0 stronger ")]
-    [InlineData("random-each", "surprise", "15", "1 1 0 0 surprise 15")]
-    [InlineData("random-each", "diverse", "40", "1 1 1 1 diverse 40")]
+    [InlineData("random-each", "surprise", "4", "1 1 0 0 surprise 4")]
+    [InlineData("random-each", "surprise", "0", "1 1 0 0 surprise 0")]
+    [InlineData("random-each", "diverse", "5", "1 1 1 1 diverse 5")]
     [InlineData("draft-own", "random", "40", "0 0 0 0  ")]
     public void Play_WhenTheArmiesAreDealt_AsksWhatTheirPointsLeftOverDoAndWarnsOfStartingPointsFarOff(
         string armies,
@@ -2170,7 +2171,7 @@ public sealed class LobbyTest : IDisposable
         string expected
     )
     {
-        // Arrange - the user's issue 675: a budget of 75 recommended, so 15 starting points; expected: the select, the
+        // Arrange - the user's issue 675: 4 starting points recommended, any more warned of; expected: the select, the
         // starting points box, the warnings beside it and on its tab, and the surplus and most asked for
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
@@ -2197,13 +2198,20 @@ public sealed class LobbyTest : IDisposable
         Assert.Equal(expected, $"{shown} {created.Surplus} {created.MostStartingPoints}");
     }
 
-    [Fact]
-    public void Render_WhenTheBudgetIsRaised_RecommendsKeepingAllItIsAboveTheRecommendedToo()
+    [Theory]
+    [InlineData(4, "4", 1)]
+    [InlineData(null, null, 0)]
+    public void Render_WhenTheBudgetIsRaised_RecommendsTheRulesetsStartingPointsStill(
+        int? told,
+        string? recommended,
+        int warnings
+    )
     {
-        // Arrange - 75 recommended, so 15 starting points; a budget of 100 is 25 above it (the user, 2026-12-17: "it
-        // isn't a real problem if there is an excess on starting score")
+        // Arrange - report a5338989, 2026-12-18: a budget of 211 had 70 starting points recommended ("That seems
+        // insanely high"), a fifth of it; 100 is 25 above the 75 recommended here, the ruleset's 4, or unknown
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
+        this._page.Server.RecommendedStartingPoints = told;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
         lobby.Find("select.armies").Change("random-each");
         lobby.Find("input.draft-budget").Change("100");
@@ -2211,9 +2219,9 @@ public sealed class LobbyTest : IDisposable
         // Act
         lobby.Find("input.most-starting-points").Change("40");
 
-        // Assert - the 40 recommended, so not warned of
+        // Assert - 40 warned of, if anything is recommended
         Assert.Equal(
-            ("40", 0),
+            (recommended, warnings),
             (
                 lobby.Find("input.most-starting-points").GetAttribute("placeholder"),
                 lobby.FindAll(".starting-points-warning").Count
@@ -2222,9 +2230,30 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenTheKingdomsGrow_RecommendsStartingPointsGrownWithThem()
+    {
+        // Arrange - 4 starting points recommended for kingdoms of 4 x 3; for 6 x 4, twice the squares, 8, as the
+        // budget grows (2026-12-18: the gap between the purists' budget and a mixed army's)
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.armies").Change("random-each");
+        lobby.Find("input.board-width").Change("12");
+        lobby.Find("input.board-height").Change("14");
+        lobby.Find("input.kingdom-width").Change("6");
+
+        // Act
+        lobby.Find("input.kingdom-depth").Change("4");
+
+        // Assert
+        Assert.Equal("8", lobby.Find("input.most-starting-points").GetAttribute("placeholder"));
+    }
+
+    [Fact]
     public void Play_WhenTheStartingPointsRecommendedAreUsed_AsksForThemAndWarnsNoMore()
     {
-        // Arrange - 15 recommended, 40 set
+        // Arrange - 4 recommended, 40 set
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
@@ -2238,7 +2267,7 @@ public sealed class LobbyTest : IDisposable
 
         // Assert
         Assert.Equal(
-            "15 15 0",
+            "4 4 0",
             $"{recommended} {this._page.Server.Created!.MostStartingPoints} "
                 + $"{lobby.FindAll(".starting-points-warning").Count}"
         );

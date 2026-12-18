@@ -165,6 +165,19 @@ public interface IRulesApplying
     int? DraftBudgetLimit => null;
 
     /// <summary>
+    /// The most starting points recommended for an army dealt for diversity, not for stronger pieces: what it keeps as
+    /// score of what its pieces leave, at the budget recommended (<see cref="DraftBudget"/>); none, for a ruleset whose
+    /// players may not draft.
+    /// </summary>
+    int? RecommendedStartingPoints => null;
+
+    /// <summary>
+    /// What an army keeps back of what its pieces leave, told the dealer (as <c>reserves</c>), when it is dealt for
+    /// stronger pieces: nothing, and its pieces may all be raised to dearer ones (the user, 2026-12-18).
+    /// </summary>
+    const int StrongerReserve = -1;
+
+    /// <summary>
     /// The game <paramref name="dealt"/> (its terrain, say), but with its armies to be drafted by its players before
     /// play begins (<see cref="GameState.Draft"/>), as <paramref name="settings"/> set
     /// (<see cref="DraftSettings.Default"/>, if none), any army filled at random drafted by <paramref name="seed"/>. As

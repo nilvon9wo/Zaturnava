@@ -58,7 +58,7 @@ public sealed class GrandLegionsRulesTest
                 "grand-legions-custom",
                 "Grand Legions (12 × 10, kingdoms 4 × 4)",
                 120,
-                (int?)164,
+                (int?)195, // the purists' budget for 16 squares (2026-12-18), the mixed army's 164
                 (BoardSize?)board,
                 true
             ),

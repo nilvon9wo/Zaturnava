@@ -66,6 +66,9 @@ public sealed class TacticianBot(
     /// </summary>
     public double Hand { get; init; } = Foresight.DefaultHand;
 
+    /// <summary>Whether it judges every line at the end of a turn (<see cref="Tactics.IsTurnWise"/>).</summary>
+    public bool IsTurnWise { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Tactician",
@@ -104,6 +107,7 @@ public sealed class TacticianBot(
         {
             Remembered = this._remembered,
             Hand = this.Hand,
+            IsTurnWise = this.IsTurnWise,
         };
         return SageBot.Play(
             request,

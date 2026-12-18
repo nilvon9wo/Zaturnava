@@ -326,10 +326,10 @@ public sealed class GameServiceTest
     }
 
     [Theory]
-    [InlineData(false, null, null, "20|20")]
-    [InlineData(true, null, null, "20|20")]
+    [InlineData(false, null, null, "9|9")]
+    [InlineData(true, null, null, "9|9")]
     [InlineData(false, 7, null, "7|7")]
-    [InlineData(false, null, 3, "60|60")]
+    [InlineData(false, null, 3, "9|9")]
     public async Task Create_WhenTheArmiesAreDealt_KeepsBackWhatTheSurplusChosenSaysForEachSeat(
         bool areAlike,
         int? most,
@@ -337,14 +337,14 @@ public sealed class GameServiceTest
         string expected
     )
     {
-        // Arrange - the user's issue 675: diverse by default, a fifth of the budget recommended for the board (100,
-        // or as many times that as a board set to another size is cells across) kept back as starting points; the tiny
-        // rules keep what each seat keeps back as what it has unspent
+        // Arrange - the user's issue 675: diverse by default, the ruleset's recommended starting points (9) kept back,
+        // whatever the board's size or its budget; the tiny rules keep what each seat keeps back as what it has unspent
         GameService service = this.Service(
             GameServiceSettings.Default,
             isDealt: true,
             sizable: new BoardSize(4, 4, 1, 1),
-            recommended: 100
+            recommended: 100,
+            startingPoints: 9
         );
         GameId id = await service.Create(
             TinyRules.RulesetId,
@@ -4010,7 +4010,8 @@ public sealed class GameServiceTest
         int faceOffFrom = 0,
         int? budgetLimit = null,
         OutsideBotLobby? lobby = null,
-        int? recommended = null
+        int? recommended = null,
+        int? startingPoints = null
     ) =>
         new(
             new RulesetCatalog(
@@ -4019,6 +4020,7 @@ public sealed class GameServiceTest
                     {
                         DraftBudgetLimit = budgetLimit,
                         DraftBudget = recommended,
+                        RecommendedStartingPoints = startingPoints,
                         FaceOffFrom = faceOffFrom,
                         IsDraftable = isDealt && isDraftable,
                         Filled = filled,

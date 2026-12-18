@@ -329,6 +329,26 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public async Task Tactician_JudgingWholeTurns_WhenItsRajaWouldStepBesideAnEnemyPawn_KeepsItOnItsThrone()
+    {
+        // Arrange - game ffd8fbd2, action 37, found by the blunder scan of 2026-12-18: Yellow, Tactician, rolled 4 and
+        // 6 and stepped its Raja from its throne on 32 to 25, beside Black's Pawn on 16, which took it before Yellow
+        // moved again. Looking two decisions ahead, the step was followed by Yellow's own second move and passing by
+        // Green's reply, so the step looked the better; Tactician still steps there at budgets from 150 to 4000
+        SeatId yellow = new(1);
+        GameAction blunder = new MoveAction(yellow, new CellId(32), new CellId(25));
+        (IRulesApplying rules, GameState state) = Replayed("ffd8fbd2.json", yellow, 32, 25);
+        DecisionRequest request = new(rules, state, yellow, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new TacticianBot(new Random(1)) { IsTurnWise = true }
+            .Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(blunder, action);
+    }
+
+    [Fact]
     public async Task Pythia_WhenAnAllysElephantStandsGuardedByHerRaja_LeavesItThere()
     {
         // Arrange - the user's report 3788f725 of 2026-12-06 (game ffd8fbd2): Green, Pythia, moved the user's

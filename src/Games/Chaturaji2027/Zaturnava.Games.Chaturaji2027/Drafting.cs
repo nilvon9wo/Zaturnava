@@ -41,4 +41,10 @@ public sealed record Drafting(
 
     /// <summary>What each army may spend in a game of <paramref name="edition"/> (<see cref="BudgetAt"/>).</summary>
     public int BudgetIn(int edition) => this.BudgetAt?.Invoke(edition) ?? this.Budget;
+
+    /// <summary>
+    /// The most starting points recommended for an army dealt for diversity, at the budget recommended
+    /// (<see cref="BudgetAt"/>), in a game of an edition; none, if unset, the ruleset's own rule then applying.
+    /// </summary>
+    public Func<int, int>? StartingPointsAt { get; init; }
 }

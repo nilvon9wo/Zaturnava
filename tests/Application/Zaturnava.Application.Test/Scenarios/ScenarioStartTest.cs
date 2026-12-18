@@ -227,8 +227,9 @@ public sealed class ScenarioStartTest
     [Fact]
     public void ReservesOf_ADealKeepingSomeBackOrNone_GivesThemBackBySeat()
     {
-        // Arrange - the user's issue 675: the second and fourth seats keep 20 back; none keeps any; a draft keeps none
-        ActionDescriptor kept = ScenarioStart.Dealt(new LoadedDice(4), reserves: [0, 20, 0, 20]);
+        // Arrange - the user's issue 675: the second and fourth seats keep 20 back, the third is dealt for stronger
+        // pieces (2026-12-18); none keeps any; a draft keeps none
+        ActionDescriptor kept = ScenarioStart.Dealt(new LoadedDice(4), reserves: [0, 20, -1, 20]);
         ActionDescriptor none = ScenarioStart.Dealt(new LoadedDice(4), reserves: [0, 0, 0, 0]);
         ActionDescriptor drafted =
             ScenarioStart.Dealt(new LoadedDice(4), drafting: new DraftSettings(100), reserves: [0, 20, 0, 20]);
@@ -238,7 +239,7 @@ public sealed class ScenarioStartTest
 
         // Assert
         Assert.Equal(
-            ("0|20|0|20", true, true, true, true),
+            ("0|20|-1|20", true, true, true, true),
             (
                 string.Join('|', reserves!),
                 ScenarioStart.ReservesOf([none]) is null,
@@ -250,34 +251,32 @@ public sealed class ScenarioStartTest
     }
 
     [Theory]
-    [InlineData(SurplusUse.Stronger, null, new int[0], "0|0|0|0")]
-    [InlineData(SurplusUse.Diverse, null, new int[0], "20|20|20|20")]
+    [InlineData(SurplusUse.Stronger, null, new int[0], "-1|-1|-1|-1")]
+    [InlineData(SurplusUse.Diverse, null, new int[0], "3|3|3|3")]
     [InlineData(SurplusUse.Diverse, 7, new int[0], "7|7|7|7")]
     [InlineData(SurplusUse.Diverse, -3, new int[0], "0|0|0|0")]
-    [InlineData(SurplusUse.Random, null, new[] { 1 }, "0|0|0|0")]
-    [InlineData(SurplusUse.Random, null, new[] { 2 }, "20|20|20|20")]
-    [InlineData(SurplusUse.RandomEach, null, new[] { 1, 2, 2, 1 }, "0|20|20|0")]
-    [InlineData(SurplusUse.Surprise, null, new[] { 1 }, "0|0|0|0")]
-    [InlineData(SurplusUse.Surprise, null, new[] { 2 }, "20|20|20|20")]
-    [InlineData(SurplusUse.Surprise, null, new[] { 4, 2, 1, 1, 2 }, "20|0|0|20")]
-    [InlineData(SurplusUse.Diverse, null, new int[0], "65|65|65|65", 145)]
-    [InlineData(SurplusUse.Diverse, null, new int[0], "20|20|20|20", 80)]
-    [InlineData(SurplusUse.Diverse, 30, new int[0], "30|30|30|30", 145)]
+    [InlineData(SurplusUse.Random, null, new[] { 1 }, "-1|-1|-1|-1")]
+    [InlineData(SurplusUse.Random, null, new[] { 2 }, "3|3|3|3")]
+    [InlineData(SurplusUse.RandomEach, null, new[] { 1, 2, 2, 1 }, "-1|3|3|-1")]
+    [InlineData(SurplusUse.Surprise, null, new[] { 1 }, "-1|-1|-1|-1")]
+    [InlineData(SurplusUse.Surprise, null, new[] { 2 }, "3|3|3|3")]
+    [InlineData(SurplusUse.Surprise, null, new[] { 4, 2, 1, 1, 2 }, "3|-1|-1|3")]
+    [InlineData(SurplusUse.Diverse, null, new int[0], "0|0|0|0", 0)]
+    [InlineData(SurplusUse.Diverse, 30, new int[0], "30|30|30|30")]
     public void ReservesOf_EachUse_KeepsBackWhatItSaysForEachSeat(
         SurplusUse use,
         int? most,
         int[] rolls,
         string expected,
-        int? asked = null
+        int recommended = 3
     )
     {
-        // Arrange - the user's issue 675, on a budget of 100 recommended, so 20 starting points recommended, and all a
-        // budget asked is above it (the user, 2026-12-17: "it isn't a real problem if there is an excess on starting
-        // score")
+        // Arrange - the user's issue 675, 3 starting points recommended; an army dealt for stronger pieces told so, as
+        // -1 (2026-12-18: none of its kinds kept from being traded up), none below nothing
         Surplus surplus = new(use, most);
 
         // Act
-        ImmutableList<int> reserves = ScenarioStart.ReservesOf(new ScriptedDice(rolls), surplus, 100, 4, asked);
+        ImmutableList<int> reserves = ScenarioStart.ReservesOf(new ScriptedDice(rolls), surplus, recommended, 4);
 
         // Assert
         Assert.Equal(expected, string.Join('|', reserves));

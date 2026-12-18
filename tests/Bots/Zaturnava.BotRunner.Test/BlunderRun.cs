@@ -210,9 +210,10 @@ public sealed class BlunderRun
             .Any(other => this._rules.AttacksOf(state, other.Id).Any(attack => attack.Target == at.Key));
 
     /// <summary>
-    /// The blunder's position put to the bot that made it, as it plays now; whether it plays the same; and whether
-    /// another move, or passing, would have left less to be taken (<c>Careful.Exposure</c>): if not, the loss
-    /// was coming whatever it did (Athena's, 2026-11-27: of 20 she repeats, those looked at had no better move).
+    /// The blunder's position put to the bot that made it, as it plays now; whether it plays the same; what the move
+    /// took at once; and whether another move, or passing, would have left less to be taken, less what it took
+    /// (<see cref="Cost"/>): if not, the loss was coming whatever it did (Athena's, 2026-11-27: of 20 she repeats,
+    /// those looked at had no better move).
     /// </summary>
     private async Task<object> Checked(Blunder blunder, ImmutableDictionary<string, IBotPlaying> bots)
     {
@@ -224,10 +225,11 @@ public sealed class BlunderRun
         GameAction? now = moves > 1 && bots.TryGetValue(blunder.Bot, out IBotPlaying? bot)
             ? await bot.Decide(request, TestContext.Current.CancellationToken)
             : null;
-        int exposed = Careful.Exposure(request, this._rules.ApplyLegal(state, made).State);
+        int took = this.Took(state, made);
+        int exposed = this.Cost(request, state, made);
         int least = legal
             .Where(action => action is MoveAction or EscapeAction or PassAction)
-            .Min(action => Careful.Exposure(request, this._rules.ApplyLegal(state, action).State));
+            .Min(action => this.Cost(request, state, action));
         return new
         {
             blunder.Game,
@@ -238,12 +240,31 @@ public sealed class BlunderRun
             blunder.To,
             blunder.Net,
             blunder.IsHung,
+            Took = took,
             Moves = moves,
             Now = now is null ? null : Told(now),
             Repeated = now?.Equals(made),
-            Avoidable = least < exposed,
+            Saved = exposed - least,
+            Avoidable = exposed - least >= Loss,
         };
     }
+
+    /// <summary>
+    /// What the action leaves the team to lose next (<c>Careful.Exposure</c>) less what it took at once: a move that
+    /// takes a Raja and leaves its Elephant to be taken back is a trade, not a piece given away (game 5fecf1a5, action
+    /// 80, 2026-12-18: counted as an avoidable blunder by its exposure alone).
+    /// </summary>
+    private int Cost(DecisionRequest request, GameState state, GameAction action) =>
+        Careful.Exposure(request, this._rules.ApplyLegal(state, action).State) - this.Took(state, action);
+
+    /// <summary>The points the team won by the action itself, from the pieces it took.</summary>
+    private int Took(GameState state, GameAction action) =>
+        this._rules.ApplyLegal(state, action).Events
+            .OfType<PieceCaptured>()
+            .Where(captured => state.Teams.AreAllied(captured.CapturedBy, action.Actor)
+                && !state.Teams.AreAllied(captured.Piece.Owner, action.Actor)
+            )
+            .Sum(captured => captured.Points);
 
     /// <summary>An action as its kind and its arguments, as the histories give them.</summary>
     private static string Told(GameAction action)

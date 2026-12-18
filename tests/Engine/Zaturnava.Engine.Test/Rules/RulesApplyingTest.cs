@@ -400,11 +400,11 @@ public sealed class RulesApplyingTest
         OneSizeRules rules = new();
 
         // Act
-        (bool IsDraftable, int? Budget, int? Limit, GameState Drafted, int Offered) drafted =
+        (bool IsDraftable, int? Budget, int? Limit, int? Cheapest, GameState Drafted, int Offered) drafted =
             DraftedOf(rules, OneSizeRules.State);
 
         // Assert
-        Assert.Equal((false, (int?)null, (int?)null, OneSizeRules.State, 0), drafted);
+        Assert.Equal((false, (int?)null, (int?)null, (int?)null, OneSizeRules.State, 0), drafted);
     }
 
     [Fact]
@@ -475,15 +475,20 @@ public sealed class RulesApplyingTest
         where TRules : IRulesApplying =>
         (rules.SizableBoard is not null, rules.Sized(board) is not null, rules.Board is not null);
 
-    private static (bool IsDraftable, int? Budget, int? Limit, GameState Drafted, int Offered) DraftedOf<TRules>(
-        TRules rules,
-        GameState dealt
-    )
+    private static (
+        bool IsDraftable,
+        int? Budget,
+        int? Limit,
+        int? StartingPoints,
+        GameState Drafted,
+        int Offered
+    ) DraftedOf<TRules>(TRules rules, GameState dealt)
         where TRules : IRulesApplying =>
     (
         rules.IsDraftable,
         rules.DraftBudget,
         rules.DraftBudgetLimit,
+        rules.RecommendedStartingPoints,
         rules.Drafted(dealt, 7),
         rules.DraftOffered(dealt).Count
     );

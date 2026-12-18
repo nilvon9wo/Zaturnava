@@ -6,6 +6,42 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-18
+
+- **Starting points below the cheapest piece** (report a5338989). *Stated*: "The recommended starting points should
+  be something less than the least expensive piece and we should still get the prefered distribution for any
+  non-family bot at the recommended points to spend"; a budget of 211 on the large board had 70 recommended. The
+  default became one less than the cheapest piece on offer; but the Xiangqi Elephant costs 1, so that was 0, and
+  measured, a purist then traded its cheap pieces away (Shogi on large: Lance 0.02 an army, Silver General never).
+  Superseded the same day, before it shipped, by the next item; rulesets with no quick armies keep one less than
+  the cheapest piece.
+- **Budgets for purists, one of each, diverse or powerful** (edition 25). *Stated*: dear pieces "about 5% of all
+  pieces used"; every family bot but Othello's "should be able to start with at least one of each of their pieces,
+  except the leaders, in the large game", on smaller boards have any of them, and always a heavy if it has one;
+  "Checkers and Tafl both only have two pieces to work with"; cheap pieces at least 10% of pieces; "Every piece
+  should appear at least one percent of all times a piece of its class is selected", mixed armies only; "Never
+  upgrade away the last piece of a kind", except "for games configured for more powerful pieces instead of more
+  diverse armies"; the setup choice "sold as a choice between more powerful pieces or more diverse armies, not more
+  starting points"; the budget recommended for any board the larger of a mixed army's and the purists' least
+  reasonable army; mixed armies keeping "the gap between the two prices" as score, the default most "a compatible
+  value (perhaps with a little margin for error)". Measured first (`artifacts/measure/`): a mixed army's dear pieces
+  4.5%, 4.4% and 3.6% at the recommended 105, 118 and 176, and 24%, 14% and 4.2% at a tenth more, so no flat
+  extra; a Western army never dealt a Queen below a 40-square kingdom; 26 pieces under 1% of all pieces, most of them
+  leaders. *Stated*, on a first cut that priced only each family's own class shares: "A minimum of one of each
+  piece, yes... but it should still have at least 80% of its kingdom full"; that made Tafl's King and Swedes set the
+  large board's budget at 270, and Tafl was set aside: "It should probably be set aside"; Fairy's, at 148 small and
+  154 medium, too: "it isn't a singular traditional game with a fixed army and some of the piece costs skew high.
+  As long as the army is diverse and all the pieces show up at least 1% of the time, it is enough". Done:
+  `QuickArmy.PuristBudget` (129 small, 137 medium, 211 large, all Western's), `Pinned`, the kinds kept in
+  `Upgraded`, the 1% floor in `Weighted`, `StartingPointsOf` (the gap and a tenth: 27, 21, 39),
+  `IRulesApplying.RecommendedStartingPoints` and `StrongerReserve` (-1, recorded in the deal), the lobby's "Armies
+  dealt for: More diverse armies / More powerful pieces".
+- **A family's heavies all alike** (report 3b02ce43, edition 25). *Stated*: "Why ... does Philidor have nothing but
+  pawns, rooks, knights, and a king? Where ... are the bishops and queens?" The dealer drew each class's core pieces
+  four times in five, and the Rook is the Western heavies' only core piece. An army of one family's pieces now draws
+  each class's pieces evenly, each the less likely the more of it the army holds; a game dealt before replays as it
+  was.
+
 ## Asked 2026-12-17
 
 - **The Evangelist's kin in the workbook.** Rows 50 to 53 of `docs/Other Potential Pieces.xlsx`: the Missionary
