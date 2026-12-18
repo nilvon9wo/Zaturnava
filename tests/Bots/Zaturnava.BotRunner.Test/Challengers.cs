@@ -437,6 +437,15 @@ public sealed class TurnWiseTactician(Random random) : Challenger(
     "judging whole turns"
 );
 
+/// <summary>
+/// Tactician planning its whole turn before it looks past it, every way of going on seen, and looking past it a whole
+/// turn at a time (<see cref="TacticianBot.PlansTheTurn"/>).
+/// </summary>
+public sealed class TurnPlanningTactician(Random random) : Challenger(
+    new TacticianBot(random) { PlansTheTurn = true },
+    "tactician-planning",
+    "planning the whole turn first"
+);
 /// <summary>Tactician, weighing a roll at its average, as <see cref="GamblingSage"/> does.</summary>
 public sealed class GamblingTactician(Random random) : Challenger(
     new TacticianBot(random) { Hand = 1 },

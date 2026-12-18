@@ -30,7 +30,7 @@ public sealed class BotAssemblyTest
                 "sage-trap-wary", "sage-trap-wise", "sage-trapping", "sage-usurping", "sage-wary",
                 SeededOwnBot.BotId, "tactician-closing",
                 "tactician-cornering", "tactician-forestalling", "tactician-gambling", "tactician-guarding",
-                "tactician-hunting",
+                "tactician-hunting", "tactician-planning",
                 "tactician-promoting",
                 "tactician-throne-guard", "tactician-timing", "tactician-trap-wary", "tactician-turns",
             ],

@@ -69,6 +69,9 @@ public sealed class TacticianBot(
     /// <summary>Whether it judges every line at the end of a turn (<see cref="Tactics.IsTurnWise"/>).</summary>
     public bool IsTurnWise { get; init; }
 
+    /// <summary>Whether it plans its whole turn before looking past it (<see cref="Tactics.PlansTheTurn"/>).</summary>
+    public bool PlansTheTurn { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Tactician",
@@ -108,6 +111,7 @@ public sealed class TacticianBot(
             Remembered = this._remembered,
             Hand = this.Hand,
             IsTurnWise = this.IsTurnWise,
+            PlansTheTurn = this.PlansTheTurn,
         };
         return SageBot.Play(
             request,
