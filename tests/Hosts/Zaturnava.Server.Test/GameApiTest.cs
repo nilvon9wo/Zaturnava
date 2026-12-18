@@ -683,7 +683,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Theory]
-    [InlineData(null, null, "21,21,21,21")]
+    [InlineData(null, null, "")]
     [InlineData("diverse", 9, "9,9,9,9")]
     [InlineData("stronger", null, "")]
     [InlineData("random", null, "?")]
@@ -695,8 +695,8 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         string expected
     )
     {
-        // Arrange - the user's issue 675: diverse by default, a fifth of the small board's recommended 105 kept back;
-        // the random ones checked only for being dealt
+        // Arrange - the user's issue 675: diverse by default; report a5338989: one less than the cheapest piece kept
+        // back, the Xiangqi Elephant at 1, so nothing; the random ones checked only for being dealt
         CreateGameRequest request = new("grand-legions-small", [null, "random", "random", "random"])
         {
             Surplus = surplus,
