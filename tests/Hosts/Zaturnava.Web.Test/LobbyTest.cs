@@ -2171,9 +2171,8 @@ public sealed class LobbyTest : IDisposable
         string expected
     )
     {
-        // Arrange - the user's issue 675, and report a5338989: the cheapest piece at 5, so 4 starting points, any more
-        // enough to buy a piece; expected: the select, the starting points box, the warnings beside it and on its tab,
-        // and the surplus and most asked for
+        // Arrange - the user's issue 675: 4 starting points recommended, any more warned of; expected: the select, the
+        // starting points box, the warnings beside it and on its tab, and the surplus and most asked for
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
@@ -2200,19 +2199,19 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Theory]
-    [InlineData(5, "4", 1)]
+    [InlineData(4, "4", 1)]
     [InlineData(null, null, 0)]
-    public void Render_WhenTheBudgetIsRaised_RecommendsStartingPointsBelowTheCheapestPieceStill(
-        int? cheapest,
+    public void Render_WhenTheBudgetIsRaised_RecommendsTheRulesetsStartingPointsStill(
+        int? told,
         string? recommended,
         int warnings
     )
     {
         // Arrange - report a5338989, 2026-12-18: a budget of 211 had 70 starting points recommended ("That seems
-        // insanely high"); 100 is 25 above the 75 recommended here, the cheapest piece 5, or unknown
+        // insanely high"), a fifth of it; 100 is 25 above the 75 recommended here, the ruleset's 4, or unknown
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
-        this._page.Server.CheapestDraftable = cheapest;
+        this._page.Server.RecommendedStartingPoints = told;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
         lobby.Find("select.armies").Change("random-each");
         lobby.Find("input.draft-budget").Change("100");
@@ -2228,6 +2227,27 @@ public sealed class LobbyTest : IDisposable
                 lobby.FindAll(".starting-points-warning").Count
             )
         );
+    }
+
+    [Fact]
+    public void Render_WhenTheKingdomsGrow_RecommendsStartingPointsGrownWithThem()
+    {
+        // Arrange - 4 starting points recommended for kingdoms of 4 x 3; for 6 x 4, twice the squares, 8, as the
+        // budget grows (2026-12-18: the gap between the purists' budget and a mixed army's)
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.armies").Change("random-each");
+        lobby.Find("input.board-width").Change("12");
+        lobby.Find("input.board-height").Change("14");
+        lobby.Find("input.kingdom-width").Change("6");
+
+        // Act
+        lobby.Find("input.kingdom-depth").Change("4");
+
+        // Assert
+        Assert.Equal("8", lobby.Find("input.most-starting-points").GetAttribute("placeholder"));
     }
 
     [Fact]

@@ -84,7 +84,10 @@ public static class ScenarioStart
     /// aim with pieces of any class while any fits, its classes' shares the least it has (2026-12-17); 24, since it
     /// gained the Evangelist's kin, the Missionary, the Abbot, the Apostle and the Prophet (the same day); 25, since an
     /// army of one family's pieces draws each class's pieces evenly, none set apart as core (2026-12-18, report
-    /// 3b02ce43). A game dealt before says none, and is 0.
+    /// 3b02ce43), has at least one of each of its pieces but its leaders where its kingdom holds them, on a budget that
+    /// pays for that, no piece is raised away unless another of its kind stays but in an army dealt for stronger
+    /// pieces, and every piece is at least a hundredth of its class's draws (the same day). A game dealt before says
+    /// none, and is 0.
     /// </summary>
     public const int Edition = 25;
 
@@ -286,9 +289,11 @@ public static class ScenarioStart
             choices ?? GameChoices.None
         );
 
-    /// <summary>The deal, what each seat keeps back told, by seat, if any seat keeps any.</summary>
+    /// <summary>
+    /// The deal, what each seat keeps back told, by seat, if any seat keeps any or is dealt for stronger pieces.
+    /// </summary>
     private static ActionDescriptor Reserved(ActionDescriptor deal, ImmutableList<int>? reserves) =>
-        reserves is { } kept && kept.Any(reserve => reserve > 0)
+        reserves is { } kept && kept.Any(reserve => reserve != 0)
             ? deal with
             {
                 Arguments = deal.Arguments.Add(
@@ -310,28 +315,28 @@ public static class ScenarioStart
 
     /// <summary>
     /// What each of <paramref name="seats"/> keeps back of what its pieces leave, as <paramref name="surplus"/> says:
-    /// nothing, for a stronger army; the most starting points (or <see cref="Surplus.RecommendedStartingPoints"/> of
-    /// <paramref name="cheapest"/>, the price of the cheapest piece on offer), for a diverse one; at random, by a coin,
-    /// once for every seat or for each apart; or by any of those, at random, for a surprise.
+    /// <see cref="IRulesApplying.StrongerReserve"/>, for an army dealt for stronger pieces; the most starting points
+    /// (or the <paramref name="recommended"/>), for a diverse one; at random, by a coin, once for every seat or for
+    /// each apart; or by any of those, at random, for a surprise.
     /// </summary>
     public static ImmutableList<int> ReservesOf(
         [Required] IDiceRolling dice,
         [Required] Surplus surplus,
-        int cheapest,
+        int recommended,
         int seats
     )
     {
-        int most = Math.Max(0, surplus.MostStartingPoints ?? Surplus.RecommendedStartingPoints(cheapest));
+        int most = Math.Max(0, surplus.MostStartingPoints ?? recommended);
         SurplusUse use = surplus.Use == SurplusUse.Surprise
             ? (SurplusUse)(dice.Roll(Surprise)[0] - 1) // Stronger, Diverse, Random or RandomEach
             : surplus.Use;
-        int Flipped() => dice.Roll(Coin)[0] == 1 ? 0 : most;
+        int Flipped() => dice.Roll(Coin)[0] == 1 ? IRulesApplying.StrongerReserve : most;
         int once = use == SurplusUse.Random ? Flipped() : 0;
         return
         [
             .. Enumerable.Range(0, seats).Select(_ => use switch
             {
-                SurplusUse.Stronger => 0,
+                SurplusUse.Stronger => IRulesApplying.StrongerReserve,
                 SurplusUse.Random => once,
                 SurplusUse.RandomEach => Flipped(),
                 _ => most,

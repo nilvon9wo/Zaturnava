@@ -27,19 +27,11 @@ public enum SurplusUse
 
 /// <summary>
 /// How the armies dealt use what their pieces leave (<see cref="Use"/>), and, for a diverse army, the most it starts
-/// with as score (<see cref="MostStartingPoints"/>; none, for <see cref="Surplus.RecommendedStartingPoints"/>).
+/// with as score (<see cref="MostStartingPoints"/>; none, for the ruleset's recommended,
+/// <see cref="Engine.Rules.IRulesApplying.RecommendedStartingPoints"/>).
 /// </summary>
 public sealed record Surplus(SurplusUse Use = SurplusUse.Diverse, int? MostStartingPoints = null)
 {
     /// <summary>The default: diverse, with the starting points recommended.</summary>
     public static Surplus Default { get; } = new();
-
-    /// <summary>
-    /// The most starting points recommended for a diverse army, where the cheapest piece on offer costs
-    /// <paramref name="cheapest"/>: one less, none below nothing (Stated, report a5338989, 2026-12-18: "The recommended
-    /// starting points should be something less than the least expensive piece and we should still get the prefered
-    /// distribution for any non-family bot at the recommended points to spend"; a fifth of the recommended budget,
-    /// and all the budget asked was above it, had left 70 points of a 211-point army to start as score).
-    /// </summary>
-    public static int RecommendedStartingPoints(int cheapest) => Math.Max(0, cheapest - 1);
 }

@@ -201,8 +201,8 @@ public sealed class GameService(
 
     /// <summary>
     /// What each seat's army keeps back of what its pieces leave, as <see cref="Dealing.Surplus"/> says, the starting
-    /// points recommended taken from the cheapest piece on offer; every seat the first's, if the armies are alike;
-    /// none, if the ruleset has no budget.
+    /// points recommended the ruleset's at its size (<see cref="IRulesApplying.RecommendedStartingPoints"/>); every
+    /// seat the first's, if the armies are alike; none, if the ruleset has no budget.
     /// </summary>
     private ImmutableList<int>? ReservesFor(IRulesApplying offered, Dealing dealing)
     {
@@ -216,7 +216,7 @@ public sealed class GameService(
         ImmutableList<int> reserves = ScenarioStart.ReservesOf(
             this._dice,
             dealing.Surplus,
-            sized.CheapestDraftable.GetValueOrDefault(),
+            sized.RecommendedStartingPoints.GetValueOrDefault(),
             seats
         );
         return dealing.AreAlike ? [.. reserves.Select(_ => reserves[0])] : reserves;

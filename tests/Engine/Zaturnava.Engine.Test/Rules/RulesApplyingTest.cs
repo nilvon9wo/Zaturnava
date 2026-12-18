@@ -479,7 +479,7 @@ public sealed class RulesApplyingTest
         bool IsDraftable,
         int? Budget,
         int? Limit,
-        int? Cheapest,
+        int? StartingPoints,
         GameState Drafted,
         int Offered
     ) DraftedOf<TRules>(TRules rules, GameState dealt)
@@ -488,7 +488,7 @@ public sealed class RulesApplyingTest
         rules.IsDraftable,
         rules.DraftBudget,
         rules.DraftBudgetLimit,
-        rules.CheapestDraftable,
+        rules.RecommendedStartingPoints,
         rules.Drafted(dealt, 7),
         rules.DraftOffered(dealt).Count
     );

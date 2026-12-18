@@ -575,10 +575,10 @@
                         @if (this._armies is RandomEach or RandomOne)
                         {
                             <label class="surplus" title="@SurplusTitle">
-                                <span class="choice-name">Points left over</span>
+                                <span class="choice-name">Armies dealt for</span>
                                 <select class="surplus" @bind="this._surplus">
-                                    <option value="@DiverseSurplus">Start as score</option>
-                                    <option value="@StrongerSurplus">Buy stronger pieces</option>
+                                    <option value="@DiverseSurplus">More diverse armies</option>
+                                    <option value="@StrongerSurplus">More powerful pieces</option>
                                     <option value="@RandomSurplus">At random, alike</option>
                                     <option value="@RandomEachSurplus">At random, each army</option>
                                     <option value="@SurpriseSurplus">Surprise me</option>
@@ -587,7 +587,7 @@
                             @if (this._surplus != StrongerSurplus)
                             {
                                 <label class="starting-points" title="@StartingPointsTitle">
-                                    <span class="choice-name">Most starting points</span>
+                                    <span class="choice-name">Most points kept</span>
                                     <input type="number"
                                            class="most-starting-points"
                                            min="0"
@@ -2592,12 +2592,13 @@
     private static readonly ImmutableHashSet<string> Surpluses =
         [DiverseSurplus, StrongerSurplus, RandomSurplus, RandomEachSurplus, SurpriseSurplus];
 
+    // the choice sold as diverse armies or powerful pieces, not as starting points (the user, 2026-12-18)
     private const string SurplusTitle =
-        "What an army does with the points its pieces leave once its kingdom is full: start with them as score, up "
-        + "to a most, so that cheaper pieces stay in the game; or buy stronger pieces and lifts with all of them";
+        "More diverse armies keep their cheaper pieces and every kind they were dealt; more powerful pieces trade "
+        + "them up for dearer ones and lifts with every point the army has";
 
     private const string StartingPointsTitle =
-        "The most points an army starts with as score; any more buy stronger pieces and lifts";
+        "For diverse armies: the most points an army keeps as score rather than trade its pieces up";
 
     /// <summary>How each army dealt uses what its pieces leave: diverse, until the player says (issue 675).</summary>
     private string _surplus = DiverseSurplus;
@@ -2606,19 +2607,25 @@
     private int? _mostStartingPoints;
 
     /// <summary>
-    /// The most starting points recommended, as the server's own default: one less than the cheapest piece on offer
-    /// (Stated, report a5338989, 2026-12-18: "The recommended starting points should be something less than the least
-    /// expensive piece"); none, for a game with no budget.
+    /// The most starting points recommended, the server's own default
+    /// (<see cref="RulesetDto.RecommendedStartingPoints"/>), grown or shrunk with the kingdoms, cell for cell, as the
+    /// budget is (<see cref="RecommendedBudget"/>); none, for a game with no budget.
     /// </summary>
-    private int? RecommendedStartingPoints(CatalogDto catalog) =>
-        this.RecommendedBudget(catalog) is not null && this.Ruleset(catalog).CheapestDraftable is { } cheapest
-            ? Math.Max(0, cheapest - 1)
-            : null;
+    private int? RecommendedStartingPoints(CatalogDto catalog)
+    {
+        RulesetDto ruleset = this.Ruleset(catalog);
+        return (ruleset.RecommendedStartingPoints, ruleset.SizableBoard) switch
+        {
+            ({ } points, { } board) =>
+                points * this._kingdomWidth * this._kingdomDepth / (board.KingdomWidth * board.KingdomDepth),
+            var (points, _) => points,
+        };
+    }
 
     /// <summary>
-    /// Whether the most starting points set is above the recommended, enough to have bought a piece, for armies dealt
-    /// that may start with them: warned of, on its tab and beside it, but allowed (issue 675: "Warn when the
-    /// configured value differs significantly from the recommendation").
+    /// Whether the most starting points set is above the recommended, for armies dealt that may start with them:
+    /// warned of, on its tab and beside it, but allowed (issue 675: "Warn when the configured value differs
+    /// significantly from the recommendation").
     /// </summary>
     private bool AreStartingPointsDubious(CatalogDto catalog) =>
         this._armies is RandomEach or RandomOne

@@ -337,15 +337,14 @@ public sealed class GameServiceTest
         string expected
     )
     {
-        // Arrange - the user's issue 675: diverse by default; report a5338989: one less than the cheapest piece on
-        // offer (10) kept back as starting points, whatever the board's size or its budget; the tiny rules keep what
-        // each seat keeps back as what it has unspent
+        // Arrange - the user's issue 675: diverse by default, the ruleset's recommended starting points (9) kept back,
+        // whatever the board's size or its budget; the tiny rules keep what each seat keeps back as what it has unspent
         GameService service = this.Service(
             GameServiceSettings.Default,
             isDealt: true,
             sizable: new BoardSize(4, 4, 1, 1),
             recommended: 100,
-            cheapest: 10
+            startingPoints: 9
         );
         GameId id = await service.Create(
             TinyRules.RulesetId,
@@ -4012,7 +4011,7 @@ public sealed class GameServiceTest
         int? budgetLimit = null,
         OutsideBotLobby? lobby = null,
         int? recommended = null,
-        int? cheapest = null
+        int? startingPoints = null
     ) =>
         new(
             new RulesetCatalog(
@@ -4021,7 +4020,7 @@ public sealed class GameServiceTest
                     {
                         DraftBudgetLimit = budgetLimit,
                         DraftBudget = recommended,
-                        CheapestDraftable = cheapest,
+                        RecommendedStartingPoints = startingPoints,
                         FaceOffFrom = faceOffFrom,
                         IsDraftable = isDealt && isDraftable,
                         Filled = filled,

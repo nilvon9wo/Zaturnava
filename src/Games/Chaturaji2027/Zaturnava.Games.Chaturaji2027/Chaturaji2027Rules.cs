@@ -496,7 +496,14 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     public int? DraftBudgetLimit => this._drafting?.Limit;
 
-    public int? CheapestDraftable => this._drafting?.Cheapest;
+    /// <summary>
+    /// <see cref="Drafting.StartingPointsAt"/>, if the variant sets it; else one less than the cheapest piece on offer,
+    /// none below nothing (report a5338989, 2026-12-18: "The recommended starting points should be something less than
+    /// the least expensive piece").
+    /// </summary>
+    public int? RecommendedStartingPoints =>
+        this._variant.Drafting?.StartingPointsAt?.Invoke(int.MaxValue)
+        ?? (this._drafting is { } drafting ? Math.Max(0, drafting.Cheapest - 1) : null);
 
     /// <summary>
     /// The game <paramref name="dealt"/>, its armies to be drafted by its players (<see cref="ArmyDrafting"/>) as

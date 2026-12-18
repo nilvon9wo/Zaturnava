@@ -463,7 +463,7 @@ internal static class GameViews
             HasFaceOff = rules.HasFaceOff,
             DraftBudget = rules.DraftBudget,
             DraftBudgetLimit = rules.DraftBudgetLimit,
-            CheapestDraftable = rules.CheapestDraftable,
+            RecommendedStartingPoints = rules.RecommendedStartingPoints,
             SizableBoard = SizeOf(rules.SizableBoard),
             Board = SizeOf(rules.Board),
             TerrainAxes =

@@ -84,18 +84,23 @@ public sealed class QuickArmyTest
     }
 
     [Fact]
-    public void CheapestDraftable_OnEveryQuickGame_IsTheCataloguesCheapestPiece()
+    public void RecommendedStartingPoints_OnEveryQuickGame_IsTheGapToThePuristBudgetAndATenthMore()
     {
-        // Arrange - report a5338989, 2026-12-18: the most starting points recommended "should be something less than
-        // the least expensive piece"
-        int cheapest = GrandLegionsPieces.Catalogue.Min(piece => piece.Value);
+        // Arrange - the user, 2026-12-18: a mixed army keeps as score "up to the gap between the two prices", the
+        // purists' budget and its own, by default, "with a little margin for error"
+        ImmutableList<QuickGame> games = [.. QuickGame.All.Select(quick => quick with { Edition = int.MaxValue })];
 
         // Act
-        ImmutableHashSet<int?> told =
-            [.. QuickGame.All.Select(quick => GrandLegionsRules.RulesOf(quick).CheapestDraftable)];
+        ImmutableList<int?> told =
+            [.. QuickGame.All.Select(quick => GrandLegionsRules.RulesOf(quick).RecommendedStartingPoints)];
 
         // Assert
-        Assert.Equal([cheapest], told);
+        Assert.Equal(
+            [.. games.Select(game => (int?)Gapped(QuickArmy.BudgetOf(game) - QuickArmy.TargetBudget(game)))],
+            told
+        );
+
+        static int Gapped(int gap) => gap + (int)Math.Ceiling(gap / 10.0);
     }
 
     [Fact]

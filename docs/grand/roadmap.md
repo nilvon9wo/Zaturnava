@@ -278,15 +278,26 @@ What the program does so far (2026-11-04), and the gaps against the above:
   order the games ended, so that the points and experience given away before are gone. While the creator
   drafts for everyone, the other open seats are held back (`HeldSeat`): no one may claim them, and the lobby does not list the game as waiting for players, until the draft is over.
   *Done* (2026-12-17, the user's issue 675): an army dealt at random chooses what its points left over do
-  (`CreateGameRequest.Surplus`, the lobby's "Points left over"). *Diverse*, the default, fills its kingdom with
-  pieces, then buys lifts, and only then keeps up to its most starting points as score rather than make its pieces
-  dearer. *Stated* (2026-12-17): "points should only be kept as score if they can't be spent on any pieces or lifts
-  that the player is allowed to have"; "Lifts should be bought LAST, not first, only after there is no more space
-  for pieces"; a purist, who gets no lifts, keeps its reserve whole. The most starting points (`MostStartingPoints`)
-  default, since 2026-12-18, to one less than the cheapest piece on offer (*Stated*, report a5338989: "something
-  less than the least expensive piece"); a most that could buy a piece is warned of in amber. Before, they were a
-  fifth of the recommended budget and all the budget asked was above it, which left 70 of a 211-point army as score.
-  Measured, with that earlier default, over 1,600 mixed armies per
+  (`CreateGameRequest.Surplus`, the lobby's "Armies dealt for": *More diverse armies* or *More powerful pieces*;
+  *Stated* 2026-12-18: sold as that choice, "not more starting points"). *Diverse*, the default, fills its kingdom
+  with pieces, then buys lifts, and only then keeps up to its most starting points as score rather than make its
+  pieces dearer; and from edition 25 it never trades up the last piece of a kind (*Stated*, 2026-12-18), which
+  *stronger* does. *Stated* (2026-12-17): "points should only be kept as score if they can't be spent on any pieces
+  or lifts that the player is allowed to have"; "Lifts should be bought LAST, not first, only after there is no more
+  space for pieces"; a purist, who gets no lifts, keeps its reserve whole. *Done* (2026-12-18, edition 25): the
+  budget recommended is the larger of a mixed army's (`QuickArmy.TargetBudget`) and what the dearest-needing family's
+  army costs with one of each of its pieces but its leaders, where its kingdom holds them, else its class's dearest in
+  a slot, the rest of its kingdom filled to 80% at its classes' cheapest (`QuickArmy.PuristBudget`; Othello, all
+  leaders, left out, and Tafl, whose King and Swedes would have made the large board's 270, *Stated*: "It should
+  probably be set aside"): 148 on small and 154 on medium (Fairy's), 211 on large (Western's). A family army is dealt
+  at least one of each of its pieces but its leaders where the kingdom holds them, else as many kinds as it has
+  slots, at random, and a slot for each class it has while there is room, those pieces paid for before the rest.
+  The most starting points (`MostStartingPoints`, `RulesetDto.RecommendedStartingPoints`) default to the gap between
+  those two budgets and a tenth more (48 on small, 40 on medium, 39 on large), so that a mixed army keeps that as
+  score rather than turn its pieces dear; a most above it is warned of in amber. Every piece is at least 1% of its
+  class's draws in mixed armies. Before, the default was briefly one less than the cheapest piece (report a5338989:
+  "something less than the least expensive piece", never shipped), and before that a fifth of the recommended budget,
+  which left 70 of a 211-point army as score. Measured, with that earlier default, over 1,600 mixed armies per
   size: at the recommended budget, scores average 0.1–1.8; at 1.5× and 2×, the core stays at 80–81% and the dear at
   4–5%, the rest kept as score (about 48 at 1.5× on small, 125 at 2× on large), where a fifth alone had let the
   core fall to 6–34%. *Stronger* spends it all, as before; *random* flips one coin for every army, *random-each* a

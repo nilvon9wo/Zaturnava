@@ -50,7 +50,7 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
                 IsDraftable = this.IsDraftable,
                 DraftBudgetLimit = this.DraftBudgetLimit * board.Width,
                 DraftBudget = this.DraftBudget * board.Width,
-                CheapestDraftable = this.CheapestDraftable,
+                RecommendedStartingPoints = this.RecommendedStartingPoints,
                 Filled = this.Filled,
                 SizableBoard = board,
                 IsSized = true,
@@ -97,8 +97,8 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
     /// </summary>
     public int? DraftBudget { get; init; }
 
-    /// <summary>The price of the cheapest piece on offer, if set: none, unless set; the same on any board.</summary>
-    public int? CheapestDraftable { get; init; }
+    /// <summary>The most starting points recommended, if set: none, unless set; the same on any board.</summary>
+    public int? RecommendedStartingPoints { get; init; }
 
     /// <summary>Whether a game's creator may have pieces promoted at the side too; not, unless set.</summary>
     public bool MayPromoteAtSide { get; init; }
