@@ -261,7 +261,7 @@ infantry's die, stands with the infantry, and may be promoted at the far edge in
 | Knight (Shogi) | Leaps 2+1, only forward: two squares straight forward and one to either side; → Gold General in the far three ranks | — | 3 | — / — |
 | Camel | Leaps 3+1 | One colour (by its move) | 7 | — / — |
 | Horse | Leaps 2+1 | Move: the first square of the two-square leg must be empty | 7 | 2 / — |
-| Elephant (Janggi) | One orthogonal step, then two diagonal steps outward | Move: each cell on the way must be empty | 7 | 2 / — |
+| Elephant (Janggi) | Leaps 3+2, as the Zebra, but along a bent path: one orthogonal step, then two diagonal steps outward | Move: each cell on the way must be empty | 7 | 2 / — |
 | Giraffe | Leaps 4+1 | — | 4 | — / — |
 | Elephant (Alfil) | Leaps 2+2 diagonally | One cell in eight (by its move) | 2 | — / — |
 | Threeleaper | Leaps three squares orthogonally | One cell in nine (by its move) | 2 | — / — |
