@@ -15,10 +15,10 @@ public sealed class BoardPricesTest
         // Act
         ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
 
-        // Assert - the pieces promoting into a leader cheap (the Man 5, with the far edge's premium of 1 since it is
-        // infantry, 2026-12-18); none dearer than the sheet has it by more than 5
+        // Assert - the pieces promoting into a leader cheap (the Man 4, its 3 with the far edge's premium of 1 since it
+        // is infantry, 2026-12-18); none dearer than the sheet has it by more than 5
         Assert.Equal(
-            (4, 3, 5, 8, string.Empty),
+            (4, 3, 4, 8, string.Empty),
             (
                 prices[GrandLegionsPieces.Lance],
                 prices[GrandLegionsPieces.ShogiKnight],

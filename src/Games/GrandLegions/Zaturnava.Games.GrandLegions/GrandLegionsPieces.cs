@@ -135,6 +135,16 @@ public static class GrandLegionsPieces
     public const int ManInfantry = 26;
 
     /// <summary>
+    /// The edition the Tafl and Checkers pieces were repriced by what they earned (the user, 2026-12-18: "prioritizing
+    /// checking the values for both the Tafl and checker pieces"; pieces.md, The Tafl and Checkers prices): in 40 mixed
+    /// medium games, a Swede took as the 7s do and was lost six times as often as a Rook; the Tafl King took as the
+    /// Western King does and was lost fifteen times as often; the Checkers King took less than a Silver General; the
+    /// Man took as a Makruk Pawn and was lost far more. Before it: the Swede 14, the Tafl King 74, the Checkers King
+    /// 67, the Man 4 before its premium.
+    /// </summary>
+    public const int TaflAndCheckersRepriced = 26;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -169,7 +179,8 @@ public static class GrandLegionsPieces
             .Promoting(GoldGeneral),
         Piece(TaflKing, "King (Tafl)", Leader, Tafl, OrthogonalSlide.MoveOnly())
             .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 71),
+            .ValuedBefore(MultipleCapturesRepriced, 71)
+            .ValuedBefore(TaflAndCheckersRepriced, 74),
         Piece(
                 CheckersKing,
                 "King (Checkers)",
@@ -180,7 +191,8 @@ public static class GrandLegionsPieces
             )
             .Restricted(ColourBound(OneColour))
             .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 64),
+            .ValuedBefore(MultipleCapturesRepriced, 64)
+            .ValuedBefore(TaflAndCheckersRepriced, 67),
         // Steps as the Western King does, but never takes: after it moves, it converts the enemy lines it brackets
         // against another of its player's pieces, as in Othello (Stated, 2026-11-19, the designer's sheet). Othello's
         // alone, not a Fairy piece, since 18 (the user, 2026-12-11: "it's quite different from 'traditional' fairy
@@ -270,7 +282,8 @@ public static class GrandLegionsPieces
             .Also(Shogi),
         Piece(Swede, "Swede", Heavy, Tafl, OrthogonalSlide.MoveOnly())
             .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 11),
+            .ValuedBefore(MultipleCapturesRepriced, 11)
+            .ValuedBefore(TaflAndCheckersRepriced, 14),
 
         // Cavalry / Leaper
         Piece(Knightrider, "Knightrider", Cavalry, Fairy, MovementRule.Slide(DirectionSets.Knight))
@@ -337,6 +350,7 @@ public static class GrandLegionsPieces
             .Promoting(CheckersKing)
             .Since(CheckersAndTafl)
             .ValuedBefore(MultipleCapturesRepriced, 54)
+            .ValuedBefore(TaflAndCheckersRepriced, 4)
             .ClassedBefore(ManInfantry, Artillery),
         // Manchu chess's Chariot (its Banner): the Chariot's slide, a Knight's leap (unblocked, Proposed, as the
         // designer's sheet has it), and the Cannon's capture, hopping one piece. A heavy piece, as the Chariot it

@@ -346,19 +346,20 @@ public sealed class GrandLegionsPiecesTest
     }
 
     [Theory]
-    [InlineData("tafl-king", 71, 74)]
-    [InlineData("swede", 11, 14)]
-    [InlineData("checkers-king", 64, 67)]
-    [InlineData("man", 54, 4)]
-    [InlineData("rook", 14, 14)]
+    [InlineData("tafl-king", 71, 74, 68)]
+    [InlineData("swede", 11, 14, 7)]
+    [InlineData("checkers-king", 64, 67, 63)]
+    [InlineData("man", 54, 4, 3)]
+    [InlineData("rook", 14, 14, 14)]
     public void ValueAt_WhenThePieceWasRepricedOrNot_IsItsEarlierValueInAnEarlierGame(
         string kind,
         int before,
-        int since
+        int since,
+        int now
     )
     {
-        // Arrange - the pieces that take several in one move, repriced in edition 5; the Rook, never; the Man since
-        // without the leader promotion bonus too (2026-11-25) and with the premium played since 2026-11-28, in place
+        // Arrange - the pieces that take several in one move, repriced in edition 5, and again by what they earned in
+        // edition 26 (the Man's 3 before its premium); the Rook, never
         GrandPiece piece = GrandLegionsPieces.ById[new PieceKindId(kind)];
 
         // Act
@@ -369,7 +370,7 @@ public sealed class GrandLegionsPiecesTest
         );
 
         // Assert
-        Assert.Equal((before, since, since), values);
+        Assert.Equal((before, since, now), values);
     }
 
     [Fact]
