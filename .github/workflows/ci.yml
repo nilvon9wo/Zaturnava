@@ -1,10 +1,14 @@
 name: CI
 
+# Not for a change to spreadsheets alone, which nothing builds or tests (the user, 2026-12-18: "The CI job really
+# doesn't need to test the spreadsheet colour changes").
 on:
   push:
     branches: [main]
+    paths-ignore: ['**/*.xlsx']
   # Every pull request, whatever it merges into, so a PR stacked on another's branch is checked too.
   pull_request:
+    paths-ignore: ['**/*.xlsx']
 
 jobs:
   build-and-test:
