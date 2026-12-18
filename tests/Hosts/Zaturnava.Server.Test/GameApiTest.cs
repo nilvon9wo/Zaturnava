@@ -683,7 +683,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Theory]
-    [InlineData(null, null, "27,27,27,27")]
+    [InlineData(null, null, "32,32,32,32")]
     [InlineData("diverse", 9, "9,9,9,9")]
     [InlineData("stronger", null, "-1,-1,-1,-1")]
     [InlineData("random", null, "?")]
