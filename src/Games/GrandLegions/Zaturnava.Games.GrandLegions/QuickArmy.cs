@@ -377,7 +377,7 @@ public static class QuickArmy
     {
         QuickGame plain = game with { Rivers = Rivers.None, HasPalacePieces = false, HasEdgePalaces = false };
         return Enum.GetValues<Tradition>()
-            .Where(family => !SetAside.Contains(family))
+            .Where(family => !SetAside.Contains(family) && (family != Tradition.Tafl || IsTaflPaidFor(game)))
             .Select(family => PuristCost(plain, family.ToString()))
             .OfType<int>()
             .DefaultIfEmpty()
@@ -385,13 +385,18 @@ public static class QuickArmy
     }
 
     /// <summary>
-    /// The families whose armies the budget recommended need not pay for (<see cref="PuristBudget"/>): Tafl's, a King
+    /// The families whose armies the budget recommended need not pay for (<see cref="PuristBudget"/>): Fairy's, no
+    /// one game's fixed army, its dearest pieces dear (the user, 2026-12-18: "As long as the army is diverse and all
+    /// the pieces show up at least 1% of the time, it is enough"), which had set the small and medium boards'. And,
+    /// before the Tafl pieces were repriced (<see cref="GrandLegionsPieces.TaflAndCheckersRepriced"/>), Tafl's, a King
     /// and a kingdom of Swedes at 14 each, which would have set the large board's at 270, a mixed army's at 176 (the
-    /// user, 2026-12-18: "It should probably be set aside"); it may fill less than 80% of its kingdom. And Fairy's, no
-    /// one game's fixed army, its dearest pieces dear (the user, the same day: "As long as the army is diverse and all
-    /// the pieces show up at least 1% of the time, it is enough"), which had set the small and medium boards'.
+    /// user, the same day: "It should probably be set aside"); with Swedes at 7, its army is paid for as the others'.
     /// </summary>
-    private static readonly ImmutableHashSet<Tradition> SetAside = [Tradition.Tafl, Tradition.Fairy];
+    private static readonly ImmutableHashSet<Tradition> SetAside = [Tradition.Fairy];
+
+    /// <summary>Whether the budget pays for a Tafl army: from the Tafl pieces' repricing on.</summary>
+    private static bool IsTaflPaidFor(QuickGame game) =>
+        game.Edition >= GrandLegionsPieces.TaflAndCheckersRepriced;
 
     /// <summary>
     /// What an army of <paramref name="family"/>'s pieces costs at its least, as the user set it (2026-12-18: each
