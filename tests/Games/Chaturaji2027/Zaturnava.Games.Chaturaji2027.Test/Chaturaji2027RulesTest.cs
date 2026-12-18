@@ -951,6 +951,44 @@ public sealed class Chaturaji2027RulesTest
         Assert.Empty(transition.State.Shared);
     }
 
+    [Theory]
+    [InlineData(Chaturaji2027Rules.SharedCaptureEdition, "elephant")]
+    [InlineData(Chaturaji2027Rules.SharedCaptureEdition, "pawn")]
+    [InlineData(Chaturaji2027Rules.SharedCaptureEdition - 1, "elephant")]
+    public void Apply_WhenAnAllyMovesAnotherAllysPieceToTakeOne_SharesThePointsTheMoverTheOddOne(
+        int edition,
+        string kind
+    )
+    {
+        // Arrange - the user, 2026-12-18: "when both players are somehow involved in a capture ... perhaps the points
+        // should be somehow divided ... no points should be added or lost to rounding"; Green moves Black's shared
+        // Boat, b2 to d4, taking Yellow's piece there
+        GameState state = this.StateWith(
+            (Grid.CellAt(1, 1), Piece(1, Chaturaji2027Pieces.Boat, Black)),
+            (Grid.CellAt(3, 3), Piece(2, new PieceKindId(kind), Yellow)),
+            (Grid.CellAt(7, 7), Piece(3, Chaturaji2027Pieces.Pawn, Yellow)),
+            (Grid.CellAt(6, 0), Piece(4, Chaturaji2027Pieces.Pawn, Red)),
+            (Grid.CellAt(0, 7), Piece(5, Chaturaji2027Pieces.Pawn, Green))
+        ) with
+        {
+            DecidingSeat = Green,
+            Shared = [new PieceId(1)],
+            Edition = edition,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Green, Grid.CellAt(1, 1), Grid.CellAt(3, 3)));
+
+        // Assert - before the edition, all to the mover
+        int points = transition.Events.OfType<PieceCaptured>().Single().Points;
+        int green = transition.State.Scores[Green] - state.Scores[Green];
+        int black = transition.State.Scores[Black] - state.Scores[Black];
+        Assert.Equal(
+            edition >= Chaturaji2027Rules.SharedCaptureEdition ? ((points + 1) / 2, points / 2) : (points, 0),
+            (green, black)
+        );
+    }
+
     [Fact]
     public void Apply_WhenTheLastEnemyPieceIsTaken_EndsTheGameWithThatTeamWinning()
     {

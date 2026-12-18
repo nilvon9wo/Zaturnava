@@ -317,7 +317,8 @@ the far side of whatever stands next to a berserk custodian takes it.
 
 **Who takes** (*Stated*, 2026-12-04): a piece taken by custody is taken by the King Tafl or Swede, berserk or not,
 "not the piece which just moved". When the custodian stands, its player scores the piece and holds the prisoner,
-and the custodian's count towards defecting starts again.
+and the custodian's count towards defecting starts again. From edition 27, an ally whose move closed the custody
+shares the points, the larger half to the one who moved ([rules.md](../rules.md#5-captures--scoring)).
 
 Their values, by the sheet's columns:
 

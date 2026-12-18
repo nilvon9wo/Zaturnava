@@ -174,6 +174,14 @@ Points are never subtracted or returned when a piece is given back.
 | Elephant | 4 |
 | Raja | 5 |
 
+**Shared captures** (from edition 27): when two allies both take part in a capture, they share its points. That
+happens when a player moves an ally's piece to take, or closes a custody on an ally's custodian. Each gets half;
+an odd point goes to the player who moved, so no point is made or lost and the team's total is the same. The
+captor still holds the prisoner. The user, 2026-12-18: "when both players are somehow involved in a capture, not
+only from custody but also allies moving each other's pieces, perhaps the points should be somehow divided between
+the players so they can be reflected in the players statistics ... no points should be added or lost to rounding".
+The bonuses below are not shared.
+
 ### Bonus points
 
 - **+1** each time a player's Raja *enters* an opponent's throne square

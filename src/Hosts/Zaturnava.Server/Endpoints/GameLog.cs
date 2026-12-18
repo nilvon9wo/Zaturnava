@@ -208,6 +208,13 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 $"{this.Name(deployed.Piece.Owner)} placed their hired {this.Rules.NameOf(deployed.Piece.Kind)} on "
                     + $"{this.Rules.Topology.NameOf(deployed.Cell)}."
             ),
+            CapturePointsShared shared => this.Add(
+                number,
+                EventDto.Bonus,
+                shared.To,
+                $"{this.Name(shared.From)} shared {Text(shared.Points)} of those points with {this.Name(shared.To)}, "
+                + "who took part."
+            ),
             RajaCapturedOnThrone onThrone => this.Add(
                 number,
                 EventDto.Bonus,

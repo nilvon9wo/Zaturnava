@@ -52,6 +52,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public const int FreeFlightEdition = 16;
 
     /// <summary>
+    /// The edition from which allies who both take part in a capture share its points: the player who moved, and the
+    /// one whose piece moved, or whose custodian took. Half each; an odd point to the one who moved, so that no point
+    /// is made or lost (the user, 2026-12-18: "when both players are somehow involved in a capture, not only from
+    /// custody but also allies moving each other's pieces, perhaps the points should be somehow divided between the
+    /// players ... no points should be added or lost to rounding"). The team's points are the same.
+    /// </summary>
+    public const int SharedCaptureEdition = 27;
+
+    /// <summary>
     /// The edition from which an army dealt a family's pieces only (a purist's: a family bot's) buys no lifts with what
     /// its pieces leave of its budget, but starts with it as score, so that its pieces stay as their game has them
     /// (agreed with the user, 2026-12-12; report 2629e224: Sun Tzu and Yi Sun-sin dealt many pieces with lifts). Other
@@ -2564,10 +2573,16 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         Transition moved = new(state with { Position = after }, [.. events, .. converted]);
         Transition onArrival = captured is null
             ? moved
-            : this.Captured(moved, captured, move.Actor, passing?.To ?? move.To);
+            : this.Captured(moved, captured, move.Actor, passing?.To ?? move.To, (mover.Owner, IsMover: false));
         Transition all = takings.Aggregate(
             onArrival,
-            (sofar, each) => this.Captured(sofar, position.PieceAt(each.Cell)!, each.Captor, each.Cell)
+            (sofar, each) => this.Captured(
+                sofar,
+                position.PieceAt(each.Cell)!,
+                each.Captor,
+                each.Cell,
+                each.Captor == move.Actor ? (each.Taker.Owner, IsMover: false) : (move.Actor, IsMover: true)
+            )
         );
         // a piece that takes anything starts its count towards defecting again (the user, 2026-12-03: "without
         // capturing any pieces"); a custodian standing that takes is the piece that takes
@@ -2618,9 +2633,16 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>
     /// A capture by <paramref name="captor"/> on <paramref name="cell"/> scores by piece, and by the lifts bought for
     /// it (<see cref="LiftsPaidFor"/>), but taking a piece of one's own team, or a retired seat's Raja, scores no one
-    /// (rules.md §10).
+    /// (rules.md §10). An ally who took part, <paramref name="partner"/>, shares the points
+    /// (<see cref="SharedCaptureEdition"/>).
     /// </summary>
-    private Transition Captured(Transition moved, Piece captured, SeatId captor, CellId cell)
+    private Transition Captured(
+        Transition moved,
+        Piece captured,
+        SeatId captor,
+        CellId cell,
+        (SeatId Seat, bool IsMover)? partner = null
+    )
     {
         bool isEnemy = !moved.State.Teams.AreAllied(captured.Owner, captor)
             && !moved.State.Retired.Contains(captured.Owner);
@@ -2629,11 +2651,17 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : 0;
         bool isEnemyRaja = isEnemy && this.IsLeader(captured.Kind);
         bool isOnThrone = isEnemyRaja && this._control.IsThroneOf(moved.State, cell, captured.Owner);
-        Transition scored = this._farming.Forfeited(
-            Scored(moved, captor, points, new PieceCaptured(captured, captor, points)),
+        Transition scored = Shared(
+            this._farming.Forfeited(
+                Scored(moved, captor, points, new PieceCaptured(captured, captor, points)),
+                captured,
+                captor,
+                isEnemy
+            ),
             captured,
             captor,
-            isEnemy
+            points,
+            partner
         );
         GameState state = scored.State;
         bool isOwnTeam = moved.State.Teams.AreAllied(captured.Owner, captor);
@@ -2709,6 +2737,38 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         return throne is { } enemy && !moved.State.Teams.AreAllied(enemy, mover.Owner)
             ? Scored(moved, mover.Owner, points, new ThroneEntered(mover, enemy, points))
             : moved;
+    }
+
+    /// <summary>
+    /// The points of a capture shared with the ally who took part (<see cref="SharedCaptureEdition"/>): half, rounded
+    /// up for the one who moved, down for the other, passing from the captor; none to an enemy, nor to the captor.
+    /// </summary>
+    private static Transition Shared(
+        Transition scored,
+        Piece captured,
+        SeatId captor,
+        int points,
+        (SeatId Seat, bool IsMover)? partner
+    )
+    {
+        GameState state = scored.State;
+        if (partner is not { } other
+            || other.Seat == captor
+            || state.Edition < SharedCaptureEdition
+            || !state.Teams.AreAllied(other.Seat, captor))
+        {
+            return scored;
+        }
+
+        int share = other.IsMover ? (points + 1) / 2 : points / 2;
+        GameState shared = state with
+        {
+            Scores = state.Scores.SetItem(captor, state.Scores[captor] - share)
+                .SetItem(other.Seat, state.Scores[other.Seat] + share),
+        };
+        return share == 0
+            ? scored
+            : new Transition(shared, scored.Events.Add(new CapturePointsShared(captured, captor, other.Seat, share)));
     }
 
     internal static Transition Scored(Transition transition, SeatId seat, int points, GameEvent happened)

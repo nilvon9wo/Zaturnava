@@ -299,6 +299,39 @@ public sealed class JumpAndCustodyTest
     }
 
     [Fact]
+    public void Apply_WhenAnAllysPieceClosesOnACustodianStanding_SharesThePointsTheMoverTheOddOne()
+    {
+        // Arrange - as above, from the edition allies share a capture both took part in (the user, 2026-12-18: "not
+        // only from custody but also allies moving each other's pieces ... no points should be added or lost to
+        // rounding"): Black's custodian takes, and Green, who closed on it, has the larger half
+        GameState state = BlackToMove(
+            BoatDie,
+            (Cell(0, 2), BlackElephant),
+            (Cell(1, 2), FirstHorse),
+            (Cell(3, 1), BlackBoat with { Owner = Green }),
+            (Cell(5, 7), new Piece(new PieceId(12), Chaturaji2027Pieces.Raja, Green))
+        ) with
+        {
+            DecidingSeat = Green,
+            Edition = Chaturaji2027Rules.SharedCaptureEdition,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Green, Cell(3, 1), Cell(2, 2)));
+
+        // Assert
+        int points = Assert.Single(transition.Events.OfType<PieceCaptured>()).Points;
+        Assert.Equal(
+            ((points + 1) / 2, points / 2, Black),
+            (
+                transition.State.Scores[Green] - state.Scores[Green],
+                transition.State.Scores[Black] - state.Scores[Black],
+                Assert.Single(transition.State.Prisoners).Holder
+            )
+        );
+    }
+
+    [Fact]
     public void Apply_WhenAnyPieceClosesOnABerserkCustodianStanding_TakesWhateverIsBetween()
     {
         // Arrange - Black's Elephant stands on a3, berserk, Yellow's Raja on its throne, d1; Yellow's own Horse on b3;
