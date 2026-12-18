@@ -306,7 +306,7 @@ public static class GrandLegionsRules
     /// </summary>
     private static ImmutableDictionary<PieceKindId, int> PromotableSince =>
         GrandLegionsPieces.Catalogue
-            .Where(piece => piece.Class == PieceClass.Infantry && piece.EarlierClasses.Count > 0)
+            .Where(piece => piece is { Class: PieceClass.Infantry, EarlierClasses.Count: > 0 })
             .ToImmutableDictionary(piece => piece.Id, piece => piece.EarlierClasses.Keys.Max());
 
     /// <summary>"Infantry or Leader".</summary>
