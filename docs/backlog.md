@@ -25,7 +25,7 @@ games of earlier editions keep the prices they had.
 
 | Item | Status | What is left | Source |
 |---|---|---|---|
-| After the Tafl and Checkers prices | To do | Repriced in edition 26 from 200 mixed medium games ([pieces.md](grand/pieces.md#the-tafl-and-checkers-prices-measured)): the Swede 7, the Tafl King 68, the Checkers King 63, the Man 4. Left: whether a Tafl army, now cheaper, may stop being set aside from the budget recommended; the points of custody whose partner moved (1,607), credited to neither custodian; a measure on the large board | 2026-12-18 |
+| After the Tafl and Checkers prices | To do | Repriced in edition 26 from 200 mixed medium games ([pieces.md](grand/pieces.md#the-tafl-and-checkers-prices-measured)): the Swede 7, the Tafl King 68, the Checkers King 63, the Man 4. A Tafl army, now cheaper, is no longer set aside from the budget recommended (from edition 26; no budget moved). Left: the points of custody whose partner moved (1,607), credited to neither custodian; a measure on the large board | 2026-12-18 |
 
 What the measure has not yet covered, from the first notes:
 
