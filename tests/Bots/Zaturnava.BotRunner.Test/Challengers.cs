@@ -426,6 +426,17 @@ public sealed class ClosingTactician(Random random) : Challenger(
     "closing in"
 );
 
+/// <summary>
+/// Tactician, judging every line at the end of a turn, a seat's further decisions in its turn taking the look no
+/// further (<see cref="TacticianBot.IsTurnWise"/>; game ffd8fbd2, action 37: its Raja stepped off its throne to be
+/// taken, a line ending at its own second move set against one ending at Green's reply).
+/// </summary>
+public sealed class TurnWiseTactician(Random random) : Challenger(
+    new TacticianBot(random) { IsTurnWise = true },
+    "tactician-turns",
+    "judging whole turns"
+);
+
 /// <summary>Tactician, weighing a roll at its average, as <see cref="GamblingSage"/> does.</summary>
 public sealed class GamblingTactician(Random random) : Challenger(
     new TacticianBot(random) { Hand = 1 },

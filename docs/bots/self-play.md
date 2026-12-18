@@ -121,7 +121,9 @@ With it there, the BotRunner's tests (`BlunderRun`) replay every Chaturaji 2027 
 whose piece an enemy took before the bot's next turn, its team losing 2 points or more net meanwhile (*Proposed*
 2026-11-27, after the user's games in which a Rook went for a Horse). Each such position is put to the bot as it
 plays now (Sage, Tactician, Athena, Argus: the partners that matter most), unless it had only one move, and
-`artifacts/blunders/checked.json` tells how many each bot made and whether it still plays the same.
+`artifacts/blunders/checked.json` tells how many each bot made, whether it still plays the same, what the move took
+at once, and whether another move would have left 2 points or more less to lose, net of what each took (a Raja taken
+with an Elephant that is taken back is a trade, not a piece given away).
 A blunder still repeated is a test to write (`StrategicPositionsTest`). With no games, it is skipped, as on CI.
 
 ### The server's rating job

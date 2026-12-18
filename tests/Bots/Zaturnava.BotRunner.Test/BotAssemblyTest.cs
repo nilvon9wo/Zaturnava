@@ -32,7 +32,7 @@ public sealed class BotAssemblyTest
                 "tactician-cornering", "tactician-forestalling", "tactician-gambling", "tactician-guarding",
                 "tactician-hunting",
                 "tactician-promoting",
-                "tactician-throne-guard", "tactician-timing", "tactician-trap-wary",
+                "tactician-throne-guard", "tactician-timing", "tactician-trap-wary", "tactician-turns",
             ],
             bots.Select(bot => bot.Profile.Id).Order(StringComparer.Ordinal)
         );
