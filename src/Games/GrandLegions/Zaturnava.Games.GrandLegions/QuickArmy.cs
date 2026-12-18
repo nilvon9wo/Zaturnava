@@ -419,9 +419,20 @@ public static class QuickArmy
         ImmutableList<GrandPiece> ofFamily,
         ImmutableDictionary<PieceClass, int> aim
     ) =>
-        Classes.Sum(each => each == Leader
+        Classes.Sum(each => SlotsOf(each, ofFamily, aim)) <= game.Cells;
+
+    /// <summary>
+    /// The slots a class needs for one of each of the family's pieces in it, or the aim's, if more; the leaders, the
+    /// aim's alone.
+    /// </summary>
+    private static int SlotsOf(
+        PieceClass pieceClass,
+        ImmutableList<GrandPiece> ofFamily,
+        ImmutableDictionary<PieceClass, int> aim
+    ) =>
+        pieceClass == Leader
             ? aim.GetValueOrDefault(Leader)
-            : Math.Max(aim.GetValueOrDefault(each), ofFamily.Count(piece => piece.Class == each))) <= game.Cells;
+            : Math.Max(aim.GetValueOrDefault(pieceClass), ofFamily.Count(piece => piece.Class == pieceClass));
 
     /// <summary>
     /// The average price of the core pieces of the class among <paramref name="eligible"/> (<see cref="Core"/>); of
@@ -794,9 +805,9 @@ public static class QuickArmy
         // Western army has its heavy and its Knight (the user: "It always need to have at least one heavy")
         PieceClass[] lacking =
         [
-            .. Classes.Where(each => each != Leader
-                && !all.Contains(each)
-                && ofFamily.Any(piece => piece.Class == each)),
+            .. Classes.Where(each =>
+                each != Leader && !all.Contains(each) && ofFamily.Any(piece => piece.Class == each)
+            ),
         ];
         random.Shuffle(lacking);
         foreach (PieceClass pieceClass in lacking.Take(Math.Max(0, game.Cells - all.Count)))
@@ -824,13 +835,13 @@ public static class QuickArmy
         // the leaders, then the slots set aside, so that the budget pays for those before the others, whose draws come
         // short first if it is tight (a Western army's Queen, drawn after its Knights, was left no room); then the
         // others, the infantry last
-        return
-        [
-            .. slots.OrderBy(each => each.Class == Leader ? 0
-                : each.Pin is not null ? 1
-                : each.Class == Infantry ? 3
-                : 2),
-        ];
+        return [.. slots.OrderBy(SlotOrder)];
+
+        static int SlotOrder((PieceClass Class, GrandPiece? Pin) slot) =>
+            slot.Class == Leader ? 0
+            : slot.Pin is not null ? 1
+            : slot.Class == Infantry ? 3
+            : 2;
 
         static int BeforeInfantry(List<PieceClass> slots) =>
             slots.IndexOf(Infantry) is var at && at >= 0 ? at : slots.Count;
