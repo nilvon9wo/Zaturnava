@@ -8,7 +8,7 @@ and the BotRunner writes every game it plays in the same shape, so games against
 | | |
 |---|---|
 | One game, going on or over | `GET api/games/{id}/history` (MCP: `game_history`) |
-| Every finished game the server keeps | `GET api/history` |
+| The finished games the server keeps, a page at a time | `GET api/history?page=1&pageSize=100` ([HTTP API](http-api.md)); `py -3 scripts/fetch-histories.py` saves them all |
 | Games bots played offline | `Zaturnava.BotRunner --out games.jsonl`: one history per line |
 
 A server keeps games as long as its storage does: in memory, until it restarts, unless it is given a

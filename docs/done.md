@@ -23,13 +23,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-17
 
-- **The Evangelist's kin in the pieces workbook.** The Missionary (14), the Abbot (13, restricted to one square
-  colour), the Apostle (16, jumps) and the Prophet (27) have their rows in `docs/Other Potential Pieces.xlsx` (rows
-  50–53), priced by its formulas, as the catalogue has them since edition 24.
-- **Every history in one answer** (#689). `api/history` replayed every finished game and sent them all at once; with
-  365 games kept it answered an empty body. It now takes `page` and `pageSize` (20 a page unless asked, 100 at most),
-  newest change first, each game of the page replayed alone, one its rules no longer replay left out;
-  `scripts/dice-check.py` pages through it.
+- **The Evangelist's kin in the workbook.** Rows 50 to 53 of `docs/Other Potential Pieces.xlsx`: the Missionary
+  (76), Abbot (74, its one colour −1 with the −4 for never taking), Apostle (78) and Prophet (89), as
+  [pieces.md](grand/pieces.md#the-evangelists-kin) prices them.
+
+- **Every history in one answer.** `GET api/history` replayed every finished game and sent them all at once; with
+  365 kept it answered an empty body (2026-12-17). It now pages them, as `api/games?over=true` does (`page`,
+  `pageSize`, 20 a page unless asked, 100 at most), each game of the page replayed alone, one its rules no longer
+  replay left out (*Proposed*). `fetch-histories.py` fetches each history alone; `dice-check.py` reads the pages.
 
 ## Asked 2026-12-16
 

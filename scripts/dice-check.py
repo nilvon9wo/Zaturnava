@@ -2,26 +2,40 @@
 
     py -3 scripts/dice-check.py [--server https://zaturnava.runasp.net/] [--ruleset chaturaji-2027]
 
-Reads every finished game's history (api/history), whose actions record each roll ("dice", values "3,5"), and tells:
-how often each face came up, against the even share, with a chi-square test; how often each pair of a two-dice roll
-came up (do the two dice depend on each other?); how often doubles came; and whether any games share the same opening
-rolls, as games rolled from one fixed seed would.
+Reads every finished game's history (api/history, a page at a time), whose actions record each roll ("dice", values
+"3,5"), and tells: how often each face came up, against the even share, with a chi-square test; how often each pair of
+a two-dice roll came up (do the two dice depend on each other?); how often doubles came; and whether any games share
+the same opening rolls, as games rolled from one fixed seed would.
 """
 
 import argparse
 import collections
 import json
 import math
+import time
 import urllib.request
 
 # chi-square critical values at 5% and 1%, by degrees of freedom
 CRITICAL = {5: (11.07, 15.09), 35: (49.80, 57.34)}
 
 
-def histories(server):
-    request = urllib.request.Request(server.rstrip("/") + "/api/history", headers={"User-Agent": "dice-check"})
+PAGE_SIZE = 100
+
+
+def fetched(server, path):
+    request = urllib.request.Request(server.rstrip("/") + path, headers={"User-Agent": "dice-check"})
     with urllib.request.urlopen(request, timeout=120) as response:
         return json.load(response)
+
+
+def histories(server):
+    """Every finished game's history, a page at a time, up to as many as api/games counts over."""
+    total = fetched(server, "/api/games?over=true&pageSize=1")["total"]
+    games = []
+    for page in range(1, (total + PAGE_SIZE - 1) // PAGE_SIZE + 1):
+        games.extend(fetched(server, f"/api/history?page={page}&pageSize={PAGE_SIZE}"))
+        time.sleep(0.25)
+    return games
 
 
 def rolls_of(game):

@@ -7,8 +7,9 @@
     py -3 scripts/fetch-histories.py --reports            (every bug report, and each one's game)
 
 Writes every finished game's history as one JSON array: the finished games listed a page at a time (api/games), each
-one's history then fetched alone, a little apart, as the shared server asks; api/history, which sends them all in one
-answer, answered nothing at all once there were a few hundred (2026-12-17). --most keeps to the newest so many games.
+one's history then fetched alone, a little apart, as the shared server asks; api/history, which then sent them all in
+one answer, answered nothing at all once there were a few hundred (2026-12-17), and now pages them too, but a game
+fetched alone that is gone says so. --most keeps to the newest so many games.
 With the file there, the BotRunner tests'
 BlunderRun replays each game and looks for bots' moves that lost a piece at once; without it, BlunderRun is skipped.
 With --game, that one game's history, as a one-game array, to artifacts/reports/GAME_ID.json; with --report, the

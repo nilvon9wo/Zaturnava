@@ -535,18 +535,27 @@ public sealed class GameService(
             ? (seat, human)
             : null;
 
-    /// <summary>Every stored game of a ruleset still offered, replayed, as a lobby lists them.</summary>
-    public async Task<ImmutableList<GameSnapshot>> Snapshots(CancellationToken cancellationToken)
+    /// <summary>
+    /// The games over on the page of them <paramref name="query"/> asks for, as <see cref="Page"/> lists them, each
+    /// replayed: one its rules no longer replay is left out, so a page may hold fewer than its size. Only a page:
+    /// every finished game replayed at once was more than one answer could carry (2026-12-17, 365 games).
+    /// </summary>
+    public async Task<ImmutableList<GameSnapshot>> Finished(
+        [Required] GameQuery query,
+        CancellationToken cancellationToken
+    )
     {
-        ImmutableList<GameRecord> records = await this._store.List(cancellationToken);
-        ImmutableDictionary<string, IRulesApplying> offered = this.Rulesets.ToImmutableDictionary(rules => rules.Id);
-        return
-        [
-            .. records
-                .Where(record => offered.ContainsKey(record.RulesetId))
-                .Select(record => Replayable(record, offered[record.RulesetId]))
-                .OfType<GameSnapshot>(),
-        ];
+        GamePage page = await this.Page(query with { IsOver = true }, cancellationToken);
+        ImmutableList<GameSnapshot> finished = [];
+        foreach (GameListing listing in page.Games)
+        {
+            finished = await this._store.Find(listing.Id, cancellationToken) is { } record
+                && GameSnapshot.TryOf(record, this._rulesets.Find(record.RulesetId)) is { State.Outcome: not null } over
+                    ? finished.Add(over)
+                    : finished;
+        }
+
+        return finished;
     }
 
     /// <exception cref="GameNotFoundException">There is no such game.</exception>

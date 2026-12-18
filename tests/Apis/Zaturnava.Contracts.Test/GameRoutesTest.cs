@@ -209,6 +209,18 @@ public sealed class GameRoutesTest
     }
 
     [Fact]
+    public void HistoryPage_WhenGivenAPageAndItsSize_AsksForThatPageOfHistories()
+    {
+        // Arrange - nothing beyond the arguments
+
+        // Act
+        string route = GameRoutes.HistoryPage(3, 50);
+
+        // Assert
+        Assert.Equal("api/history?page=3&pageSize=50", route);
+    }
+
+    [Fact]
     public void Chat_WhenGivenAMessageToReadAfter_AsksForWhatCameLater()
     {
         // Arrange - nothing beyond the arguments
