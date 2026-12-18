@@ -170,21 +170,42 @@ public static class QuickArmy
     /// The pieces of each class dealt most, the others its outliers (the designer, 2026-12-03, by name, class by class:
     /// "With both the less and more expensive leaders being treated as outliers"). Those the designer left open for
     /// debate are outliers (Proposed): the Giraffe and the Shogi Knight, the Bishop, the Noble and the Shogi Pawn; but
-    /// the Xiangqi Cannon is core, as artillery would otherwise have only two.
+    /// the Xiangqi Cannon is core, as artillery would otherwise have only two. After the Tafl and Checkers pieces were
+    /// repriced by what they earned (edition 26), the Tafl King and the Man core, the Checkers King and the Swede
+    /// cheap outliers (the user, 2026-12-18: "on further reflection actually I think it makes good sense given what
+    /// they can and can't do in this game compared to the rest of their class").
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Core =
     [
         GrandLegionsPieces.TaflKing, GrandLegionsPieces.WesternKing, GrandLegionsPieces.XiangqiGeneral,
-        GrandLegionsPieces.Evangelist, GrandLegionsPieces.CheckersKing, GrandLegionsPieces.JanggiGeneral,
+        GrandLegionsPieces.Evangelist, GrandLegionsPieces.JanggiGeneral,
         GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight, GrandLegionsPieces.Camel, GrandLegionsPieces.Horse,
         GrandLegionsPieces.JanggiElephant,
         GrandLegionsPieces.Chancellor, GrandLegionsPieces.DragonBishop, GrandLegionsPieces.DragonHorse,
-        GrandLegionsPieces.Rook, GrandLegionsPieces.Swede,
+        GrandLegionsPieces.Rook,
         GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn, GrandLegionsPieces.JanggiGuard,
         GrandLegionsPieces.JanggiSoldier, GrandLegionsPieces.Courtier, GrandLegionsPieces.MakrukPawn,
-        GrandLegionsPieces.XiangqiSoldier,
+        GrandLegionsPieces.XiangqiSoldier, GrandLegionsPieces.Man,
         GrandLegionsPieces.JanggiCannon, GrandLegionsPieces.Grasshopper, GrandLegionsPieces.XiangqiCannon,
     ];
+
+    /// <summary>
+    /// The core before the Tafl and Checkers pieces were repriced
+    /// (<see cref="GrandLegionsPieces.TaflAndCheckersRepriced"/>): the Checkers King and the Swede in it, the Man not;
+    /// so that a game dealt before deals as it did.
+    /// </summary>
+    private static readonly ImmutableHashSet<PieceKindId> CoreBeforeRepricing =
+        Core.Remove(GrandLegionsPieces.Man).Add(GrandLegionsPieces.CheckersKing).Add(GrandLegionsPieces.Swede);
+
+    /// <summary>The core in a game of <paramref name="edition"/>.</summary>
+    public static ImmutableHashSet<PieceKindId> CoreAt(int edition) =>
+        edition < GrandLegionsPieces.TaflAndCheckersRepriced ? CoreBeforeRepricing : Core;
+
+    /// <summary>
+    /// Whether the piece is core: as its game's edition has it (<see cref="GrandPiece.IsCore"/>, as
+    /// <see cref="BoardPrices.Catalogue"/> gives it); as it is now, for a piece the catalogue gave without one.
+    /// </summary>
+    private static bool IsCore(GrandPiece piece) => piece.IsCore ?? Core.Contains(piece.Id);
 
     /// <summary>The bit left over, past the formula's sum, in hundredths of it (Proposed: a tenth).</summary>
     public const int LeftOverPercent = 10;
@@ -319,7 +340,7 @@ public static class QuickArmy
         double[] trio = [.. Trio.Select(each => CoreAverage(eligible, each)).OrderDescending()];
         int others = Trio.Sum(each => target[each]);
         int wholeTrios = others / Trio.Count; // a piece of each of the three per whole trio; the rest priced apart
-        double leader = eligible.Where(piece => piece.Class == Leader && Core.Contains(piece.Id))
+        double leader = eligible.Where(piece => piece.Class == Leader && IsCore(piece))
             .Select(piece => (double)piece.Value)
             .DefaultIfEmpty(CoreAverage(eligible, Leader))
             .Max();
@@ -441,7 +462,7 @@ public static class QuickArmy
     private static double CoreAverage(ImmutableList<GrandPiece> eligible, PieceClass pieceClass)
     {
         ImmutableList<GrandPiece> ofClass = [.. eligible.Where(piece => piece.Class == pieceClass)];
-        ImmutableList<GrandPiece> core = [.. ofClass.Where(piece => Core.Contains(piece.Id))];
+        ImmutableList<GrandPiece> core = [.. ofClass.Where(IsCore)];
         return (core.IsEmpty ? ofClass : core).Select(piece => (double)piece.Value).DefaultIfEmpty().Average();
     }
 
@@ -483,12 +504,12 @@ public static class QuickArmy
     private static double Average(ImmutableList<GrandPiece> eligible, PieceClass pieceClass)
     {
         double all = Prices(_ => true).DefaultIfEmpty().Average();
-        double core = Prices(Core.Contains).DefaultIfEmpty(all).Average();
-        double outliers = Prices(id => !Core.Contains(id)).DefaultIfEmpty(all).Average();
+        double core = Prices(IsCore).DefaultIfEmpty(all).Average();
+        double outliers = Prices(piece => !IsCore(piece)).DefaultIfEmpty(all).Average();
         return (CoreShare * core) + ((1 - CoreShare) * outliers);
 
-        IEnumerable<double> Prices(Func<PieceKindId, bool> isOf) =>
-            eligible.Where(piece => piece.Class == pieceClass && isOf(piece.Id)).Select(piece => (double)piece.Value);
+        IEnumerable<double> Prices(Func<GrandPiece, bool> isOf) =>
+            eligible.Where(piece => piece.Class == pieceClass && isOf(piece)).Select(piece => (double)piece.Value);
     }
 
     /// <summary>
@@ -938,7 +959,7 @@ public static class QuickArmy
     )
     {
         double average = CoreAverage(ofFamily, pieceClass);
-        bool hasCore = !isEven && ofFamily.Any(piece => piece.Class == pieceClass && Core.Contains(piece.Id));
+        bool hasCore = !isEven && ofFamily.Any(piece => piece.Class == pieceClass && IsCore(piece));
         ImmutableList<IGrouping<Group, GrandPiece>> fits =
             Grouped(fitting.Where(piece => piece.Class == pieceClass && piece.Value <= most));
         if (fits.IsEmpty)
@@ -989,7 +1010,7 @@ public static class QuickArmy
     /// dear, if it costs more than <paramref name="average"/>, its class's core's average, and cheap if not.
     /// </summary>
     private static Group GroupOf(GrandPiece piece, bool hasCore, double average) =>
-        (!hasCore || Core.Contains(piece.Id), piece.Value > average) switch
+        (!hasCore || IsCore(piece), piece.Value > average) switch
         {
             (true, _) => Group.Core,
             (_, true) => Group.Dear,
@@ -1510,7 +1531,7 @@ public static class QuickArmy
 
     /// <summary>Whether <paramref name="other"/> is of the group <paramref name="held"/> is, core or outlier.</summary>
     internal static bool IsWithin([Required] GrandPiece held, [Required] GrandPiece other) =>
-        Core.Contains(held.Id) == Core.Contains(other.Id);
+        IsCore(held) == IsCore(other);
 
     /// <summary>
     /// <paramref name="army"/>, and the pieces <see cref="Next"/> adds to it, one at a time, while it adds one.
@@ -1635,9 +1656,9 @@ public static class QuickArmy
     )
     {
         bool isCore = random.NextDouble() < CoreShare;
-        ImmutableList<GrandPiece> group = [.. fits.Where(piece => Core.Contains(piece.Id) == isCore)];
+        ImmutableList<GrandPiece> group = [.. fits.Where(piece => IsCore(piece) == isCore)];
         GrandPiece? stretched = fitting
-            .Where(piece => piece.Class == pieceClass && Core.Contains(piece.Id) == isCore && piece.Value <= most)
+            .Where(piece => piece.Class == pieceClass && IsCore(piece) == isCore && piece.Value <= most)
             .OrderBy(piece => piece.Value)
             .FirstOrDefault();
         ImmutableList<GrandPiece> drawn = !group.IsEmpty ? group
@@ -1654,8 +1675,8 @@ public static class QuickArmy
     /// </summary>
     private static T Drawn<T>(ImmutableList<T> choices, Func<T, GrandPiece> pieceOf, Random random)
     {
-        ImmutableList<T> core = [.. choices.Where(choice => Core.Contains(pieceOf(choice).Id))];
-        ImmutableList<T> outliers = [.. choices.Where(choice => !Core.Contains(pieceOf(choice).Id))];
+        ImmutableList<T> core = [.. choices.Where(choice => IsCore(pieceOf(choice)))];
+        ImmutableList<T> outliers = [.. choices.Where(choice => !IsCore(pieceOf(choice)))];
         bool isCore = random.NextDouble() < CoreShare;
         ImmutableList<T> drawn = (isCore && !core.IsEmpty) || outliers.IsEmpty ? core : outliers;
         return drawn[random.Next(drawn.Count)];
@@ -1768,9 +1789,9 @@ public static class QuickArmy
         ];
         ImmutableList<ArmyPiece> balanced = Enumerable.Range(0, laid.Count).Aggregate(
             laid,
-            (spread, index) => game.Edition >= ThroneKeptEdition && ClassOf(spread[index]) == Leader
+            (spread, index) => game.Edition >= ThroneKeptEdition && ClassOf(spread[index], game.Edition) == Leader
                 ? spread
-                : Balanced(spread, index)
+                : Balanced(spread, index, game.Edition)
         );
         return SmallBoards.Placed(
             game,
@@ -1865,15 +1886,17 @@ public static class QuickArmy
     /// bound to dark squares). It changes places with the first piece of its own part of the army - the rear, or the
     /// infantry - on the other colour, neither the leader nor kept to one colour itself; it stays, if there is none.
     /// </summary>
-    private static ImmutableList<ArmyPiece> Balanced(ImmutableList<ArmyPiece> army, int index)
+    private static ImmutableList<ArmyPiece> Balanced(ImmutableList<ArmyPiece> army, int index, int edition)
     {
+        bool IsInfantry(ArmyPiece each) => ClassOf(each, edition) == Infantry;
+
         ArmyPiece piece = army[index];
         ImmutableList<ArmyPiece> before = [.. army.Take(index).Where(IsSpread)];
         int same = before.Count(other => IsDark(other) == IsDark(piece));
         int? partner = IsSpread(piece) && same > before.Count - same
             ? Enumerable.Range(0, army.Count)
                 .Where(other => IsDark(army[other]) != IsDark(piece))
-                .Where(other => !IsColourBound(army[other]) && ClassOf(army[other]) != Leader)
+                .Where(other => !IsColourBound(army[other]) && ClassOf(army[other], edition) != Leader)
                 .Where(other => !IsHeld(GrandLegionsPieces.ById[army[other].Kind]))
                 .Where(other => IsInfantry(army[other]) == IsInfantry(piece))
                 .Select(other => (int?)other)
@@ -1893,9 +1916,8 @@ public static class QuickArmy
 
     private static bool IsDark(ArmyPiece piece) => int.IsEvenInteger(piece.Column + piece.Row);
 
-    private static PieceClass ClassOf(ArmyPiece piece) => GrandLegionsPieces.ById[piece.Kind].Class;
-
-    private static bool IsInfantry(ArmyPiece piece) => ClassOf(piece) == Infantry;
+    private static PieceClass ClassOf(ArmyPiece piece, int edition) =>
+        GrandLegionsPieces.ById[piece.Kind].ClassAt(edition);
 
     private static GrandPiece Drawn(IEnumerable<GrandPiece> pieces, Random random)
     {

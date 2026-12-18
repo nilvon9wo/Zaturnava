@@ -126,6 +126,25 @@ public static class GrandLegionsPieces
     public const int ConvertersAdded = 24;
 
     /// <summary>
+    /// The edition the Man became infantry, as its move is a Pawn's, artillery before it, as its capture hops a
+    /// piece (the user, 2026-12-18: "Maybe they should be infantry, as per their normal movement instead of
+    /// cavalry/artillary as per their abnormal capture movement ... Let's make it infantry"): so it moves on the
+    /// infantry's die, stands with the infantry, and may promote at the far edge into a piece taken, as all infantry
+    /// may.
+    /// </summary>
+    public const int ManInfantry = 26;
+
+    /// <summary>
+    /// The edition the Tafl and Checkers pieces were repriced by what they earned (the user, 2026-12-18: "prioritizing
+    /// checking the values for both the Tafl and checker pieces"; pieces.md, The Tafl and Checkers prices): in 200
+    /// mixed medium games, a Swede took what a Noble or a Zebra takes, an eighth of a Rook's; the Tafl King about what
+    /// the Western King takes, and was lost more often; the Checkers King less than a Silver General; the Man what a
+    /// Makruk Pawn takes. Before it: the Swede 14, the Tafl King 74, the Checkers King 67, the Man 4 before its
+    /// premium.
+    /// </summary>
+    public const int TaflAndCheckersRepriced = 26;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -160,7 +179,8 @@ public static class GrandLegionsPieces
             .Promoting(GoldGeneral),
         Piece(TaflKing, "King (Tafl)", Leader, Tafl, OrthogonalSlide.MoveOnly())
             .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 71),
+            .ValuedBefore(MultipleCapturesRepriced, 71)
+            .ValuedBefore(TaflAndCheckersRepriced, 74),
         Piece(
                 CheckersKing,
                 "King (Checkers)",
@@ -171,7 +191,8 @@ public static class GrandLegionsPieces
             )
             .Restricted(ColourBound(OneColour))
             .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 64),
+            .ValuedBefore(MultipleCapturesRepriced, 64)
+            .ValuedBefore(TaflAndCheckersRepriced, 67),
         // Steps as the Western King does, but never takes: after it moves, it converts the enemy lines it brackets
         // against another of its player's pieces, as in Othello (Stated, 2026-11-19, the designer's sheet). Othello's
         // alone, not a Fairy piece, since 18 (the user, 2026-12-11: "it's quite different from 'traditional' fairy
@@ -261,7 +282,8 @@ public static class GrandLegionsPieces
             .Also(Shogi),
         Piece(Swede, "Swede", Heavy, Tafl, OrthogonalSlide.MoveOnly())
             .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 11),
+            .ValuedBefore(MultipleCapturesRepriced, 11)
+            .ValuedBefore(TaflAndCheckersRepriced, 14),
 
         // Cavalry / Leaper
         Piece(Knightrider, "Knightrider", Cavalry, Fairy, MovementRule.Slide(DirectionSets.Knight))
@@ -314,10 +336,12 @@ public static class GrandLegionsPieces
         Piece(Grasshopper, "Grasshopper", Artillery, Fairy, MovementRule.Hop(DirectionSets.Any, 1))
             // lifted, it steps as the King too: eight cells' reach more, and a point, as every lift (2026-11-26)
             .Restricted(Moves("Must hop, landing just beyond", 9)),
+        // Infantry since ManInfantry, artillery before; kept in its place among the artillery, so that the catalogue's
+        // order, and so the armies dealt before, stay as they were.
         Piece(
                 Man,
                 "Man",
-                Artillery,
+                Infantry,
                 Checkers,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
                 MovementRule.Jump(DirectionSets.ForwardDiagonals)
@@ -325,7 +349,9 @@ public static class GrandLegionsPieces
             .Restricted(ColourBound(OneColour))
             .Promoting(CheckersKing)
             .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 54),
+            .ValuedBefore(MultipleCapturesRepriced, 54)
+            .ValuedBefore(TaflAndCheckersRepriced, 4)
+            .ClassedBefore(ManInfantry, Artillery),
         // Manchu chess's Chariot (its Banner): the Chariot's slide, a Knight's leap (unblocked, Proposed, as the
         // designer's sheet has it), and the Cannon's capture, hopping one piece. A heavy piece, as the Chariot it
         // grows from is, not artillery (the designer, 2026-11-27); listed here, last, as it came into the catalogue.

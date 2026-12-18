@@ -150,7 +150,7 @@ public sealed class QuickArmyTest
             dealt.GroupBy(piece => piece.Class),
             ofClass =>
             {
-                double core = (double)ofClass.Count(piece => QuickArmy.Core.Contains(piece.Id)) / ofClass.Count();
+                double core = (double)ofClass.Count(piece => piece.IsCore == true) / ofClass.Count();
                 Assert.InRange(core, 0.77, 0.83);
             }
         );

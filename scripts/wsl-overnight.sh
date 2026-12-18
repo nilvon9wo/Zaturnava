@@ -38,7 +38,11 @@
 #                rebuilds the bot runner from the code checked out now and goes on where it stopped
 #     stop       stop the step going and end the run (the user, 2026-12-12: the run is endless, and Claude should be
 #                able to stop it); the file is set to run again, so that the next start goes on where it stopped
+#     queue      stop the tournament or Athena's rounds going (they go on where they stopped, later) and play the
+#                arenas queued now; an arena going is not stopped by it. The file is set to run again
 #     run        (or no file) go on
+# (the user, 2026-12-18: Claude "should have control over how the training job priorities what it runs... that should
+# also include the ability to cancel or replace obsolete runs".)
 # To change this script under a run: pause, wait for "paused" (the loop it is in was read whole before it began, so
 # the file can change under it), change it, then restart.
 #
@@ -47,8 +51,14 @@
 # default; "starts" for scenarios), is played before the next step of the cycle, in the order of the files' names (so 10-a.json before
 # 20-b.json), through the test runner's Release build, from the code checked out now. Played, the request and its
 # results move to queue/done/<name>.json and <name>.results.json; one that left no results, to queue/failed/. One
-# the control file stops is played again from its start. Queued while a step runs, it waits for that step to end;
-# to put it first, pause and then run.
+# the control file stops goes on from the games it kept. Queued while a step runs, it waits for that step to end;
+# to put it first, write queue into the control file.
+#
+# A request is cancelled by writing "cancelled": true into it: it moves to queue/cancelled/ unplayed, and if it is
+# being played, it is stopped (within seconds), its games kept. A request is replaced by writing another into its
+# file: if it is being played, it is stopped and played again from its start; the games kept for it before, which no
+# longer answer it, move aside to queue/games/<name>.replaced-<when>, as does the copy of the request they answered
+# (queue/games/<name>.request.json). Nothing is deleted.
 #
 # It does not give up on a broken checkout (the user, 2026-12-04: "handle failures and eventually restart if/as/when
 # the solution is restored to a valid state"). If the bot runner will not build, it waits, and builds again once
@@ -94,8 +104,12 @@ on_signal() {
 }
 trap on_signal INT TERM HUP
 
-# Runs the command as a step, watching the control file: interrupted is 1 if it stopped the step, else 0 and the
-# step's own status is returned.
+# The arena request being played, and the copy of it as it began; none while no arena is played.
+playing=""
+played_as="artifacts/arena/request.json"
+
+# Runs the command as a step, watching the control file, and, for an arena, its request: interrupted is 1 if it stopped
+# the step, else 0 and the step's own status is returned.
 interrupted=0
 watched() {
     interrupted=0
@@ -109,7 +123,21 @@ watched() {
                 interrupted=1
                 return 0
                 ;;
+            queue)
+                if [ -z "$playing" ]; then
+                    say "the control file says queue: stopping this step, to play the arenas queued first"
+                    stop_step
+                    interrupted=1
+                    return 0
+                fi
+                ;;
         esac
+        if [ -n "$playing" ] && ! cmp -s "$playing" "$played_as"; then
+            say "arena $(basename "$playing" .json): its request was cancelled or replaced: stopping it"
+            stop_step
+            interrupted=1
+            return 0
+        fi
         sleep 5
     done
     wait "$step"
@@ -136,6 +164,10 @@ obey() {
             echo run > "$control"
             exit 0
             ;;
+        queue)
+            say "the control file says queue: the arenas queued are played now"
+            echo run > "$control"
+            ;;
     esac
 }
 
@@ -143,21 +175,40 @@ obey() {
 # interrupts, which stays queued (interrupted is then 1).
 queue="artifacts/overnight/queue"
 play_queue() {
-    local request name
+    local request name aside
     interrupted=0
     while true; do
         request="$(find "$queue" -maxdepth 1 -name '*.json' 2>/dev/null | sort | head -n 1)"
         [ -n "$request" ] || return 0
         obey
         name="$(basename "$request" .json)"
+        mkdir -p artifacts/arena "$queue/done" "$queue/failed" "$queue/cancelled" "$queue/games"
+        if grep -Eq '"cancelled" *: *true' "$request"; then
+            mv "$request" "$queue/cancelled/$name.json"
+            say "arena $name: cancelled, moved to $queue/cancelled"
+            continue
+        fi
+        # games kept for another request of the same name no longer answer this one: set aside, never deleted
+        if [ -e "$queue/games/$name.request.json" ] && ! cmp -s "$request" "$queue/games/$name.request.json"; then
+            aside="$queue/games/$name.replaced-$(date +%Y%m%d-%H%M%S)"
+            [ -d "$queue/games/$name" ] && mv "$queue/games/$name" "$aside"
+            mv "$queue/games/$name.request.json" "$aside.request.json"
+            say "arena $name: replaced; the games kept for it before moved to $aside"
+        fi
+        cp "$request" "$queue/games/$name.request.json"
         say "arena $name: playing"
-        mkdir -p artifacts/arena "$queue/done" "$queue/failed"
-        cp "$request" artifacts/arena/request.json
+        cp "$request" "$played_as"
         rm -f artifacts/arena/results.json artifacts/arena/failure.txt
         # paired games through the bot runner, each kept as it ends in $queue/games/$name, so that an arena stopped
         # goes on where it stopped; how far it has got every five minutes (scripts/arena.py; the user, 2026-12-12)
+        playing="$request"
         watched bash scripts/wsl-arena.sh "$request" --out artifacts/arena/results.json --keep "$queue/games/$name" \
             2> >(tee artifacts/arena/failure.txt >&2)
+        playing=""
+        # stopped as its request was cancelled or replaced: dealt with as the queue is read again
+        if [ "$interrupted" -eq 1 ] && [ -e "$request" ] && ! cmp -s "$request" "$played_as"; then
+            continue
+        fi
         [ "$interrupted" -eq 1 ] && return 0
         if [ -s artifacts/arena/results.json ]; then
             mv "$request" "$queue/done/$name.json"

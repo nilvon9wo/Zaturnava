@@ -778,7 +778,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// far edge, as its army faces; the edge to its right, in a game promoting there, not counted.
     /// </summary>
     public int? StepsToPromotion([Required] GameState state, CellId cell) =>
-        state.Position.PieceAt(cell) is { } piece && this._variant.Promotables.Contains(piece.Kind)
+        state.Position.PieceAt(cell) is { } piece && this._variant.IsPromotable(piece.Kind, state.Edition)
             ? this.RowsAhead(cell, state.SeatOf(piece.Owner).Forward)
             : null;
 
@@ -1008,9 +1008,19 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// dice of doubles, not either die, so a die that only lets a captured piece escape moves nothing.
     /// </summary>
     public bool MayUseDie([Required] GameState state, int value) =>
-        state.DecidingSeat is not null && this.MayMove(state, this._dice.KindsOf(value).Contains);
+        state.DecidingSeat is not null && this.MayMove(state, this.DiceIn(state).KindsOf(value).Contains);
 
     private DiceRequest RollOffDie => new(RollOffDice, this._dice.Sides);
+
+    /// <summary>
+    /// The dice as a game of <paramref name="state"/>'s edition has them: the variant's earlier dice, where a kind
+    /// moved on other faces then (<see cref="Chaturaji2027Variant.DiceBefore"/>); these rules' own, else.
+    /// </summary>
+    private DiceProfile DiceIn(GameState state) =>
+        this._variant.DiceBefore.Where(earlier => state.Edition < earlier.Key)
+            .Select(earlier => earlier.Value)
+            .Append(this._dice)
+            .First();
 
     /// <summary>
     /// The powers these rules give every piece of the sort a piece of <paramref name="kind"/> is, for people: every
@@ -1173,7 +1183,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableHashSet<PieceKindId> kinds = !isOccupier
             && state.Dice.Count == TurnDice
             && state.Dice.Distinct().Count() == 1
-            ? [.. this._dice.KindsOf(state.Dice[0])]
+            ? [.. this.DiceIn(state).KindsOf(state.Dice[0])]
             : [];
         return state.Prisoners
             .Concat(state.Fled.Select(piece => new Prisoner(piece, piece.Owner)))
@@ -1386,7 +1396,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         Piece piece,
         ImmutableList<Piece> pool
     ) =>
-        this._variant.Promotables.Contains(piece.Kind) && this.IsAtPromotingEdge(state, cell, piece)
+        this._variant.IsPromotable(piece.Kind, state.Edition) && this.IsAtPromotingEdge(state, cell, piece)
             ? pool.Where(into => this.MayBecome(piece, into)).Select(into => new PromoteAction(seat, cell, into.Id))
             : [];
 
@@ -1420,7 +1430,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         && !state.Teams.AreAllied(state.Position.PieceAt(promotion.Cell)!.Owner, promotion.Actor);
 
     private ImmutableHashSet<PieceKindId> RolledKinds(GameState state) =>
-        [.. state.Dice.SelectMany(this._dice.KindsOf)];
+        [.. state.Dice.SelectMany(this.DiceIn(state).KindsOf)];
 
     /// <summary>
     /// The moves of the armies the seat commands, but a retired Raja's: no one moves it (§10); and, on its own turn,
@@ -1913,7 +1923,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private Transition WithoutDieFor(Transition transition, PieceKindId kind)
     {
         GameState state = transition.State;
-        int die = state.Dice.FirstOrDefault(value => this._dice.KindsOf(value).Contains(kind));
+        int die = state.Dice.FirstOrDefault(value => this.DiceIn(state).KindsOf(value).Contains(kind));
         return transition with { State = state with { Dice = state.Dice.Remove(die) } };
     }
 

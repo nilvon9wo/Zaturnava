@@ -95,7 +95,8 @@ public static class QuickDraft
         ArmyFill fill
     )
     {
-        ImmutableList<PieceClass> drafted = [.. fill.Army.Select(piece => GrandLegionsPieces.ById[piece.Kind].Class)];
+        ImmutableList<PieceClass> drafted =
+            [.. fill.Army.Select(piece => GrandLegionsPieces.ById[piece.Kind].ClassAt(fill.Edition))];
         ImmutableDictionary<PieceClass, int> aim = QuickArmy.TargetOf(game, drafted.Count + added.Count)
             .ToImmutableDictionary(
                 each => each.Key,

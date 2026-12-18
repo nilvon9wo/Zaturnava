@@ -161,11 +161,15 @@ What the program does so far (2026-11-04), and the gaps against the above:
 
   | Class | Core (80%) | Outliers |
   |---|---|---|
-  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Checkers King, Janggi General | the cheaper and the dearer |
-  | Infantry | Minister, Berolina Pawn, Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier | Noble and Shogi Pawn (left open by the designer; outliers, Proposed), the rest |
-  | Heavy | Chancellor, Dragon Bishop, Dragon Horse, Rook, Swede | Bishop (left open; an outlier, Proposed), the rest |
+  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | the cheaper (the Checkers King, since 2026-12-18) and the dearer |
+  | Infantry | Minister, Berolina Pawn, Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man (infantry, and core, since 2026-12-18) | Noble and Shogi Pawn (left open by the designer; outliers, Proposed), the rest |
+  | Heavy | Chancellor, Dragon Bishop, Dragon Horse, Rook | Bishop (left open; an outlier, Proposed), the Swede (since 2026-12-18), the rest |
   | Cavalry | Zebra, Knight, Camel, Horse, Janggi Elephant | Giraffe and Shogi Knight (left open; outliers, Proposed), the rest |
-  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (left open; core, Proposed, or artillery would have two) | Man |
+  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (left open; core, Proposed, or artillery would have two) | the rest |
+
+  After the Tafl and Checkers pieces were repriced by what they earned (edition 26), the user, 2026-12-18: the Tafl
+  King and the Man core, the Checkers King and the Swede cheap outliers, "given what they can and can't do in this
+  game compared to the rest of their class".
 
   Each draw takes a core piece 80% of the time, an outlier the rest, evenly within each, among those the slot can
   pay for. The budget and each class's share of it are reckoned at the price such a draw expects, 80% the core's

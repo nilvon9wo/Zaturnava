@@ -70,7 +70,7 @@ board alike since 2026-11-29 ([Prices for each game](#prices-for-each-game)):
 | Pawn (Berolina) | Queen | 25 | 3 | 5 | 6 |
 | Pawn (Makruk), Soldier (Xiangqi) | the far edge (Rook) | 12 | 2 | 4 | 4 |
 | Noble, Soldier (Janggi), Minister, Courtier, Courier | the far edge (Rook) | 6 to 11 | 1 | 6, 6, 5, 4, 9 | 7, 7, 6, 5, 9 |
-| Man | King (Checkers) | 3 | 0 | 4 | 13 |
+| Man | King (Checkers); the far edge (Rook), from edition 26 | 0; 11 | 0; 1 | 4 | 13 |
 
 The gain is the promoted piece's value less a leader's 60 and less the piece's own value without its premium; the
 premium is the gain over 8, rounded. Every Infantry piece not confined to its palace may also promote at the far edge
@@ -196,13 +196,13 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 |---|---|---|---|---|---|
 | Dragon King (Shogi) | Any distance orthogonally, or one square diagonally | — | — | 78 | — / — |
 | Fairy General (custom) | One square in any direction, or leaps 2+1 | — | — | 76 | — / — |
-| King (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 74 | — / — |
+| King (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 68 | — / — |
 | King (Western) | One square in any direction | — | Castling | 70 | — / — |
 | General (Xiangqi) | One square orthogonally | Area: its 3 × 3 palace | Flying-general capture | 70 | — / 5 |
 | General (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Leader face-off; palace lines | 66 | — / 5 |
 | Gold General (Shogi) | One square orthogonally, or diagonally forward | — | — | 66 | — / — |
 | Silver General (Shogi) | One square diagonally, or straight forward | — | → Gold General in the far three ranks | 65 | — / — |
-| King (Checkers) | One square diagonally; takes only by jumping | One colour (by its move) | [Jump chains](#jumping-and-custody) | 67 | — / — |
+| King (Checkers) | One square diagonally; takes only by jumping | One colour (by its move) | [Jump chains](#jumping-and-custody) | 63 | — / — |
 | Evangelist | One square in any direction; never takes | — | [Conversion](#the-evangelist) | 70 | — / — |
 | Missionary | Any distance orthogonally; never takes | — | [Conversion](#the-evangelists-kin) | 76 | — / — |
 | Abbot | Any distance diagonally; never takes | One colour (by its move) | [Conversion](#the-evangelists-kin) | 74 | — / — |
@@ -225,9 +225,16 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Advisor (Xiangqi) | One square diagonally | Area: its 3 × 3 palace | — | 2 | — / 5 |
 | Courier | One square in any direction | — | — | 9 | — / — |
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
+| Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward | One colour (by its move) | → King (Checkers) on the last rank | 4 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
 Chaturaji 2027.
+
+The Man is infantry from [edition](#editions) 26, *Stated* (2026-12-18: "Maybe they should be infantry, as per their
+normal movement instead of cavalry/artillary as per their abnormal capture movement ... Let's make it infantry"):
+it moves as a Pawn does, and its capture, a hop over the piece taken, is a power, priced as one. So it moves on the
+infantry's die, stands with the infantry, and may be promoted at the far edge into a captured piece; that premium
+(the Rook's 14 less its 4, over 8: 1) makes it 5. Before, it was artillery, at 4.
 
 ### Heavy / Slider
 
@@ -242,7 +249,7 @@ Chaturaji 2027.
 | Dragon Horse (Shogi) | Any distance diagonally, or one square orthogonally | — | — | 17 | — / — |
 | Rook (Western) | Any distance orthogonally | — | — | 14 | — / — |
 | Bishop (Western) | Any distance diagonally | One colour (by its move) | — | 12 | — / — |
-| Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 14 | — / — |
+| Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 7 | — / — |
 
 ### Cavalry / Leaper
 
@@ -254,7 +261,7 @@ Chaturaji 2027.
 | Knight (Shogi) | Leaps 2+1, only forward: two squares straight forward and one to either side; → Gold General in the far three ranks | — | 3 | — / — |
 | Camel | Leaps 3+1 | One colour (by its move) | 7 | — / — |
 | Horse | Leaps 2+1 | Move: the first square of the two-square leg must be empty | 7 | 2 / — |
-| Elephant (Janggi) | One orthogonal step, then two diagonal steps outward | Move: each cell on the way must be empty | 7 | 2 / — |
+| Elephant (Janggi) | Leaps 3+2, as the Zebra, but along a bent path: one orthogonal step, then two diagonal steps outward | Move: each cell on the way must be empty | 7 | 2 / — |
 | Giraffe | Leaps 4+1 | — | 4 | — / — |
 | Elephant (Alfil) | Leaps 2+2 diagonally | One cell in eight (by its move) | 2 | — / — |
 | Threeleaper | Leaps three squares orthogonally | One cell in nine (by its move) | 2 | — / — |
@@ -265,7 +272,6 @@ Chaturaji 2027.
 
 | Piece | Moves | Captures | Restrictions | Value | Lifts |
 |---|---|---|---|---|---|
-| Man (Checkers) | One square diagonally forward | By [jumping](#jumping-and-custody), diagonally forward; → King (Checkers) on the last rank | One colour (by its move) | 4 | — / — |
 | Cannon (Xiangqi) | Any distance orthogonally | By hopping one piece, at any distance beyond | — | 10 | — / — |
 | Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 8 | 3 / — |
 | Grasshopper | Along any line, over the first piece met, to the cell just beyond | Same | Move: must hop, landing just beyond | 8 | 9 / — |
@@ -317,10 +323,13 @@ Their values, by the sheet's columns:
 
 | Piece | Leader | Reach | Premium | Powers | Limits | Value |
 |---|---|---|---|---|---|---|
-| King (Tafl) | 60 | 14 | 0 | +4 | −4 | 74 |
-| King (Checkers) | 60 | 4 | 0 | +5 | −2 | 67 |
-| Man | 0 | 2 | 0 | +4 | −2 | 4 |
-| Swede | 0 | 14 | 0 | +4 | −4 | 14 |
+| King (Tafl) | 60 | 14 | 0 | +4 | −10 | 68 |
+| King (Checkers) | 60 | 4 | 0 | +5 | −6 | 63 |
+| Man | 0 | 2 | 1 | +4 | −3 | 4 |
+| Swede | 0 | 14 | 0 | +4 | −11 | 7 |
+
+The limits are those [measured in play](#the-tafl-and-checkers-prices-measured), from edition 26; the reasoning below
+gave the ones before it.
 
 - Reach counts the cells a piece moves to or takes on. A jump takes on the cell next to the jumper, which its
   step reaches already, so a jump adds no reach.
@@ -370,6 +379,24 @@ From [edition 5](#editions):
 
 A game of an earlier edition still prices and scores them as before. The Man's later price, without the
 [leader promotion bonus](#leader-promotion-bonus), was changed in place.
+
+#### The Tafl and Checkers prices, measured
+
+The user, 2026-12-18: "prioritizing checking the values for both the Tafl and checker pieces"; "The outliers are
+defined by their price which should follow their value as pieces." So, *Proposed*, their prices follow what they
+earned in 200 mixed games on the medium board (Ragnar, Palamedes, Philidor, Sage and Tactician; per piece and game
+it was dealt in, the points it took, and how often it was taken; a piece taken by custody credited to the
+custodian that moved, the points of those whose partner moved, 1,607 in all, to neither):
+
+| Piece | Price before | Points taken | Lost | Earns as | Price from edition 26 |
+|---|---|---|---|---|---|
+| Swede | 14 | 7.4 | 72% | the Noble (6), 6.2, and the Zebra (8), 8.4; the Rook, at 14, 58.6 | 7 |
+| King (Tafl) | 74 | 11.6 | 89% | the Western King (70), 10.3, lost 65% | 68 |
+| King (Checkers) | 67 | 3.7 | 99% | below the Silver General (65), 4.6; the Gold (66), 13.7 | 63 |
+| Man | 5 | 4.1 | 53% | the Makruk Pawn (4), 4.9, and the Courtier (4), 5.4 | 4 |
+
+The difference is taken from their limits: a custodian, which never takes alone, and a jumper, which needs the cell
+beyond empty, are held back more than first guessed. The Man stays an outlier among the infantry, by its price.
 
 ### The Berolina Pawn, the Manchu Chariot and the Courier
 
@@ -529,7 +556,9 @@ A piece repriced since keeps its old value for a game of an earlier edition, in 
 budget and in what capturing it scores. Edition 5 repriced the four pieces that take several at once
 ([above](#jumping-and-custody)). From it, a quick army's budget is the designer's formula
 ([roadmap](roadmap.md)). From edition 6, a chain of jumps is played jump by jump. Edition 7 repriced the Guard
-([below](#the-guards-palace-lines)).
+([below](#the-guards-palace-lines)). From edition 26, the Man is infantry, artillery before
+([above](#infantry)): a piece whose class changed keeps its old class for a game of an earlier edition, in the dice,
+the deal and its price.
 
 ### The Guard's palace lines
 

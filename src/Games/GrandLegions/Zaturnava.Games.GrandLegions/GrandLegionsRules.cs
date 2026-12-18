@@ -221,6 +221,8 @@ public static class GrandLegionsRules
             Game = game.Game,
             Heavies = Heavies,
             Promotables = Promotables,
+            PromotableSince = PromotableSince,
+            DiceBefore = DiceBefore(dice),
             Swappers = Swappers,
             MayPromoteAtSide = true,
             OwnPromotions = OwnPromotionsOn(QuickTerrain.BoardOf(game, 0)),
@@ -272,18 +274,40 @@ public static class GrandLegionsRules
         return (state, grid, move) => river(state, grid, move) && PalaceConfinement.MayMove(state, move);
     }
 
-    /// <summary>The dice as kinds: each value lets every piece of the classes it names move.</summary>
-    public static DiceProfile DiceOf([Required] ClassDice dice) =>
+    /// <summary>
+    /// The dice as kinds: each value lets every piece of the classes it names move, each piece of its class in a game
+    /// of <paramref name="edition"/> (<see cref="GrandPiece.ClassAt"/>; as it is now, if none is given).
+    /// </summary>
+    public static DiceProfile DiceOf([Required] ClassDice dice, int edition = int.MaxValue) =>
         new(
             dice.Sides,
             dice.Classes.ToImmutableDictionary(
                 face => face.Key,
                 face => GrandLegionsPieces.Catalogue
-                    .Where(piece => face.Value.Contains(piece.Class))
+                    .Where(piece => face.Value.Contains(piece.ClassAt(edition)))
                     .Select(piece => piece.Id)
                     .ToImmutableHashSet()
             )
         );
+
+    /// <summary>
+    /// The dice before each edition a piece changed class in, as a game of an edition before it has them: the Man on
+    /// the artillery's face till <see cref="GrandLegionsPieces.ManInfantry"/>.
+    /// </summary>
+    private static ImmutableSortedDictionary<int, DiceProfile> DiceBefore(ClassDice dice) =>
+        GrandLegionsPieces.Catalogue
+            .SelectMany(piece => piece.EarlierClasses.Keys)
+            .Distinct()
+            .ToImmutableSortedDictionary(edition => edition, edition => DiceOf(dice, edition - 1));
+
+    /// <summary>
+    /// The edition each piece became infantry in, and so promoted at the far edge, for a piece that was of another
+    /// class before: the Man, from <see cref="GrandLegionsPieces.ManInfantry"/>.
+    /// </summary>
+    private static ImmutableDictionary<PieceKindId, int> PromotableSince =>
+        GrandLegionsPieces.Catalogue
+            .Where(piece => piece is { Class: PieceClass.Infantry, EarlierClasses.Count: > 0 })
+            .ToImmutableDictionary(piece => piece.Id, piece => piece.EarlierClasses.Keys.Max());
 
     /// <summary>"Infantry or Leader".</summary>
     private static string NameOf(ImmutableHashSet<PieceClass> classes) =>
