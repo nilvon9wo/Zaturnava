@@ -201,6 +201,34 @@ public sealed class TacticianBotTest
         Assert.Equal(chosen == "roll" ? ChanceRules.Roll : ChanceRules.Deliberate, action);
     }
 
+    [Theory]
+    [InlineData(3, "roll")]
+    [InlineData(4, "move")]
+    public async Task Decide_PlanningTheTurn_WhenItMayRollOrMoveForCertain_WeighsTheTurnsTheDiceGive(
+        int certain,
+        string chosen
+    )
+    {
+        // Arrange - as above, planning the turn: the roll worth the turns each fall of the die gives, 3 or 6, against
+        // the certain move, not the roll as it stands, before any move (arena 83, 2026-12-19: it almost never rolled)
+        DecisionRequest request = new ChanceRules(certain).Request();
+        TacticianBot tactician = new(
+            new Random(Seed),
+            TacticianBot.Budget,
+            TacticianBot.Width,
+            Nothing with { Score = 1 }
+        )
+        {
+            PlansTheTurn = true,
+        };
+
+        // Act
+        GameAction action = await tactician.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(chosen == "roll" ? ChanceRules.Roll : ChanceRules.Deliberate, action);
+    }
+
     [Fact]
     public async Task Decide_WhenItWeighsARollAtItsAverage_RollsForMoreThanItCouldMakeForCertain()
     {

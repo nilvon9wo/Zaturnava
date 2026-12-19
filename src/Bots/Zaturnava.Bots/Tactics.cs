@@ -148,9 +148,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             .. rolled.Select((each, at) => (
                 each.Action,
                 each.After,
-                outcomes[at].IsEmpty
-                    ? each.Worth
-                    : Foresight.Weighed(outcomes[at], surest, this.Hand)
+                Foresight.Weighed(outcomes[at], surest, this.Hand)
             )),
         ];
     }
@@ -268,16 +266,16 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         );
 
         /// <summary>
-        /// Whether the action that led to the state was the bot's roll: a gamble, weighed against the best it could
-        /// do for certain (<see cref="Foresight.Weighed"/>).
-        /// </summary>
-        /// <summary>
         /// Whether the turn is still the bot's to plan: its own move, the game going on (none waits on a game over),
         /// no dice awaited, and time left.
         /// </summary>
         private bool IsPlanning(GameState state) =>
             state.AwaitedDice is null && state.DecidingSeat.Equals(this._request.Seat) && !this._deadline.IsPast;
 
+        /// <summary>
+        /// Whether the action that led to the state was the bot's roll: a gamble, weighed against the best it could
+        /// do for certain (<see cref="Foresight.Weighed"/>).
+        /// </summary>
         public bool IsRoll(GameState state) =>
             state.AwaitedDice is not null && state.DecidingSeat.Equals(this._request.Seat);
 
@@ -296,19 +294,16 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         ];
 
         /// <summary>
-        /// What each way the bot's dice could fall makes of its turn, planned to its end (<see cref="TurnEnd"/>), with
-        /// how likely it is; none, if the time is up already.
+        /// What each way the bot's dice could fall makes of its turn, planned to its end (<see cref="TurnEnd"/>, which
+        /// plans no further once the time is up), with how likely it is.
         /// </summary>
         public ImmutableList<(double Chance, double Worth)> RolledTurnEnds(GameState state) =>
-            this._deadline.IsPast
-                ? []
-                :
-                [
-                    .. Foresight.Outcomes(state.AwaitedDice!).Select(outcome => (
-                        outcome.Chance,
-                        this.TurnEnd(this.Apply(state, new DiceAction(this._request.Seat, outcome.Values)))
-                    )),
-                ];
+        [
+            .. Foresight.Outcomes(state.AwaitedDice!).Select(outcome => (
+                outcome.Chance,
+                this.TurnEnd(this.Apply(state, new DiceAction(this._request.Seat, outcome.Values)))
+            )),
+        ];
 
         public GameState Apply(GameState state, GameAction action)
         {
