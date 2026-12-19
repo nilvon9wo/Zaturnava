@@ -6,11 +6,42 @@
 # working or idle, and shows the control file and the arena queue.
 #
 #     wsl -d Ubuntu -- bash scripts/wsl-overnight-status.sh [seconds to sample, default 10]
+#
+# Or it waits for a queued arena to end, so that a watcher run in the background is told the moment it does: it
+# returns when the arena's results are in done, or the arena is in failed or cancelled, or the run is gone, or the
+# hours given (default 12) have passed, and prints which.
+#
+#     wsl -d Ubuntu -- bash scripts/wsl-overnight-status.sh --wait <arena number or name> [hours, default 12]
 set -u -o pipefail
 cd "$(dirname "$0")/.." || exit 1
-sample="${1:-10}"
 
 say() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+
+if [ "${1:-}" = "--wait" ]; then
+    arena="${2:?the arena number or name to wait for}"
+    deadline=$(( $(date +%s) + ${3:-12} * 3600 ))
+    queue=artifacts/overnight/queue
+    while :; do
+        for found in "$queue"/done/"$arena"*.results.json "$queue"/failed/"$arena"*.json \
+            "$queue"/cancelled/"$arena"*.json; do
+            if [ -e "$found" ]; then
+                say "arena $arena ended: $found"
+                [ "${found%.results.json}" != "$found" ] && cat "$found"
+                exit 0
+            fi
+        done
+        if ! pgrep -f 'bash scripts/wsl-overnight.sh' > /dev/null; then
+            say "the overnight run is NOT running; arena $arena has not ended"
+            exit 3
+        fi
+        if [ "$(date +%s)" -ge "$deadline" ]; then
+            say "arena $arena has not ended in ${3:-12} hours"
+            exit 4
+        fi
+        sleep 60
+    done
+fi
+sample="${1:-10}"
 
 runs="$(pgrep -f 'bash scripts/wsl-overnight.sh' || true)"
 if [ -z "$runs" ]; then
