@@ -6,21 +6,24 @@ namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
 public sealed class BotRatingsTest
 {
     [Fact]
-    public void Rated_WhenAsked_RatesEveryBotAtChaturaji2027WithRandomAt1000()
+    public void Rated_WhenAsked_RatesEveryBotExpectedAtChaturaji2027WithRandomAt1000()
     {
-        // Arrange - nothing beyond the ratings kept
+        // Arrange - the bots expected to be rated; others newly rated (by the rating job) may be too (the user,
+        // 2026-12-19: tests need only know "bots we expect to be rated are rated"; a wrong rating is a backlog item,
+        // not a blocker)
+        ImmutableList<string> expected =
+        [
+            "argus", "athena", "croesus", "echo", "epimetheus", "icarus", "midas", "morpheus", "narcissus", "phaethon",
+            "pythia", "random", "sage", "solomon", "tactician", "tantalus",
+        ];
 
         // Act
         ImmutableDictionary<string, int> rated = BotRatings.Rated["chaturaji-2027"];
 
         // Assert
         Assert.Equal(
-            (
-                "argus,athena,croesus,echo,epimetheus,icarus,midas,morpheus,narcissus,phaethon,pythia,random,sage,"
-                    + "solomon,tactician,tantalus",
-                1000
-            ),
-            (string.Join(",", rated.Keys.Order(StringComparer.Ordinal)), rated[RandomBot.BotId])
+            (string.Empty, 1000),
+            (string.Join(",", expected.Where(bot => !rated.ContainsKey(bot))), rated[RandomBot.BotId])
         );
     }
 

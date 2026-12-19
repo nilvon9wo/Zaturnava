@@ -78,6 +78,9 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId Abbot = new("abbot");
     public static readonly PieceKindId Apostle = new("apostle");
     public static readonly PieceKindId Prophet = new("prophet");
+    public static readonly PieceKindId ShogiRook = new("shogi-rook");
+    public static readonly PieceKindId ShogiBishop = new("shogi-bishop");
+    public static readonly PieceKindId ShogiKing = new("shogi-king");
 
     /// <summary>The edition of the catalogue the Checkers and Tafl pieces came with (2026-11-13).</summary>
     private const int CheckersAndTafl = 1;
@@ -145,6 +148,16 @@ public static class GrandLegionsPieces
     public const int TaflAndCheckersRepriced = 26;
 
     /// <summary>
+    /// The edition Shogi gained a King, a Rook and a Bishop of its own, mercenaries as all its pieces are, the Western
+    /// King, Rook and Bishop no longer counted as Shogi's (the user, 2026-12-19, report 2e56492e: "If shogi should
+    /// have a rook-like piece and a bishop-like piece, we need to create additional pieces for this because all shogi
+    /// pieces should be mercenaries but the ones we have should not be mercenaries"; of its King: "If we need to be
+    /// able to deal the piece, then it needs its own since it needs to start as a mercenary and be valued
+    /// accordingly").
+    /// </summary>
+    public const int ShogiSliders = 28;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -164,12 +177,13 @@ public static class GrandLegionsPieces
         Piece(DragonKing, "Dragon King (Shogi)", Leader, Shogi, OrthogonalSlide, DiagonalStep),
         Piece(FairyGeneral, "Fairy General", Leader, Fairy, Step(DirectionSets.Any), KnightLeap),
         // The pieces other games play too, under their own names (Proposed, 2026-11-20, as moving alike; the user's
-        // word: such pieces, left out as redundant, count as those games' own): Makruk's Khun and Shogi's King the
-        // Western King; Makruk's Met the Courtier; Makruk's Ma the Knight; Makruk's Ruea, Shogi's Rook, and the
-        // Chariots of Xiangqi and Janggi (whose palace lines aside) the Rook; Shogi's Bishop the Bishop; Janggi's
-        // Horse Xiangqi's.
+        // word: such pieces, left out as redundant, count as those games' own): Makruk's Khun the Western King;
+        // Makruk's Met the Courtier; Makruk's Ma the Knight; Makruk's Ruea and the Chariots of Xiangqi and Janggi
+        // (whose palace lines aside) the Rook; Janggi's Horse Xiangqi's. Shogi's King, Rook and Bishop were the Western
+        // King, Rook and Bishop till ShogiSliders, and are its own since, as its pieces are mercenaries.
         Piece(WesternKing, "King (Western)", Leader, Western, Step(DirectionSets.Any))
-            .Also(Makruk, Shogi),
+            .Also(Makruk)
+            .AlsoBefore(ShogiSliders, Shogi),
         Piece(XiangqiGeneral, "General (Xiangqi)", Leader, Xiangqi, OrthogonalStep)
             .Restricted(Confined(5)),
         Piece(JanggiGeneral, "General (Janggi)", Leader, Janggi, OrthogonalStep)
@@ -275,11 +289,13 @@ public static class GrandLegionsPieces
         Piece(Chancellor, "Chancellor", Heavy, Fairy, OrthogonalSlide, KnightLeap),
         Piece(DragonBishop, "Dragon Bishop", Heavy, Fairy, DiagonalSlide, KnightLeap),
         Piece(DragonHorse, "Dragon Horse (Shogi)", Heavy, Shogi, DiagonalSlide, OrthogonalStep),
+        // Shogi's own Rook and Bishop since ShogiSliders, mercenaries as all its pieces are; these Shogi's too before
         Piece(Rook, "Rook (Western)", Heavy, Western, OrthogonalSlide)
-            .Also(Makruk, Shogi, Xiangqi, Janggi),
+            .Also(Makruk, Xiangqi, Janggi)
+            .AlsoBefore(ShogiSliders, Shogi),
         Piece(Bishop, "Bishop (Western)", Heavy, Western, DiagonalSlide)
             .Restricted(ColourBound(OneColour))
-            .Also(Shogi),
+            .AlsoBefore(ShogiSliders, Shogi),
         Piece(Swede, "Swede", Heavy, Tafl, OrthogonalSlide.MoveOnly())
             .Since(CheckersAndTafl)
             .ValuedBefore(MultipleCapturesRepriced, 11)
@@ -366,6 +382,19 @@ public static class GrandLegionsPieces
             )
             .Since(BerolinaManchuAndCourier)
             .FairySince(VariantsFairy, Xiangqi),
+        // Shogi's Hisha and Kaku (ShogiSliders): moving as the Rook and the Bishop do, but Shogi's, so mercenaries;
+        // promoting as in Shogi, the Rook into the Dragon King, the Bishop into the Dragon Horse. Listed last, as they
+        // came into the catalogue, so that the armies dealt before stay as they were.
+        Piece(ShogiRook, "Rook (Shogi)", Heavy, Shogi, OrthogonalSlide)
+            .Promoting(DragonKing)
+            .Since(ShogiSliders),
+        Piece(ShogiBishop, "Bishop (Shogi)", Heavy, Shogi, DiagonalSlide)
+            .Restricted(ColourBound(OneColour))
+            .Promoting(DragonHorse)
+            .Since(ShogiSliders),
+        // Shogi's Osho, stepping as the Western King does, but Shogi's, so a mercenary (ShogiSliders).
+        Piece(ShogiKing, "King (Shogi)", Leader, Shogi, Step(DirectionSets.Any))
+            .Since(ShogiSliders),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>
@@ -437,7 +466,10 @@ public static class GrandLegionsPieces
             .Add(Missionary, "compass-cross")
             .Add(Abbot, "saltire")
             .Add(Apostle, "leaping-cross")
-            .Add(Prophet, "star-cross");
+            .Add(Prophet, "star-cross")
+            .Add(ShogiRook, "rook")
+            .Add(ShogiBishop, "bishop")
+            .Add(ShogiKing, "king");
 
     /// <summary>
     /// The abbreviation every piece bears beneath its symbol, beside its class's emblem, each its own (Stated: an
@@ -498,7 +530,10 @@ public static class GrandLegionsPieces
             .Add(Missionary, "Ms")
             .Add(Abbot, "Ab")
             .Add(Apostle, "Ap")
-            .Add(Prophet, "Pr");
+            .Add(Prophet, "Pr")
+            .Add(ShogiRook, "RS")
+            .Add(ShogiBishop, "BS")
+            .Add(ShogiKing, "KS");
 
     /// <summary>
     /// What sort of beast each Cavalry piece is, for people sorting them (Proposed): the Knight's kin, horses; the

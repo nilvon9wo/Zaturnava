@@ -41,6 +41,17 @@ only in part, what is left is in the backlog, and its history here. The playtest
   four times in five, and the Rook is the Western heavies' only core piece. An army of one family's pieces now draws
   each class's pieces evenly, each the less likely the more of it the army holds; a game dealt before replays as it
   was.
+- **Shogi's own Rook and Bishop** (report 2e56492e, edition 28). *Stated*: "Why does Musashi have non-shogi
+  piece?"; "There are bishops and a rook which are not mercenaries"; "all shogi pieces should be mercenaries but the
+  ones we have should not be mercenaries"; with "suitable promotions from Bishop (Shogi) to Dragon Horse and from Rook
+  (Shogi) to Dragon King"; of the King: "it needs its own since it needs to start as a mercenary". The Western King,
+  Rook and Bishop had counted as Shogi's since 2026-11-20, so Musashi was dealt them. Now King (Shogi), Rook (Shogi)
+  and Bishop (Shogi) are Shogi's own, mercenaries, the Rook and Bishop promoting in the far three ranks; the Western
+  ones are no longer Shogi's. And a mercenary costs less than a loyal piece (the user: "Why would someone ever choose
+  the mercenary which is not guaranteed loyalty then?"): a twentieth of its price off, at least 1 (a tenth was "a bit
+  too cheap"); and a mercenary moving as a loyal piece costs at least 1 less than it (Rook (Shogi) 13, Bishop (Shogi)
+  11). A game dealt before
+  replays as it was.
 
 ## Asked 2026-12-17
 

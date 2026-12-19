@@ -394,8 +394,8 @@ public sealed class GrandLegionsRulesTest
     [Fact]
     public void WorthOf_WhenAsked_IsThePiecesPriceOnTheGamesBoard()
     {
-        // Arrange - the Dragon King, 78 on 8 × 8, and so on 12 × 12 too (the user, 2026-11-29: "the 8x8 price on every
-        // board")
+        // Arrange - the Dragon King, 74 on 8 × 8 (78, a twentieth off as a mercenary since edition 28), and so on
+        // 12 × 12 too (the user, 2026-11-29: "the 8x8 price on every board")
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Large);
 
         // Act
@@ -405,7 +405,7 @@ public sealed class GrandLegionsRulesTest
         );
 
         // Assert
-        Assert.Equal((78, "Dragon King (Shogi)"), worth);
+        Assert.Equal((74, "Dragon King (Shogi)"), worth);
     }
 
     [Fact]

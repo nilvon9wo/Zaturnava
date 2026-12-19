@@ -142,22 +142,22 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     public async Task Catalog_WhenAsked_OffersAsHardAtChaturaji2027OnlyBotsRatedHardThere()
     {
         // Arrange - the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be
-        // tested as hard and rated as hard"; the shipped ratings rate Athena, Pythia, Sage and Tactician there
+        // tested as hard and rated as hard"; the shipped ratings rate Athena, Pythia, Sage and Tactician there, and
+        // others newly rated hard may join them (the user, 2026-12-19: tests need only know "bots we expect to be hard
+        // are hard")
+        ImmutableList<string> expected = ["athena", "pythia", "sage", "tactician"];
 
         // Act
         CatalogDto catalog = await this._client.Catalog(this._cancellation);
 
         // Assert - and no bot built hard or easy rated otherwise, but for the defects known
-        Assert.Equal(
-            "athena,pythia,sage,tactician",
-            string.Join(
-                ",",
-                catalog.Bots
-                    .Where(bot => bot.Grades.GetValueOrDefault(ZaturnavaServer.Chaturaji2027) == BotGrades.Hard)
-                    .Select(bot => bot.Id)
-                    .Order(StringComparer.Ordinal)
-            )
-        );
+        ImmutableHashSet<string> hard =
+        [
+            .. catalog.Bots
+                .Where(bot => bot.Grades.GetValueOrDefault(ZaturnavaServer.Chaturaji2027) == BotGrades.Hard)
+                .Select(bot => bot.Id),
+        ];
+        Assert.Equal(string.Empty, string.Join(",", expected.Where(bot => !hard.Contains(bot))));
         ImmutableList<string> unmet =
         [
             .. (
@@ -683,7 +683,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Theory]
-    [InlineData(null, null, "30,30,30,30")]
+    [InlineData(null, null, "31,31,31,31")]
     [InlineData("diverse", 9, "9,9,9,9")]
     [InlineData("stronger", null, "-1,-1,-1,-1")]
     [InlineData("random", null, "?")]
@@ -696,8 +696,8 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     )
     {
         // Arrange - the user's issue 675: diverse by default, the small board's recommended starting points kept back
-        // (2026-12-18: the purists' budget of 129 less the mixed army's 105, and a tenth more); stronger told as -1;
-        // the random ones checked only for being dealt
+        // (2026-12-18: the purists' budget less the mixed army's, and a tenth more; 31 since mercenaries cost less,
+        // edition 28); stronger told as -1; the random ones checked only for being dealt
         CreateGameRequest request = new("grand-legions-small", [null, "random", "random", "random"])
         {
             Surplus = surplus,

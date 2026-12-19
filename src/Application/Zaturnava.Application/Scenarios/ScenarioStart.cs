@@ -88,10 +88,12 @@ public static class ScenarioStart
     /// pays for that, no piece is raised away unless another of its kind stays but in an army dealt for stronger
     /// pieces, and every piece is at least a hundredth of its class's draws (the same day); 26, since the Man is
     /// infantry, moving on the infantry's die and promoted at the far edge as they are, artillery before (the same
-    /// day); 27, since allies who both take part in a capture share its points (the same day). A game dealt before
-    /// says none, and is 0.
+    /// day); 27, since allies who both take part in a capture share its points (the same day); 28, since Shogi has a
+    /// King, a Rook and a Bishop of its own, mercenaries, the Rook and Bishop promoting into the Dragon King and the
+    /// Dragon Horse, and the Western King, Rook and Bishop are no longer Shogi's (2026-12-19, report 2e56492e). A
+    /// game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 27;
+    public const int Edition = 28;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

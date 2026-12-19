@@ -537,7 +537,8 @@ drawn simply, a shape for its class and a letter for its kind.
   say) playing an army of its game's pieces shows them by that game's names (the Western Rook as Makruk's Ruea), and
   the card makes clear the name is an alias. Makruk is only the example (the user, 2026-11-26: "there are likely
   similar gaps for pieces for other games"): seven pieces are played by other games too (`.Also` in
-  `GrandLegionsPieces`: the Western King by Makruk and Shogi, the Rook by Makruk, Shogi, Xiangqi and Janggi, the
+  `GrandLegionsPieces`: the Western King by Makruk, the Rook by Makruk, Xiangqi and Janggi (Shogi has its own King,
+  Rook and Bishop since edition 28, as its pieces are mercenaries), the
   Knight, the Courtier, the Xiangqi Horse by Janggi, and others), and every family's names are wanted. The pieces'
   data knows only which other games play a piece (`PieceGuide.AlsoIn`), not what they call it; only Makruk's Khun,
   Met, Ma and Ruea are named, in a comment. Also to check: pieces left out as redundant that some game plays and are
