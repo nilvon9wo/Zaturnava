@@ -987,6 +987,54 @@ public sealed class StrategicPositionsTest
         );
     }
 
+    [Theory]
+    [InlineData(SageBot.BotId)]
+    [InlineData(TacticianBot.BotId)]
+    [InlineData(AthenaBot.BotId)] // Pythia not yet: docs/backlog.md, "Seated Rajas"
+    public async Task Strong_WhenItsRajaHoldsAThroneOfNothingWhoseRajaMayEscape_DoesNotStayOnIt(string bot)
+    {
+        // Arrange - the user, 2026-12-19: "each role is an independent event with equal probability of making that
+        // 1-in-18 chance even immediately after the raja took the throne. The only advantage to sitting on the throne
+        // after taking it is to control pieces -- but that is no advantage if there are no pieces to control... it
+        // might be a good idea to get off the throne". Black's Raja on Yellow's throne, a5; Yellow has nothing on the
+        // board, its Raja Black's prisoner, free to escape onto the throne on 5-5 or 6-6; played with dice, Black yet
+        // to roll or move, with nothing else to do
+        Piece raja = new(new PieceId(1), Chaturaji2027Pieces.Raja, Black);
+        CellId throne = this._rules.Thrones[Yellow];
+        GameState state = this.DecidingWithDice(
+            Black,
+            [
+                (throne, raja),
+                (this._rules.Thrones[Red], new Piece(new PieceId(6), Chaturaji2027Pieces.Raja, Red)),
+                (this._rules.Thrones[Green], new Piece(new PieceId(7), Chaturaji2027Pieces.Raja, Green)),
+                (CellAt(7, 7), new Piece(new PieceId(10), Chaturaji2027Pieces.Pawn, Red)),
+                (CellAt(6, 7), new Piece(new PieceId(11), Chaturaji2027Pieces.Pawn, Red)),
+                (CellAt(7, 6), new Piece(new PieceId(12), Chaturaji2027Pieces.Pawn, Red)),
+                .. FarPawns,
+            ]
+        ) with
+        {
+            Prisoners = [new Prisoner(new Piece(new PieceId(5), Chaturaji2027Pieces.Raja, Yellow), Black)],
+        };
+        DecisionRequest request = new(this._rules, state, Black, this._rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> actions =
+        [
+            .. await Task.WhenAll(
+                Enumerable.Range(1, 5).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
+            ),
+        ];
+
+        // Assert - the Raja off the throne, or rolling to move it (not standing pat)
+        Assert.True(
+            actions.All(action => action is RollAction
+                || this._rules.ApplyLegal(state, action).State.Position.PieceAt(throne) != raja
+            ),
+            "Assert. " + string.Join(" | ", actions)
+        );
+    }
+
     /// <summary>Whether the seat's Raja is on the board a king's step from its throne.</summary>
     private bool ReachesThrone(GameState state, SeatId seat)
     {
@@ -1006,11 +1054,12 @@ public sealed class StrategicPositionsTest
         // Arrange - the user's game 078a448e (2026-11-28): Black's Raja on Yellow's throne, a5, Yellow's Raja on the
         // board; "If it was captured and then escaped, it would escape to the throne, capturing my raja". Green's
         // Elephant on b5 may take Yellow's Raja on f5: it leaves it, with Black on the throne; with Black's Raja at
-        // home, nothing is at risk, and it takes it. Yellow's Pawns, far off, keep it from being an endgame
+        // home, nothing is at risk, and it takes it. Yellow's Pawns, far off, keep it from being an endgame. Played
+        // with dice, Green yet to roll or move: without them no prisoner escapes, and taking it costs nothing
         bool takes = !isHeld;
         CellId elephant = CellAt(1, 4);
         CellId raja = CellAt(5, 4);
-        GameState state = this.Deciding(
+        GameState state = this.DecidingWithDice(
             Green,
             [
                 (elephant, new Piece(new PieceId(1), Chaturaji2027Pieces.Elephant, Green)),
@@ -1079,13 +1128,18 @@ public sealed class StrategicPositionsTest
 
     /// <summary><paramref name="seat"/> to decide, without dice, with only these pieces on the board.</summary>
     private GameState Deciding(SeatId seat, params (CellId Cell, Piece Piece)[] pieces) =>
-        this._rules.WithoutDice(
-            this._rules.CreateInitialState() with
-            {
-                RollOff = [],
-                AwaitedDice = null,
-                DecidingSeat = seat,
-                Position = pieces.Aggregate(Position.Empty, (board, placed) => board.Place(placed.Cell, placed.Piece)),
-            }
-        );
+        this._rules.WithoutDice(this.DecidingWithDice(seat, pieces));
+
+    /// <summary>
+    /// <paramref name="seat"/> to decide, with dice, yet to roll or move, with only these pieces on the board.
+    /// </summary>
+    private GameState DecidingWithDice(SeatId seat, params (CellId Cell, Piece Piece)[] pieces) =>
+        this._rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = seat,
+            Dice = [],
+            Position = pieces.Aggregate(Position.Empty, (board, placed) => board.Place(placed.Cell, placed.Piece)),
+        };
 }

@@ -629,8 +629,13 @@ internal static class Careful
         return share * allied * StakeOf(request.Rules, state, request.Seat);
     }
 
-    /// <summary>How many rounds <see cref="EscapeThreat"/> counts the chance of an escape over.</summary>
-    internal const int EscapeRounds = 6;
+    /// <summary>
+    /// How many rounds <see cref="EscapeThreat"/> counts the chance of an escape onto a held throne over: as long as
+    /// a throne is held, often most of a game. Twelve, at a Raja's one in eighteen, is the half chance six were at the
+    /// one in nine counted before 2026-12-19, which kept an ally from taking the throne's owner's Raja (the user's game
+    /// 078a448e, <c>StrategicPositionsTest</c>, played with dice).
+    /// </summary>
+    internal const int EscapeRounds = 12;
 
     /// <summary>
     /// What the team's leaders on enemy thrones stand to lose to an escape. A piece on the board never escapes; but
