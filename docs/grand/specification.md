@@ -438,7 +438,7 @@ commanding every piece, a ransom's point for each prisoner, 2 for a Raja) were r
   The cost is the piece's own: another of its kind costs what its own past makes it.
 - **Stated.** Taking a mercenary still scores its kind's value, whatever it was hired for.
 - **Stated (2026-12-19), the share Proposed.** From edition 28, a mercenary is priced below a loyal piece, as it
-  may be hired away: a twentieth of its price off, at least 1 ([pieces.md](pieces.md#mercenaries-prices)). Its price is
+  may be hired away: a twentieth of its price off, at least 1, and at least 1 below a loyal piece it moves as ([pieces.md](pieces.md#mercenaries-prices)). Its price is
   its value in play, so what taking it scores and what hiring it first costs are counted from that price.
 - **Stated.** A mercenary stays one when promoted, whatever it becomes: a leader, another game's
   piece, a piece of another army. Promotion never lowers its cost; promoted into a piece worth

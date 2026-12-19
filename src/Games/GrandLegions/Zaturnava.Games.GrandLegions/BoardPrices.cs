@@ -32,6 +32,19 @@ public static class BoardPrices
     private static readonly ConcurrentDictionary<int, ImmutableDictionary<PieceKindId, int>> Priced = new();
 
     /// <summary>
+    /// The mercenaries moving as a loyal piece does, each with that piece: from <see cref="MercenariesDiscounted"/>
+    /// on, each costs at least 1 less than its loyal twin, whatever its own promotion adds (Proposed, as the user
+    /// asked, 2026-12-19: "Even though there is some extra possibility to promote the shogi rook and bishop to
+    /// general, it still doesn't make great sense that these pieces should have identical prices to their western
+    /// loyal counterparts. Perhaps their pieces should each drop by 1?").
+    /// </summary>
+    private static readonly ImmutableDictionary<PieceKindId, PieceKindId> LoyalTwins =
+        ImmutableDictionary<PieceKindId, PieceKindId>.Empty
+            .Add(GrandLegionsPieces.ShogiKing, GrandLegionsPieces.WesternKing)
+            .Add(GrandLegionsPieces.ShogiRook, GrandLegionsPieces.Rook)
+            .Add(GrandLegionsPieces.ShogiBishop, GrandLegionsPieces.Bishop);
+
+    /// <summary>
     /// Each piece's price, on every board, as it is valued in a game of <paramref name="edition"/>
     /// (<see cref="GrandPiece.ValueAt"/>; as it is now, if none is given).
     /// </summary>
@@ -57,8 +70,9 @@ public static class BoardPrices
         ];
     }
 
-    private static ImmutableDictionary<PieceKindId, int> PricesIn(int edition) =>
-        GrandLegionsPieces.Catalogue.ToImmutableDictionary(
+    private static ImmutableDictionary<PieceKindId, int> PricesIn(int edition)
+    {
+        ImmutableDictionary<PieceKindId, int> hired = GrandLegionsPieces.Catalogue.ToImmutableDictionary(
             piece => piece.Id,
             piece => Hired(
                 piece,
@@ -69,6 +83,15 @@ public static class BoardPrices
                 )
             )
         );
+        return edition < MercenariesDiscounted
+            ? hired
+            : hired.SetItems(
+                LoyalTwins.Select(twins => KeyValuePair.Create(
+                    twins.Key,
+                    Math.Max(MinimumPrice, Math.Min(hired[twins.Key], hired[twins.Value] - 1))
+                ))
+            );
+    }
 
     /// <summary>
     /// The edition from which a mercenary costs less than a loyal piece (<see cref="MercenaryShare"/>), as Shogi gained

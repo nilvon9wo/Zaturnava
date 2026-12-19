@@ -49,7 +49,8 @@ only in part, what is left is in the backlog, and its history here. The playtest
   and Bishop (Shogi) are Shogi's own, mercenaries, the Rook and Bishop promoting in the far three ranks; the Western
   ones are no longer Shogi's. And a mercenary costs less than a loyal piece (the user: "Why would someone ever choose
   the mercenary which is not guaranteed loyalty then?"): a twentieth of its price off, at least 1 (a tenth was "a bit
-  too cheap"). A game dealt before
+  too cheap"); and a mercenary moving as a loyal piece costs at least 1 less than it (Rook (Shogi) 13, Bishop (Shogi)
+  11). A game dealt before
   replays as it was.
 
 ## Asked 2026-12-17

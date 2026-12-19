@@ -85,6 +85,30 @@ public sealed class BoardPricesTest
     }
 
     [Fact]
+    public void On_WhenAMercenaryMovesAsALoyalPiece_PricesItBelowThatPiece()
+    {
+        // Arrange - the user, 2026-12-19: "it still doesn't make great sense that these pieces should have identical
+        // prices to their western loyal counterparts. Perhaps their pieces should each drop by 1?"
+
+        // Act
+        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
+
+        // Assert - the Shogi Rook and Bishop a point below the Rook and Bishop; the Shogi King below already
+        Assert.Equal(
+            "13<14,11<12,65<70",
+            string.Join(
+                ',',
+                new[]
+                {
+                    (GrandLegionsPieces.ShogiRook, GrandLegionsPieces.Rook),
+                    (GrandLegionsPieces.ShogiBishop, GrandLegionsPieces.Bishop),
+                    (GrandLegionsPieces.ShogiKing, GrandLegionsPieces.WesternKing),
+                }.Select(twins => $"{prices[twins.Item1]}<{prices[twins.Item2]}")
+            )
+        );
+    }
+
+    [Fact]
     public void Catalogue_WhenAsked_PricesEachPiece()
     {
         // Act

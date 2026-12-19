@@ -597,14 +597,17 @@ price, and what taking it scores, are less:
 | Gold General (Shogi) | 66 | 63 |
 | Silver General (Shogi) | 65 | 62 |
 | Dragon Horse (Shogi) | 17 | 16 |
-| Rook (Shogi) | 15 | 14 |
-| Bishop (Shogi) | 13 | 12 |
+| Rook (Shogi) | 15 | 13 |
+| Bishop (Shogi) | 13 | 11 |
 | Lance (Shogi) | 4 | 3 |
 | Pawn (Shogi) | 3 | 2 |
 | Knight (Shogi) | 3 | 2 |
 
-In dealing, the Rook of Shogi, priced as the Western Rook, is core; its King, below the core leaders, and its Bishop,
-priced as the Western Bishop, are cheap outliers.
+A mercenary moving as a loyal piece does costs at least 1 less than it, whatever its own promotion adds, *Stated*
+(the user, 2026-12-19: "it still doesn't make great sense that these pieces should have identical prices to their
+western loyal counterparts. Perhaps their pieces should each drop by 1?"): the Rook (Shogi) 13 to the Rook's 14, the
+Bishop (Shogi) 11 to the Bishop's 12; the King (Shogi), 65, below the Western King's 70 already. So all three, below
+the core leaders and heavies, are cheap outliers in dealing.
 
 ### The Guard's palace lines
 

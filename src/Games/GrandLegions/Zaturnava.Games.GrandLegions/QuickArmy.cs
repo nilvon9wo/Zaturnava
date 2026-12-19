@@ -173,9 +173,9 @@ public static class QuickArmy
     /// the Xiangqi Cannon is core, as artillery would otherwise have only two. After the Tafl and Checkers pieces were
     /// repriced by what they earned (edition 26), the Tafl King and the Man core, the Checkers King and the Swede
     /// cheap outliers (the user, 2026-12-18: "on further reflection actually I think it makes good sense given what
-    /// they can and can't do in this game compared to the rest of their class"). Of Shogi's own pieces (edition 28),
-    /// mercenaries priced a little lower (<see cref="BoardPrices.MercenaryShare"/>), the Rook, priced as the Rook, is
-    /// core; the King, below the core leaders, and the Bishop, priced as the Bishop, are cheap outliers.
+    /// they can and can't do in this game compared to the rest of their class"). Shogi's own King, Rook and Bishop
+    /// (edition 28), mercenaries priced below the loyal pieces they move as (<see cref="BoardPrices.MercenaryShare"/>),
+    /// so below the core leaders and heavies, are cheap outliers.
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Core =
     [
@@ -184,7 +184,7 @@ public static class QuickArmy
         GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight, GrandLegionsPieces.Camel, GrandLegionsPieces.Horse,
         GrandLegionsPieces.JanggiElephant,
         GrandLegionsPieces.Chancellor, GrandLegionsPieces.DragonBishop, GrandLegionsPieces.DragonHorse,
-        GrandLegionsPieces.Rook, GrandLegionsPieces.ShogiRook,
+        GrandLegionsPieces.Rook,
         GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn, GrandLegionsPieces.JanggiGuard,
         GrandLegionsPieces.JanggiSoldier, GrandLegionsPieces.Courtier, GrandLegionsPieces.MakrukPawn,
         GrandLegionsPieces.XiangqiSoldier, GrandLegionsPieces.Man,
