@@ -663,10 +663,10 @@ public sealed class StrategicPositionsTest
         Assert.NotEqual(new MoveAction(Green, new CellId(61), new CellId(21)), action);
     }
 
-    /// <summary>The bot of <paramref name="id"/>, one of those strong enough to be a partner, by its seed.</summary>
     /// <summary>Pythia counting escapes (<see cref="EscapeWaryPythia"/>), a challenger.</summary>
     private const string EscapeWaryPythiaId = "pythia-escape-wary";
 
+    /// <summary>The bot of <paramref name="id"/>, one of those strong enough to be a partner, by its seed.</summary>
     private static IBotPlaying Strong(string id, int seed) =>
         id switch
         {
