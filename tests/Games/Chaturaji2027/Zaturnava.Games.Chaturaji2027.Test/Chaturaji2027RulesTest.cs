@@ -2973,6 +2973,23 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Fact]
+    public void DoublesChance_WhenAsked_IsHowOftenBothDiceShowOneValueNamingTheKind()
+    {
+        // Arrange - the user, 2026-12-19, of a Raja on an enemy throne whose owner's Raja is a prisoner: "if the player
+        // rolls the die, the raja will escape". A Raja is named by 5 and 6: it escapes on 5-5 or 6-6, not on 5-6
+        // (rules.md §7: "both dice show the same value"); a Boat, named by 1 alone, on 1-1
+
+        // Act
+        (double Raja, double Boat) doubles = (
+            this._rules.DoublesChance(Chaturaji2027Pieces.Raja),
+            this._rules.DoublesChance(Chaturaji2027Pieces.Boat)
+        );
+
+        // Assert
+        Assert.Equal((2 / 36.0, 1 / 36.0), doubles);
+    }
+
+    [Fact]
     public void MayOffer_WhenTheSeatHoldsAnotherSeatsPieceOnItsOwnTurn_IsTrue()
     {
         // Arrange

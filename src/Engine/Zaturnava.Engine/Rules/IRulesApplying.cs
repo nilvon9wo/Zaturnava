@@ -333,6 +333,13 @@ public interface IRulesApplying
     /// </summary>
     double TwiceChance(PieceKindId kind) => 0;
 
+    /// <summary>
+    /// How likely a seat's turn is to roll the doubles that let a prisoner of <paramref name="kind"/> escape: both dice
+    /// showing one same value, one naming the kind (Chaturaji 2027 rules.md §7), not merely two values both naming it,
+    /// which <see cref="TwiceChance"/> counts. Never, unless the ruleset says otherwise.
+    /// </summary>
+    double DoublesChance(PieceKindId kind) => 0;
+
     /// <summary>Whether a piece of <paramref name="kind"/> leads its army, as a Chaturaji 2027 Raja does.</summary>
     bool IsLeader(PieceKindId kind);
 

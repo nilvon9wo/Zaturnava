@@ -778,6 +778,13 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         return each * each;
     }
 
+    /// <summary>
+    /// Both dice of a turn showing one same value naming the kind (rules.md §7): with the weighted dice a Raja's 5-5
+    /// or 6-6, one in eighteen, where 5-6 lets it move twice but frees no prisoner.
+    /// </summary>
+    public double DoublesChance(PieceKindId kind) =>
+        (double)this._dice.Kinds.Count(face => face.Value.Contains(kind)) / (this._dice.Sides * this._dice.Sides);
+
     public bool IsLeader(PieceKindId kind) => this._control.IsLeader(kind);
 
     public bool IsHeavy(PieceKindId kind) => this._variant.Heavies.Contains(kind);

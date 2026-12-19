@@ -237,6 +237,36 @@ public sealed class ReportedBlundersTest
         Assert.Equal(isAtRisk, threat > 0);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void EscapeThreat_WhenTheThronesOwnRajaIsAPrisoner_CountsItsEscapeOnlyWithDice(bool isDiceOff, bool isAtRisk)
+    {
+        // Arrange - the user, 2026-12-19: "when the raja is sitting on the throne, if the corresponding Raja is
+        // captured, there is a ... chance if the player rolls the die, the raja will escape resulting in the sitting
+        // raja being lost". Black's Raja on Yellow's throne, Yellow's Raja Black's prisoner; with no dice, no doubles
+        Chaturaji2027Rules rules = new();
+        SeatId black = new(0);
+        SeatId yellow = new(1);
+        GameState start = rules.CreateInitialState();
+        Piece blacks = start.Position.PieceAt(rules.Thrones[black])!;
+        Piece yellows = start.Position.PieceAt(rules.Thrones[yellow])!;
+        ImmutableDictionary<CellId, Piece> rest =
+            start.Position.Occupants.RemoveRange([rules.Thrones[black], rules.Thrones[yellow]]);
+        GameState seated = start with
+        {
+            Position = new Position(rest).Place(rules.Thrones[yellow], blacks),
+            Prisoners = [new Prisoner(yellows, black)],
+        };
+        GameState state = isDiceOff ? rules.WithoutDice(seated) : seated;
+
+        // Act
+        double threat = Careful.EscapeThreat(new DecisionRequest(rules, state, black, []), state);
+
+        // Assert
+        Assert.Equal(isAtRisk, threat > 0);
+    }
+
     [Fact]
     public void Of_WhenAnEscapedPieceWouldBeTakenAtOnce_DoesNotLetItEscape()
     {
