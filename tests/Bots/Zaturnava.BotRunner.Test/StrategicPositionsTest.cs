@@ -664,12 +664,16 @@ public sealed class StrategicPositionsTest
     }
 
     /// <summary>The bot of <paramref name="id"/>, one of those strong enough to be a partner, by its seed.</summary>
+    /// <summary>Pythia counting escapes (<see cref="EscapeWaryPythia"/>), a challenger.</summary>
+    private const string EscapeWaryPythiaId = "pythia-escape-wary";
+
     private static IBotPlaying Strong(string id, int seed) =>
         id switch
         {
             TacticianBot.BotId => new TacticianBot(new Random(seed)),
             AthenaBot.BotId => new AthenaBot(new Random(seed)),
             PythiaBot.BotId => new PythiaBot(new Random(seed)),
+            EscapeWaryPythiaId => new PythiaBot(new Random(seed)) { Escapes = true },
             _ => new SageBot(new Random(seed)),
         };
 
@@ -991,6 +995,7 @@ public sealed class StrategicPositionsTest
     [InlineData(SageBot.BotId)]
     [InlineData(TacticianBot.BotId)]
     [InlineData(AthenaBot.BotId)] // Pythia not yet: docs/backlog.md, "Seated Rajas"
+    [InlineData(EscapeWaryPythiaId)]
     public async Task Strong_WhenItsRajaHoldsAThroneOfNothingWhoseRajaMayEscape_DoesNotStayOnIt(string bot)
     {
         // Arrange - the user, 2026-12-19: "each role is an independent event with equal probability of making that

@@ -406,6 +406,17 @@ public sealed class UntimedPythia(Random random) : Challenger(
     "guarding untimed"
 );
 
+/// <summary>
+/// Pythia, counting what a prisoner's escape could cost her team (<see cref="PythiaBot.Escapes"/>), as Sage does: so
+/// that her Raja steps off a throne that commands nothing, its owner's Raja able to escape onto it (docs/backlog.md,
+/// "Seated Rajas").
+/// </summary>
+public sealed class EscapeWaryPythia(Random random) : Challenger(
+    new PythiaBot(random) { Escapes = true },
+    "pythia-escape-wary",
+    "wary of escapes"
+);
+
 /// <summary>Athena guarding untimed, as <see cref="UntimedPythia"/> does.</summary>
 public sealed class UntimedAthena(Random random) : Challenger(
     new AthenaBot(random) { IsUntimed = true },
