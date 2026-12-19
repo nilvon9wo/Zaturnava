@@ -114,6 +114,21 @@ public sealed class NetworkValuingTest
     }
 
     [Fact]
+    public void ValueOf_WhenWaryOfEscapesAndNoPrisonerCouldEscape_IsUnchanged()
+    {
+        // Arrange - seat 0's lone Pawn, no prisoner taken; a throne of nothing whose Raja may escape is the
+        // BotRunner's StrategicPositionsTest
+        ValueNetwork network = Untrained();
+        NetworkValuing wary = new(new PositionEncoder(Rules), network, Unweighed) { Escapes = true };
+
+        // Act
+        double value = wary.ValueOf(Request, Request.State);
+
+        // Assert
+        Assert.Equal(Valuing(network).ValueOf(Request, Request.State), value, 1e-9);
+    }
+
+    [Fact]
     public void ValueOf_WhenTheGameGoesOn_CountsSagesAppraisalALittle()
     {
         // Arrange - seat 0's lone Pawn, worth 1, weighed by its worth alone

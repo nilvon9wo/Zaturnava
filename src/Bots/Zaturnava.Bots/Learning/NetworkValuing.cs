@@ -64,6 +64,14 @@ public sealed class NetworkValuing(PositionEncoder encoder, ValueNetwork network
     /// </summary>
     public bool Strikes { get; init; }
 
+    /// <summary>
+    /// Whether what a prisoner's escape could cost the team counts against it, as a piece an enemy could win next does
+    /// (<see cref="Careful.EscapeThreat"/>; the user, 2026-12-19: "The only advantage to sitting on the throne after
+    /// taking it is to control pieces -- but that is no advantage if there are no pieces to control"): not, unless
+    /// set, as a challenger may.
+    /// </summary>
+    public bool Escapes { get; init; }
+
     public double ValueOf([Required] DecisionRequest request, [Required] GameState state) =>
         state.Outcome is { } ended
             ? (Decided * ResultOf(request.Seat, state, ended))
@@ -74,6 +82,7 @@ public sealed class NetworkValuing(PositionEncoder encoder, ValueNetwork network
                     ? Wariness * Careful.ThroneGuard(request, state, Careful.AttacksBy(request, state, isAllied: true))
                     : 0)
                 + (this.Strikes ? Wariness * Careful.Initiative(request, state) : 0)
+                - (this.Escapes ? Wariness * Careful.EscapeThreat(request, state) : 0)
                 + (Wariness * (LeadOf(request.Seat, state) - LeadOf(request.Seat, request.State)))
                 + (this.Steadied * Appraisal.ValueOf(request, state, this._weights))
                 - (Blocking * Blocked(request, state));

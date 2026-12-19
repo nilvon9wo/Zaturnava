@@ -96,7 +96,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         ImmutableList<(GameAction Action, GameState After, double Worth)> now =
             [.. children.Select(child => (child.Action, child.After, search.Judge(child.After)))];
         ImmutableList<(GameAction Action, GameState After, double Worth)> worths = this.PlansTheTurn
-            ? Planned(search, now)
+            ? this.Planned(search, now)
             : now;
         bool isCut = children.Any(child => child.After.Outcome is null);
         for (int depth = 2; isCut && !search.IsSpent; depth++)
@@ -116,26 +116,42 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     }
 
     /// <summary>
-    /// Each move worth the best the rest of the bot's turn could make of it (<see cref="PlansTheTurn"/>), a roll as it
-    /// stands: the moves worth most alone planned first, so that should the time run out, those left are the least
-    /// promising, each worth what it is alone. Worth most alone are the moves that take, or save, or guard what is
-    /// dear, as the bot's judgement counts every piece's safety, its own and the enemy's.
+    /// Each move worth the best the rest of the bot's turn could make of it (<see cref="PlansTheTurn"/>): the moves
+    /// worth most alone planned first, so that should the time run out, those left are the least promising, each worth
+    /// what it is alone. Worth most alone are the moves that take, or save, or guard what is dear, as the bot's
+    /// judgement counts every piece's safety, its own and the enemy's. A roll is worth what each way the dice could
+    /// fall makes of the turn, planned to its end as well, weighed against the best sure move as a gamble
+    /// (<see cref="Foresight.Weighed"/>): judged as it stood, before the moves the dice give, it counted none of them,
+    /// and the bot almost never rolled (2026-12-19: at 61 positions of the fetched games, Tactician rolled at 26, this
+    /// look at 4; its arena against Tactician, 83, won 18 of 200).
     /// </summary>
-    private static ImmutableList<(GameAction Action, GameState After, double Worth)> Planned(
+    private ImmutableList<(GameAction Action, GameState After, double Worth)> Planned(
         Search search,
         ImmutableList<(GameAction Action, GameState After, double Worth)> alone
-    ) =>
-    [
-        .. alone
-            .OrderByDescending(each => each.Worth)
-            .Select(each => (
+    )
+    {
+        ImmutableList<(GameAction Action, GameState After, double Worth)> rolled =
+            [.. alone.Where(each => search.IsRoll(each.After))];
+        ImmutableList<ImmutableList<(double Chance, double Worth)>> outcomes =
+            [.. rolled.Select(each => search.RolledTurnEnds(each.After))];
+        ImmutableList<(GameAction Action, GameState After, double Worth)> sure =
+        [
+            .. alone
+                .Where(each => !search.IsRoll(each.After))
+                .OrderByDescending(each => each.Worth)
+                .Select(each => (each.Action, each.After, search.TurnEnd(each.After))),
+        ];
+        double surest = sure.Select(each => each.Worth).DefaultIfEmpty(double.NegativeInfinity).Max();
+        return
+        [
+            .. sure,
+            .. rolled.Select((each, at) => (
                 each.Action,
                 each.After,
-                search.IsRoll(each.After)
-                    ? each.Worth
-                    : search.TurnEnd(each.After)
+                Foresight.Weighed(outcomes[at], surest, this.Hand)
             )),
-    ];
+        ];
+    }
 
     /// <summary>
     /// Of the actions worth the same looking ahead, those worth the most as they stand (<paramref name="now"/>): a
@@ -250,16 +266,16 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         );
 
         /// <summary>
-        /// Whether the action that led to the state was the bot's roll: a gamble, weighed against the best it could
-        /// do for certain (<see cref="Foresight.Weighed"/>).
-        /// </summary>
-        /// <summary>
         /// Whether the turn is still the bot's to plan: its own move, the game going on (none waits on a game over),
         /// no dice awaited, and time left.
         /// </summary>
         private bool IsPlanning(GameState state) =>
             state.AwaitedDice is null && state.DecidingSeat.Equals(this._request.Seat) && !this._deadline.IsPast;
 
+        /// <summary>
+        /// Whether the action that led to the state was the bot's roll: a gamble, weighed against the best it could
+        /// do for certain (<see cref="Foresight.Weighed"/>).
+        /// </summary>
         public bool IsRoll(GameState state) =>
             state.AwaitedDice is not null && state.DecidingSeat.Equals(this._request.Seat);
 
@@ -274,6 +290,18 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
                     double.NegativeInfinity,
                     double.PositiveInfinity
                 )
+            )),
+        ];
+
+        /// <summary>
+        /// What each way the bot's dice could fall makes of its turn, planned to its end (<see cref="TurnEnd"/>, which
+        /// plans no further once the time is up), with how likely it is.
+        /// </summary>
+        public ImmutableList<(double Chance, double Worth)> RolledTurnEnds(GameState state) =>
+        [
+            .. Foresight.Outcomes(state.AwaitedDice!).Select(outcome => (
+                outcome.Chance,
+                this.TurnEnd(this.Apply(state, new DiceAction(this._request.Seat, outcome.Values)))
             )),
         ];
 

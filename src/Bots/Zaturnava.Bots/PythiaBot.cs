@@ -77,6 +77,12 @@ public sealed class PythiaBot(
     /// </summary>
     public bool KeepsFree { get; init; }
 
+    /// <summary>
+    /// Whether it counts what a prisoner's escape could cost its team against itself
+    /// (<see cref="NetworkValuing.Escapes"/>): not, unless set, as a challenger may.
+    /// </summary>
+    public bool Escapes { get; init; }
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Pythia",
@@ -138,6 +144,7 @@ public sealed class PythiaBot(
             {
                 GuardsThrone = this.GuardsThrone,
                 Strikes = this.Strikes,
+                Escapes = this.Escapes,
             }
             : null;
 
