@@ -3,7 +3,7 @@
 #
 #     wsl -d Ubuntu -- bash scripts/wsl-test.sh [--release] [--filter "*Method"] [Zaturnava.X.Test ...]
 #
-# With no names, every test project runs. With --filter, only the test methods whose names match run (coverage then
+# With no names, every test project runs, all at once as CI runs them. With --filter, only the test methods whose names match run (coverage then
 # falls short, so expect its threshold to fail). With --release, the Release build is tested, as CI does too: optimized IL
 # branches differently, so full coverage in Debug does not imply it in Release. WSL starts in the current folder, so run it from the repository's
 # root. The build goes to artifacts/wsl/ (git-ignored), apart from Windows' own bin/ and obj/, so the two never
@@ -24,7 +24,13 @@ fi
 dotnet build Zaturnava.slnx "${artifacts[@]}" -nologo 2>&1 | grep -E "error|Build succeeded" | sort -u || exit 1
 projects=("$@")
 if [ ${#projects[@]} -eq 0 ]; then
-    mapfile -t projects < <(find tests -name "Zaturnava.*.Test.csproj" -printf "%f\n" | sed 's/\.csproj$//' | sort)
+    # Every project at once, in parallel, as CI runs them: one after another took over an hour beside the overnight run
+    # (the user, 2026-12-19). Each module's line says whether it passed; failures and the summary follow.
+    python3 scripts/run-tests.py --solution Zaturnava.slnx "${artifacts[@]}" "${filter[@]}" --no-build 2>&1 \
+        | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' \
+        | grep -E "passed|failed|[Ee]xit code|[Ee]rror|Assert\.|Expected:|Actual:|Exception|summary|total:|[Tt]hreshold|below|\| " \
+        | grep -v "^ *at " | head -200
+    exit "${PIPESTATUS[0]}"
 fi
 for project in "${projects[@]}"; do
     echo "== $project"
