@@ -71,6 +71,9 @@ public sealed class GrandLegionsPiecesTest
         { "abbot", 13 },
         { "apostle", 16 },
         { "prophet", 27 },
+        { "shogi-rook", 14 },
+        { "shogi-bishop", 13 },
+        { "shogi-king", 8 },
     };
 
     [Fact]
@@ -106,7 +109,8 @@ public sealed class GrandLegionsPiecesTest
 
         // Assert
         Assert.Equal(
-            "cannon:Cannon,elephant:Elephant,king:King,pawn:Pawn,star:Fairy/General/Gold/Silver,sword:Soldier",
+            "bishop:Bishop,cannon:Cannon,elephant:Elephant,king:King,pawn:Pawn,rook:Rook,"
+                + "star:Fairy/General/Gold/Silver,sword:Soldier",
             string.Join(
                 ',',
                 shared
@@ -298,7 +302,8 @@ public sealed class GrandLegionsPiecesTest
 
         // Assert
         Assert.Equal(
-            (52, 14, 13, 10, 12, 3), // the Man infantry since 2026-12-18, artillery before
+            // the Man infantry since 2026-12-18, artillery before; Shogi's King, Rook and Bishop since 2026-12-19
+            (55, 15, 13, 12, 12, 3),
             (
                 GrandLegionsPieces.ById.Count,
                 counts[PieceClass.Leader],
@@ -307,6 +312,48 @@ public sealed class GrandLegionsPiecesTest
                 counts[PieceClass.Cavalry],
                 counts[PieceClass.Artillery]
             )
+        );
+    }
+
+    [Theory]
+    [InlineData(GrandLegionsPieces.ShogiSliders - 1, "western-king,rook,bishop")]
+    [InlineData(GrandLegionsPieces.ShogiSliders, "shogi-rook,shogi-bishop,shogi-king")]
+    public void IsOf_WhenShogisOwnPiecesAreAsked_AreItsOwnSinceTheyCameWesternOnesBefore(int edition, string expected)
+    {
+        // Arrange - report 2e56492e: Musashi was dealt the Western Rook and Bishop, which are no mercenaries
+        ImmutableList<PieceKindId> sliders =
+        [
+            GrandLegionsPieces.WesternKing, GrandLegionsPieces.Rook, GrandLegionsPieces.Bishop,
+            GrandLegionsPieces.ShogiRook, GrandLegionsPieces.ShogiBishop, GrandLegionsPieces.ShogiKing,
+        ];
+
+        // Act
+        ImmutableList<PieceKindId> shogis =
+        [
+            .. sliders.Where(kind => GrandLegionsPieces.ById[kind].IsOf("Shogi", edition)
+                && GrandLegionsPieces.ById[kind].Edition <= edition
+            ),
+        ];
+
+        // Assert
+        Assert.Equal(expected, string.Join(',', shogis.Select(kind => kind.Value)));
+    }
+
+    [Fact]
+    public void Catalogue_WhenShogisSlidersPromote_BecomeItsDragons()
+    {
+        // Arrange - the user, 2026-12-19: "include suitable promotions from Bishop (Shogi) to Dragon Horse and from
+        // Rook (Shogi) to Dragon King"
+
+        // Act
+        GrandPiece rook = GrandLegionsPieces.ById[GrandLegionsPieces.ShogiRook];
+        GrandPiece bishop = GrandLegionsPieces.ById[GrandLegionsPieces.ShogiBishop];
+
+        // Assert - in the far three ranks, as every Shogi piece
+        Assert.Equal(
+            ("dragon-king", "dragon-horse", false, false),
+            (rook.PromotesTo.Single().Value, bishop.PromotesTo.Single().Value, rook.PromotesOnLastRow,
+                bishop.PromotesOnLastRow)
         );
     }
 

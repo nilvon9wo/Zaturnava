@@ -173,7 +173,9 @@ public static class QuickArmy
     /// the Xiangqi Cannon is core, as artillery would otherwise have only two. After the Tafl and Checkers pieces were
     /// repriced by what they earned (edition 26), the Tafl King and the Man core, the Checkers King and the Swede
     /// cheap outliers (the user, 2026-12-18: "on further reflection actually I think it makes good sense given what
-    /// they can and can't do in this game compared to the rest of their class").
+    /// they can and can't do in this game compared to the rest of their class"). Shogi's own King, Rook and Bishop
+    /// (edition 28), mercenaries priced below the loyal pieces they move as (<see cref="BoardPrices.MercenaryShare"/>),
+    /// so below the core leaders and heavies, are cheap outliers.
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Core =
     [

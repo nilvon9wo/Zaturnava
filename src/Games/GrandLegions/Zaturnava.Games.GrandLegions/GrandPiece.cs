@@ -22,6 +22,11 @@ public sealed record GrandPiece(
     public IReadOnlyList<PieceKindId> PromotesTo { get; init; } = [];
 
     /// <summary>
+    /// Whether it is a mercenary (specification §6.5): every Shogi piece, leaders too, which whoever takes it may hire.
+    /// </summary>
+    public bool IsMercenary => this.Tradition == Tradition.Shogi;
+
+    /// <summary>
     /// The edition of the catalogue it came with: 0, the first; 1, the Checkers and Tafl pieces (2026-11-13); 4, the
     /// Berolina Pawn, the Manchu Chariot and the Courier (the same day); 11, the Evangelist (2026-11-19); 24, its kin
     /// (2026-12-17). A game

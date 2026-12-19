@@ -32,6 +32,19 @@ public static class BoardPrices
     private static readonly ConcurrentDictionary<int, ImmutableDictionary<PieceKindId, int>> Priced = new();
 
     /// <summary>
+    /// The mercenaries moving as a loyal piece does, each with that piece: from <see cref="MercenariesDiscounted"/>
+    /// on, each costs at least 1 less than its loyal twin, whatever its own promotion adds (Proposed, as the user
+    /// asked, 2026-12-19: "Even though there is some extra possibility to promote the shogi rook and bishop to
+    /// general, it still doesn't make great sense that these pieces should have identical prices to their western
+    /// loyal counterparts. Perhaps their pieces should each drop by 1?").
+    /// </summary>
+    private static readonly ImmutableDictionary<PieceKindId, PieceKindId> LoyalTwins =
+        ImmutableDictionary<PieceKindId, PieceKindId>.Empty
+            .Add(GrandLegionsPieces.ShogiKing, GrandLegionsPieces.WesternKing)
+            .Add(GrandLegionsPieces.ShogiRook, GrandLegionsPieces.Rook)
+            .Add(GrandLegionsPieces.ShogiBishop, GrandLegionsPieces.Bishop);
+
+    /// <summary>
     /// Each piece's price, on every board, as it is valued in a game of <paramref name="edition"/>
     /// (<see cref="GrandPiece.ValueAt"/>; as it is now, if none is given).
     /// </summary>
@@ -57,14 +70,55 @@ public static class BoardPrices
         ];
     }
 
-    private static ImmutableDictionary<PieceKindId, int> PricesIn(int edition) =>
-        GrandLegionsPieces.Catalogue.ToImmutableDictionary(
+    private static ImmutableDictionary<PieceKindId, int> PricesIn(int edition)
+    {
+        ImmutableDictionary<PieceKindId, int> hired = GrandLegionsPieces.Catalogue.ToImmutableDictionary(
             piece => piece.Id,
-            piece => Math.Max(
-                MinimumPrice,
-                piece.ValueAt(edition) + PremiumOf(piece, edition) - Premiums.GetValueOrDefault(piece.Id)
+            piece => Hired(
+                piece,
+                edition,
+                Math.Max(
+                    MinimumPrice,
+                    piece.ValueAt(edition) + PremiumOf(piece, edition) - Premiums.GetValueOrDefault(piece.Id)
+                )
             )
         );
+        return edition < MercenariesDiscounted
+            ? hired
+            : hired.SetItems(
+                LoyalTwins.Select(twins => KeyValuePair.Create(
+                    twins.Key,
+                    Math.Max(MinimumPrice, Math.Min(hired[twins.Key], hired[twins.Value] - 1))
+                ))
+            );
+    }
+
+    /// <summary>
+    /// The edition from which a mercenary costs less than a loyal piece (<see cref="MercenaryShare"/>), as Shogi gained
+    /// its own King, Rook and Bishop (<see cref="GrandLegionsPieces.ShogiSliders"/>).
+    /// </summary>
+    public const int MercenariesDiscounted = GrandLegionsPieces.ShogiSliders;
+
+    /// <summary>
+    /// How much of its price a mercenary is let off, as whoever takes it may hire it to fight for them (Proposed; the
+    /// user, 2026-12-19: "I don't think it makes sense for there to be no change in cost between a piece which starts
+    /// as a mercenary and a piece that does not. Why would someone ever choose the mercenary which is not guaranteed
+    /// loyalty then?"): a twentieth, to the nearest point, and at least 1 (a tenth, first, was "a bit too cheap ...
+    /// especially if you consider how it makes several leaders drop below 60 and Dragon King goes down to 70").
+    /// </summary>
+    public const double MercenaryShare = 0.05;
+
+    /// <summary>
+    /// The price of a mercenary, from <see cref="MercenariesDiscounted"/> on, less its share
+    /// (<see cref="MercenaryShare"/>), never below <see cref="MinimumPrice"/>; of any other piece, as it is.
+    /// </summary>
+    private static int Hired(GrandPiece piece, int edition, int price) =>
+        piece.IsMercenary && edition >= MercenariesDiscounted
+            ? Math.Max(
+                MinimumPrice,
+                price - Math.Max(1, (int)Math.Round(price * MercenaryShare, MidpointRounding.AwayFromZero))
+            )
+            : price;
 
     /// <summary>
     /// The premium: the higher of its own promotion's and, for Infantry not confined to a palace, the far edge's, a

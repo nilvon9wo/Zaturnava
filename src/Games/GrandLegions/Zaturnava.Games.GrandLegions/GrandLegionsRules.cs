@@ -249,7 +249,7 @@ public static class GrandLegionsRules
             Mercenaries =
             [
                 .. GrandLegionsPieces.Catalogue
-                    .Where(piece => piece.Tradition == Tradition.Shogi)
+                    .Where(piece => piece.IsMercenary)
                     .Select(piece => piece.Id),
             ],
             PalaceSteppers =
