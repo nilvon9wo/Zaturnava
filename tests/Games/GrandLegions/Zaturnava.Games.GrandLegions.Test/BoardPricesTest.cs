@@ -16,9 +16,10 @@ public sealed class BoardPricesTest
         ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
 
         // Assert - the pieces promoting into a leader cheap (the Man 4, its 3 with the far edge's premium of 1 since it
-        // is infantry, 2026-12-18); none dearer than the sheet has it by more than 5
+        // is infantry, 2026-12-18; the Lance and the Shogi Knight, mercenaries, a point less since edition 28); none
+        // dearer than the sheet has it by more than 5
         Assert.Equal(
-            (4, 3, 4, 8, string.Empty),
+            (3, 2, 4, 8, string.Empty),
             (
                 prices[GrandLegionsPieces.Lance],
                 prices[GrandLegionsPieces.ShogiKnight],
@@ -50,6 +51,35 @@ public sealed class BoardPricesTest
                 prices[GrandLegionsPieces.Rook],
                 prices[GrandLegionsPieces.WesternKing],
                 prices[GrandLegionsPieces.Giraffe]
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(BoardPrices.MercenariesDiscounted - 1, "66,78,3,70,14")]
+    [InlineData(BoardPrices.MercenariesDiscounted, "63,74,2,70,14")]
+    public void On_WhenAPieceIsAMercenary_PricesItATwentiethLessSinceMercenariesWereDiscounted(
+        int edition,
+        string expected
+    )
+    {
+        // Arrange - the user, 2026-12-19: "Why would someone ever choose the mercenary which is not guaranteed loyalty
+        // then?", and of a tenth: "a bit too cheap"; the Gold General, the Dragon King, the Shogi Pawn (a twentieth of
+        // 3 rounds to none, but at least 1), and the Western King and Rook, loyal, as they were
+
+        // Act
+        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On(edition);
+
+        // Assert
+        Assert.Equal(
+            expected,
+            string.Join(
+                ',',
+                new[]
+                {
+                    GrandLegionsPieces.GoldGeneral, GrandLegionsPieces.DragonKing, GrandLegionsPieces.ShogiPawn,
+                    GrandLegionsPieces.WesternKing, GrandLegionsPieces.Rook,
+                }.Select(kind => prices[kind])
             )
         );
     }

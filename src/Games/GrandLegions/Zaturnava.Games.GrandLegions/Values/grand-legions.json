@@ -50,5 +50,8 @@
   "missionary": 76,
   "abbot": 74,
   "apostle": 78,
-  "prophet": 89
+  "prophet": 89,
+  "shogi-rook": 15,
+  "shogi-bishop": 13,
+  "shogi-king": 68
 }

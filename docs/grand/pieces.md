@@ -65,6 +65,8 @@ board alike since 2026-11-29 ([Prices for each game](#prices-for-each-game)):
 |---|---|---|---|---|---|
 | Lance (Shogi) | Gold General | 2 | 0 | 4 | 20 |
 | Knight (Shogi) | Gold General | 4 | 1 | 3 | 18 |
+| Rook (Shogi) | Dragon King | 4 | 1 | 15 | — |
+| Bishop (Shogi) | Dragon Horse | 5 | 1 | 13 | — |
 | Pawn (Shogi) | the far edge (Rook) | 13 | 2 | 3 | 17 |
 | Pawn (Western) | Queen | 22 | 3 | 8 | 9 |
 | Pawn (Berolina) | Queen | 25 | 3 | 5 | 6 |
@@ -198,6 +200,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Fairy General (custom) | One square in any direction, or leaps 2+1 | — | — | 76 | — / — |
 | King (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 68 | — / — |
 | King (Western) | One square in any direction | — | Castling | 70 | — / — |
+| King (Shogi) | One square in any direction | — | A mercenary, as every Shogi piece (from edition 28); no castling, so 2 less than the Western King | 68 | — / — |
 | General (Xiangqi) | One square orthogonally | Area: its 3 × 3 palace | Flying-general capture | 70 | — / 5 |
 | General (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Leader face-off; palace lines | 66 | — / 5 |
 | Gold General (Shogi) | One square orthogonally, or diagonally forward | — | — | 66 | — / — |
@@ -247,8 +250,21 @@ infantry's die, stands with the infantry, and may be promoted at the far edge in
 | Chancellor | Any distance orthogonally, or leaps 2+1 | — | — | 22 | — / — |
 | Dragon Bishop (custom) | Any distance diagonally, or leaps 2+1 | — | — | 21 | — / — |
 | Dragon Horse (Shogi) | Any distance diagonally, or one square orthogonally | — | — | 17 | — / — |
+| Rook (Shogi) | Any distance orthogonally | — | → Dragon King in the far three ranks | 15 | — / — |
 | Rook (Western) | Any distance orthogonally | — | — | 14 | — / — |
+| Bishop (Shogi) | Any distance diagonally | One colour (by its move) | → Dragon Horse in the far three ranks | 13 | — / — |
 | Bishop (Western) | Any distance diagonally | One colour (by its move) | — | 12 | — / — |
+
+Shogi's own Rook and Bishop come with [edition](#editions) 28, *Stated* (the user, 2026-12-19, report 2e56492e: "If
+shogi should have a rook-like piece and a bishop-like piece, we need to create additional pieces for this because
+all shogi pieces should be mercenaries but the ones we have should not be mercenaries"; and "include suitable
+promotions from Bishop (Shogi) to Dragon Horse and from Rook (Shogi) to Dragon King"). Before it, the Western Rook
+and Bishop counted as Shogi's too, and were dealt a Shogi army. Each is priced as the Western piece it moves as, with
+its premium: the Rook's gain, the Dragon King's 78 less a leader's 60 less 14, is 4, over 8 rounding to 1; the
+Bishop's, the Dragon Horse's 17 less 12, is 5, also 1. Shogi has its own King too, from the same edition, the Western
+King no longer Shogi's, *Stated* (the user, 2026-12-19: "If we need to be able to deal the piece, then it needs its
+own since it needs to start as a mercenary and be valued accordingly"): see [Leaders](#leaders). A mercenary stays one
+whatever it is promoted into.
 | Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 7 | — / — |
 
 ### Cavalry / Leaper
@@ -548,7 +564,7 @@ Its symbol is the Knight's, with an arrow pointing ahead; its letters "Ke".
 A game stored before these pieces came must replay as it was played, and an army is dealt or offered from
 the pieces there are. So every piece carries the edition it came in (0 for the catalogue as it was, 1 for
 the four Checkers and Tafl pieces, 4 for the Berolina Pawn, the Manchu Chariot and the Courier, 11 for the
-Evangelist, 24 for the Missionary, the Abbot, the Apostle and the Prophet), and every
+Evangelist, 24 for the Missionary, the Abbot, the Apostle and the Prophet, 28 for Shogi's King, Rook and Bishop), and every
 game records the edition it was started in. A game deals and offers only the pieces of
 its edition or before; a game started before editions were recorded is of edition 0. New games are of the
 latest edition.
@@ -559,7 +575,36 @@ budget and in what capturing it scores. Edition 5 repriced the four pieces that 
 ([roadmap](roadmap.md)). From edition 6, a chain of jumps is played jump by jump. Edition 7 repriced the Guard
 ([below](#the-guards-palace-lines)). From edition 26, the Man is infantry, artillery before
 ([above](#infantry)): a piece whose class changed keeps its old class for a game of an earlier edition, in the dice,
-the deal and its price.
+the deal and its price. From edition 28, a mercenary costs less ([below](#mercenaries-prices)), and the Western King, Rook and Bishop
+are no longer Shogi's, which has its own
+([above](#heavy--slider)): a game of an earlier edition deals them to a Shogi army as it did.
+
+### Mercenaries' prices
+
+A mercenary (every Shogi piece, [specification §6.5](specification.md#65-mercenaries)) may be hired by whoever
+takes it, so it costs less than a loyal piece, from edition 28, *Stated* (the user, 2026-12-19: "I don't think it
+makes sense for there to be no change in cost between a piece which starts as a mercenary and a piece that does not.
+Why would someone ever choose the mercenary which is not guaranteed loyalty then?"). How much is *Proposed*: a
+twentieth of its price, to the nearest point, at least 1 (`BoardPrices.MercenaryShare`; the sheet's `MercenaryShare`
+and its Price column). A tenth, first, was *Stated* too much: "10% seems a bit too cheap... especially if you consider
+how it makes several leaders drop below 60 and Dragon King goes down to 70". Its value, what it does, is as it was, so that the promotion premiums counted from it are too; its
+price, and what taking it scores, are less:
+
+| Piece | Value | Price |
+|---|---|---|
+| Dragon King (Shogi) | 78 | 74 |
+| King (Shogi) | 68 | 65 |
+| Gold General (Shogi) | 66 | 63 |
+| Silver General (Shogi) | 65 | 62 |
+| Dragon Horse (Shogi) | 17 | 16 |
+| Rook (Shogi) | 15 | 14 |
+| Bishop (Shogi) | 13 | 12 |
+| Lance (Shogi) | 4 | 3 |
+| Pawn (Shogi) | 3 | 2 |
+| Knight (Shogi) | 3 | 2 |
+
+In dealing, the Rook of Shogi, priced as the Western Rook, is core; its King, below the core leaders, and its Bishop,
+priced as the Western Bishop, are cheap outliers.
 
 ### The Guard's palace lines
 
