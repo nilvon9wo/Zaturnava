@@ -263,7 +263,13 @@
             @if (mode == SetupMode.Quick)
             {
                 <div class="quick-games">
-                    <span class="quick-label">At any seat, against bots:</span>
+                    <label class="just-watch" title="@JustWatchTitle">
+                        <input type="checkbox" class="just-watch" @bind="this._isJustWatched" />
+                        Just watch
+                    </label>
+                    <span class="quick-label">
+                        @(this._isJustWatched ? "Bots at every seat, for you to watch:" : "At any seat, against bots:")
+                    </span>
                     <button class="quick easy primary"
                             disabled="@this.IsBoardWrong(catalog)"
                             @onclick="() => this.Quick(catalog, Difficulty.Easy)">Easy</button>
@@ -283,9 +289,17 @@
                     </label>
                 </div>
                 <p class="quick-hint">
-                    Easy seats the easiest bots against you, and the strongest beside you; hard, the hardest against
-                    you, and the weakest beside you; medium, any. Click a bot's name on the leaderboard to see who it
-                    is.
+                    @if (this._isJustWatched)
+                    {
+                        @:Easy seats the easiest bots, hard the hardest, medium any. Take over any seat from its bot
+                        @:whenever you like. Click a bot's name on the leaderboard to see who it is.
+                    }
+                    else
+                    {
+                        @:Easy seats the easiest bots against you, and the strongest beside you; hard, the hardest
+                        @:against you, and the weakest beside you; medium, any. Click a bot's name on the leaderboard to
+                        @:see who it is.
+                    }
                 </p>
             }
             else if (mode == SetupMode.Custom)
@@ -2901,20 +2915,40 @@
         await this.Browser.SetSetup(mode);
     }
 
+    /// <summary>
+    /// Whether a quick game seats bots at every seat, for the player to watch (the user, 2026-12-20: a "just watch"
+    /// checkbox for a new user "to just see how the game is played"); any seat theirs to take over from its bot.
+    /// </summary>
+    private bool _isJustWatched;
+
+    private const string JustWatchTitle =
+        "Bots at every seat, of the strength you click, for you to watch how the game is played. Take over any seat "
+        + "whenever you like; the game is no longer rated once you do";
+
     private async Task Quick(CatalogDto catalog, Difficulty difficulty)
     {
         await this.Remember(catalog);
         await this.Sit(async () =>
             await this.Picked(
-                await GameStarter.Quick(
-                    this.Games,
-                    catalog,
-                    this.Ruleset(catalog),
-                    difficulty,
-                    await this.Browser.Claimant(),
-                    this.BoardAsked(catalog),
-                    this._unconfirmed
-                ),
+                this._isJustWatched
+                    ? await GameStarter.Watch(
+                        this.Games,
+                        catalog,
+                        this.Ruleset(catalog),
+                        difficulty,
+                        await this.Browser.Claimant(),
+                        this.BoardAsked(catalog),
+                        this._unconfirmed
+                    )
+                    : await GameStarter.Quick(
+                        this.Games,
+                        catalog,
+                        this.Ruleset(catalog),
+                        difficulty,
+                        await this.Browser.Claimant(),
+                        this.BoardAsked(catalog),
+                        this._unconfirmed
+                    ),
                 BotPicks.OfQuick(difficulty) with { Unconfirmed = this._unconfirmed }
             )
         );

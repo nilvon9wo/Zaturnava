@@ -2708,6 +2708,30 @@ public sealed class LobbyTest : IDisposable
         );
     }
 
+    [Fact]
+    public void Quick_WhenJustWatching_SeatsADifferentBotAtEverySeatAndWatches()
+    {
+        // Arrange - the user, 2026-12-20: a "just watch" checkbox, a game of four bots for a new user to watch
+        IRenderedComponent<Lobby> lobby = this.Render();
+        lobby.Find("input.just-watch").Change(true);
+
+        // Act
+        lobby.Find("button.quick.medium").Click();
+
+        // Assert - never Claude, which is paid for; any seat may be taken over at the table
+        ImmutableList<string?> bots = this._page.Server.Created!.Bots;
+        Assert.Equal(
+            (4, 4, false, (SeatClaim?)null, "Bots at every seat, for you to watch:"),
+            (
+                bots.OfType<string>().Count(),
+                bots.OfType<string>().Distinct(StringComparer.Ordinal).Count(),
+                bots.Contains("claude"),
+                this._seated!.Claim,
+                lobby.Find("span.quick-label").TextContent.Trim()
+            )
+        );
+    }
+
     [Theory]
     [InlineData("easy", "midas,random", "oracle|solomon")]
     [InlineData("hard", "oracle,solomon", "random")]

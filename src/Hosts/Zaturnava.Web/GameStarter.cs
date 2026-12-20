@@ -292,6 +292,38 @@ internal static class GameStarter
     }
 
     /// <summary>
+    /// A game of the <paramref name="ruleset"/> at once with bots at every seat, of the strength asked
+    /// (<see cref="QuickBots"/>), for the <paramref name="claimant"/> to watch (the user, 2026-12-20: a "just watch"
+    /// choice "which a new user can use to just see how the game is played"). Rated as any game of the server's bots
+    /// alone, unless and until someone takes a seat over from its bot, which anyone watching may. On a board of
+    /// <paramref name="board"/>'s size, if set; promotions at the side on, where offered, as a quick game's.
+    /// </summary>
+    public static Task<Seating> Watch(
+        IGameServing games,
+        CatalogDto catalog,
+        RulesetDto ruleset,
+        Difficulty difficulty,
+        Claimant claimant,
+        BoardSizeDto? board = null,
+        UnconfirmedBots unconfirmed = UnconfirmedBots.AsMedium
+    ) =>
+        Start(
+            games,
+            ruleset.Id,
+            BotsOf(
+                Plans(
+                    ruleset.SeatCount,
+                    PersonLevel,
+                    QuickBots(catalog, ruleset.Id, difficulty, ruleset.SeatCount, unconfirmed: unconfirmed)
+                )
+            ),
+            PersonLevel,
+            null,
+            claimant,
+            armies: new ArmyDeal(false) { Board = board, PromotesAtSide = ruleset.MayPromoteAtSide }
+        );
+
+    /// <summary>
     /// The <paramref name="scenario"/> at once, at its own ruleset and size, the player at the seat to move, bots of
     /// medium strength at the others (Proposed). A scenario that cannot be read, of no ruleset, is asked for at the
     /// <paramref name="chosen"/> one, for the server to say what is wrong with it.

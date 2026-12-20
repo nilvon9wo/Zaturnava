@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-20
 
+- **Just watch**. *Stated*: "a 'just watch' checkbox for the quick game screens which would create a random four bot
+  game which a new user can use to just see how the game is played. As all the players will be bots, it can be a
+  rated game unless and until the player takes over from any of the bots, which should be allowed." Done: ticked,
+  the quick game's Easy, Medium and Hard buttons seat bots of that strength at every seat (`GameStarter.Watch`, each
+  bot once, never one paid for), on the board as set, and open the table to watch. Rated as any game of the server's
+  bots alone; anyone watching may take a seat over from its bot, as at any game, and a game whose seat changed hands
+  is no longer rated (`GameRecord.HasChangedHands`).
 - **A local suite that ends, and says how it goes**. *Stated*: the full local suite "has been running for over an
   hour... it never takes this long on github"; "tests should be deterministic"; "it sounds like you are relying too
   much on integration tests instead of unit tests". Found: the tools run through the test runner (every class whose
