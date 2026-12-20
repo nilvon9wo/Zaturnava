@@ -12,4 +12,12 @@
     <ProjectReference Include="..\..\..\src\Bots\Zaturnava.BotRunner\Zaturnava.BotRunner.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      Finished games, kept as their histories (Chaturaji 2027's RecordedGamesTest replays them), for the tests that
+      need a finished game: read, not played, so that they are quick and the same every time (FinishedGames).
+    -->
+    <None Include="..\..\Games\Chaturaji2027\Zaturnava.Games.Chaturaji2027.Test\RecordedGames.jsonl" Link="RecordedGames.jsonl" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

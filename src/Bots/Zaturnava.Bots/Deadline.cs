@@ -8,8 +8,15 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// </summary>
 internal sealed class Deadline(TimeSpan limit)
 {
-    /// <summary>How long a bot may think about one decision.</summary>
-    public static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
+    /// <summary>
+    /// How long a bot may think about one decision: 30 seconds. The bots' tests set it to <see cref="Never"/> before
+    /// any bot is made, so that their searches end by their budgets alone, never by the clock, and decide alike on any
+    /// machine, however busy (the user, 2026-12-20: "tests should be deterministic").
+    /// </summary>
+    public static TimeSpan Limit { get; internal set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>A limit no search reaches: a day.</summary>
+    public static readonly TimeSpan Never = TimeSpan.FromDays(1);
 
     private readonly long _end = Stopwatch.GetTimestamp() + (long)(limit.TotalSeconds * Stopwatch.Frequency);
 

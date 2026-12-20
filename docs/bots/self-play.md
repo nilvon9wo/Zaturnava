@@ -81,10 +81,11 @@ took, too.
 
 Or, through the test runner alone: write `artifacts/arena/request.json`, such as
 `{"bots": ["sage", "tactician"], "ruleset": "chaturaji-2027", "games": 10, "maximumSteps": 2000}`, and run the
-BotRunner's tests (`wsl -d Ubuntu -- bash scripts/wsl-test.sh --release Zaturnava.BotRunner.Test`). Its arena
-(`ArenaRun`) plays every pair of the bots that many games with each team moving first, and writes how each pair
-fared, and how long it took, to `artifacts/arena/results.json`, a pair at a time. With no request, it is skipped,
-as on CI.
+arena by name (`wsl -d Ubuntu -- bash scripts/wsl-test.sh --release --filter "*ArenaRun*"
+Zaturnava.BotRunner.Test`); without a filter, `wsl-test.sh` leaves out every tool run through the test runner, each
+class whose name ends in `Run`. The arena (`ArenaRun`) plays every pair of the bots that many games with each team
+moving first, and writes how each pair fared, and how long it took, to `artifacts/arena/results.json`, a pair at a
+time. With no request, it is skipped, as on CI.
 
 To see which bots suit each other as allies, add `"teams"`, such as
 `{"bots": [], "teams": [["sage", "metis"], ["sage", "sage"], ["metis", "metis"]], "against": "tactician"}`. Each

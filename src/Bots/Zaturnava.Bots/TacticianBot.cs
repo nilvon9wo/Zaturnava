@@ -37,7 +37,7 @@ public sealed class TacticianBot(
     /// it expected, it judges at once (<see cref="Judgements"/>; the user's report of 2026-11-30, #444: "Tactician is
     /// often very slow").
     /// </summary>
-    public static readonly TimeSpan Limit = Deadline.Limit;
+    public static TimeSpan Limit => Deadline.Limit;
 
     private readonly Random _random = random;
     private readonly int _budget = budget;

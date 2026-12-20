@@ -39,12 +39,6 @@ public sealed class SageBot(
     }
 
     /// <summary>
-    /// How long its endgame search may take at most (<see cref="Endgame.SageLimit"/>): a test sets it long, so that the
-    /// search ends by its budget alone, and plays alike on any machine, however slow.
-    /// </summary>
-    internal TimeSpan EndgameLimit { get; init; } = Endgame.SageLimit;
-
-    /// <summary>
     /// How many times over what a roll may leave it short of its best sure move counts against the roll
     /// (<see cref="Foresight.DefaultHand"/>, unless set, as a challenger may; 1 weighs a roll at its average).
     /// </summary>
@@ -84,7 +78,7 @@ public sealed class SageBot(
                     Ending.AnswerTo(request, Temper.Realist),
                     new Appraiser(this._learned.GetValueOrDefault(request.Rules.Id, this._fallback)),
                     this._random,
-                    this.EndgameLimit,
+                    Endgame.SageLimit,
                     this.Hand,
                     this.IsRestless
                 )
