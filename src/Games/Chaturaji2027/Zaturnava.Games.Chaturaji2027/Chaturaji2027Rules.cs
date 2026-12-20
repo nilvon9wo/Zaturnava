@@ -1382,14 +1382,31 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>
     /// A piece with a promotion of its own (<see cref="Chaturaji2027Variant.OwnPromotions"/>), standing within its
     /// rows of the far edge, or its zone, may become any kind it names, for its own army, free (specification
-    /// §6.2); a retired seat's, which no one moves, may not.
+    /// §6.2); so may one that has stood there, wherever it is, if its promotion keeps
+    /// (<see cref="OwnPromotion.KeptSince"/>); a retired seat's, which no one moves, may not.
     /// </summary>
     private IEnumerable<PromoteOwnAction> OwnPromotionsOf(GameState state, SeatId seat, CellId cell, Piece piece) =>
         this._variant.OwnPromotions.TryGetValue(piece.Kind, out OwnPromotion? own)
-        && this.IsWhereOwnPromotes(state, own, cell, piece)
+        && (this.IsWhereOwnPromotes(state, own, cell, piece) || IsKept(state, own, piece))
         && !state.Retired.Contains(piece.Owner)
             ? own.Into.Select(kind => new PromoteOwnAction(seat, cell, kind))
             : [];
+
+    private static bool IsKept(GameState state, OwnPromotion own, Piece piece) =>
+        state.Edition >= own.KeptSince && state.PromotionsKept.Contains(piece.Id);
+
+    /// <summary>
+    /// <paramref name="state"/>, the piece just moved counted among those keeping their own promotion
+    /// (<see cref="GameState.PromotionsKept"/>) if its move started or ended where it may be promoted, and its
+    /// promotion keeps.
+    /// </summary>
+    private GameState Kept(GameState state, Piece mover, MoveAction move) =>
+        this._variant.OwnPromotions.TryGetValue(mover.Kind, out OwnPromotion? own)
+        && state.Edition >= own.KeptSince
+        && (this.IsWhereOwnPromotes(state, own, move.From, mover)
+            || this.IsWhereOwnPromotes(state, own, move.To, mover))
+            ? state with { PromotionsKept = state.PromotionsKept.Add(mover.Id) }
+            : state;
 
     private bool IsWhereOwnPromotes(GameState state, OwnPromotion own, CellId cell, Piece piece) =>
         own.Zone is { } zone
@@ -1793,6 +1810,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         {
             Position = state.Position.Place(promote.Cell, becoming.Into),
             PromotionDue = null,
+            PromotionsKept = becoming.State.PromotionsKept.Remove(pawn.Id),
         };
         Transition transition = this.Triumphed(
             new Transition(promoted, [new PiecePromoted(pawn, becoming.Into, promote.Cell, promote.Actor)]),
@@ -1915,7 +1933,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             && !this.JumpedBy(state, move, mover, target => this.IsCapturable(state, target, move.Actor)).IsEmpty;
         GameState free = state with { Jumping = null };
         Transition moved = this._farming.Tallied(free, move, this.Moved(free, move));
-        Transition used = state.Jumping is null ? this.WithoutDieFor(moved, mover.Kind) : moved;
+        Transition unkept = state.Jumping is null ? this.WithoutDieFor(moved, mover.Kind) : moved;
+        Transition used = unkept with { State = this.Kept(unkept.State, mover, move) };
         GameState due = used.State with { PromotionDue = move.To };
         bool isDue = this.PromotionsOf(due, move.Actor).Any(promotion => promotion.Cell == move.To);
         GameState jumping = used.State with { Jumping = move.To };

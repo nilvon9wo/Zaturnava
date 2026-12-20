@@ -250,9 +250,9 @@ infantry's die, stands with the infantry, and may be promoted at the far edge in
 | Chancellor | Any distance orthogonally, or leaps 2+1 | — | — | 22 | — / — |
 | Dragon Bishop (custom) | Any distance diagonally, or leaps 2+1 | — | — | 21 | — / — |
 | Dragon Horse (Shogi) | Any distance diagonally, or one square orthogonally | — | — | 17 | — / — |
-| Rook (Shogi) | Any distance orthogonally | — | → Dragon King in the far three ranks | 15 | — / — |
+| Rook (Shogi) | Any distance orthogonally | — | → Dragon King in an enemy kingdom | 15 | — / — |
 | Rook (Western) | Any distance orthogonally | — | — | 14 | — / — |
-| Bishop (Shogi) | Any distance diagonally | One colour (by its move) | → Dragon Horse in the far three ranks | 13 | — / — |
+| Bishop (Shogi) | Any distance diagonally | One colour (by its move) | → Dragon Horse in an enemy kingdom | 13 | — / — |
 | Bishop (Western) | Any distance diagonally | One colour (by its move) | — | 12 | — / — |
 
 Shogi's own Rook and Bishop come with [edition](#editions) 28, *Stated* (the user, 2026-12-19, report 2e56492e: "If
@@ -265,6 +265,16 @@ Bishop's, the Dragon Horse's 17 less 12, is 5, also 1. Shogi has its own King to
 King no longer Shogi's, *Stated* (the user, 2026-12-19: "If we need to be able to deal the piece, then it needs its
 own since it needs to start as a mercenary and be valued accordingly"): see [Leaders](#leaders). A mercenary stays one
 whatever it is promoted into.
+
+From [edition](#editions) 29 the Shogi Rook and Bishop promote in an enemy kingdom, as the Makruk Pawn does, not in
+the far three ranks, which on the small board are half of it; and a piece that has stood where its own promotion may
+be taken keeps it wherever it goes, from the move that took it there or away on: so it may promote on a move leaving
+its zone, as in Shogi, or at any later time. *Stated* (the user, 2026-12-19, open question Q1: "(b) an enemy kingdom,
+as the Makruk Pawn"; "(b) as Shogi"; Q2, the promotion never lost: "I'm okay with that, as long as we are
+consistent"), for every piece with a promotion of its own. That the Dragon King is a leader, so that a Shogi Rook promoted
+gives its army one more, is intended, *Stated* (the same day: "We already stripped away the premium for the potential
+to promote to new leader. This is also consistent with Lance which is a cheap mercenary which can quickly become a new
+leader"). Their prices stay as they are.
 | Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 7 | — / — |
 
 ### Cavalry / Leaper
@@ -577,7 +587,9 @@ budget and in what capturing it scores. Edition 5 repriced the four pieces that 
 ([above](#infantry)): a piece whose class changed keeps its old class for a game of an earlier edition, in the dice,
 the deal and its price. From edition 28, a mercenary costs less ([below](#mercenaries-prices)), and the Western King, Rook and Bishop
 are no longer Shogi's, which has its own
-([above](#heavy--slider)): a game of an earlier edition deals them to a Shogi army as it did.
+([above](#heavy--slider)): a game of an earlier edition deals them to a Shogi army as it did. From edition 29, the
+Shogi Rook and Bishop promote in an enemy kingdom, and a piece that has stood where it may promote keeps that; a game
+of edition 28 promotes them in the far three ranks, only standing there.
 
 ### Mercenaries' prices
 

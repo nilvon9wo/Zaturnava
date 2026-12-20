@@ -30,6 +30,7 @@ public sealed class OwnPromotionTest
                 {
                     Zone = (_, grid, _, cell) => grid.ColumnOf(cell) == 0,
                     Where = "on the a-file",
+                    KeptSince = 1,
                 }
             ),
     };
@@ -98,6 +99,78 @@ public sealed class OwnPromotionTest
 
         // Assert
         Assert.Equal(expected, offered);
+    }
+
+    [Theory]
+    [InlineData(0, 24, 26, false)]
+    [InlineData(1, 24, 26, true)]
+    [InlineData(1, 26, 24, true)]
+    [InlineData(1, 26, 27, false)]
+    public void Apply_WhenAPieceMovesIntoOrOutOfItsZone_KeepsItsPromotionOnlyFromTheEditionThatKeepsIt(
+        int edition,
+        int from,
+        int to,
+        bool isKept
+    )
+    {
+        // Arrange - Black's Elephant slides along the fourth row: from a4, on the a-file, to c4; back; or from c4 to
+        // d4, never on it (the user, 2026-12-19: no piece "looses the option to promote once it gets it")
+        GameState state = this.BlackDeciding(new CellId(from), Chaturaji2027Pieces.Elephant) with { Edition = edition };
+
+        // Act
+        GameState moved = this._rules.Apply(state, new MoveAction(Black, new CellId(from), new CellId(to))).State;
+
+        // Assert
+        Assert.Equal(
+            (isKept, isKept),
+            (moved.PromotionsKept.Contains(new PieceId(1)),
+                this._rules.LegalActions(moved)
+                    .Contains(new PromoteOwnAction(Black, new CellId(to), Chaturaji2027Pieces.Boat)))
+        );
+    }
+
+    [Theory]
+    [InlineData(1, true, true)]
+    [InlineData(0, true, false)]
+    [InlineData(1, false, false)]
+    public void LegalActions_WhenAPieceOnceInItsZoneStandsOutsideIt_OffersItsPromotionOnlyIfKept(
+        int edition,
+        bool isKept,
+        bool isOffered
+    )
+    {
+        // Arrange - Black's Elephant on c4, off the a-file, which it may or may not have stood on before
+        CellId cell = new(26);
+        GameState state = this.BlackDeciding(cell, Chaturaji2027Pieces.Elephant) with
+        {
+            Edition = edition,
+            PromotionsKept = isKept ? [new PieceId(1)] : [],
+        };
+
+        // Act
+        ImmutableList<GameAction> actions = this._rules.LegalActions(state);
+
+        // Assert
+        Assert.Equal(isOffered, actions.Contains(new PromoteOwnAction(Black, cell, Chaturaji2027Pieces.Boat)));
+    }
+
+    [Fact]
+    public void Apply_WhenAKeptPromotionIsTaken_ForgetsThePieceKeepingIt()
+    {
+        // Arrange
+        CellId cell = new(26);
+        GameState state = this.BlackDeciding(cell, Chaturaji2027Pieces.Elephant) with
+        {
+            Edition = 1,
+            PromotionsKept = [new PieceId(1)],
+        };
+
+        // Act
+        GameState promoted = this._rules.Apply(state, new PromoteOwnAction(Black, cell, Chaturaji2027Pieces.Boat))
+            .State;
+
+        // Assert
+        Assert.Empty(promoted.PromotionsKept);
     }
 
     [Fact]

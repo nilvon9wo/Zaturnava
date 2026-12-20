@@ -68,6 +68,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
   too cheap"); and a mercenary moving as a loyal piece costs at least 1 less than it (Rook (Shogi) 13, Bishop (Shogi)
   11). A game dealt before
   replays as it was.
+- **When the Shogi Rook and Bishop promote** (open question Q1, edition 29). Their promotion had been given, unasked,
+  the far three ranks of the other Shogi pieces, half of the small board. *Stated*: "(b) an enemy kingdom, as the
+  Makruk Pawn"; a move that starts in the zone and leaves it may promote, "(b) as Shogi" ("no piece ever looses the
+  option to promote once it gets it"); the Dragon King a leader, intended ("consistent with Lance which is a cheap
+  mercenary which can quickly become a new leader"). Then, open question Q2, as Shogi's rule loses the option once
+  the leaving move is past: a promotion never lost, "I'm okay with that, as long as we are consistent". Done for every
+  piece with a promotion of its own: one that has stood where it may promote keeps it for good, from the move that
+  took it there or away on. A game dealt before replays as it was.
 
 ## Asked 2026-12-17
 

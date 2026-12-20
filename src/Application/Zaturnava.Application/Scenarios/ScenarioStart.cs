@@ -90,10 +90,11 @@ public static class ScenarioStart
     /// infantry, moving on the infantry's die and promoted at the far edge as they are, artillery before (the same
     /// day); 27, since allies who both take part in a capture share its points (the same day); 28, since Shogi has a
     /// King, a Rook and a Bishop of its own, mercenaries, the Rook and Bishop promoting into the Dragon King and the
-    /// Dragon Horse, and the Western King, Rook and Bishop are no longer Shogi's (2026-12-19, report 2e56492e). A
-    /// game dealt before says none, and is 0.
+    /// Dragon Horse, and the Western King, Rook and Bishop are no longer Shogi's (2026-12-19, report 2e56492e); 29,
+    /// since the Shogi Rook and Bishop promote in an enemy kingdom, and a Shogi piece may be promoted on a move that
+    /// starts where it may be (the same day, open question Q1). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 28;
+    public const int Edition = 29;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

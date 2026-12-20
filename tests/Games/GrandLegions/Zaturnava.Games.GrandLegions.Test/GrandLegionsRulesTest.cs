@@ -644,6 +644,8 @@ public sealed class GrandLegionsRulesTest
     [InlineData("western-pawn", "queen rook bishop knight", "on the last row")]
     [InlineData("shogi-pawn", "gold-general", "in the far 3 rows")]
     [InlineData("makruk-pawn", "courtier", "in an enemy kingdom")]
+    [InlineData("shogi-rook", "dragon-king", "in an enemy kingdom")]
+    [InlineData("shogi-bishop", "dragon-horse", "in an enemy kingdom")]
     public void GuideOf_WhenAPieceHasAPromotionOfItsOwn_TellsItAsPlayedAndWhere(
         string kind,
         string into,
@@ -722,6 +724,117 @@ public sealed class GrandLegionsRulesTest
 
         // Assert
         Assert.Equal(expected, offered);
+    }
+
+    [Theory]
+    [InlineData("shogi-rook", 0, 0)]
+    [InlineData("shogi-rook", 1, 1)]
+    [InlineData("shogi-rook", 2, 0)]
+    [InlineData("shogi-bishop", 3, 1)]
+    public void LegalActions_WhenAShogiRookOrBishopStandsInAKingdom_OffersItsPromotionOnlyInAnEnemys(
+        string kind,
+        int seat,
+        int expected
+    )
+    {
+        // Arrange - the user, 2026-12-19, open question Q1: "(b) an enemy kingdom, as the Makruk Pawn"; Black's piece
+        // amid a seat's kingdom: its own, Yellow's, Green's (its ally's) or Red's
+        QuickGame game = QuickGame.Small;
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(game);
+        Kingdom kingdom = game.Board.Kingdoms[seat];
+        CellId amid = new(
+            ((kingdom.Row + (kingdom.Height / 2)) * game.Width) + kingdom.Column + (kingdom.Width / 2)
+        );
+        GameState state = BlackDeciding(rules, (amid, BlackPiece(new PieceKindId(kind)))) with
+        {
+            Edition = GrandLegionsPieces.ShogiZones,
+        };
+
+        // Act
+        int offered = rules.LegalActions(state).OfType<PromoteOwnAction>().Count();
+
+        // Assert
+        Assert.Equal(expected, offered);
+    }
+
+    [Fact]
+    public void LegalActions_WhenAShogiRookOfAGameDealtBeforeItsZoneStandsInTheFarThreeRows_OffersItsPromotion()
+    {
+        // Arrange - a game of the edition before ShogiZones replays as it was played
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        CellId cell = Ahead(rules, 2);
+        GameState state = BlackDeciding(rules, (cell, BlackPiece(GrandLegionsPieces.ShogiRook))) with
+        {
+            Edition = GrandLegionsPieces.ShogiZones - 1,
+        };
+
+        // Act
+        ImmutableList<GameAction> actions = rules.LegalActions(state);
+
+        // Assert
+        Assert.Contains(new PromoteOwnAction(new SeatId(0), cell, GrandLegionsPieces.DragonKing), actions);
+    }
+
+    [Theory]
+    [InlineData(GrandLegionsPieces.ShogiZones - 1, false)]
+    [InlineData(GrandLegionsPieces.ShogiZones, true)]
+    public void Apply_WhenASilverGeneralStepsBackOutOfTheFarThreeRows_OffersItsPromotionOnlyFromShogiZones(
+        int edition,
+        bool isOffered
+    )
+    {
+        // Arrange - the user, 2026-12-19, open question Q1: a piece may promote on a move that starts in the zone and
+        // leaves it, "(b) as Shogi", and Q2, never after; Black's Silver General steps diagonally back, from the third
+        // row from the far
+        // edge to the fourth; its Minister on a1, so that not only leaders are left
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        CellId from = Ahead(rules, 2);
+        CellId to = new(Ahead(rules, 3).Value - 1);
+        GameState state = BlackDeciding(
+            rules,
+            (from, BlackPiece(GrandLegionsPieces.SilverGeneral)),
+            (new CellId(0), new Piece(new PieceId(2), GrandLegionsPieces.Minister, new SeatId(0)))
+        ) with
+        {
+            Edition = edition,
+        };
+
+        // Act
+        GameState moved = rules.Apply(state, new MoveAction(new SeatId(0), from, to)).State;
+
+        // Assert
+        Assert.Equal(
+            isOffered,
+            rules.LegalActions(moved).Contains(new PromoteOwnAction(new SeatId(0), to, GrandLegionsPieces.GoldGeneral))
+        );
+    }
+
+    [Theory]
+    [InlineData(GrandLegionsPieces.ShogiZones - 1, false)]
+    [InlineData(GrandLegionsPieces.ShogiZones, true)]
+    public void LegalActions_WhenAMakrukPawnOnceInAnEnemyKingdomStandsOutOfIt_OffersItsCourtierFromShogiZones(
+        int edition,
+        bool isOffered
+    )
+    {
+        // Arrange - the user, 2026-12-19, open question Q2, a promotion never lost: "I'm okay with that, as long as we
+        // are consistent"; Black's Makruk Pawn in its own kingdom, a piece that has stood in an enemy's
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        Piece pawn = BlackPiece(GrandLegionsPieces.MakrukPawn);
+        GameState state = BlackDeciding(rules, (new CellId(0), pawn)) with
+        {
+            Edition = edition,
+            PromotionsKept = [pawn.Id],
+        };
+
+        // Act
+        ImmutableList<GameAction> actions = rules.LegalActions(state);
+
+        // Assert
+        Assert.Equal(
+            isOffered,
+            actions.Contains(new PromoteOwnAction(new SeatId(0), new CellId(0), GrandLegionsPieces.Courtier))
+        );
     }
 
     [Fact]
