@@ -152,6 +152,11 @@ wsl -d Ubuntu -- bash scripts/wsl-test.sh Zaturnava.Bots.Test   # or just these
 wsl -d Ubuntu -- bash scripts/wsl-test.sh --filter "*Name" Zaturnava.Bots.Test   # or one test (coverage then fails)
 ```
 
+Without `--filter`, the tools run through the test runner, each class whose name ends in `Run` (`ArenaRun`,
+`BlunderRun` and the like), are left out: each plays whatever its file under `artifacts/` asks, and would otherwise
+play it in every run. Each module writes a TRX report, timing every test, to its `TestResults` folder under
+`artifacts/wsl/bin/`; `py -3 scripts/slowest-tests.py [how many] [project ...]` lists the slowest.
+
 Play the same way; it builds to `artifacts/wsl-play/`, so that a test run never rebuilds the game
 beneath you (WSL forwards the ports, so the page still opens in a Windows browser):
 

@@ -13,9 +13,9 @@ public sealed class StartsTest
     [Fact]
     public async Task Run_WhenGivenGamesToStartFrom_PlaysOnFromWhereEachCameDownToSoFewPieces()
     {
-        // Arrange - a game Argus finishes; two games played on from where it came down to 30 pieces, with one game
-        // of another ruleset and one that no longer replays beside it, which are left out
-        string recorded = await this.Recorded();
+        // Arrange - a finished game; two games played on from where it came down to 30 pieces, with one game of
+        // another ruleset and one that no longer replays beside it, which are left out
+        string recorded = FinishedGames.First;
         JsonObject other = JsonNode.Parse(recorded)!.AsObject();
         other["rulesetId"] = "another";
         JsonObject broken = JsonNode.Parse(recorded)!.AsObject();
@@ -48,8 +48,8 @@ public sealed class StartsTest
     [Fact]
     public async Task Run_WhenGivenGamesToStartFromAsTheServerGivesThem_ReadsThemAll()
     {
-        // Arrange - the game recorded, in a JSON array, as the server gives its games
-        string recorded = await this.Recorded();
+        // Arrange - a finished game, in a JSON array, as the server gives its games
+        string recorded = FinishedGames.First;
         string file = Path.GetTempFileName();
         await File.WriteAllTextAsync(file, $"[{recorded}]", this._cancellation);
         string[] args = ["--games", "1", "--max-steps", "2", "--starts", file, "--pieces", "30", "--seed", "5"];
@@ -127,11 +127,11 @@ public sealed class StartsTest
     [InlineData(false, "There are no games to start from in")]
     public async Task Run_WhenNoGameGivenComesDownToSoFewPieces_SaysSo(bool exists, string expected)
     {
-        // Arrange - the game recorded, which ends long before a single piece is left; or no file at all
+        // Arrange - a finished game, which ends long before a single piece is left; or no file at all
         string file = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.jsonl");
         if (exists)
         {
-            await File.WriteAllTextAsync(file, await this.Recorded(), this._cancellation);
+            await File.WriteAllTextAsync(file, FinishedGames.First, this._cancellation);
         }
 
         string[] args = ["--games", "1", "--starts", file, "--pieces", "1"];
@@ -145,15 +145,6 @@ public sealed class StartsTest
             (SelfPlayCommand.Misused, true),
             (exitCode, this._errors.ToString().StartsWith(expected, StringComparison.Ordinal))
         );
-    }
-
-    /// <summary>A game Argus finishes, as one line of JSON.</summary>
-    private async Task<string> Recorded()
-    {
-        StringWriter game = new();
-        string[] play = ["--games", "1", "--max-steps", "10000", "--bots", "argus,argus,argus,argus"];
-        _ = await SelfPlayCommand.Run(play, game, this._errors, this._cancellation);
-        return game.ToString().Trim();
     }
 
     /// <summary>The game's first actions, as JSON.</summary>

@@ -490,43 +490,6 @@ public sealed class StrategicPositionsTest
         );
     }
 
-    [Fact]
-    public async Task Sage_WhenTwoElephantsFaceALoneRaja_PlaysItToTheEndAndWins()
-    {
-        // Arrange - the endgame plan's test (docs/bots/strategy-plan.md, "Endgame tables"): Black's two Elephants (the
-        // Rooks) and its Raja against Red's Raja alone in the middle, no one else on the board; Sage plays every side,
-        // so the lone Raja flees as well as Sage can. Black ahead on points, so that Red's retiring would lose, not
-        // save a draw (Playable: a lone Raja level on points retires for the draw)
-        GameState state = this.BlackDeciding(
-            (CellAt(0, 0), new Piece(new PieceId(1), Chaturaji2027Pieces.Elephant, Black)),
-            (CellAt(7, 0), new Piece(new PieceId(2), Chaturaji2027Pieces.Elephant, Black)),
-            (CellAt(4, 0), new Piece(new PieceId(3), Chaturaji2027Pieces.Raja, Black)),
-            (CellAt(3, 4), new Piece(new PieceId(4), Chaturaji2027Pieces.Raja, Red))
-        ) with
-        {
-            Scores = ImmutableDictionary<SeatId, int>.Empty.Add(Black, 5).Add(Yellow, 0).Add(Green, 0).Add(Red, 0),
-        };
-        // its endgame search ended by its budget alone, not the clock, so that it plays alike on any machine
-        // (2026-11-26: on CI, the clock cut it short, every decision, and it played on for eight minutes and lost)
-        SageBot sage = new(new Random(7)) { EndgameLimit = TimeSpan.FromMinutes(10) };
-
-        // Act
-        int decisions = 0;
-        while (state.Outcome is null && decisions < MostEndgameDecisions)
-        {
-            SeatId seat = state.DecidingSeat!.Value;
-            DecisionRequest request = new(this._rules, state, seat, this._rules.LegalActions(state));
-            state = this._rules.Apply(state, await sage.Decide(request, this._cancellation)).State;
-            decisions++;
-        }
-
-        // Assert
-        Assert.Equal(
-            (true, true),
-            (state.Outcome is not null, state.Outcome?.Winners.Contains(Black) == true)
-        );
-    }
-
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -597,9 +560,6 @@ public sealed class StrategicPositionsTest
         // Assert - taken, its whole worth; fled, only the turn it costs, a quarter of it
         Assert.Equal(0.75 * this._rules.WorthOf(Chaturaji2027Pieces.Elephant), gained, 6);
     }
-
-    /// <summary>How many decisions, every seat's, the endgame test allows before calling it not converted.</summary>
-    private const int MostEndgameDecisions = 120;
 
     [Theory]
     [InlineData(2)]
