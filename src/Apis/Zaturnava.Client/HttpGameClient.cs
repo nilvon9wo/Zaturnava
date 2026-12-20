@@ -26,6 +26,19 @@ public sealed class HttpGameClient(HttpClient http) : IGameServing
     public Task<CatalogDto> Catalog(CancellationToken cancellationToken) =>
         this.Send<CatalogDto>(HttpMethod.Get, GameRoutes.Catalog, null, null, cancellationToken);
 
+    public Task<BoardBudgetDto> BoardBudget(
+        [Required] string rulesetId,
+        [Required] BoardSizeDto board,
+        CancellationToken cancellationToken
+    ) =>
+        this.Send<BoardBudgetDto>(
+            HttpMethod.Get,
+            GameRoutes.BoardBudget(rulesetId, board),
+            null,
+            null,
+            cancellationToken
+        );
+
     public Task<ImmutableList<StandingDto>> Leaderboard([Required] string game, CancellationToken cancellationToken) =>
         this.Send<ImmutableList<StandingDto>>(
             HttpMethod.Get,

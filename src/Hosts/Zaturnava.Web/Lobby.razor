@@ -519,7 +519,7 @@
                             <input type="number"
                                    class="draft-budget"
                                    min="1"
-                                   max="@this.BudgetLimit(catalog)"
+                                   max="@(this.BudgetLimit(catalog) is > 0 and var most ? most : null)"
                                    @bind="this._budget"
                                    placeholder="@this.RecommendedBudget(catalog)" />
                         </label>
@@ -1602,12 +1602,9 @@
         RulesetDto ruleset = this.Ruleset(catalog);
         string[] offered = ruleset.IsDraftable ? [DraftOwn, DraftOne, RandomEach, RandomOne] : [RandomEach, RandomOne];
         this._armies = offered.Contains(setup.Armies) ? setup.Armies! : this._armies;
-        this._budget = (setup.Budget, ruleset.DraftBudgetLimit) switch
-        {
-            ({ } budget, null) => budget,
-            ({ } budget, _) => Math.Min(budget, this.BudgetLimit(catalog)),
-            _ => this._budget,
-        };
+        this._budget = setup.Budget is { } budget
+            ? this.BudgetLimit(catalog) is > 0 and var limit ? Math.Min(budget, limit) : budget
+            : this._budget;
         this._surplus = setup.Surplus is { } surplus && Surpluses.Contains(surplus) ? surplus : DiverseSurplus;
         this._mostStartingPoints = setup.MostStartingPoints;
         this._isSecret = setup.IsSecret;
@@ -2517,41 +2514,79 @@
     private bool IsBoardWrong(CatalogDto catalog) => this.BoardProblem(catalog) is not null;
 
     /// <summary>
-    /// The most an army may have to spend, the game's own limit, grown with the kingdoms as they are set; any more is
-    /// held to it.
+    /// What the server recommended at each board size the page asked it of (<see cref="IGameServing.BoardBudget"/>),
+    /// worked out as a game there is dealt, never estimated here (the user, 2026-12-20: the page and the server "should
+    /// have the exact same results").
     /// </summary>
-    private int BudgetLimit(CatalogDto catalog)
+    private readonly Dictionary<BoardSizeDto, BoardBudgetDto> _boardBudgets = [];
+
+    /// <summary>
+    /// What the game recommends on the board as set: the ruleset's own, at its own size or for a board never sized;
+    /// the server's for the size, once it has told them; none, until then.
+    /// </summary>
+    private BoardBudgetDto? Budgets(CatalogDto catalog)
     {
         RulesetDto ruleset = this.Ruleset(catalog);
-        int limit = ruleset.DraftBudgetLimit.GetValueOrDefault();
-        return ruleset.SizableBoard is { } board
-            ? limit * this._kingdomWidth * this._kingdomDepth / (board.KingdomWidth * board.KingdomDepth)
-            : limit;
+        return this.BoardAsked(catalog) is { } board && board != ruleset.SizableBoard
+            ? this._boardBudgets.GetValueOrDefault(board)
+            : new BoardBudgetDto
+            {
+                DraftBudget = ruleset.DraftBudget,
+                DraftBudgetLimit = ruleset.DraftBudgetLimit,
+                RecommendedStartingPoints = ruleset.RecommendedStartingPoints,
+            };
     }
+
+    /// <summary>
+    /// Asks the server what the game recommends on the board as set, shown once told; nothing, for a game with no
+    /// budget, a board at the ruleset's own size or one that cannot be played, or one asked of before. A request
+    /// that fails leaves them untold; the budget set is still the one used.
+    /// </summary>
+    private async Task AskBudgets(CatalogDto catalog)
+    {
+        RulesetDto ruleset = this.Ruleset(catalog);
+        if (
+            ruleset.DraftBudget is null
+            || this.BoardAsked(catalog) is not { } board
+            || board == ruleset.SizableBoard
+            || this.IsBoardWrong(catalog)
+            || this._boardBudgets.ContainsKey(board)
+        )
+        {
+            return;
+        }
+
+        _ = await Requests.Attempt(async () =>
+            this._boardBudgets[board] = await this.Games.BoardBudget(ruleset.Id, board, CancellationToken.None)
+        );
+        await this.InvokeAsync(this.StateHasChanged); // back on the page's dispatcher, wherever the answer came
+    }
+
+    /// <summary>
+    /// The most an army may have to spend on the board as set; any more is held to it. 0, for a game with no limit,
+    /// or while the server has not yet told it.
+    /// </summary>
+    private int BudgetLimit(CatalogDto catalog) => this.Budgets(catalog)?.DraftBudgetLimit ?? 0;
 
     /// <summary>
     /// The bots' strengths again, as rated at the size nearest the board now set, each seat keeping its strength where
-    /// it still may. The budget stays as set, never changed of itself; a warning says if it looks unusual for the
-    /// board (<see cref="IsBudgetDubious"/>; the user, 2026-12-02).
+    /// it still may, and what the game recommends on it asked of the server. The budget stays as set, never changed
+    /// of itself; a warning says if it is not the one recommended for the board (<see cref="IsBudgetDubious"/>; the
+    /// user, 2026-12-02).
     /// </summary>
     private void Resized() => this.Resized(this._catalog!);
 
-    private void Resized(CatalogDto catalog) => this.Reoffer(catalog);
+    private void Resized(CatalogDto catalog)
+    {
+        this.Reoffer(catalog);
+        _ = this.AskBudgets(catalog);
+    }
 
     /// <summary>
-    /// The budget recommended for the board as set: the game's own, grown or shrunk with the kingdoms, cell for cell,
-    /// for a board its creator sizes; none, for a game with no budget.
+    /// The budget recommended for the board as set (<see cref="Budgets"/>); none, for a game with no budget, or while
+    /// the server has not yet told it.
     /// </summary>
-    private int? RecommendedBudget(CatalogDto catalog)
-    {
-        RulesetDto ruleset = this.Ruleset(catalog);
-        return (ruleset.DraftBudget, ruleset.SizableBoard) switch
-        {
-            ({ } budget, { } board) =>
-                budget * this._kingdomWidth * this._kingdomDepth / (board.KingdomWidth * board.KingdomDepth),
-            var (budget, _) => budget,
-        };
-    }
+    private int? RecommendedBudget(CatalogDto catalog) => this.Budgets(catalog)?.DraftBudget;
 
     /// <summary>
     /// Whether the budget set is more than any army could use on the board as set (<see cref="BudgetLimit"/>, the
@@ -2572,15 +2607,15 @@
             : null;
 
     /// <summary>
-    /// Whether the budget set is more than a quarter off the one recommended for the board (Proposed: room for taste,
-    /// not an exact number), for a game whose armies are dealt: warned of, on its tab and beside it, but allowed (the
-    /// user, 2026-12-02).
+    /// Whether the budget set is not the one recommended for the board, for a game whose armies are dealt: warned of,
+    /// on its tab and beside it, with the recommended to use instead, but allowed (the user, 2026-12-02; 2026-12-20:
+    /// "with a warning and a 'Use' button displayed when these do not match").
     /// </summary>
     private bool IsBudgetDubious(CatalogDto catalog) =>
         this.Ruleset(catalog).IsDealt
         && this._budget is { } budget
         && this.RecommendedBudget(catalog) is { } recommended
-        && (budget * 4 < recommended * 3 || budget * 4 > recommended * 5);
+        && budget != recommended;
 
     private const string DiverseSurplus = "diverse";
     private const string StrongerSurplus = "stronger";
@@ -2607,20 +2642,10 @@
     private int? _mostStartingPoints;
 
     /// <summary>
-    /// The most starting points recommended, the server's own default
-    /// (<see cref="RulesetDto.RecommendedStartingPoints"/>), grown or shrunk with the kingdoms, cell for cell, as the
-    /// budget is (<see cref="RecommendedBudget"/>); none, for a game with no budget.
+    /// The most starting points recommended for the board as set (<see cref="Budgets"/>); none, for a game with no
+    /// budget, or while the server has not yet told it.
     /// </summary>
-    private int? RecommendedStartingPoints(CatalogDto catalog)
-    {
-        RulesetDto ruleset = this.Ruleset(catalog);
-        return (ruleset.RecommendedStartingPoints, ruleset.SizableBoard) switch
-        {
-            ({ } points, { } board) =>
-                points * this._kingdomWidth * this._kingdomDepth / (board.KingdomWidth * board.KingdomDepth),
-            var (points, _) => points,
-        };
-    }
+    private int? RecommendedStartingPoints(CatalogDto catalog) => this.Budgets(catalog)?.RecommendedStartingPoints;
 
     /// <summary>
     /// Whether the most starting points set is above the recommended, for armies dealt that may start with them:

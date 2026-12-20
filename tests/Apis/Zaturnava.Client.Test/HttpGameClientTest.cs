@@ -49,6 +49,34 @@ public sealed class HttpGameClientTest
     }
 
     [Fact]
+    public async Task BoardBudget_WhenAsked_GetsWhatTheRulesetRecommendsAtTheSize()
+    {
+        // Arrange
+        StubServer server = new(
+            HttpStatusCode.OK,
+            """{"draftBudget":195,"draftBudgetLimit":1104,"recommendedStartingPoints":31}"""
+        );
+
+        // Act
+        BoardBudgetDto budget = await Client(server).BoardBudget(
+            "grand legions",
+            new BoardSizeDto(12, 14, 4, 4),
+            this._cancellation
+        );
+
+        // Assert
+        Assert.Equal(
+            (
+                "GET",
+                "/api/rulesets/grand%20legions/budget",
+                "?width=12&height=14&kingdomWidth=4&kingdomDepth=4",
+                new BoardBudgetDto { DraftBudget = 195, DraftBudgetLimit = 1104, RecommendedStartingPoints = 31 }
+            ),
+            (server.Method, server.Path, server.Query, budget)
+        );
+    }
+
+    [Fact]
     public async Task List_WhenAsked_GetsTheGames()
     {
         // Arrange

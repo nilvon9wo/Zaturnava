@@ -49,6 +49,18 @@ public sealed class GameService(
 
     public ImmutableList<IRulesApplying> Rulesets => this._rulesets.All;
 
+    /// <summary>
+    /// The ruleset <paramref name="rulesetId"/> names, as played on a board of <paramref name="board"/>'s size, as a
+    /// game there is dealt: what it recommends there, so that a page shows what the game will use.
+    /// </summary>
+    /// <exception cref="UnknownRulesetException">There is no such ruleset.</exception>
+    /// <exception cref="InvalidGameSetupException">It is not played on a board of that size.</exception>
+    public IRulesApplying SizedRuleset([Required] string rulesetId, [Required] BoardSize board)
+    {
+        IRulesApplying offered = this._rulesets.Find(rulesetId);
+        return offered.Sized(Sizable(offered, board))!;
+    }
+
     /// <summary>Every bot, each with the rulesets it knows how to play, and so is offered for (D1).</summary>
     public ImmutableList<BotProfile> Bots =>
     [

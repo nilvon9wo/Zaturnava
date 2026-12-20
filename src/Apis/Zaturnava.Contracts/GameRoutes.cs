@@ -12,6 +12,23 @@ public static class GameRoutes
     public const string Catalog = "api/catalog";
     public const string Games = "api/games";
 
+    /// <summary>The rulesets by id (<see cref="RulesetDto.Id"/>).</summary>
+    public const string Rulesets = "api/rulesets";
+
+    /// <summary>The last segment of <see cref="BoardBudget"/>.</summary>
+    public const string BudgetSegment = "budget";
+
+    /// <summary>
+    /// What the ruleset recommends on a board of <paramref name="board"/>'s size (<see cref="BoardBudgetDto"/>); a
+    /// ruleset not played at that size, or at any but its own, refuses.
+    /// </summary>
+    public static string BoardBudget([Required] string rulesetId, [Required] BoardSizeDto board) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Rulesets}/{Uri.EscapeDataString(rulesetId)}/{BudgetSegment}?width={board.Width}"
+                + $"&height={board.Height}&kingdomWidth={board.KingdomWidth}&kingdomDepth={board.KingdomDepth}"
+        );
+
     /// <summary>
     /// The games started from scenarios, on a development server; deleted, all are let go of
     /// (<see cref="ScenarioGamesRemovedDto"/>). A server offering no scenarios refuses.

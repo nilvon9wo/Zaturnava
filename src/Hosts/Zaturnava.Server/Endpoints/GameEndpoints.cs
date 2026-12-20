@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Net.NowhereAtAll.Zaturnava.Application.Chat;
 using Net.NowhereAtAll.Zaturnava.Application.Games;
@@ -24,6 +25,7 @@ internal static class GameEndpoints
     public static IEndpointRouteBuilder MapGames(this IEndpointRouteBuilder routes)
     {
         _ = routes.MapGet(GameRoutes.Catalog, Catalog);
+        _ = routes.MapGet(GameRoutes.Rulesets + "/{rulesetId}/" + GameRoutes.BudgetSegment, BoardBudget);
         _ = routes.MapGet(GameRoutes.Games, List);
         _ = routes.MapDelete(GameRoutes.ScenarioGames, RemoveScenarioGames);
         _ = routes.MapGet(GameRoutes.Leaderboards + "/{game}", Leaderboard);
@@ -135,6 +137,31 @@ internal static class GameEndpoints
 
     private static CatalogDto Catalog(GameService games) =>
         GameViews.CatalogOf(games.Rulesets, games.Bots, games.Scenarios);
+
+    /// <summary>
+    /// What the ruleset recommends on a board of the size asked (<see cref="BoardBudgetDto"/>), as a game there is
+    /// dealt; refused, for a size outside the contract's (<see cref="BoardSizeDto"/>), before any ruleset is sized to
+    /// it, a ruleset there is none of, or a size it is not played at.
+    /// </summary>
+    /// <exception cref="InvalidGameSetupException">The size is outside the contract's.</exception>
+    private static BoardBudgetDto BoardBudget(string rulesetId, [AsParameters] BoardSizeDto board, GameService games)
+    {
+        if (!Validator.TryValidateObject(board, new ValidationContext(board), null, validateAllProperties: true))
+        {
+            throw new InvalidGameSetupException("A board's sides and its kingdoms' are from 1 to 26 cells.");
+        }
+
+        IRulesApplying sized = games.SizedRuleset(
+            rulesetId,
+            new BoardSize(board.Width, board.Height, board.KingdomWidth, board.KingdomDepth)
+        );
+        return new BoardBudgetDto
+        {
+            DraftBudget = sized.DraftBudget,
+            DraftBudgetLimit = sized.DraftBudgetLimit,
+            RecommendedStartingPoints = sized.RecommendedStartingPoints,
+        };
+    }
 
     /// <summary>
     /// A page of the games asked for, read as stored: none is replayed. Games asked for by who is at them are all

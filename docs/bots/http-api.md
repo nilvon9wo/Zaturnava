@@ -14,6 +14,7 @@ server is at `https://zaturnava.runasp.net/`.
 | | Request | Reply |
 |---|---|---|
 | What the server hosts | `GET api/catalog` | The rulesets (with their seats' names, and the game each plays, by `game` id and `gameName`, at which `size`, if the game is played at several) and the bots, by id |
+| What a ruleset whose board may be sized recommends at a size | `GET api/rulesets/{id}/budget?width=&height=&kingdomWidth=&kingdomDepth=` | `{"draftBudget": ..., "draftBudgetLimit": ..., "recommendedStartingPoints": ...}`, as a game there is dealt; `400` for a size it is not played at, `404` for no such ruleset |
 | The games | `GET api/games`, filtered and paged ([below](#listing-games)) | A page of games, last changed first, each with its id, its open seats, who plays each seat (`open`, a bot's id, or for a person, the name they signed in with, `deleted player`, `guest` or `Nickname (guest)`), whether it is over; and how many games match in all |
 | Create a game | `POST api/games` | `201`, `{"gameId": "..."}` |
 | Claim a seat | `POST api/games/{id}/seats/{seat}`, with a player token or none, and a guest's nickname or none | `{"token": "..."}` |

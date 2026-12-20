@@ -789,6 +789,60 @@ public sealed class GameServiceTest
     }
 
     [Fact]
+    public void SizedRuleset_WhenTheBoardMayBeSetSo_IsTheRulesetAtThatSizeWithWhatItRecommendsThere()
+    {
+        // Arrange - 10 points recommended, at most 60, on a board 4 cells a side; as many times more as it is wide
+        GameService service = this.Service(
+            GameServiceSettings.Default,
+            isDealt: true,
+            sizable: new BoardSize(4, 4, 1, 1),
+            recommended: 10,
+            budgetLimit: 60,
+            startingPoints: 3
+        );
+
+        // Act
+        IRulesApplying sized = service.SizedRuleset(TinyRules.RulesetId, new BoardSize(5, 4, 1, 1));
+
+        // Assert
+        Assert.Equal(
+            ("Tiny 5 × 4", (int?)50, (int?)300, (int?)3),
+            (sized.Name, sized.DraftBudget, sized.DraftBudgetLimit, sized.RecommendedStartingPoints)
+        );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SizedRuleset_WhenTheBoardMayNotBeSetSo_RefusesIt(bool isSizable)
+    {
+        // Arrange - a board 1 cell across, never played; or a ruleset of one size only
+        GameService service = this.Service(
+            GameServiceSettings.Default,
+            isDealt: true,
+            sizable: isSizable ? new BoardSize(4, 4, 1, 1) : null
+        );
+
+        // Act
+        void Sizing() => _ = service.SizedRuleset(TinyRules.RulesetId, new BoardSize(isSizable ? 1 : 5, 4, 1, 1));
+
+        // Assert
+        _ = Assert.Throws<InvalidGameSetupException>(Sizing);
+    }
+
+    [Fact]
+    public void SizedRuleset_WhenThereIsNoSuchRuleset_RefusesIt()
+    {
+        // Arrange - nothing beyond the service
+
+        // Act
+        void Sizing() => _ = this._service.SizedRuleset("no-such-game", new BoardSize(4, 4, 1, 1));
+
+        // Assert
+        _ = Assert.Throws<UnknownRulesetException>(Sizing);
+    }
+
+    [Fact]
     public async Task Create_WhenTheBoardIsSet_PlaysTheGameOnItAndAgainWithTheSameArmies()
     {
         // Arrange - a game drafted on a board 3 cells a side

@@ -199,6 +199,49 @@ internal sealed class FakeGameServer : IGameServing
             }
         );
 
+    /// <summary>Each size the budgets were asked of, in order: "{ruleset} {width}x{height} {kingdom w}x{d}".</summary>
+    public ConcurrentQueue<string> Budgeted { get; } = new();
+
+    /// <summary>Fails the next request for a board's budgets, apart from <see cref="Failure"/>.</summary>
+    public Exception? BudgetFailure { get; set; }
+
+    /// <summary>While set, a board's budgets are answered only once this is: a server slow to work them out.</summary>
+    public TaskCompletionSource<BoardBudgetDto>? HeldBudget { get; set; }
+
+    /// <summary>
+    /// What Chaturaji 2027 recommends on a board of the size asked, if sizable: unlike any simple scaling of its own,
+    /// so that a page estimating them shows: the budget 100 more than the kingdom's cells, the most 50 times them, the
+    /// starting points as many as its width.
+    /// </summary>
+    public Task<BoardBudgetDto> BoardBudget(
+        [Required] string rulesetId,
+        [Required] BoardSizeDto board,
+        CancellationToken cancellationToken
+    )
+    {
+        this.Budgeted.Enqueue(
+            $"{rulesetId} {board.Width}x{board.Height} {board.KingdomWidth}x{board.KingdomDepth}"
+        );
+        if (this.HeldBudget is { } held)
+        {
+            return held.Task;
+        }
+
+        Exception? failure = this.BudgetFailure;
+        this.BudgetFailure = null;
+        int cells = board.KingdomWidth * board.KingdomDepth;
+        return failure is null
+            ? Task.FromResult(
+                new BoardBudgetDto
+                {
+                    DraftBudget = 100 + cells,
+                    DraftBudgetLimit = 50 * cells,
+                    RecommendedStartingPoints = board.KingdomWidth,
+                }
+            )
+            : Task.FromException<BoardBudgetDto>(failure);
+    }
+
     /// <summary>A rating at Chaturaji 2027, the only ruleset this server offers.</summary>
     private static ImmutableDictionary<string, int> Rated(int rating) =>
         ImmutableDictionary<string, int>.Empty.Add("chaturaji-2027", rating);

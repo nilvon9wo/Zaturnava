@@ -2028,15 +2028,16 @@ public sealed class LobbyTest : IDisposable
 
     [Theory]
     [InlineData(false, 75)]
-    [InlineData(true, 112)]
-    public void Play_WhenTheKingdomsGrow_KeepsTheBudgetWarningOfItAndRecommendingOneGrownWithThem(
+    [InlineData(true, 118)]
+    public void Play_WhenTheKingdomsGrow_KeepsTheBudgetWarningOfItAndRecommendingTheServersForTheSize(
         bool isRecommendedUsed,
         int expected
     )
     {
-        // Arrange - 75 points for kingdoms of 4 x 3, at most 600; for 6 x 3, 112 recommended, at most 900: the budget
-        // never changed of itself, but warned of, on its tab and beside it, the game started with it all the same (the
-        // user, 2026-12-02)
+        // Arrange - 75 points for kingdoms of 4 x 3, at most 600; for 6 x 3, as the server works them out, 118
+        // recommended, at most 900, not the 112 kingdoms half as large again would make it (the user, 2026-12-20: "They
+        // should have the exact same results!"): the budget never changed of itself, but warned of, on its tab and
+        // beside it, the game started with it all the same (the user, 2026-12-02)
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
         this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
@@ -2060,7 +2061,7 @@ public sealed class LobbyTest : IDisposable
         // Assert - once the recommended budget is used, no longer warned of
         CreateGameRequest created = this._page.Server.Created!;
         Assert.Equal(
-            ("10", "900", "112", 1, new BoardSizeDto(12, 14, 6, 3), (int?)expected, isRecommendedUsed ? 0 : 1),
+            ("10", "900", "118", 1, new BoardSizeDto(12, 14, 6, 3), (int?)expected, isRecommendedUsed ? 0 : 1),
             (
                 before,
                 most,
@@ -2133,16 +2134,13 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Theory]
-    [InlineData("57", false)]
-    [InlineData("56", true)]
-    [InlineData("93", false)]
-    [InlineData("94", true)]
-    public void Render_WhenTheBudgetIsSet_WarnsOfItOnlyIfMoreThanAQuarterOffTheOneRecommended(
-        string budget,
-        bool isWarned
-    )
+    [InlineData("75", false)]
+    [InlineData("74", true)]
+    [InlineData("76", true)]
+    public void Render_WhenTheBudgetIsSet_WarnsOfItUnlessTheOneRecommended(string budget, bool isWarned)
     {
-        // Arrange - 75 recommended
+        // Arrange - 75 recommended (the user, 2026-12-20: "with a warning and a 'Use' button displayed when these do
+        // not match")
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
         IRenderedComponent<Lobby> lobby = this.ByStrength();
@@ -2230,10 +2228,11 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Fact]
-    public void Render_WhenTheKingdomsGrow_RecommendsStartingPointsGrownWithThem()
+    public void Render_WhenTheKingdomsGrow_RecommendsTheServersStartingPointsForTheSize()
     {
-        // Arrange - 4 starting points recommended for kingdoms of 4 x 3; for 6 x 4, twice the squares, 8, as the
-        // budget grows (2026-12-18: the gap between the purists' budget and a mixed army's)
+        // Arrange - 4 starting points recommended for kingdoms of 4 x 3; for 6 x 4, as the server works them out, 6,
+        // not the 8 twice the squares would make them (the user, 2026-12-20: "They should have the exact same
+        // results!")
         this._page.Server.IsDealt = true;
         this._page.Server.IsDraftable = true;
         this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
@@ -2247,7 +2246,129 @@ public sealed class LobbyTest : IDisposable
         lobby.Find("input.kingdom-depth").Change("4");
 
         // Assert
-        Assert.Equal("8", lobby.Find("input.most-starting-points").GetAttribute("placeholder"));
+        Assert.Equal("6", lobby.Find("input.most-starting-points").GetAttribute("placeholder"));
+    }
+
+    [Fact]
+    public void Resize_WhenTheBoardIsBackAtTheRulesetsOwnOrOneAskedBefore_AsksTheServerNoMore()
+    {
+        // Arrange - 4 x 3 kingdoms the ruleset's own, 5 x 3 asked once, however often set
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("input.kingdom-width").Change("5");
+        lobby.Find("input.kingdom-width").Change("4");
+        string own = lobby.Find("input.draft-budget").GetAttribute("placeholder") ?? string.Empty;
+
+        // Act
+        lobby.Find("input.kingdom-width").Change("5");
+
+        // Assert - the ruleset's own 75 at its own size, the server's 115 at 5 x 3
+        Assert.Equal(
+            ("75", "115", "chaturaji-2027 10x10 5x3"),
+            (
+                own,
+                lobby.Find("input.draft-budget").GetAttribute("placeholder"),
+                string.Join("|", this._page.Server.Budgeted)
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Play_WhenTheServerHasNotToldOrWillNotTellTheBudgets_RecommendsNothingAndPlaysTheBudgetSet(
+        bool isFailed
+    )
+    {
+        // Arrange - 6 x 3 kingdoms asked of, the answer held or failed: nothing recommended, nothing warned of, the
+        // game started with the budget set all the same (the user, 2026-12-20: "The budget requested in the form is
+        // the budget which should be used!")
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("select.armies").Change("random-each");
+        lobby.Find("input.draft-budget").Change("90");
+        if (isFailed)
+        {
+            this._page.Server.BudgetFailure = new HttpRequestException("The server is away.");
+        }
+        else
+        {
+            this._page.Server.HeldBudget = new TaskCompletionSource<BoardBudgetDto>();
+        }
+
+        lobby.Find("input.kingdom-width").Change("6");
+        IElement box = lobby.Find("input.draft-budget");
+        string? points = lobby.Find("input.most-starting-points").GetAttribute("placeholder");
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        Assert.Equal(
+            ((string?)null, (string?)null, (string?)null, 0, "chaturaji-2027 10x10 6x3", (int?)90),
+            (
+                box.GetAttribute("placeholder"),
+                box.GetAttribute("max"),
+                points,
+                lobby.FindAll(".budget-warning").Count,
+                string.Join("|", this._page.Server.Budgeted),
+                this._page.Server.Created?.DraftBudget
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Resize_WhenTheBoardCannotBePlayedOrTheGameHasNoBudget_AsksTheServerNothing(
+        bool isDraftable,
+        bool isPlayable
+    )
+    {
+        // Arrange - kingdoms 8 wide overlap on a 10 x 10 board; 5 wide do not, but a game not drafted has no budget
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = isDraftable;
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.Find("input.kingdom-width").Change(isPlayable ? "5" : "8");
+
+        // Assert
+        Assert.Empty(this._page.Server.Budgeted);
+    }
+
+    [Fact]
+    public async Task Resize_WhenTheServerTellsTheBudgetsLater_ShowsThemThen()
+    {
+        // Arrange - 5 x 3 kingdoms, the answer held
+        TaskCompletionSource<BoardBudgetDto> held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        this._page.Server.IsDealt = true;
+        this._page.Server.IsDraftable = true;
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        this._page.Server.HeldBudget = held;
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        await lobby.Find("input.kingdom-width").ChangeAsync(new ChangeEventArgs { Value = "5" });
+
+        // Act - on the page's own dispatcher, as the server's answer would come
+        await lobby.InvokeAsync(() => held.SetResult(new BoardBudgetDto { DraftBudget = 140, DraftBudgetLimit = 750 }));
+        _ = await held.Task;
+
+        // Assert - the 75 set now warned of, beside the 140 recommended
+        await lobby.WaitForAssertionAsync(() =>
+            Assert.Equal(
+                ("140", "750", "140"),
+                (
+                    lobby.Find("input.draft-budget").GetAttribute("placeholder"),
+                    lobby.Find("input.draft-budget").GetAttribute("max"),
+                    lobby.Find(".budget-warning .recommended-budget").TextContent
+                )
+            )
+        );
     }
 
     [Fact]

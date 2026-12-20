@@ -15,6 +15,19 @@ public sealed class GameRoutesTest
     }
 
     [Fact]
+    public void BoardBudget_WhenTheRulesetNeedsEscaping_EscapesItAndAsksTheSize()
+    {
+        // Arrange - a 20 x 18 board, kingdoms 8 x 5
+        BoardSizeDto board = new(20, 18, 8, 5);
+
+        // Act
+        string route = GameRoutes.BoardBudget("a/b c", board);
+
+        // Assert
+        Assert.Equal("api/rulesets/a%2Fb%20c/budget?width=20&height=18&kingdomWidth=8&kingdomDepth=5", route);
+    }
+
+    [Fact]
     public void InvitationsWaiting_WhenGivenAWait_AsksToBeHeldThatLong()
     {
         // Arrange - nothing beyond the wait

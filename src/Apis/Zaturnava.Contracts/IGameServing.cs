@@ -11,6 +11,17 @@ public interface IGameServing
 {
     Task<CatalogDto> Catalog(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// What the ruleset <paramref name="rulesetId"/> recommends on a board of <paramref name="board"/>'s size: its
+    /// budget, the most it allows, and the starting points, as a game there is dealt. Refused, for a ruleset there is
+    /// none of, or one not played at that size.
+    /// </summary>
+    Task<BoardBudgetDto> BoardBudget(
+        [Required] string rulesetId,
+        [Required] BoardSizeDto board,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>A page of the games <paramref name="query"/> asks for; the newest 20, if it asks nothing.</summary>
     Task<GamePageDto> List(GameListQuery? query, CancellationToken cancellationToken);
 
