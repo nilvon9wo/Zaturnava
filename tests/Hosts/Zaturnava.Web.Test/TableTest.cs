@@ -3294,6 +3294,30 @@ public sealed class TableTest : IDisposable
         );
     }
 
+    [Theory]
+    [InlineData(false, "Watch another|Watch again, same armies")]
+    [InlineData(true, "Play again|Play again, same armies")]
+    public void Render_WhenAGameOfBotsAloneIsOver_OffersToWatchAnotherUnlessSeated(bool isSeated, string expected)
+    {
+        // Arrange - the user, 2026-12-20: "instead of a play again button there should be be a 'Watch another' button
+        // as the user hasn't actually played"
+        GameViewDto over = Over();
+        this._page.Server.View = over with
+        {
+            IsDealt = true,
+            Seats = [.. over.Seats.Select(seat => seat with { BotId = "random" })],
+        };
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(isSeated ? SeatZero : Seating.Watching(FakeGameServer.GameId));
+
+        // Assert
+        Assert.Equal(
+            expected,
+            string.Join('|', table.FindAll("button.again").Select(button => button.TextContent.Trim()))
+        );
+    }
+
     /// <summary>The bots' picks the browser was asked to keep for a game, if any.</summary>
     private string? PicksSaved() =>
         this._page.JSInterop.Invocations["zaturnava.save"]

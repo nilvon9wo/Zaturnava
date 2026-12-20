@@ -2718,16 +2718,20 @@ public sealed class LobbyTest : IDisposable
         // Act
         lobby.Find("button.quick.medium").Click();
 
-        // Assert - never Claude, which is paid for; any seat may be taken over at the table
+        // Assert - never Claude, which is paid for; any seat may be taken over at the table; the buttons' line as it
+        // was, the choice under it, the hint saying the player watches (the user, 2026-12-20: confusing when "the text
+        // changes and the buttons move")
         ImmutableList<string?> bots = this._page.Server.Created!.Bots;
         Assert.Equal(
-            (4, 4, false, (SeatClaim?)null, "Bots at every seat, for you to watch:"),
+            (4, 4, false, (SeatClaim?)null, "Quick game, bots of strength:", 1, true),
             (
                 bots.OfType<string>().Count(),
                 bots.OfType<string>().Distinct(StringComparer.Ordinal).Count(),
                 bots.Contains("claude"),
                 this._seated!.Claim,
-                lobby.Find("span.quick-label").TextContent.Trim()
+                lobby.Find("span.quick-label").TextContent.Trim(),
+                lobby.FindAll("div.quick-games + label.just-watch").Count,
+                lobby.Find("p.quick-hint").TextContent.Trim().StartsWith("You watch", StringComparison.Ordinal)
             )
         );
     }

@@ -585,6 +585,8 @@ body:has(> #app > .lobby) { padding-bottom: 0; }
 }
 .quick-games { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .quick-hint { color: var(--muted); font-size: 0.9em; }
+/* "Just watch", on a line of its own under the quick game's buttons, so ticking it moves nothing. */
+label.just-watch { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 /* Bots' strengths at a custom size, guessed: information only, muted, never the amber of a warning. */
 /* The one bot a strength offers, named where a list to pick from would be. */
 .only-bot { color: var(--muted); }
