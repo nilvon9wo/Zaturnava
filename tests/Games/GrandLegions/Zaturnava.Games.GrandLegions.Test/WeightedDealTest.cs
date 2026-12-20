@@ -3,6 +3,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
+using static Net.NowhereAtAll.Zaturnava.Games.GrandLegions.GrandLegionsPieces;
 
 namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 
@@ -56,13 +57,52 @@ public sealed class WeightedDealTest
         Assert.Equal((15, 16, "1 2 2 2 8", "1 0 1 0 3", "2 4 5 4 15", "1 3 0 3 8"), found);
     }
 
+    [Fact]
+    public void Catalogue_FromTheTieredEdition_SetsEachPieceInTheTierTheUserNamed()
+    {
+        // Arrange - the user, 2026-12-20, class by class
+        ImmutableDictionary<PieceKindId, GrandPiece> tiered =
+            BoardPrices.Catalogue(QuickArmy.TieredEdition).ToImmutableDictionary(piece => piece.Id);
+        ImmutableDictionary<PieceKindId, GrandPiece> before =
+            BoardPrices.Catalogue(QuickArmy.TieredEdition - 1).ToImmutableDictionary(piece => piece.Id);
+
+        // Act
+        string tiers = string.Join(
+            ' ',
+            from id in (PieceKindId[])
+            [
+                Prophet, Abbot, WesternKing, CheckersKing, Amazon, Queen, Chancellor, DragonBishop, Rook, JanggiChariot,
+                Knightrider, Zebra, Knight, Horse, Courier, WesternPawn, Noble, Minister, BerolinaPawn, Man,
+            ]
+            select $"{tiered[id].Tier}"
+        );
+
+        // Assert - before, none, and the Chancellor, Dragon Bishop, Zebra, Knight, Minister and Berolina Pawn core
+        Assert.Equal(
+            (
+                "Rare Strong Core Cheap Rare Strong Strong Strong Core Cheap "
+                    + "Rare Strong Strong Core Rare Rare Strong Strong Strong Core",
+                true,
+                true
+            ),
+            (
+                tiers,
+                before.Values.All(piece => piece.Tier is null),
+                ((PieceKindId[])[Chancellor, DragonBishop, Zebra, Knight, Minister, BerolinaPawn]).All(id =>
+                    before[id].IsCore == true && tiered[id].IsCore == false
+                )
+            )
+        );
+    }
+
     [Theory]
     [InlineData("grand-legions-medium")]
     [InlineData("grand-legions-large")]
-    public void Pick_ManyArmies_DealsTheCore80PercentTheDearest5AndEachCorePieceAlike(string id)
+    public void Pick_ManyArmiesFromTheTieredEdition_DealsEachTierItsShareNoOutlierAboveTheCore(string id)
     {
-        // Arrange
-        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { Edition = Edition };
+        // Arrange - the user, 2026-12-20: "let's make that 45 / 25 / 25 / 5", core, strong, cheap and rare; no outlier
+        // dealt more often than a core piece of its class (Proposed, agreed)
+        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { Edition = QuickArmy.TieredEdition };
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
         ImmutableList<GrandPiece> dealable = QuickArmy.Dealable(game);
         Random random = new(668);
@@ -73,14 +113,70 @@ public sealed class WeightedDealTest
 
         // Assert
         GrandPiece[] pieces = [.. armies.SelectMany(army => army)];
-        double core = Share(pieces, piece => QuickArmy.Core.Contains(piece.Id));
-        double dear = Share(pieces, piece => !QuickArmy.Core.Contains(piece.Id) && IsDear(dealable, piece));
+        // the leaders, heavies and cavalry, whose tiers no cap shifts (the infantry's few cheap pieces are capped,
+        // the artillery all core); each tier near its share
+        ImmutableList<string> offShare =
+        [
+            .. from pieceClass in (PieceClass[])[PieceClass.Leader, PieceClass.Heavy, PieceClass.Cavalry]
+            let ofClass = pieces.Where(piece => piece.Class == pieceClass).ToArray()
+            from tier in (ImmutableList<(DealingTier Tier, double Low, double High)>)
+            [
+                (DealingTier.Core, 0.39, 0.52),
+                (DealingTier.Strong, 0.19, 0.31),
+                (DealingTier.Cheap, 0.19, 0.31),
+                (DealingTier.Rare, 0.03, 0.09),
+            ]
+            let share = Share(ofClass, piece => piece.Tier == tier.Tier)
+            where share < tier.Low || share > tier.High
+            select $"{pieceClass} {tier.Tier} {share:F2}",
+        ];
+        ImmutableList<string> above =
+        [
+            .. from ofClass in dealable.GroupBy(piece => piece.Class)
+            let least = ofClass.Where(piece => piece.Tier == DealingTier.Core)
+                .Select(piece => pieces.Count(dealt => dealt.Id == piece.Id))
+                .DefaultIfEmpty(int.MaxValue)
+                .Min()
+            from piece in ofClass
+            where piece.Tier != DealingTier.Core && pieces.Count(dealt => dealt.Id == piece.Id) > least * 1.25
+            select piece.Name,
+        ];
+        Assert.Equal(
+            (string.Empty, string.Empty, true),
+            (
+                string.Join(", ", offShare),
+                string.Join(", ", above),
+                Share(pieces, piece => piece.Tier == DealingTier.Rare) is > 0.03 and < 0.07
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("grand-legions-medium")]
+    [InlineData("grand-legions-large")]
+    public void Pick_ManyArmies_DealsTheCore80PercentTheDearest5AndEachCorePieceAlike(string id)
+    {
+        // Arrange - from the weighted edition, the core as it then was
+        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { Edition = Edition };
+        QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
+        ImmutableList<GrandPiece> dealable = QuickArmy.Dealable(game);
+        ImmutableHashSet<PieceKindId> coreSet = QuickArmy.CoreAt(Edition);
+        Random random = new(668);
+
+        // Act
+        ImmutableList<ImmutableList<GrandPiece>> armies =
+            [.. Enumerable.Range(0, 1000).Select(_ => QuickArmy.Pick(game, random))];
+
+        // Assert
+        GrandPiece[] pieces = [.. armies.SelectMany(army => army)];
+        double core = Share(pieces, piece => coreSet.Contains(piece.Id));
+        double dear = Share(pieces, piece => !coreSet.Contains(piece.Id) && IsDear(dealable, coreSet, piece));
         double cheap = 1 - core - dear;
         double infantry = Share(pieces, piece => piece.Class == PieceClass.Infantry);
         ImmutableList<int> coreCounts =
         [
             .. dealable
-                .Where(piece => QuickArmy.Core.Contains(piece.Id))
+                .Where(piece => coreSet.Contains(piece.Id))
                 .GroupBy(piece => piece.Class)
                 .Select(ofClass => (
                     Least: ofClass.Min(piece => pieces.Count(dealt => dealt.Id == piece.Id)),
@@ -529,15 +625,36 @@ public sealed class WeightedDealTest
         Assert.Equal("105/129 118/137 176/211 147/179", budgets);
     }
 
+    [Fact]
+    public void BudgetOf_TheQuickBoardsFromTheTieredEdition_PaysForWhatAClassDrawsOnAverage()
+    {
+        // Arrange - from the tiered edition, a class's piece priced at what one drawn of it costs on average, each
+        // tier at its share, not at the core's price, which is under half the draws: a little less, the cheap a
+        // quarter; the purists' budgets, the larger, as they were
+        ImmutableList<QuickGame> games =
+            [.. QuickGame.All.Select(quick => quick with { Edition = QuickArmy.TieredEdition })];
+
+        // Act
+        string budgets =
+            string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
+
+        // Assert
+        Assert.Equal("100/129 112/137 168/211 140/179", budgets);
+    }
+
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>
         string.Join(' ', Order.Select(pieceClass => target[pieceClass]));
 
     private static double Share(GrandPiece[] pieces, Func<GrandPiece, bool> isOf) =>
         pieces.Count(isOf) / (double)pieces.Length;
 
-    /// <summary>Whether the outlier costs more than its class's core pieces do on average.</summary>
-    private static bool IsDear(ImmutableList<GrandPiece> dealable, GrandPiece piece) =>
+    /// <summary>Whether the outlier costs more than its class's <paramref name="core"/> pieces do on average.</summary>
+    private static bool IsDear(
+        ImmutableList<GrandPiece> dealable,
+        ImmutableHashSet<PieceKindId> core,
+        GrandPiece piece
+    ) =>
         piece.Value > dealable
-            .Where(each => each.Class == piece.Class && QuickArmy.Core.Contains(each.Id))
+            .Where(each => each.Class == piece.Class && core.Contains(each.Id))
             .Average(each => each.Value);
 }

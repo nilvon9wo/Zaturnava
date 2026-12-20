@@ -52,7 +52,8 @@ public sealed class SmallBoardsTest
         ];
 
         // Assert
-        Assert.InRange((double)cavalry.Count(piece => QuickArmy.Core.Contains(piece.Id)) / cavalry.Count, 0.77, 0.85);
+        ImmutableHashSet<PieceKindId> core = QuickArmy.CoreAt(game.Edition);
+        Assert.InRange((double)cavalry.Count(piece => core.Contains(piece.Id)) / cavalry.Count, 0.77, 0.85);
     }
 
     [Fact]

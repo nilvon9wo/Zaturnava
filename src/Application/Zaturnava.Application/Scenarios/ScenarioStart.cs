@@ -93,10 +93,11 @@ public static class ScenarioStart
     /// Dragon Horse, and the Western King, Rook and Bishop are no longer Shogi's (2026-12-19, report 2e56492e); 29,
     /// since the Shogi Rook and Bishop promote in an enemy kingdom, and a Shogi piece may be promoted on a move that
     /// starts where it may be (the same day, open question Q1); 30, since Janggi has a Chariot of its own, the Rook no
-    /// longer Janggi's, and the Chariot and the Janggi Cannon follow a palace's lines (2026-12-20, open question Q3). A
+    /// longer Janggi's, and the Chariot and the Janggi Cannon follow a palace's lines (2026-12-20, open question Q3);
+    /// 31, since a class's pieces are dealt in four tiers, core 45%, strong 25%, cheap 25%, rare 5% (the same day). A
     /// game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 30;
+    public const int Edition = 31;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";
