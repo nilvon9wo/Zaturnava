@@ -324,7 +324,7 @@ public sealed class PalaceSlidesTest
             Seats = state.Seats.SetItem(Black.Value, state.Seats[Black.Value] with { Forward = new Direction(0, 1) }),
         };
 
-    /// <summary>The cells Black's pieces attack under <paramref name="rules"/>, not under plain ones, by name.</summary>
+    /// <summary>The cells Black's pieces attack under <paramref name="rules"/>, not plain ones, by name.</summary>
     private static string Gained(Chaturaji2027Rules rules, GameState state)
     {
         ImmutableHashSet<CellId> plain = [.. Plain.AttacksOf(state, Black).Select(attack => attack.Target)];

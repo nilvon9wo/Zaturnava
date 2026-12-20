@@ -39,13 +39,13 @@ internal sealed class PalaceSlides(
     /// <summary>Whether a piece of <paramref name="kind"/> slides or hops along palace lines.</summary>
     public bool IsLined(PieceKindId kind) => this._sliders.Contains(kind) || this._hoppers.Contains(kind);
 
-    /// <summary>Each slide or hop the piece on <paramref name="cell"/> may make along palace lines, as its move.</summary>
+    /// <summary>Each slide or hop the piece on <paramref name="cell"/> may make along palace lines.</summary>
     public IEnumerable<Move> MovesFrom(GameState state, CellId cell, Piece piece, Func<Piece, bool> isCapturable) =>
         this.ReachFrom(state, cell, piece)
             .Select(target => new Move(piece, cell, target, state.Position.PieceAt(target)))
             .Where(move => move.Captured is null || isCapturable(move.Captured));
 
-    /// <summary>The cells the piece on <paramref name="cell"/> could take on, sliding or hopping on palace lines.</summary>
+    /// <summary>The cells the piece on <paramref name="cell"/> could take on along palace lines.</summary>
     public IEnumerable<Attack> AttacksFrom(GameState state, CellId cell, Piece piece) =>
         this.ReachFrom(state, cell, piece).Select(target => new Attack(piece, cell, target));
 
