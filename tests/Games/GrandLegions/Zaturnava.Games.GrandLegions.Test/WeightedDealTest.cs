@@ -102,7 +102,11 @@ public sealed class WeightedDealTest
     {
         // Arrange - the user, 2026-12-20: "let's make that 45 / 25 / 25 / 5", core, strong, cheap and rare; no outlier
         // dealt more often than a core piece of its class (Proposed, agreed)
-        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { Edition = QuickArmy.TieredEdition };
+        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with
+        {
+            Edition = QuickArmy.TieredEdition,
+            HasPalacePieces = true, // as every game is dealt now
+        };
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
         ImmutableList<GrandPiece> dealable = QuickArmy.Dealable(game);
         Random random = new(668);
