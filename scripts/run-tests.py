@@ -57,6 +57,8 @@ def main(arguments: list) -> int:
     captured = []
     for line in process.stdout:
         sys.stdout.write(line)
+        # Piped, stdout would otherwise hold each line back until the run ends.
+        sys.stdout.flush()
         captured.append(line)
     exit_code = process.wait()
     # Match against uncoloured text: the test platform colours its output on CI runners.

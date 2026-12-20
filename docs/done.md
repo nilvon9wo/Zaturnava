@@ -6,6 +6,22 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-20
+
+- **A local suite that ends, and says how it goes**. *Stated*: the full local suite "has been running for over an
+  hour... it never takes this long on github"; "tests should be deterministic"; "it sounds like you are relying too
+  much on integration tests instead of unit tests". Found: the tools run through the test runner (every class whose
+  name ends in `Run`) played whatever `artifacts/` asked, and the overnight run leaves its arena request there, so a
+  plain suite played a 200-game arena, seven hours one night; and the output, piped through `grep` and `head`, showed
+  nothing until the end. `scripts/wsl-test.sh` now leaves those tools out unless `--filter` names one, passes each
+  line on as it comes, and has every module write a TRX report timing each test. The bots' tests no longer depend on
+  the clock: `Deadline.Limit` is set to a day before any bot is made (`Untimed`), so each search ends by its budget
+  alone and decides alike on any machine. The tests that needed a finished game read the six kept in
+  `RecordedGames.jsonl` rather than have Argus play whole games; the game-end test starts near the end, from a
+  scenario. Sage's endgame, played to the end (about four minutes), is a class of its own, so it runs beside the
+  other strategic positions rather than after them. Measured: BotRunner.Test, 127 tests, 7 minutes alone, where a
+  plain run had gone on for hours.
+
 ## Asked 2026-12-18
 
 - **Starting points below the cheapest piece** (report a5338989). *Stated*: "The recommended starting points should

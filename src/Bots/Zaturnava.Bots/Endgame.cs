@@ -28,8 +28,11 @@ internal static class Endgame
     /// <summary>How much further the bots look in an endgame than before it, as positions they may judge.</summary>
     public const int Budget = 16_000;
 
-    /// <summary>How long Sage, which otherwise looks no further than its own turn, may think in an endgame.</summary>
-    public static readonly TimeSpan SageLimit = TimeSpan.FromSeconds(5);
+    /// <summary>
+    /// How long Sage, which otherwise looks no further than its own turn, may think in an endgame: a sixth of the bots'
+    /// common <see cref="Deadline.Limit"/>, 5 seconds, and as unreachable when the tests make that so.
+    /// </summary>
+    public static TimeSpan SageLimit => Deadline.Limit / 6;
 
     /// <summary>How many actions Sage follows at each decision past its first, in an endgame.</summary>
     public const int Width = 6;

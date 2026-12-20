@@ -56,17 +56,33 @@ public sealed class SelfPlayCommandTest
     [Fact]
     public async Task Run_WhenAGameEnds_SaysWhoWonItAndHow()
     {
-        // Arrange - Argus ends most games long before ten thousand steps; a win is a team's, a draw no one's
-        string[] args = ["--games", "4", "--max-steps", "10000", "--bots", "argus,argus,argus,argus"];
+        // Arrange - a game begun near its end, so that it ends in a few rounds, by a win or by the rounds it may go
+        // without a piece taken: Black's Raja and Elephant against Red's lone Raja. A win is a team's, a draw no one's
+        string file = Path.GetTempFileName();
+        await File.WriteAllTextAsync(
+            file,
+            """
+            {
+              "rulesetId": "chaturaji-2027",
+              "name": "A lone Raja",
+              "description": "Black's Raja and Elephant against Red's Raja.",
+              "pieces": { "d1": "Black Raja", "a1": "Black Elephant", "e5": "Red Raja" }
+            }
+            """,
+            this._cancellation
+        );
+        string[] args =
+        [
+            "--games", "1", "--max-steps", "10000", "--bots", "argus,argus,argus,argus", "--starts", file,
+            "--pieces", "3", "--seed", "7",
+        ];
 
         // Act
         _ = await SelfPlayCommand.Run(args, this._output, this._errors, this._cancellation);
 
         // Assert
-        JsonElement outcome = this._output.ToString()
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => JsonElement.Parse(line).GetProperty("outcome"))
-            .First(ended => ended.ValueKind != JsonValueKind.Null);
+        File.Delete(file);
+        JsonElement outcome = JsonElement.Parse(this._output.ToString().Trim()).GetProperty("outcome");
         int winners = outcome.GetProperty("winners").GetArrayLength();
         Assert.Equal((true, true), (winners is 0 or 2, outcome.GetProperty("ending").GetString()!.Length > 0));
     }
@@ -149,10 +165,9 @@ public sealed class SelfPlayCommandTest
     [Fact]
     public async Task Run_WhenLearning_WritesTheNetworkAndHowEachEpochWent()
     {
-        // Arrange - a game Argus finishes, to learn from in two epochs
+        // Arrange - a finished game, to learn from in two epochs
         string file = Path.GetTempFileName();
-        string[] play = ["--games", "1", "--max-steps", "10000", "--bots", "argus,argus,argus,argus", "--out", file];
-        _ = await SelfPlayCommand.Run(play, this._output, this._errors, this._cancellation);
+        await File.WriteAllTextAsync(file, FinishedGames.First, this._cancellation);
         string[] args = ["--learn", file, "--epochs", "2", "--hidden", "4"];
 
         // Act
@@ -176,11 +191,10 @@ public sealed class SelfPlayCommandTest
     [Fact]
     public async Task Run_WhenLearningFromANetwork_GoesOnFromIt()
     {
-        // Arrange - a game Argus finishes, and a network of 3 hidden units to go on from
+        // Arrange - a finished game, and a network of 3 hidden units to go on from
         string games = Path.GetTempFileName();
         string start = Path.GetTempFileName();
-        string[] play = ["--games", "1", "--max-steps", "10000", "--bots", "argus,argus,argus,argus", "--out", games];
-        _ = await SelfPlayCommand.Run(play, this._output, this._errors, this._cancellation);
+        await File.WriteAllTextAsync(games, FinishedGames.First, this._cancellation);
         await File.WriteAllTextAsync(start, NetworkJson(Size), this._cancellation);
         string[] args = ["--learn", games, "--from", start, "--epochs", "1", "--hidden", "4", "--lambda", "0.5"];
 
