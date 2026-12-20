@@ -52,6 +52,13 @@ internal sealed class StubGameServer : IGameServing
             )
         );
 
+    public Task<BoardBudgetDto> BoardBudget(
+        [Required] string rulesetId,
+        [Required] BoardSizeDto board,
+        CancellationToken cancellationToken
+    ) =>
+        throw new NotSupportedException("The tools create games at the budgets they are told.");
+
     public Task<ImmutableList<StandingDto>> Leaderboard([Required] string game, CancellationToken cancellationToken) =>
         this.Answer(ImmutableList<StandingDto>.Empty, game);
 

@@ -445,6 +445,64 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Fact]
+    public async Task BoardBudget_WhenAskedAtTheCustomGamesOwnSizeAndALargerOne_AnswersItsOwnThenMore()
+    {
+        // Arrange - the custom game's own 10 x 10, kingdoms 4 x 3; then 20 x 20, kingdoms 8 x 5 (the user,
+        // 2026-12-20: the page and the server "should have the exact same results")
+        RulesetDto custom = (await this._client.Catalog(this._cancellation)).Rulesets
+            .Single(ruleset => ruleset.Id == "grand-legions-custom");
+        BoardBudgetDto own = await this._client.BoardBudget(
+            custom.Id,
+            new BoardSizeDto(10, 10, 4, 3),
+            this._cancellation
+        );
+
+        // Act
+        BoardBudgetDto larger = await this._client.BoardBudget(
+            custom.Id,
+            new BoardSizeDto(20, 20, 8, 5),
+            this._cancellation
+        );
+
+        // Assert - its own as the catalog says; more of each on the larger, the most as many times as the squares
+        Assert.Equal(
+            (custom.DraftBudget, custom.DraftBudgetLimit, custom.RecommendedStartingPoints, true, true, 40),
+            (
+                own.DraftBudget,
+                own.DraftBudgetLimit,
+                own.RecommendedStartingPoints,
+                larger.DraftBudget > own.DraftBudget,
+                larger.RecommendedStartingPoints >= own.RecommendedStartingPoints,
+                larger.DraftBudgetLimit * 12 / own.DraftBudgetLimit
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("grand-legions-custom", 6, 6, 4, 4)]
+    [InlineData("grand-legions-custom", 27, 27, 4, 3)]
+    [InlineData("grand-legions-custom", 0, 10, 4, 3)]
+    [InlineData("grand-legions-medium", 10, 10, 4, 3)]
+    [InlineData("no-such-game", 10, 10, 4, 3)]
+    public async Task BoardBudget_WhenTheSizeOrRulesetCannotBePlayedSo_RefusesIt(
+        string rulesetId,
+        int width,
+        int height,
+        int kingdomWidth,
+        int kingdomDepth
+    )
+    {
+        // Arrange - kingdoms overlapping; sides past the contract's; a ruleset of one size only; none at all
+        BoardSizeDto board = new(width, height, kingdomWidth, kingdomDepth);
+
+        // Act
+        Task<BoardBudgetDto> asking = this._client.BoardBudget(rulesetId, board, this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<GameRequestRefusedException>(() => asking);
+    }
+
+    [Fact]
     public async Task Create_WhenTheBoardIsSetTooSmall_RefusesIt()
     {
         // Arrange - kingdoms of 4 x 4 overlap on a board 6 cells across
