@@ -175,21 +175,97 @@ public static class QuickArmy
     /// cheap outliers (the user, 2026-12-18: "on further reflection actually I think it makes good sense given what
     /// they can and can't do in this game compared to the rest of their class"). Shogi's own King, Rook and Bishop
     /// (edition 28), mercenaries priced below the loyal pieces they move as (<see cref="BoardPrices.MercenaryShare"/>),
-    /// so below the core leaders and heavies, are cheap outliers.
+    /// so below the core leaders and heavies, are cheap outliers. From <see cref="TieredEdition"/>, the Zebra, the
+    /// Knight, the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn are <see cref="Strong"/>, core
+    /// before.
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Core =
     [
         GrandLegionsPieces.TaflKing, GrandLegionsPieces.WesternKing, GrandLegionsPieces.XiangqiGeneral,
         GrandLegionsPieces.Evangelist, GrandLegionsPieces.JanggiGeneral,
-        GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight, GrandLegionsPieces.Camel, GrandLegionsPieces.Horse,
-        GrandLegionsPieces.JanggiElephant,
-        GrandLegionsPieces.Chancellor, GrandLegionsPieces.DragonBishop, GrandLegionsPieces.DragonHorse,
-        GrandLegionsPieces.Rook,
-        GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn, GrandLegionsPieces.JanggiGuard,
-        GrandLegionsPieces.JanggiSoldier, GrandLegionsPieces.Courtier, GrandLegionsPieces.MakrukPawn,
-        GrandLegionsPieces.XiangqiSoldier, GrandLegionsPieces.Man,
+        GrandLegionsPieces.Camel, GrandLegionsPieces.Horse, GrandLegionsPieces.JanggiElephant,
+        GrandLegionsPieces.DragonHorse, GrandLegionsPieces.Rook,
+        GrandLegionsPieces.JanggiGuard, GrandLegionsPieces.JanggiSoldier, GrandLegionsPieces.Courtier,
+        GrandLegionsPieces.MakrukPawn, GrandLegionsPieces.XiangqiSoldier, GrandLegionsPieces.Man,
         GrandLegionsPieces.JanggiCannon, GrandLegionsPieces.Grasshopper, GrandLegionsPieces.XiangqiCannon,
     ];
+
+    /// <summary>
+    /// The edition from which a class's pieces are dealt in five tiers (<see cref="DealingTier"/>), not three groups
+    /// (the user, 2026-12-20: "some pieces which are much more powerful and much more expensive"; "the most expensive
+    /// of these pieces should be showing up at around 5% ... the rest should be more common and should bite into that
+    /// 80%"; "let's make that 45 / 25 / 25 / 5"; and then a fifth, for the "bargain basement", "only about 5%", taken
+    /// from the cheap, Proposed): the core <see cref="TieredCoreShare"/> of its class's draws, <see cref="Strong"/>
+    /// <see cref="StrongShare"/>, <see cref="Rare"/> <see cref="RareShare"/>, <see cref="Weak"/>
+    /// <see cref="WeakShare"/>, the other outliers the rest; no outlier more often than a core piece of its class, what
+    /// it would have past that going to the core (Proposed, agreed the same day, so that the Noble alone is not a third
+    /// of the infantry).
+    /// </summary>
+    public const int TieredEdition = 31;
+
+    /// <summary>
+    /// The pieces dearer and more powerful than their class's core, though far from its dearest, from
+    /// <see cref="TieredEdition"/> (the user, 2026-12-20, class by class: "Queen, Manchu Chariot, Chancellor, and
+    /// Dragon Bishop are expensive and powerful, but nowhere near as expensive and powerful as Amazon"; "Noble,
+    /// Minister, and Pawn (Berolina) should be strong"; "Zebra and knight should be strong"; "Abbot, Dragon King,
+    /// Missionary, Fairy General, and Apostle are exensive and powerful, but nowhere near as expensive and powerful
+    /// as Prophet").
+    /// </summary>
+    public static readonly ImmutableHashSet<PieceKindId> Strong =
+    [
+        GrandLegionsPieces.Abbot, GrandLegionsPieces.DragonKing, GrandLegionsPieces.Missionary,
+        GrandLegionsPieces.FairyGeneral, GrandLegionsPieces.Apostle,
+        GrandLegionsPieces.Queen, GrandLegionsPieces.ManchuChariot, GrandLegionsPieces.Chancellor,
+        GrandLegionsPieces.DragonBishop,
+        GrandLegionsPieces.Noble, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
+        GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight,
+    ];
+
+    /// <summary>
+    /// The dearest and most powerful of each class, dealt seldom, from <see cref="TieredEdition"/> (the user,
+    /// 2026-12-20: the Prophet, the Amazon, "Courier or Pawn (Western)"; "Knightrider should be rare").
+    /// </summary>
+    public static readonly ImmutableHashSet<PieceKindId> Rare =
+    [
+        GrandLegionsPieces.Prophet, GrandLegionsPieces.Amazon, GrandLegionsPieces.Courier,
+        GrandLegionsPieces.WesternPawn, GrandLegionsPieces.Knightrider,
+    ];
+
+    /// <summary>
+    /// The cheapest and least of each class, dealt seldom, from <see cref="TieredEdition"/> (the user, 2026-12-20: "to
+    /// distinguish between merely inexpensive verse 'bargain basement'"; "Pawn (Shogi) and Advisor are both this 5th
+    /// tier and should only be about 5%"; "Elephant (Xiangqi), Lance (Shogi), and Silver General also belongs in this
+    /// tier").
+    /// </summary>
+    public static readonly ImmutableHashSet<PieceKindId> Weak =
+    [
+        GrandLegionsPieces.ShogiPawn, GrandLegionsPieces.XiangqiAdvisor, GrandLegionsPieces.XiangqiElephant,
+        GrandLegionsPieces.Lance, GrandLegionsPieces.SilverGeneral,
+    ];
+
+    /// <summary>The share of its class's draws the core has, from <see cref="TieredEdition"/>.</summary>
+    private const double TieredCoreShare = 0.45;
+
+    /// <summary>The share of its class's draws its <see cref="Strong"/> pieces have.</summary>
+    private const double StrongShare = 0.25;
+
+    /// <summary>The share of its class's draws its <see cref="Rare"/> pieces have.</summary>
+    private const double RareShare = 0.05;
+
+    /// <summary>The share of its class's draws its <see cref="Weak"/> pieces have.</summary>
+    private const double WeakShare = 0.05;
+
+    /// <summary>
+    /// The core before <see cref="TieredEdition"/>: the Zebra, the Knight, the Chancellor, the Dragon Bishop, the
+    /// Minister and the Berolina Pawn in it.
+    /// </summary>
+    private static readonly ImmutableHashSet<PieceKindId> CoreBeforeTiers =
+        Core.Union(
+            [
+                GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight, GrandLegionsPieces.Chancellor,
+                GrandLegionsPieces.DragonBishop, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
+            ]
+        );
 
     /// <summary>
     /// The core before the Tafl and Checkers pieces were repriced
@@ -197,17 +273,35 @@ public static class QuickArmy
     /// so that a game dealt before deals as it did.
     /// </summary>
     private static readonly ImmutableHashSet<PieceKindId> CoreBeforeRepricing =
-        Core.Remove(GrandLegionsPieces.Man).Add(GrandLegionsPieces.CheckersKing).Add(GrandLegionsPieces.Swede);
+        CoreBeforeTiers.Remove(GrandLegionsPieces.Man)
+            .Add(GrandLegionsPieces.CheckersKing)
+            .Add(GrandLegionsPieces.Swede);
 
     /// <summary>The core in a game of <paramref name="edition"/>.</summary>
     public static ImmutableHashSet<PieceKindId> CoreAt(int edition) =>
-        edition < GrandLegionsPieces.TaflAndCheckersRepriced ? CoreBeforeRepricing : Core;
+        edition switch
+        {
+            < GrandLegionsPieces.TaflAndCheckersRepriced => CoreBeforeRepricing,
+            < TieredEdition => CoreBeforeTiers,
+            _ => Core,
+        };
+
+    /// <summary>The piece's tier in a game of <paramref name="edition"/>; none before it was tiered.</summary>
+    public static DealingTier? TierAt(int edition, PieceKindId piece) =>
+        edition < TieredEdition ? null
+        : Core.Contains(piece) ? DealingTier.Core
+        : Strong.Contains(piece) ? DealingTier.Strong
+        : Rare.Contains(piece) ? DealingTier.Rare
+        : Weak.Contains(piece) ? DealingTier.Weak
+        : DealingTier.Cheap;
 
     /// <summary>
-    /// Whether the piece is core: as its game's edition has it (<see cref="GrandPiece.IsCore"/>, as
-    /// <see cref="BoardPrices.Catalogue"/> gives it); as it is now, for a piece the catalogue gave without one.
+    /// Whether the piece is core, as its game's edition has it (<see cref="GrandPiece.IsCore"/>, as
+    /// <see cref="BoardPrices.Catalogue"/> gives it): every piece dealt comes from that catalogue, the small board's
+    /// marked from it too (<see cref="SmallBoards"/>); one of the bare catalogue, which says nothing, is no core piece,
+    /// rather than one of the core as it is now, which would deal a game of an earlier edition otherwise.
     /// </summary>
-    private static bool IsCore(GrandPiece piece) => piece.IsCore ?? Core.Contains(piece.Id);
+    private static bool IsCore(GrandPiece piece) => piece.IsCore.GetValueOrDefault();
 
     /// <summary>The bit left over, past the formula's sum, in hundredths of it (Proposed: a tenth).</summary>
     public const int LeftOverPercent = 10;
@@ -464,12 +558,23 @@ public static class QuickArmy
 
     /// <summary>
     /// The average price of the core pieces of the class among <paramref name="eligible"/> (<see cref="Core"/>); of
-    /// all of them, if none is core; 0, if there are none.
+    /// all of them, if none is core; 0, if there are none. From <see cref="TieredEdition"/>, what a piece drawn of the
+    /// class costs on average, each tier at its share (<see cref="TierWeights"/>): the core is under half the draws,
+    /// and its price alone would not pay for the strong pieces drawn a quarter of the time.
     /// </summary>
     private static double CoreAverage(ImmutableList<GrandPiece> eligible, PieceClass pieceClass)
     {
         ImmutableList<GrandPiece> ofClass = [.. eligible.Where(piece => piece.Class == pieceClass)];
         ImmutableList<GrandPiece> core = [.. ofClass.Where(IsCore)];
+        if (!core.IsEmpty && ofClass.All(piece => piece.Tier is not null))
+        {
+            ImmutableList<IGrouping<Group, GrandPiece>> groups =
+                [.. ofClass.GroupBy(piece => GroupOf(piece, hasCore: true, average: 0))];
+            ImmutableDictionary<Group, double> weights = TierWeights(groups, hasFloor: true);
+            return groups.Sum(group => weights[group.Key] * group.Average(piece => piece.Value))
+                / groups.Sum(group => weights[group.Key]);
+        }
+
         return (core.IsEmpty ? ofClass : core).Select(piece => (double)piece.Value).DefaultIfEmpty().Average();
     }
 
@@ -974,7 +1079,10 @@ public static class QuickArmy
             return null;
         }
 
-        Group drawn = PickedBy(Grouped(fitting.Where(piece => piece.Class == pieceClass)), Share, random).Key;
+        ImmutableList<IGrouping<Group, GrandPiece>> ofClass =
+            Grouped(fitting.Where(piece => piece.Class == pieceClass));
+        ImmutableDictionary<Group, double> weights = TierWeights(ofClass, hasFloor);
+        Group drawn = PickedBy(ofClass, Share, random).Key;
         IGrouping<Group, GrandPiece>? group =
             fits.FirstOrDefault(each => each.Key == drawn) ?? (isForced ? PickedBy(fits, Share, random) : null);
         return group is null
@@ -984,8 +1092,53 @@ public static class QuickArmy
         ImmutableList<IGrouping<Group, GrandPiece>> Grouped(IEnumerable<GrandPiece> pieces) =>
             [.. pieces.GroupBy(piece => GroupOf(piece, hasCore, average))];
 
+        // before TieredEdition, a group's floor counted by the pieces of it drawn among, as a game dealt then replays
         double Share(IGrouping<Group, GrandPiece> pieces) =>
-            hasFloor ? Math.Max(ShareOf(pieces.Key), FloorShare * pieces.Count()) : ShareOf(pieces.Key);
+            pieces.Any(piece => piece.Tier is not null) ? weights[pieces.Key]
+            : hasFloor ? Math.Max(ShareOf(pieces.Key, isTiered: false), FloorShare * pieces.Count())
+            : ShareOf(pieces.Key, isTiered: false);
+    }
+
+    /// <summary>
+    /// What share of a class's draws each of its <paramref name="groups"/> has (<see cref="ShareOf"/>): if
+    /// <paramref name="hasFloor"/>, none less than <see cref="FloorShare"/> for each of its pieces; and from
+    /// <see cref="TieredEdition"/>, no outlier tier's pieces each more than each core piece, the core taking what they
+    /// would have past that, so that a tier of one piece, as the Noble's would be, is not a quarter of its class.
+    /// </summary>
+    private static ImmutableDictionary<Group, double> TierWeights(
+        ImmutableList<IGrouping<Group, GrandPiece>> groups,
+        bool hasFloor
+    )
+    {
+        bool isTiered = groups.Any(group => group.Any(piece => piece.Tier is not null));
+        Dictionary<Group, double> weights = groups.ToDictionary(
+            group => group.Key,
+            group => hasFloor
+                ? Math.Max(ShareOf(group.Key, isTiered), FloorShare * group.Count())
+                : ShareOf(group.Key, isTiered)
+        );
+        Dictionary<Group, int> counts = groups.ToDictionary(group => group.Key, group => group.Count());
+        if (!isTiered || !weights.ContainsKey(Group.Core))
+        {
+            return weights.ToImmutableDictionary();
+        }
+
+        // the core and the tiers capped share alike, piece by piece, what they have together
+        HashSet<Group> capped = [Group.Core];
+        while (true)
+        {
+            double each = capped.Sum(key => weights[key]) / capped.Sum(key => counts[key]);
+            Group[] over = [.. weights.Keys.Where(key => !capped.Contains(key) && weights[key] / counts[key] > each)];
+            if (over.Length == 0)
+            {
+                return weights.ToImmutableDictionary(
+                    pair => pair.Key,
+                    pair => capped.Contains(pair.Key) ? each * counts[pair.Key] : pair.Value
+                );
+            }
+
+            capped.UnionWith(over);
+        }
     }
 
     /// <summary>
@@ -1010,26 +1163,42 @@ public static class QuickArmy
         Core,
         Cheap,
         Dear,
+        Strong,
+        Rare,
+        Weak,
     }
 
     /// <summary>
-    /// The piece's group: core, if it is (<see cref="Core"/>), or if its class has no core piece to be dealt; else
-    /// dear, if it costs more than <paramref name="average"/>, its class's core's average, and cheap if not.
+    /// The piece's group: core, if it is (<see cref="Core"/>), or if its class has no core piece to be dealt; else,
+    /// from <see cref="TieredEdition"/>, its tier (<see cref="GrandPiece.Tier"/>); before, dear, if it costs more than
+    /// <paramref name="average"/>, its class's core's average, and cheap if not.
     /// </summary>
     private static Group GroupOf(GrandPiece piece, bool hasCore, double average) =>
-        (!hasCore || IsCore(piece), piece.Value > average) switch
+        (!hasCore || IsCore(piece), piece.Tier, piece.Value > average) switch
         {
-            (true, _) => Group.Core,
-            (_, true) => Group.Dear,
+            (true, _, _) => Group.Core,
+            (_, DealingTier.Strong, _) => Group.Strong,
+            (_, DealingTier.Rare, _) => Group.Rare,
+            (_, DealingTier.Weak, _) => Group.Weak,
+            (_, DealingTier.Core or DealingTier.Cheap, _) => Group.Cheap,
+            (_, null, true) => Group.Dear,
             _ => Group.Cheap,
         };
 
-    /// <summary>What share of a class's draws the group has.</summary>
-    private static double ShareOf(Group group) =>
-        group switch
+    /// <summary>
+    /// What share of a class's draws the group has; as from <see cref="TieredEdition"/> if
+    /// <paramref name="isTiered"/>.
+    /// </summary>
+    private static double ShareOf(Group group, bool isTiered) =>
+        (group, isTiered) switch
         {
-            Group.Core => CoreShare,
-            Group.Dear => DearShare,
+            (Group.Core, true) => TieredCoreShare,
+            (Group.Core, false) => CoreShare,
+            (Group.Strong, _) => StrongShare,
+            (Group.Rare, _) => RareShare,
+            (Group.Weak, _) => WeakShare,
+            (Group.Dear, _) => DearShare,
+            (_, true) => 1 - TieredCoreShare - StrongShare - RareShare - WeakShare,
             _ => 1 - CoreShare - DearShare,
         };
 
@@ -1536,9 +1705,12 @@ public static class QuickArmy
     /// </summary>
     private const int ExtraLeaderWeight = 100;
 
-    /// <summary>Whether <paramref name="other"/> is of the group <paramref name="held"/> is, core or outlier.</summary>
+    /// <summary>
+    /// Whether <paramref name="other"/> is of the group <paramref name="held"/> is: of its tier, from
+    /// <see cref="TieredEdition"/>, so that a rise keeps the shares the draw gave; before, core or outlier.
+    /// </summary>
     internal static bool IsWithin([Required] GrandPiece held, [Required] GrandPiece other) =>
-        IsCore(held) == IsCore(other);
+        held.Tier is { } tier && other.Tier is { } otherTier ? tier == otherTier : IsCore(held) == IsCore(other);
 
     /// <summary>
     /// <paramref name="army"/>, and the pieces <see cref="Next"/> adds to it, one at a time, while it adds one.

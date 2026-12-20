@@ -159,6 +159,28 @@ What the program does so far (2026-11-04), and the gaps against the above:
   Cavalry to be ..."), dealt 80% of the time; the rest are its outliers, the cheap and the dear alike, dealt seldom
   but never not at all ("seldom is not never!"):
 
+  From edition 31, five tiers (the user, 2026-12-20: "some pieces which are much more powerful and much more
+  expensive"; "the most expensive of these pieces should be showing up at around 5% ... the rest should be more common
+  and should bite into that 80%"; "let's make that 45 / 25 / 25 / 5"; then a fifth "to distinguish between merely
+  inexpensive verse 'bargain basement'", which "should only be about 5%", its share taken from the cheap, Proposed).
+  No outlier is dealt more often than a core piece of its class; what it would have past that goes to the core
+  (Proposed, agreed the same day). A class with no piece of a tier shares that tier's draws among the others, as the
+  infantry, all of whose cheap pieces are weak, does:
+
+  | Class | Core (45%) | Strong (25%) | Cheap (20%) | Rare (5%) | Weak (5%) |
+  |---|---|---|---|---|---|
+  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle | the rest | Prophet | Silver General |
+  | Heavy | Dragon Horse, Rook | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon | Lance |
+  | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn | — | Courier, Western Pawn | Shogi Pawn, Xiangqi Advisor |
+  | Cavalry | Camel, Horse, Janggi Elephant | Zebra, Knight | the rest | Knightrider | Xiangqi Elephant |
+  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (perhaps strong, the user, 2026-12-20: "no strong preference for this and it is not a priority"; core till then) | — | the rest | — | — |
+
+  The budget prices a class's piece at what one drawn of it costs on average, each tier at its share; that is a
+  little less than at the core's price, but the purists' budgets, which are larger, set the recommended ones as
+  before (129, 137, 211, 179).
+
+  Before edition 31, each class had core pieces, dealt 80% of the time, and outliers, cheap and dear:
+
   | Class | Core (80%) | Outliers |
   |---|---|---|
   | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | the cheaper (the Checkers King, since 2026-12-18) and the dearer |
@@ -240,7 +262,11 @@ What the program does so far (2026-11-04), and the gaps against the above:
   never dealt at random; nor is one that can leap into an enemy kingdom from where it starts ("e.g. Giraffe"): such
   a piece is placed only where it cannot, swapped with another, or else exchanged for a piece of its class that
   cannot, the points freed spent again. Only dealing and filling at random leave them out; a player may still draft
-  them.
+  them. Left so for now (the user, 2026-12-20, once every game had palaces and any could have rivers: "let's leave
+  it alone for now"). Perhaps later, river-hindered pieces such as the Xiangqi Elephant dealt there when the board
+  has rivers ("Small boards should sometimes have rivers so it should be possible to have a Xiangqi Elephant
+  _sometimes_ on a small board"), or only when rivers quarter it; still never where one could leap onto a piece at
+  once, which would make it rarer there.
 
   How much of each class's pieces are core pieces (500 armies a board, with palace pieces, at the budget dealt;
   measured 2026-12-03):

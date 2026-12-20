@@ -65,6 +65,7 @@ public static class BoardPrices
                     Value = prices[piece.Id],
                     Class = piece.ClassAt(edition),
                     IsCore = QuickArmy.CoreAt(edition).Contains(piece.Id),
+                    Tier = QuickArmy.TierAt(edition, piece.Id),
                 }
             ),
         ];

@@ -136,7 +136,7 @@ public static class SmallBoards
                     Step: other.Value - each.Held.Value,
                     Stage: (
                             other.Class == each.Held.Class,
-                            isAbove || QuickArmy.IsWithin(each.Held, other),
+                            isAbove || QuickArmy.IsWithin(CoreMarked(game, each.Held), other),
                             other.Class
                         ) switch
                     {
@@ -214,6 +214,19 @@ public static class SmallBoards
 
     private static GrandPiece PieceOf(ArmyPiece piece) => GrandLegionsPieces.ById[piece.Kind];
 
+    /// <summary>
+    /// <paramref name="piece"/>, core or not and of its tier as <paramref name="game"/>'s edition has it
+    /// (<see cref="QuickArmy.CoreAt"/>, <see cref="QuickArmy.TierAt"/>): a piece of the bare catalogue says neither,
+    /// and would be taken as core as the core is now, so that a game of an earlier edition would be dealt otherwise
+    /// once the core changed (<see cref="QuickArmy.TieredEdition"/>).
+    /// </summary>
+    private static GrandPiece CoreMarked(QuickGame game, GrandPiece piece) =>
+        piece with
+        {
+            IsCore = QuickArmy.CoreAt(game.Edition).Contains(piece.Id),
+            Tier = QuickArmy.TierAt(game.Edition, piece.Id),
+        };
+
     private static ImmutableList<ArmyPiece> Moved(
         QuickGame game,
         ImmutableList<ArmyPiece> army,
@@ -267,7 +280,7 @@ public static class SmallBoards
                 .Where(place => !Reaches(game, each, SquareOf(army[place])))
                 .Select(place => (Piece: each, Place: place))
             )
-            .OrderByDescending(each => QuickArmy.IsWithin(held, each.Piece))
+            .OrderByDescending(each => QuickArmy.IsWithin(CoreMarked(game, held), each.Piece))
             .ThenBy(each => Math.Abs(each.Piece.Value - held.Value))
             .ThenBy(each => each.Place != at)
             .DefaultIfEmpty((held, at))

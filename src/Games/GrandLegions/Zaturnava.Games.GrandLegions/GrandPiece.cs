@@ -41,6 +41,13 @@ public sealed record GrandPiece(
     public bool? IsCore { get; init; }
 
     /// <summary>
+    /// How often it is dealt among its class's pieces, as the catalogue of a game's edition has it
+    /// (<see cref="BoardPrices.Catalogue"/>, by <see cref="QuickArmy.TierAt"/>); none before
+    /// <see cref="QuickArmy.TieredEdition"/>, nor as the bare catalogue gives it.
+    /// </summary>
+    public DealingTier? Tier { get; init; }
+
+    /// <summary>
     /// What it was worth before a repricing: by the edition it was repriced in, its value in a game of an edition
     /// before that; so that a game stored before scores and buys it as it did.
     /// </summary>
