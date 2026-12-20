@@ -84,9 +84,9 @@ public static class GrandLegionsRules
                             }
                             : new OwnPromotion([.. piece.PromotesTo], piece.PromotesOnLastRow ? 1 : FarRows)
                     ) with
-                    {
-                        KeptSince = GrandLegionsPieces.ShogiZones,
-                    }
+                {
+                    KeptSince = GrandLegionsPieces.ShogiZones,
+                }
             );
 
     /// <summary>

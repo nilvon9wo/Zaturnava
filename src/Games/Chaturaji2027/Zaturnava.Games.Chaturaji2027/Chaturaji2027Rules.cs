@@ -241,7 +241,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             this._variant.PalaceSteppers,
             this._variant.ForwardPalaceSteppers
         );
-        this._faceOff =new FaceOff(this._grid, this._variant.FaceOffCallers, this._variant.Leaders);
+        this._faceOff = new FaceOff(this._grid, this._variant.FaceOffCallers, this._variant.Leaders);
         this._drafting = this._variant.Drafting is { } drafting
             ? new ArmyDrafting(
                 drafting,
