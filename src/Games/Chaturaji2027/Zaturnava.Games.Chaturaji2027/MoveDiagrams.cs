@@ -18,7 +18,10 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// One that steps along a palace's lines (<paramref name="palaceSteppers"/>) stands on the throne of a palace about it,
 /// stepping along each line to a cell one step away, as <see cref="PalaceSteps"/> lets it, those of
 /// <paramref name="forwardPalaceSteppers"/> only forward; either is drawn on an open board too, for the player to
-/// switch to. Pieces put in its way, where they stop it most, and, for a kind of <paramref name="custodians"/>, a
+/// switch to. One that slides along them (<paramref name="palaceSliders"/>) is drawn so too, sliding as
+/// <see cref="PalaceSlides"/> lets it; one that hops along them (<paramref name="palaceHoppers"/>), with a piece of its
+/// own on the palace's middle cell to hop over, its hops along the palace's lines and its own drawn alike. Pieces put
+/// in its way, where they stop it most, and, for a kind of <paramref name="custodians"/>, a
 /// capture by custody, are drawn for the player to ask for. What else the board or the game's rules add (the two-cell
 /// first move) is not drawn: the kind's powers and restrictions tell of it.
 /// </summary>
@@ -29,7 +32,9 @@ internal sealed class MoveDiagrams(
     ImmutableHashSet<PieceKindId> forwardPalaceSteppers,
     ImmutableHashSet<PieceKindId> custodians,
     ImmutableHashSet<PieceKindId> sidewaysAcrossRiver,
-    ImmutableHashSet<PieceKindId> palaceBound
+    ImmutableHashSet<PieceKindId> palaceBound,
+    ImmutableHashSet<PieceKindId> palaceSliders,
+    ImmutableHashSet<PieceKindId> palaceHoppers
 )
 {
     /// <summary>As wide as the farthest leap of the catalogue, four cells, either side of the centre.</summary>
@@ -57,14 +62,20 @@ internal sealed class MoveDiagrams(
     private readonly MoveGenerator _moves = new(Grid, kinds);
     private readonly ConcurrentDictionary<PieceKindId, MoveDiagram> _drawn = new();
     private readonly ConcurrentDictionary<PieceKindId, MoveDiagram> _open = new();
+    private readonly PalaceSlides _slides = new(Grid, palaceSliders, palaceHoppers, [], 0);
 
     public MoveDiagram Of(PieceKindId kind) => this._drawn.GetOrAdd(kind, this.DrawWithTerrain);
 
+    /// <summary>Whether a piece of <paramref name="kind"/> steps, slides or hops along a palace's lines.</summary>
+    public bool IsLined(PieceKindId kind) => palaceSteppers.Contains(kind) || this._slides.IsLined(kind);
+
     /// <summary>
-    /// A kind that steps along a palace's lines drawn in a palace of <paramref name="palace"/>'s cells, its throne on
-    /// <paramref name="throne"/>, each as far to the piece's right and ahead of it as the piece sees it; stepping along
-    /// each line through its cell, as <see cref="PalaceSteps"/> lets it, and moving otherwise as on an open board,
-    /// which it is drawn on too (the user's report of 2026-11-15, B6).
+    /// A kind that steps, slides or hops along a palace's lines drawn in a palace of <paramref name="palace"/>'s cells,
+    /// its throne on <paramref name="throne"/>, each as far to the piece's right and ahead of it as the piece sees it;
+    /// stepping along each line through its cell, as <see cref="PalaceSteps"/> lets it, or sliding or hopping along
+    /// them, as <see cref="PalaceSlides"/> does, and moving otherwise as on an open board, which it is drawn on too
+    /// (the user's report of 2026-11-15, B6). A hopper is drawn with a piece of its own on the palace's middle cell, to
+    /// hop over, there and along its own lines alike.
     /// </summary>
     public MoveDiagram InPalace(
         PieceKindId kind,
@@ -73,13 +84,17 @@ internal sealed class MoveDiagrams(
     )
     {
         ImmutableList<CellId> cells = [.. palace.Select(At)];
+        ImmutableList<CellId> screens = palaceHoppers.Contains(kind) ? MiddleOf(cells) : [];
+        Position stood = WithStands(Alone(kind), screens);
         ImmutableList<int> steps =
         [
-            .. Lines.NeighboursOn(cells, At(throne), Centre)
+            .. (palaceSteppers.Contains(kind) ? Lines.NeighboursOn(cells, At(throne), Centre) : [])
                 .Where(cell => !forwardPalaceSteppers.Contains(kind) || Grid.RowOf(cell) > Middle)
+                .Concat(this._slides.ReachOn(stood, cells, At(throne), Centre, kind, isFree: false))
+                .Where(cell => stood.PieceAt(cell) is null)
                 .Select(cell => cell.Value),
         ];
-        MoveDiagram open = this.Open(kind);
+        MoveDiagram open = screens.IsEmpty ? this.Open(kind) : this.Hopping(stood, screens);
         ImmutableHashSet<int> inside = [.. cells.Select(cell => cell.Value)];
         ImmutableList<int> Held(IEnumerable<int> reached) =>
         [
@@ -97,6 +112,45 @@ internal sealed class MoveDiagrams(
             Throne = At(throne).Value,
             Elsewhere = this.OpenUnlessHeld(kind),
         };
+    }
+
+    /// <summary>A piece of <paramref name="kind"/> alone on the diagram's board, on its centre.</summary>
+    private static Position Alone(PieceKindId kind) =>
+        Position.Empty.Place(Centre, new Piece(new PieceId(0), kind, Facing.Id));
+
+    /// <summary>
+    /// The cell of <paramref name="cells"/> nearest their middle, but the centre, where the piece stands, the lowest
+    /// first of any as near.
+    /// </summary>
+    private static ImmutableList<CellId> MiddleOf(ImmutableList<CellId> cells)
+    {
+        double column = cells.Average(Grid.ColumnOf);
+        double row = cells.Average(Grid.RowOf);
+        return
+        [
+            .. cells
+                .Where(cell => cell != Centre)
+                .OrderBy(cell => Math.Pow(Grid.ColumnOf(cell) - column, 2) + Math.Pow(Grid.RowOf(cell) - row, 2))
+                .ThenBy(cell => cell.Value)
+                .Take(1),
+        ];
+    }
+
+    /// <summary>
+    /// A hopper's own moves, with pieces of its own on <paramref name="screens"/> in <paramref name="stood"/> to hop
+    /// over: where it lands, and so where it may capture.
+    /// </summary>
+    private MoveDiagram Hopping(Position stood, ImmutableList<CellId> screens)
+    {
+        ImmutableList<int> reached =
+        [
+            .. this.MovesOn(stood)
+                .Where(move => move.Captured is null)
+                .Select(move => move.To.Value)
+                .Distinct()
+                .Order(),
+        ];
+        return new MoveDiagram(Side, reached, reached, [.. screens.Select(cell => cell.Value)]);
     }
 
     /// <summary>
@@ -138,14 +192,14 @@ internal sealed class MoveDiagrams(
     /// </summary>
     private MoveDiagram DrawWithTerrain(PieceKindId kind) =>
         (
-            riverBound.Contains(kind) || palaceSteppers.Contains(kind) || palaceBound.Contains(kind),
+            riverBound.Contains(kind) || this.IsLined(kind) || palaceBound.Contains(kind),
             sidewaysAcrossRiver.Contains(kind)
         ) switch
         {
             (true, _) => this.Draw(kind, isOnTerrain: true) with
             {
                 Elsewhere = this.OpenUnlessHeld(kind),
-                Alternates = palaceSteppers.Contains(kind)
+                Alternates = this.IsLined(kind)
                     ?
                     [
                         // the throne in its palace's corner, the piece on it, its lines all running to that corner,
@@ -195,14 +249,14 @@ internal sealed class MoveDiagrams(
     {
         ImmutableList<CellId> screens = ScreensFor(this._kinds[kind]);
         Position alone = screens.Aggregate(
-            Position.Empty.Place(Centre, new Piece(new PieceId(0), kind, Facing.Id)),
+            Alone(kind),
             (position, screen) => position.Place(screen, new Piece(new PieceId(1), Stand, Facing.Id))
         );
         int? riverRow = isOnTerrain && riverBound.Contains(kind) ? Middle + 1 : null;
         ImmutableHashSet<CellId> reached = this.ReachedOn(alone, riverRow);
         ImmutableList<Move> jumps = this.JumpsOn(alone, this._kinds[kind]);
         ImmutableList<CellId> palace =
-            isOnTerrain && (palaceSteppers.Contains(kind) || palaceBound.Contains(kind)) ? Palace : [];
+            isOnTerrain && (this.IsLined(kind) || palaceBound.Contains(kind)) ? Palace : [];
         bool isHeld = isOnTerrain && palaceBound.Contains(kind);
         ImmutableList<CellId> obstacles = ObstaclesOn(alone, riverRow, position => this.ReachedOn(position, riverRow));
         ImmutableHashSet<CellId> unobstructed = this.ReachedOn(WithStands(alone, obstacles), riverRow);
@@ -222,8 +276,9 @@ internal sealed class MoveDiagrams(
                     .Where(cell => cell != Centre)
                     .Where(cell => !forwardPalaceSteppers.Contains(kind) || Grid.RowOf(cell) > Middle),
             ]
-            : [];
+            : [.. this._slides.ReachOn(alone, palace, Centre, Centre, kind, isFree: false).Where(IsEmpty)];
         bool IsKept(CellId cell) => !isHeld || palace.Contains(cell);
+        bool IsEmpty(CellId cell) => alone.PieceAt(cell) is null;
         return new MoveDiagram(
             Side,
             [.. reached.Concat(palaceSteps).Where(IsKept).Select(cell => cell.Value).Distinct().Order()],
@@ -244,7 +299,7 @@ internal sealed class MoveDiagrams(
         {
             Jumps = [.. jumps.Select(jump => jump.To.Value).Distinct().Order()],
             Palace = [.. palace.Select(cell => cell.Value)],
-            IsPalaceLined = palaceSteppers.Contains(kind),
+            IsPalaceLined = this.IsLined(kind),
             RiverRow = riverRow,
             Obstacles = [.. obstacles.Select(cell => cell.Value).Order()],
             Obstructed =

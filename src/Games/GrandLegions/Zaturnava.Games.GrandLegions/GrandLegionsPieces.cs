@@ -81,6 +81,7 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId ShogiRook = new("shogi-rook");
     public static readonly PieceKindId ShogiBishop = new("shogi-bishop");
     public static readonly PieceKindId ShogiKing = new("shogi-king");
+    public static readonly PieceKindId JanggiChariot = new("janggi-chariot");
 
     /// <summary>The edition of the catalogue the Checkers and Tafl pieces came with (2026-11-13).</summary>
     private const int CheckersAndTafl = 1;
@@ -167,6 +168,16 @@ public static class GrandLegionsPieces
     public const int ShogiZones = 29;
 
     /// <summary>
+    /// The edition Janggi gained its Chariot, the Rook no longer counted as Janggi's, and the Chariot and the Janggi
+    /// Cannon follow a palace's lines (the user, 2026-12-20, open question Q3: "The Janggi Chariot needs its own
+    /// piece... Please add the piece"; "We should have Janggi variants who can correctly follow the lines -- regardless
+    /// of where the throne is in the palace"): a slide along one line, either way, on past the throne only onto a line
+    /// that runs straight on; two cells side by side on a line pass only if both are empty; the Cannon hops along the
+    /// same lines, over exactly one piece, never a Cannon, as on its files.
+    /// </summary>
+    public const int JanggiChariots = 30;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -187,10 +198,10 @@ public static class GrandLegionsPieces
         Piece(FairyGeneral, "Fairy General", Leader, Fairy, Step(DirectionSets.Any), KnightLeap),
         // The pieces other games play too, under their own names (Proposed, 2026-11-20, as moving alike; the user's
         // word: such pieces, left out as redundant, count as those games' own): Makruk's Khun the Western King;
-        // Makruk's Met the Courtier; Makruk's Ma the Knight; Makruk's Ruea and the Chariots of Xiangqi and Janggi the
-        // Rook, though Janggi's should also slide along palace lines, never decided otherwise (open-questions.md, Q3,
-        // till its own); Janggi's Horse Xiangqi's. Shogi's King, Rook and Bishop were the Western
-        // King, Rook and Bishop till ShogiSliders, and are its own since, as its pieces are mercenaries.
+        // Makruk's Met the Courtier; Makruk's Ma the Knight; Makruk's Ruea and Xiangqi's Chariot the Rook, and
+        // Janggi's till JanggiChariots, its own since, as it slides along palace lines too; Janggi's Horse Xiangqi's.
+        // Shogi's King, Rook and Bishop were the Western King, Rook and Bishop till ShogiSliders, and are its own
+        // since, as its pieces are mercenaries.
         Piece(WesternKing, "King (Western)", Leader, Western, Step(DirectionSets.Any))
             .Also(Makruk)
             .AlsoBefore(ShogiSliders, Shogi),
@@ -301,8 +312,9 @@ public static class GrandLegionsPieces
         Piece(DragonHorse, "Dragon Horse (Shogi)", Heavy, Shogi, DiagonalSlide, OrthogonalStep),
         // Shogi's own Rook and Bishop since ShogiSliders, mercenaries as all its pieces are; these Shogi's too before
         Piece(Rook, "Rook (Western)", Heavy, Western, OrthogonalSlide)
-            .Also(Makruk, Xiangqi, Janggi)
-            .AlsoBefore(ShogiSliders, Shogi),
+            .Also(Makruk, Xiangqi)
+            .AlsoBefore(ShogiSliders, Shogi)
+            .AlsoBefore(JanggiChariots, Janggi),
         Piece(Bishop, "Bishop (Western)", Heavy, Western, DiagonalSlide)
             .Restricted(ColourBound(OneColour))
             .AlsoBefore(ShogiSliders, Shogi),
@@ -405,6 +417,11 @@ public static class GrandLegionsPieces
         // Shogi's Osho, stepping as the Western King does, but Shogi's, so a mercenary (ShogiSliders).
         Piece(ShogiKing, "King (Shogi)", Leader, Shogi, Step(DirectionSets.Any))
             .Since(ShogiSliders),
+        // Janggi's Cha (JanggiChariots): the Rook's slide, and along a palace's lines too (GrandLegionsRules, its
+        // PalaceSliders). Listed last, as it came into the catalogue, so that the armies dealt before stay as they
+        // were.
+        Piece(JanggiChariot, "Chariot (Janggi)", Heavy, Janggi, OrthogonalSlide)
+            .Since(JanggiChariots),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>
@@ -479,7 +496,8 @@ public static class GrandLegionsPieces
             .Add(Prophet, "star-cross")
             .Add(ShogiRook, "rook")
             .Add(ShogiBishop, "bishop")
-            .Add(ShogiKing, "king");
+            .Add(ShogiKing, "king")
+            .Add(JanggiChariot, "janggi-chariot");
 
     /// <summary>
     /// The abbreviation every piece bears beneath its symbol, beside its class's emblem, each its own (Stated: an
@@ -543,7 +561,8 @@ public static class GrandLegionsPieces
             .Add(Prophet, "Pr")
             .Add(ShogiRook, "RS")
             .Add(ShogiBishop, "BS")
-            .Add(ShogiKing, "KS");
+            .Add(ShogiKing, "KS")
+            .Add(JanggiChariot, "ChJ");
 
     /// <summary>
     /// What sort of beast each Cavalry piece is, for people sorting them (Proposed): the Knight's kin, horses; the

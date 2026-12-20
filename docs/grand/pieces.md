@@ -251,9 +251,11 @@ infantry's die, stands with the infantry, and may be promoted at the far edge in
 | Dragon Bishop (custom) | Any distance diagonally, or leaps 2+1 | — | — | 21 | — / — |
 | Dragon Horse (Shogi) | Any distance diagonally, or one square orthogonally | — | — | 17 | — / — |
 | Rook (Shogi) | Any distance orthogonally | — | → Dragon King in an enemy kingdom | 15 | — / — |
+| Chariot (Janggi) | Any distance orthogonally | — | Slides along a palace's lines too | 15 | — / — |
 | Rook (Western) | Any distance orthogonally | — | — | 14 | — / — |
 | Bishop (Shogi) | Any distance diagonally | One colour (by its move) | → Dragon Horse in an enemy kingdom | 13 | — / — |
 | Bishop (Western) | Any distance diagonally | One colour (by its move) | — | 12 | — / — |
+| Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 7 | — / — |
 
 Shogi's own Rook and Bishop come with [edition](#editions) 28, *Stated* (the user, 2026-12-19, report 2e56492e: "If
 shogi should have a rook-like piece and a bishop-like piece, we need to create additional pieces for this because
@@ -275,7 +277,12 @@ consistent"), for every piece with a promotion of its own. That the Dragon King 
 gives its army one more, is intended, *Stated* (the same day: "We already stripped away the premium for the potential
 to promote to new leader. This is also consistent with Lance which is a cheap mercenary which can quickly become a new
 leader"). Their prices stay as they are.
-| Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 7 | — / — |
+
+Janggi's own Chariot comes with [edition](#editions) 30, *Stated* (the user, 2026-12-20, open question Q3: "The Janggi
+Chariot needs its own piece"): it slides as the Rook does, and along a palace's lines too, wherever the throne stands
+([specification §5](specification.md)); from the same edition the Janggi Cannon hops along those lines as well.
+Before it, the Western Rook counted as Janggi's, and was dealt a Janggi army. *Proposed*: priced as the Rook, with 1
+for the palace lines, which a piece uses only in a palace: 15.
 
 ### Cavalry / Leaper
 
@@ -299,7 +306,7 @@ leader"). Their prices stay as they are.
 | Piece | Moves | Captures | Restrictions | Value | Lifts |
 |---|---|---|---|---|---|
 | Cannon (Xiangqi) | Any distance orthogonally | By hopping one piece, at any distance beyond | — | 10 | — / — |
-| Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 8 | 3 / — |
+| Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally, and along a palace's lines (edition 30) | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 8 | 3 / — |
 | Grasshopper | Along any line, over the first piece met, to the cell just beyond | Same | Move: must hop, landing just beyond | 8 | 9 / — |
 
 ### Jumping and custody
@@ -574,7 +581,8 @@ Its symbol is the Knight's, with an arrow pointing ahead; its letters "Ke".
 A game stored before these pieces came must replay as it was played, and an army is dealt or offered from
 the pieces there are. So every piece carries the edition it came in (0 for the catalogue as it was, 1 for
 the four Checkers and Tafl pieces, 4 for the Berolina Pawn, the Manchu Chariot and the Courier, 11 for the
-Evangelist, 24 for the Missionary, the Abbot, the Apostle and the Prophet, 28 for Shogi's King, Rook and Bishop), and every
+Evangelist, 24 for the Missionary, the Abbot, the Apostle and the Prophet, 28 for Shogi's King, Rook and Bishop, 30 for Janggi's
+Chariot), and every
 game records the edition it was started in. A game deals and offers only the pieces of
 its edition or before; a game started before editions were recorded is of edition 0. New games are of the
 latest edition.
@@ -589,7 +597,9 @@ the deal and its price. From edition 28, a mercenary costs less ([below](#mercen
 are no longer Shogi's, which has its own
 ([above](#heavy--slider)): a game of an earlier edition deals them to a Shogi army as it did. From edition 29, the
 Shogi Rook and Bishop promote in an enemy kingdom, and a piece that has stood where it may promote keeps that; a game
-of edition 28 promotes them in the far three ranks, only standing there.
+of edition 28 promotes them in the far three ranks, only standing there. From edition 30, the Western Rook is no
+longer Janggi's, which has its own Chariot, and the Chariot and the Janggi Cannon slide and hop along a palace's lines;
+a game of an earlier edition deals the Rook to a Janggi army, and its Cannons keep to their files.
 
 ### Mercenaries' prices
 

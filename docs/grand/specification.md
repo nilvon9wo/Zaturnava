@@ -254,9 +254,11 @@ They may be added later. The program keeps their keys apart from the grand piece
   | Moves diagonally, confined to the palace | Advisor (Xiangqi) | any diagonal step within it; lines do not matter |
   | Also steps along the palace's lines | General and Guard (Janggi); Soldier (Janggi), forward only | along each line to the throne, diagonally too |
   | Also steps diagonally anywhere in the palace | none | — |
+  | Also slides or hops along the palace's lines (edition 30) | Chariot (Janggi) slides; Cannon (Janggi) hops | along each line, past the throne only straight on |
 
-  The throne is seldom the palace's centre, so its lines are seldom the familiar X. The cards of the
-  second case draw the lines, with the throne in the centre and in a corner.
+  The throne is seldom the palace's centre, so its lines are seldom the familiar X. The cards of
+  these cases draw the lines, with the throne in the centre, in a corner and on a side; a hopper's
+  with a piece on the palace's middle to hop over.
 - **Stated (2026-11-13).** A piece moving along a palace line takes along it too, as it moves: a
   step onto an enemy takes it. (So it already was played.) Its card draws it on the throne of a
   palace, with the palace's lines and the steps along them.

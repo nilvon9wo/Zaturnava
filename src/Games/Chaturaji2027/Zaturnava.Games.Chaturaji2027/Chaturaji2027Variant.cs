@@ -254,6 +254,29 @@ public sealed record Chaturaji2027Variant(
     public ImmutableHashSet<PieceKindId> ForwardPalaceSteppers { get; init; } = [];
 
     /// <summary>
+    /// The kinds that may slide along a palace's lines (the Janggi Chariot; <see cref="PalaceSlides"/>): none, unless
+    /// set.
+    /// </summary>
+    public ImmutableHashSet<PieceKindId> PalaceSliders { get; init; } = [];
+
+    /// <summary>
+    /// The kinds that may hop along a palace's lines (the Janggi Cannon; <see cref="PalaceSlides"/>): none, unless set.
+    /// </summary>
+    public ImmutableHashSet<PieceKindId> PalaceHoppers { get; init; } = [];
+
+    /// <summary>
+    /// The kinds a hop along a palace's lines may neither hop nor take, unless the hopper's movement restriction is
+    /// lifted (the Cannons): none, unless set.
+    /// </summary>
+    public ImmutableHashSet<PieceKindId> PalaceUnhoppable { get; init; } = [];
+
+    /// <summary>
+    /// The edition from which <see cref="PalaceSliders"/> and <see cref="PalaceHoppers"/> follow the palace's lines:
+    /// games dealt before it replay as they were played (none, unless set).
+    /// </summary>
+    public int PalaceSlidesSince { get; init; }
+
+    /// <summary>
     /// Where every piece of a game dealt by a seed starts, each game its own armies, as <see cref="ArmyDealing"/>
     /// asks; null, if every game starts as <see cref="Start"/> has it.
     /// </summary>
