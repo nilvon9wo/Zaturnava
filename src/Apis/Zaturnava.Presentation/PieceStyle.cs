@@ -62,6 +62,10 @@ public static partial class PieceStyle
         "M-0.46 0.02L-0.3 -0.08L-0.27 -0.03L-0.43 0.07Z"
             + "M-0.46 0.08A0.04 0.04 0 1 1 -0.38 0.08A0.04 0.04 0 1 1 -0.46 0.08Z";
 
+    /// <summary>A small diagonal cross, a palace's lines, at the left of a piece that also slides along them.</summary>
+    private const string PalaceLines =
+        "M-0.46 -0.1L-0.42 -0.14L-0.26 0.02L-0.3 0.06Z" + "M-0.3 -0.14L-0.26 -0.1L-0.42 0.06L-0.46 0.02Z";
+
     /// <summary>The Evangelist's cross.</summary>
     private const string Cross = "M-0.05 -0.3H0.05V-0.14H0.2V-0.04H0.05V0.3H-0.05V-0.04H-0.2V-0.14H-0.05Z";
 
@@ -80,7 +84,8 @@ public static partial class PieceStyle
     /// Apostle's the Evangelist's with the Knight's horseshoe; the Prophet's both crosses at once. A piece drawn as a
     /// chess piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon
     /// and Chancellor a small horseshoe, as they leap as a Knight does too, and the Manchu Chariot a small cannon
-    /// besides, as it also takes as a Cannon does; and the Knight's kin the mark of how they differ: the Knightrider
+    /// besides, as it also takes as a Cannon does; the Janggi Chariot a small diagonal cross, a palace's lines, as it
+    /// also slides along them; and the Knight's kin the mark of how they differ: the Knightrider
     /// speed lines, as it rides on, the Zebra stripes, the Xiangqi Horse a block, as its leap may be blocked, and the
     /// Shogi Knight an arrow pointing ahead, as it leaps only forward.
     /// </summary>
@@ -97,6 +102,7 @@ public static partial class PieceStyle
             .Add("amazon", KnightsLeap)
             .Add("chancellor", KnightsLeap)
             .Add("manchu-chariot", KnightsLeap + CannonsHop)
+            .Add("janggi-chariot", PalaceLines)
             .Add(
                 "knightrider",
                 "M-0.46 -0.14H-0.26V-0.1H-0.46Z" + "M-0.42 -0.02H-0.26V0.02H-0.42Z" + "M-0.46 0.1H-0.26V0.14H-0.46Z"
@@ -265,6 +271,7 @@ public static partial class PieceStyle
             .Add("amazon", "♛")
             .Add("chancellor", "♜")
             .Add("manchu-chariot", "♜")
+            .Add("janggi-chariot", "♜")
             .Add("knightrider", "♞")
             .Add("zebra", "♞")
             .Add("xiangqi-horse", "♞")

@@ -92,9 +92,11 @@ public static class ScenarioStart
     /// King, a Rook and a Bishop of its own, mercenaries, the Rook and Bishop promoting into the Dragon King and the
     /// Dragon Horse, and the Western King, Rook and Bishop are no longer Shogi's (2026-12-19, report 2e56492e); 29,
     /// since the Shogi Rook and Bishop promote in an enemy kingdom, and a Shogi piece may be promoted on a move that
-    /// starts where it may be (the same day, open question Q1). A game dealt before says none, and is 0.
+    /// starts where it may be (the same day, open question Q1); 30, since Janggi has a Chariot of its own, the Rook no
+    /// longer Janggi's, and the Chariot and the Janggi Cannon follow a palace's lines (2026-12-20, open question Q3). A
+    /// game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 29;
+    public const int Edition = 30;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

@@ -2,7 +2,7 @@
 
     py -3 scripts/dump-pieces-sheet.py
 
-Reads docs/Other Potential Pieces.xlsx and writes artifacts/pieces-sheet.txt: for every sheet, each non-empty cell
+Reads docs/grand/pieces.xlsx and writes artifacts/pieces-sheet.txt: for every sheet, each non-empty cell
 as `A1: =formula -> value`, so that a change to the sheet can be planned, and checked, by its cells. Needs nothing
 beyond Python itself: an .xlsx is a zip of XML.
 """
@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SHEET = ROOT / "docs" / "Other Potential Pieces.xlsx"
+SHEET = ROOT / "docs" / "grand" / "pieces.xlsx"
 OUT = ROOT / "artifacts" / "pieces-sheet.txt"
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 RELS = "{http://schemas.openxmlformats.org/package/2006/relationships}"

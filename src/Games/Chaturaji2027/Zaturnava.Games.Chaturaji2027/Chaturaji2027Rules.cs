@@ -123,6 +123,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private readonly Flight _flight;
     private readonly Mercenaries _mercenaries;
     private readonly PalaceSteps _palaceSteps;
+    private readonly PalaceSlides _palaceSlides;
     private readonly FaceOff _faceOff;
     private readonly MoveDiagrams _diagrams;
     private readonly PowerDiagrams _powers;
@@ -181,7 +182,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             this._variant.ForwardPalaceSteppers,
             this._variant.Custodians,
             this._variant.SidewaysAcrossRiver,
-            this._variant.Drafting?.PalaceBound ?? []
+            this._variant.Drafting?.PalaceBound ?? [],
+            this._variant.PalaceSliders,
+            this._variant.PalaceHoppers
         );
         this._lifted = new LiftedDiagrams(this._variant);
         this._powers = new PowerDiagrams(this._variant, kind => this._variant.Names[kind]);
@@ -240,6 +243,13 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             this._grid,
             this._variant.PalaceSteppers,
             this._variant.ForwardPalaceSteppers
+        );
+        this._palaceSlides = new PalaceSlides(
+            this._grid,
+            this._variant.PalaceSliders,
+            this._variant.PalaceHoppers,
+            this._variant.PalaceUnhoppable,
+            this._variant.PalaceSlidesSince
         );
         this._faceOff = new FaceOff(this._grid, this._variant.FaceOffCallers, this._variant.Leaders);
         this._drafting = this._variant.Drafting is { } drafting
@@ -731,6 +741,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 )
                 .Concat(this._flying.AttacksFrom(state, occupant.Key, occupant.Value))
                 .Concat(this._palaceSteps.AttacksFrom(state, occupant.Key, occupant.Value))
+                .Concat(this._palaceSlides.AttacksFrom(state, occupant.Key, occupant.Value))
             )
             .Distinct()
             .Where(attack => this.MayGo(state, new Move(attack.Attacker, attack.From, attack.Target, null))),
@@ -982,7 +993,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         );
 
     public MoveDiagram? DiagramAt([Required] GameState state, CellId cell) =>
-        state.Position.PieceAt(cell) is { } piece && this._variant.PalaceSteppers.Contains(piece.Kind)
+        state.Position.PieceAt(cell) is { } piece && this._diagrams.IsLined(piece.Kind)
             ? (state.Palaces ?? [])
                 .Where(palace => palace.Value.Contains(cell))
                 .Where(palace => (state.Thrones ?? []).ContainsKey(palace.Key))
@@ -1511,7 +1522,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// A piece moves the way its own army faces, as the board lets it, with its start-row powers, castling, the
-    /// flying-general capture and steps along palace lines, if it has them; a Pawn may also swap with one back to back.
+    /// flying-general capture and steps, slides and hops along palace lines, if it has them; a Pawn may also swap with
+    /// one back to back.
     /// </summary>
     private IEnumerable<Move> MovesFrom(GameState state, CellId cell, Piece piece, SeatId mover)
     {
@@ -1529,6 +1541,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             .Concat(this._castling.MovesFrom(state, cell, piece))
             .Concat(this._flying.MovesFrom(state, cell, piece, MayTake))
             .Concat(this._palaceSteps.MovesFrom(state, cell, piece, MayTake))
+            .Concat(this._palaceSlides.MovesFrom(state, cell, piece, MayTake))
             .Distinct()
             .Where(move => this.MayGo(state, move))
             .Concat(this.SwapsFrom(state, cell, piece));

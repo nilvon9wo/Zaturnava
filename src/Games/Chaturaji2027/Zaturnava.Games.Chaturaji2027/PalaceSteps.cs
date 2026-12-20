@@ -79,9 +79,9 @@ internal sealed class PalaceSteps(
 
     /// <summary>
     /// The cells a line from the centre of <paramref name="from"/> to that of <paramref name="to"/> passes through, in
-    /// order.
+    /// order (as <see cref="PalaceSlides"/> follows them too).
     /// </summary>
-    private ImmutableList<CellId> PathOf(CellId from, CellId to)
+    internal ImmutableList<CellId> PathOf(CellId from, CellId to)
     {
         (int fromColumn, int fromRow) = (this._grid.ColumnOf(from), this._grid.RowOf(from));
         (int toColumn, int toRow) = (this._grid.ColumnOf(to), this._grid.RowOf(to));

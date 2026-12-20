@@ -302,8 +302,9 @@ public sealed class GrandLegionsPiecesTest
 
         // Assert
         Assert.Equal(
-            // the Man infantry since 2026-12-18, artillery before; Shogi's King, Rook and Bishop since 2026-12-19
-            (55, 15, 13, 12, 12, 3),
+            // the Man infantry since 2026-12-18, artillery before; Shogi's King, Rook and Bishop since 2026-12-19;
+            // Janggi's Chariot since 2026-12-20
+            (56, 15, 13, 13, 12, 3),
             (
                 GrandLegionsPieces.ById.Count,
                 counts[PieceClass.Leader],
