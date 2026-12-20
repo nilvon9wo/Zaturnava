@@ -308,7 +308,7 @@ public sealed class PalaceSlidesTest
         Chaturaji2027Rules rules = isSliding ? Sliding : Hopping;
 
         // Act
-        MoveDiagram diagram = rules.GuideOf(Chaturaji2027Pieces.Horse).Diagram!;
+        MoveDiagram diagram = rules.GuideOf(Chaturaji2027Pieces.Horse).Diagram;
 
         // Assert
         Assert.Equal(

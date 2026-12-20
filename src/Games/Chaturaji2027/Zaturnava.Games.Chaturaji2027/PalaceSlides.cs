@@ -156,7 +156,7 @@ internal sealed class PalaceSlides(
             .Select(end => (CellId?)end.End)
             .FirstOrDefault();
         ImmutableList<CellId> toThrone = this.LineOf(start, throne);
-        return beyond is { } end ? toThrone.AddRange(this.LineOf(throne, end).Skip(1)) : toThrone;
+        return beyond is { } far ? toThrone.AddRange(this.LineOf(throne, far).Skip(1)) : toThrone;
     }
 
     /// <summary>
