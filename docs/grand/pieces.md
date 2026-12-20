@@ -1,9 +1,11 @@
 # The grand game — Pieces
 
 The pieces of the [grand game](specification.md), as listed in the designer's spreadsheet,
-`docs/Other Potential Pieces.xlsx`, grouped by class (within a class, not necessarily most valuable
-first). The spreadsheet is the
-source; this page is a readable copy of it, and the two are changed together.
+[`pieces.xlsx`](pieces.xlsx) (till 2026-12-20 `docs/Other Potential Pieces.xlsx`, from when it listed pieces still
+proposed), grouped by class (within a class, not necessarily most valuable first). The spreadsheet is the source;
+this page is a readable copy of it, and the two are changed together. Its column AA, the price, is one formula for
+every row: a piece marked a mercenary in column AB costs its value less MercenaryShare of it, and one naming a loyal
+twin in column AC at least 1 less than that twin, so the rows may be sorted in any order, every column together.
 
 ## Value
 

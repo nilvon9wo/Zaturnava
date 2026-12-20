@@ -3,7 +3,7 @@
     py -3 scripts/set-pieces-cells.py O15==LeaderPromotionBonus Z5=LeaderPromotionBonus AA5=50 Q15:v=4 \
         name:LeaderPromotionBonus=Sheet1!$AA$5
 
-Each argument is one change to docs/Other Potential Pieces.xlsx, on its first sheet unless a cell says another
+Each argument is one change to docs/grand/pieces.xlsx, on its first sheet unless a cell says another
 (`Settings!B2=1`):
 
 - `sheet+:Settings` adds an empty sheet of that name, after the others, before any other change is made;
@@ -33,7 +33,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent.parent
-BOOK = ROOT / "docs" / "Other Potential Pieces.xlsx"
+BOOK = ROOT / "docs" / "grand" / "pieces.xlsx"
 SHEET = "xl/worksheets/sheet1.xml"
 WORKBOOK = "xl/workbook.xml"
 
