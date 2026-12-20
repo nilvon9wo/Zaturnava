@@ -25,3 +25,15 @@ Choices, for each: (a) kept for good once reached, as a piece's own promotion no
 stands there; (c) another rule.
 
 Until answered: (b). Wanted: a choice for each.
+
+## Q5. Palace and river pieces on small and medium boards, now that every game has palaces? (2026-12-20)
+
+The small and medium boards never deal at random a piece a palace confines or a river hinders, whatever the
+terrain (the designer, 2026-12-03: "can't leave palace, can't cross river" pieces cripple a small army;
+`SmallBoards.IsHemmed`). So the Xiangqi Advisor, Elephant and Soldier and the Janggi Guard and Soldier are never
+dealt there (none came up in 1000 medium armies), though a player may draft them. Every game now has palaces, and
+any may have rivers.
+
+Choices: (a) as now; (b) palace pieces dealt there too, the river-hindered not; (c) both dealt there.
+
+Until answered: (a). Wanted: a choice.
