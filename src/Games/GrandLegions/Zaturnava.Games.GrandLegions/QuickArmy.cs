@@ -177,18 +177,27 @@ public static class QuickArmy
     /// (edition 28), mercenaries priced below the loyal pieces they move as (<see cref="BoardPrices.MercenaryShare"/>),
     /// so below the core leaders and heavies, are cheap outliers. From <see cref="TieredEdition"/>, the Zebra, the
     /// Knight, the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn are <see cref="Strong"/>, core
-    /// before.
+    /// before; from <see cref="StrongCannonEdition"/>, the Xiangqi Cannon too (the user, 2026-12-20: "let's go ahead
+    /// and make Cannon (X) strong instead of 'core'"), and the Janggi Chariot is core.
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Core =
     [
         GrandLegionsPieces.TaflKing, GrandLegionsPieces.WesternKing, GrandLegionsPieces.XiangqiGeneral,
         GrandLegionsPieces.Evangelist, GrandLegionsPieces.JanggiGeneral,
         GrandLegionsPieces.Camel, GrandLegionsPieces.Horse, GrandLegionsPieces.JanggiElephant,
-        GrandLegionsPieces.DragonHorse, GrandLegionsPieces.Rook,
+        GrandLegionsPieces.DragonHorse, GrandLegionsPieces.Rook, GrandLegionsPieces.JanggiChariot,
         GrandLegionsPieces.JanggiGuard, GrandLegionsPieces.JanggiSoldier, GrandLegionsPieces.Courtier,
         GrandLegionsPieces.MakrukPawn, GrandLegionsPieces.XiangqiSoldier, GrandLegionsPieces.Man,
-        GrandLegionsPieces.JanggiCannon, GrandLegionsPieces.Grasshopper, GrandLegionsPieces.XiangqiCannon,
+        GrandLegionsPieces.JanggiCannon, GrandLegionsPieces.Grasshopper,
     ];
+
+    /// <summary>
+    /// The edition from which the Xiangqi Cannon is <see cref="Strong"/>, core before (the user, 2026-12-20); and the
+    /// Janggi Chariot core, beside the Rook and the Dragon Horse, not a cheap outlier, which it was only for having
+    /// come after the tiers were named (the user, the same day: "Why is Chariot (Janggi) showing up as cheap when it
+    /// costs more and is more capable of Rook (Western)?"). A game dealt before replays as it was.
+    /// </summary>
+    public const int StrongCannonEdition = 32;
 
     /// <summary>
     /// The edition from which a class's pieces are dealt in five tiers (<see cref="DealingTier"/>), not three groups
@@ -209,7 +218,7 @@ public static class QuickArmy
     /// Dragon Bishop are expensive and powerful, but nowhere near as expensive and powerful as Amazon"; "Noble,
     /// Minister, and Pawn (Berolina) should be strong"; "Zebra and knight should be strong"; "Abbot, Dragon King,
     /// Missionary, Fairy General, and Apostle are exensive and powerful, but nowhere near as expensive and powerful
-    /// as Prophet").
+    /// as Prophet"); and from <see cref="StrongCannonEdition"/> the Xiangqi Cannon.
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Strong =
     [
@@ -219,6 +228,7 @@ public static class QuickArmy
         GrandLegionsPieces.DragonBishop,
         GrandLegionsPieces.Noble, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
         GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight,
+        GrandLegionsPieces.XiangqiCannon,
     ];
 
     /// <summary>
@@ -256,11 +266,18 @@ public static class QuickArmy
     private const double WeakShare = 0.05;
 
     /// <summary>
+    /// The core before <see cref="StrongCannonEdition"/>: the Xiangqi Cannon in it, the Janggi Chariot not, a cheap
+    /// outlier then for want of a tier named.
+    /// </summary>
+    private static readonly ImmutableHashSet<PieceKindId> CoreBeforeStrongCannon =
+        Core.Add(GrandLegionsPieces.XiangqiCannon).Remove(GrandLegionsPieces.JanggiChariot);
+
+    /// <summary>
     /// The core before <see cref="TieredEdition"/>: the Zebra, the Knight, the Chancellor, the Dragon Bishop, the
     /// Minister and the Berolina Pawn in it.
     /// </summary>
     private static readonly ImmutableHashSet<PieceKindId> CoreBeforeTiers =
-        Core.Union(
+        CoreBeforeStrongCannon.Union(
             [
                 GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight, GrandLegionsPieces.Chancellor,
                 GrandLegionsPieces.DragonBishop, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
@@ -283,13 +300,14 @@ public static class QuickArmy
         {
             < GrandLegionsPieces.TaflAndCheckersRepriced => CoreBeforeRepricing,
             < TieredEdition => CoreBeforeTiers,
+            < StrongCannonEdition => CoreBeforeStrongCannon,
             _ => Core,
         };
 
     /// <summary>The piece's tier in a game of <paramref name="edition"/>; none before it was tiered.</summary>
     public static DealingTier? TierAt(int edition, PieceKindId piece) =>
         edition < TieredEdition ? null
-        : Core.Contains(piece) ? DealingTier.Core
+        : CoreAt(edition).Contains(piece) ? DealingTier.Core
         : Strong.Contains(piece) ? DealingTier.Strong
         : Rare.Contains(piece) ? DealingTier.Rare
         : Weak.Contains(piece) ? DealingTier.Weak

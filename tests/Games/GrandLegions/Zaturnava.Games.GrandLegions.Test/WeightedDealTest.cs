@@ -190,6 +190,61 @@ public sealed class WeightedDealTest
     }
 
     [Theory]
+    [InlineData("xiangqi-cannon", QuickArmy.TieredEdition, DealingTier.Core)]
+    [InlineData("xiangqi-cannon", QuickArmy.StrongCannonEdition, DealingTier.Strong)]
+    [InlineData("janggi-chariot", QuickArmy.TieredEdition, DealingTier.Cheap)]
+    [InlineData("janggi-chariot", QuickArmy.StrongCannonEdition, DealingTier.Core)]
+    public void TierAt_TheXiangqiCannonAndJanggiChariot_AreStrongAndCoreFromTheirEdition(
+        string piece,
+        int edition,
+        DealingTier expected
+    )
+    {
+        // Arrange - the user, 2026-12-20: "let's go ahead and make Cannon (X) strong instead of 'core'"; "Why is
+        // Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?"
+        // Act
+        DealingTier? tier = QuickArmy.TierAt(edition, new PieceKindId(piece));
+
+        // Assert
+        Assert.Equal(expected, tier);
+    }
+
+    [Theory]
+    [InlineData("grand-legions-small")]
+    [InlineData("grand-legions-large")]
+    public void Pick_ManyDiverseArmiesAtTheBudgetRecommended_DealsEachPieceOfATierAlike(string id)
+    {
+        // Arrange - the user, 2026-12-20: "if a tier has 5 members, each should show up 20% of the time"; measured
+        // that day over 10,000 armies a board, each piece within about a point of its share of its class
+        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with
+        {
+            Edition = QuickArmy.StrongCannonEdition,
+            HasPalacePieces = true,
+        };
+        QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
+        int kept = QuickArmy.StartingPointsOf(game);
+        Random random = new(20);
+
+        // Act
+        GrandPiece[] pieces =
+            [.. Enumerable.Range(0, 2000).SelectMany(_ => QuickArmy.Pick(game, random, null, kept))];
+
+        // Assert - each piece of a tier of several dealt within a quarter of its tier's mean
+        ImmutableList<string> uneven =
+        [
+            .. from tier in QuickArmy.Dealable(game).GroupBy(piece => (piece.Class, piece.Tier))
+            where tier.Count() > 1
+            let counts = tier.Select(piece => (piece.Name, Count: pieces.Count(dealt => dealt.Id == piece.Id)))
+                .ToArray()
+            let mean = counts.Average(each => each.Count)
+            from each in counts
+            where each.Count < mean * 0.75 || each.Count > mean * 1.25
+            select $"{each.Name} {each.Count} of {mean:F0}",
+        ];
+        Assert.Empty(uneven);
+    }
+
+    [Theory]
     [InlineData("grand-legions-medium")]
     [InlineData("grand-legions-large")]
     public void Pick_ManyArmies_DealsTheCore80PercentTheDearest5AndEachCorePieceAlike(string id)
@@ -455,7 +510,10 @@ public sealed class WeightedDealTest
             }),
         ];
 
-        // Assert - an exchanged piece costs no more than the one it replaced, and nothing freed is spent on another
+        // Assert - an exchanged piece costs no more than the one it replaced, and nothing freed is spent on another;
+        // each priced as the game's edition prices it (the Janggi Cannon 8 before StrongCannonEdition, 9 since)
+        ImmutableDictionary<PieceKindId, int> prices =
+            QuickArmy.Dealable(game).ToImmutableDictionary(piece => piece.Id, piece => piece.Value);
         Assert.Equal(
             (true, true),
             (
@@ -464,7 +522,9 @@ public sealed class WeightedDealTest
                     || !SmallBoards.ReachesFrom(game, piece)
                 )),
                 armies.All(army =>
-                    army.Laid.Sum(piece => GrandLegionsPieces.ById[piece.Kind].Value)
+                    army.Laid.Sum(piece =>
+                        prices.GetValueOrDefault(piece.Kind, GrandLegionsPieces.ById[piece.Kind].Value)
+                    )
                     <= army.Picked.Sum(piece => piece.Value)
                 )
             )
