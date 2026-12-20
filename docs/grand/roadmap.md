@@ -262,7 +262,11 @@ What the program does so far (2026-11-04), and the gaps against the above:
   never dealt at random; nor is one that can leap into an enemy kingdom from where it starts ("e.g. Giraffe"): such
   a piece is placed only where it cannot, swapped with another, or else exchanged for a piece of its class that
   cannot, the points freed spent again. Only dealing and filling at random leave them out; a player may still draft
-  them.
+  them. Left so for now (the user, 2026-12-20, once every game had palaces and any could have rivers: "let's leave
+  it alone for now"). Perhaps later, river-hindered pieces such as the Xiangqi Elephant dealt there when the board
+  has rivers ("Small boards should sometimes have rivers so it should be possible to have a Xiangqi Elephant
+  _sometimes_ on a small board"), or only when rivers quarter it; still never where one could leap onto a piece at
+  once, which would make it rarer there.
 
   How much of each class's pieces are core pieces (500 armies a board, with palace pieces, at the budget dealt;
   measured 2026-12-03):
