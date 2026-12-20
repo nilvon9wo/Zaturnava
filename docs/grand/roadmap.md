@@ -171,7 +171,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   | Heavy | Dragon Horse, Rook | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon |
   | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn | the rest | Courier, Western Pawn |
   | Cavalry | Camel, Horse, Janggi Elephant | Zebra, Knight | the rest | Knightrider |
-  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon | — | the rest | — |
+  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (perhaps strong, the user, 2026-12-20: "no strong preference for this and it is not a priority"; core till then) | — | the rest | — |
 
   The budget prices a class's piece at what one drawn of it costs on average, each tier at its share; that is a
   little less than at the core's price, but the purists' budgets, which are larger, set the recommended ones as
