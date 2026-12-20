@@ -284,7 +284,12 @@ Janggi's own Chariot comes with [edition](#editions) 30, *Stated* (the user, 202
 Chariot needs its own piece"): it slides as the Rook does, and along a palace's lines too, wherever the throne stands
 ([specification §5](specification.md)); from the same edition the Janggi Cannon hops along those lines as well.
 Before it, the Western Rook counted as Janggi's, and was dealt a Janggi army. *Proposed*: priced as the Rook, with 1
-for the palace lines, which a piece uses only in a palace: 15.
+for the palace lines, which a piece uses only in a palace: 15. The Janggi Cannon's hops along the same lines went
+unpriced, leaving it at the Grasshopper's 8 (the user, 2026-12-20: "we added capability to the Cannon (J) --
+specifically moving on the diagonals -- but we didn't adjust its price which is still equal to grasshopper"); from
+edition 32 they are priced as the Chariot's, at 1: 9 (the sheet's R31). It stays core, between the Grasshopper (8)
+and the Xiangqi Cannon (10), strong from the same edition. The Janggi General, Guard and Soldier had their palace
+lines from the first; the Guard's were tried in play and found worth nothing more ([below](#the-guards-palace-lines)).
 
 ### Cavalry / Leaper
 
@@ -308,7 +313,7 @@ for the palace lines, which a piece uses only in a palace: 15.
 | Piece | Moves | Captures | Restrictions | Value | Lifts |
 |---|---|---|---|---|---|
 | Cannon (Xiangqi) | Any distance orthogonally | By hopping one piece, at any distance beyond | — | 10 | — / — |
-| Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally, and along a palace's lines (edition 30) | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 8 | 3 / — |
+| Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally, and along a palace's lines (edition 30) | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 9 (8 before edition 32) | 3 / — |
 | Grasshopper | Along any line, over the first piece met, to the cell just beyond | Same | Move: must hop, landing just beyond | 8 | 9 / — |
 
 ### Jumping and custody

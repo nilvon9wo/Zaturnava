@@ -170,10 +170,14 @@ What the program does so far (2026-11-04), and the gaps against the above:
   | Class | Core (45%) | Strong (25%) | Cheap (20%) | Rare (5%) | Weak (5%) |
   |---|---|---|---|---|---|
   | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle | the rest | Prophet | Silver General |
-  | Heavy | Dragon Horse, Rook | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon | Lance |
+  | Heavy | Dragon Horse, Rook, Janggi Chariot (from edition 32; cheap before, for want of a tier named when it came, the user, 2026-12-20: "Why is Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?") | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon | Lance |
   | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn | — | Courier, Western Pawn | Shogi Pawn, Xiangqi Advisor |
   | Cavalry | Camel, Horse, Janggi Elephant | Zebra, Knight | the rest | Knightrider | Xiangqi Elephant |
-  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (perhaps strong, the user, 2026-12-20: "no strong preference for this and it is not a priority"; core till then) | — | the rest | — | — |
+  | Artillery | Janggi Cannon, Grasshopper | Xiangqi Cannon (from edition 32; the user, 2026-12-20: "let's go ahead and make Cannon (X) strong instead of 'core'") | the rest | — | — |
+
+  As no outlier is dealt more often than a core piece of its class, the Xiangqi Cannon, a strong tier of one beside a
+  core of two, is still a third of the artillery's draws at the budget recommended (25% would be more than the 22.5%
+  each core piece has, so the three share 70% alike); being strong, it is no longer what a core piece rises to.
 
   The budget prices a class's piece at what one drawn of it costs on average, each tier at its share; that is a
   little less than at the core's price, but the purists' budgets, which are larger, set the recommended ones as

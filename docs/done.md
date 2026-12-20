@@ -8,6 +8,25 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-20
 
+- **Each tier's pieces dealt alike; the Xiangqi Cannon strong**. *Stated*: "When 'More diverse armies' is selected,
+  there should be an equal distribution of members within the tier, so if a tier has 5 members, each should show up
+  20% of the time"; "let's go ahead and make Cannon (X) strong instead of 'core'"; "I don't care about budgets over
+  recommendation -- that's at player's own risk"; "make 10000 deals and then create a table of how often each piece
+  shows up". Measured (10,000 diverse armies on each of the small, medium and large boards, at the budget
+  recommended): every piece within about a point of its share of its class (its tier's share over the tier's pieces);
+  the furthest, the Amazon, a point short (5.0% expected, 3.7% to 4.5%), where the budget left after the other slots
+  cannot pay its 35. Above the budget recommended a core piece rises to the next price up within its tier, so the
+  dearest of a tier comes most (the Xiangqi Cannon 49% of the artillery on a large board at twice the budget); left
+  as it is, the user's risk. From edition 32 the Xiangqi Cannon is strong. Being a tier of one beside a core of two,
+  and no outlier dealt more often than a core piece, it is still a third of the artillery's draws; no core piece
+  rises to it. `WeightedDealTest` pins each tier's pieces dealt within a quarter of one another on the real catalogue.
+  *Stated*, the same day: "Why is Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook
+  (Western)?" Found: a piece no tier names is cheap, and the Janggi Chariot (15), added in edition 30, was never
+  named; from edition 32 it is core, beside the Rook (14) and the Dragon Horse (16). *Stated*: "we added capability
+  to the Cannon (J) -- specifically moving on the diagonals -- but we didn't adjust its price which is still equal to
+  grasshopper". Found: edition 30 priced the Chariot's palace lines at 1 but not the Cannon's; from edition 32 the
+  Janggi Cannon is 9, 8 before, still core. The other Janggi pieces had their palace lines from the first, priced
+  then.
 - **Just watch**. *Stated*: "a 'just watch' checkbox for the quick game screens which would create a random four bot
   game which a new user can use to just see how the game is played. As all the players will be bots, it can be a
   rated game unless and until the player takes over from any of the bots, which should be allowed." Done: ticked,

@@ -178,6 +178,14 @@ public static class GrandLegionsPieces
     public const int JanggiChariots = 30;
 
     /// <summary>
+    /// The edition from which the Janggi Cannon's hops along a palace's lines (<see cref="JanggiChariots"/>) are
+    /// priced, as the Chariot's slides along them were when it came, at 1: 9, 8 before it, the Grasshopper's price,
+    /// though it does more (the user, 2026-12-20: "we added capability to the Cannon (J) -- specifically moving on the
+    /// diagonals -- but we didn't adjust its price which is still equal to grasshopper").
+    /// </summary>
+    public const int PalaceLinesPriced = QuickArmy.StrongCannonEdition;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -370,7 +378,9 @@ public static class GrandLegionsPieces
                 Janggi,
                 MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue).Shunning([XiangqiCannon, JanggiCannon])
             )
-            .Restricted(Moves("Must hop exactly one piece, and never a Cannon", 3)),
+            .Restricted(Moves("Must hop exactly one piece, and never a Cannon", 3))
+            // its palace lines (JanggiChariots) priced from PalaceLinesPriced, as the Chariot's are: 1
+            .ValuedBefore(PalaceLinesPriced, 8),
         Piece(Grasshopper, "Grasshopper", Artillery, Fairy, MovementRule.Hop(DirectionSets.Any, 1))
             // lifted, it steps as the King too: eight cells' reach more, and a point, as every lift (2026-11-26)
             .Restricted(Moves("Must hop, landing just beyond", 9)),

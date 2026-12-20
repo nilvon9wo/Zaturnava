@@ -94,10 +94,11 @@ public static class ScenarioStart
     /// since the Shogi Rook and Bishop promote in an enemy kingdom, and a Shogi piece may be promoted on a move that
     /// starts where it may be (the same day, open question Q1); 30, since Janggi has a Chariot of its own, the Rook no
     /// longer Janggi's, and the Chariot and the Janggi Cannon follow a palace's lines (2026-12-20, open question Q3);
-    /// 31, since a class's pieces are dealt in tiers, core 45%, strong 25%, cheap 20%, rare 5%, weak 5% (that day). A
-    /// game dealt before says none, and is 0.
+    /// 31, since a class's pieces are dealt in tiers, core 45%, strong 25%, cheap 20%, rare 5%, weak 5% (that day); 32,
+    /// since the Xiangqi Cannon is strong, not core, the Janggi Chariot core, not cheap, and the Janggi Cannon 9, its
+    /// palace lines priced (that day). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 31;
+    public const int Edition = 32;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";
