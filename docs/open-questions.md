@@ -25,3 +25,17 @@ Choices, for each: (a) kept for good once reached, as a piece's own promotion no
 stands there; (c) another rule.
 
 Until answered: (b). Wanted: a choice for each.
+
+## Q5. Should the cap hold an outlier below a core piece, not level with one? (2026-12-20)
+
+From edition 31 no outlier piece is dealt more often than a core piece of its class, the excess going to the core.
+On the large board, palace pieces dealt as every game now is, that flattens the infantry: the six core pieces, the
+three strong (Noble, Minister, Berolina Pawn) and the two cheap (Shogi Pawn, Xiangqi Advisor) each come up about
+760–810 times in 1000 armies, about 7–8% of infantry each; the two rare (Courier, Western Pawn) about 245 each. On the
+medium board, with fewer core infantry, the Shogi Pawn sits level with the core (about 590 to 630–670) and the strong
+ones lower (about 410).
+
+Choices: (a) as now, level with a core piece at most; (b) at most a fraction of a core piece, say half for cheap
+and two thirds for strong; (c) the Advisor alone held lower, as the piece most wanted rarer.
+
+Until answered: (a). Wanted: a choice, and the fraction if (b).
