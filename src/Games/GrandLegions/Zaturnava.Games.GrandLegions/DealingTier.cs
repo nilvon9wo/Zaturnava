@@ -3,7 +3,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 /// <summary>
 /// How often a piece is dealt among its class's pieces, from <see cref="QuickArmy.TieredEdition"/> on (the user,
 /// 2026-12-20): <see cref="Core"/> most, <see cref="Strong"/> and <see cref="Cheap"/> less but not rarely,
-/// <see cref="Rare"/> seldom.
+/// <see cref="Rare"/> and <see cref="Weak"/> seldom.
 /// </summary>
 public enum DealingTier
 {
@@ -18,4 +18,7 @@ public enum DealingTier
 
     /// <summary>The dearest and most powerful of its class (<see cref="QuickArmy.Rare"/>).</summary>
     Rare,
+
+    /// <summary>The cheapest and least of its class, dealt seldom (<see cref="QuickArmy.Weak"/>).</summary>
+    Weak,
 }

@@ -191,13 +191,15 @@ public static class QuickArmy
     ];
 
     /// <summary>
-    /// The edition from which a class's pieces are dealt in four tiers (<see cref="DealingTier"/>), not three groups
+    /// The edition from which a class's pieces are dealt in five tiers (<see cref="DealingTier"/>), not three groups
     /// (the user, 2026-12-20: "some pieces which are much more powerful and much more expensive"; "the most expensive
     /// of these pieces should be showing up at around 5% ... the rest should be more common and should bite into that
-    /// 80%"; "let's make that 45 / 25 / 25 / 5"): the core <see cref="TieredCoreShare"/> of its class's draws,
-    /// <see cref="Strong"/> <see cref="StrongShare"/>, <see cref="Rare"/> <see cref="RareShare"/>, the other outliers
-    /// the rest; no outlier more often than a core piece of its class, what it would have past that going to the core
-    /// (Proposed, agreed the same day, so that the Noble alone is not a third of the infantry).
+    /// 80%"; "let's make that 45 / 25 / 25 / 5"; and then a fifth, for the "bargain basement", "only about 5%", taken
+    /// from the cheap, Proposed): the core <see cref="TieredCoreShare"/> of its class's draws, <see cref="Strong"/>
+    /// <see cref="StrongShare"/>, <see cref="Rare"/> <see cref="RareShare"/>, <see cref="Weak"/>
+    /// <see cref="WeakShare"/>, the other outliers the rest; no outlier more often than a core piece of its class, what
+    /// it would have past that going to the core (Proposed, agreed the same day, so that the Noble alone is not a third
+    /// of the infantry).
     /// </summary>
     public const int TieredEdition = 31;
 
@@ -229,6 +231,18 @@ public static class QuickArmy
         GrandLegionsPieces.WesternPawn, GrandLegionsPieces.Knightrider,
     ];
 
+    /// <summary>
+    /// The cheapest and least of each class, dealt seldom, from <see cref="TieredEdition"/> (the user, 2026-12-20: "to
+    /// distinguish between merely inexpensive verse 'bargain basement'"; "Pawn (Shogi) and Advisor are both this 5th
+    /// tier and should only be about 5%"; "Elephant (Xiangqi), Lance (Shogi), and Silver General also belongs in this
+    /// tier").
+    /// </summary>
+    public static readonly ImmutableHashSet<PieceKindId> Weak =
+    [
+        GrandLegionsPieces.ShogiPawn, GrandLegionsPieces.XiangqiAdvisor, GrandLegionsPieces.XiangqiElephant,
+        GrandLegionsPieces.Lance, GrandLegionsPieces.SilverGeneral,
+    ];
+
     /// <summary>The share of its class's draws the core has, from <see cref="TieredEdition"/>.</summary>
     private const double TieredCoreShare = 0.45;
 
@@ -237,6 +251,9 @@ public static class QuickArmy
 
     /// <summary>The share of its class's draws its <see cref="Rare"/> pieces have.</summary>
     private const double RareShare = 0.05;
+
+    /// <summary>The share of its class's draws its <see cref="Weak"/> pieces have.</summary>
+    private const double WeakShare = 0.05;
 
     /// <summary>
     /// The core before <see cref="TieredEdition"/>: the Zebra, the Knight, the Chancellor, the Dragon Bishop, the
@@ -275,6 +292,7 @@ public static class QuickArmy
         : Core.Contains(piece) ? DealingTier.Core
         : Strong.Contains(piece) ? DealingTier.Strong
         : Rare.Contains(piece) ? DealingTier.Rare
+        : Weak.Contains(piece) ? DealingTier.Weak
         : DealingTier.Cheap;
 
     /// <summary>
@@ -1147,6 +1165,7 @@ public static class QuickArmy
         Dear,
         Strong,
         Rare,
+        Weak,
     }
 
     /// <summary>
@@ -1160,6 +1179,7 @@ public static class QuickArmy
             (true, _, _) => Group.Core,
             (_, DealingTier.Strong, _) => Group.Strong,
             (_, DealingTier.Rare, _) => Group.Rare,
+            (_, DealingTier.Weak, _) => Group.Weak,
             (_, DealingTier.Core or DealingTier.Cheap, _) => Group.Cheap,
             (_, null, true) => Group.Dear,
             _ => Group.Cheap,
@@ -1176,8 +1196,9 @@ public static class QuickArmy
             (Group.Core, false) => CoreShare,
             (Group.Strong, _) => StrongShare,
             (Group.Rare, _) => RareShare,
+            (Group.Weak, _) => WeakShare,
             (Group.Dear, _) => DearShare,
-            (_, true) => 1 - TieredCoreShare - StrongShare - RareShare,
+            (_, true) => 1 - TieredCoreShare - StrongShare - RareShare - WeakShare,
             _ => 1 - CoreShare - DearShare,
         };
 

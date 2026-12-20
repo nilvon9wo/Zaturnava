@@ -602,8 +602,8 @@ Shogi Rook and Bishop promote in an enemy kingdom, and a piece that has stood wh
 of edition 28 promotes them in the far three ranks, only standing there. From edition 30, the Western Rook is no
 longer Janggi's, which has its own Chariot, and the Chariot and the Janggi Cannon slide and hop along a palace's lines;
 a game of an earlier edition deals the Rook to a Janggi army, and its Cannons keep to their files. From edition 31, a
-class's pieces are dealt in four tiers, core 45%, strong 25%, cheap 25% and rare 5%, the Zebra, the Knight, the
-Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn strong, core before (the sheet's column Z;
+class's pieces are dealt in five tiers, core 45%, strong 25%, cheap 20%, rare 5% and weak 5%, the Zebra, the Knight,
+the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn strong, core before (the sheet's column Z;
 [roadmap](roadmap.md)); a game of an earlier edition deals core and outliers as it did.
 
 ### Mercenaries' prices

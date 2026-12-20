@@ -159,19 +159,21 @@ What the program does so far (2026-11-04), and the gaps against the above:
   Cavalry to be ..."), dealt 80% of the time; the rest are its outliers, the cheap and the dear alike, dealt seldom
   but never not at all ("seldom is not never!"):
 
-  From edition 31, four tiers (the user, 2026-12-20: "some pieces which are much more powerful and much more
+  From edition 31, five tiers (the user, 2026-12-20: "some pieces which are much more powerful and much more
   expensive"; "the most expensive of these pieces should be showing up at around 5% ... the rest should be more common
-  and should bite into that 80%"; "let's make that 45 / 25 / 25 / 5"). No outlier is dealt more often than a core piece
-  of its class; what it would have past that goes to the core (Proposed, agreed the same day), so that the infantry's
-  few cheap pieces are not a quarter of it:
+  and should bite into that 80%"; "let's make that 45 / 25 / 25 / 5"; then a fifth "to distinguish between merely
+  inexpensive verse 'bargain basement'", which "should only be about 5%", its share taken from the cheap, Proposed).
+  No outlier is dealt more often than a core piece of its class; what it would have past that goes to the core
+  (Proposed, agreed the same day). A class with no piece of a tier shares that tier's draws among the others, as the
+  infantry, all of whose cheap pieces are weak, does:
 
-  | Class | Core (45%) | Strong (25%) | Cheap (25%) | Rare (5%) |
-  |---|---|---|---|---|
-  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle | the rest | Prophet |
-  | Heavy | Dragon Horse, Rook | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon |
-  | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn | the rest | Courier, Western Pawn |
-  | Cavalry | Camel, Horse, Janggi Elephant | Zebra, Knight | the rest | Knightrider |
-  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (perhaps strong, the user, 2026-12-20: "no strong preference for this and it is not a priority"; core till then) | — | the rest | — |
+  | Class | Core (45%) | Strong (25%) | Cheap (20%) | Rare (5%) | Weak (5%) |
+  |---|---|---|---|---|---|
+  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle | the rest | Prophet | Silver General |
+  | Heavy | Dragon Horse, Rook | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon | Lance |
+  | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn | — | Courier, Western Pawn | Shogi Pawn, Xiangqi Advisor |
+  | Cavalry | Camel, Horse, Janggi Elephant | Zebra, Knight | the rest | Knightrider | Xiangqi Elephant |
+  | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (perhaps strong, the user, 2026-12-20: "no strong preference for this and it is not a priority"; core till then) | — | the rest | — | — |
 
   The budget prices a class's piece at what one drawn of it costs on average, each tier at its share; that is a
   little less than at the core's price, but the purists' budgets, which are larger, set the recommended ones as

@@ -73,6 +73,7 @@ public sealed class WeightedDealTest
             [
                 Prophet, Abbot, WesternKing, CheckersKing, Amazon, Queen, Chancellor, DragonBishop, Rook, JanggiChariot,
                 Knightrider, Zebra, Knight, Horse, Courier, WesternPawn, Noble, Minister, BerolinaPawn, Man,
+                ShogiPawn, XiangqiAdvisor, XiangqiElephant, Lance, SilverGeneral,
             ]
             select $"{tiered[id].Tier}"
         );
@@ -81,7 +82,8 @@ public sealed class WeightedDealTest
         Assert.Equal(
             (
                 "Rare Strong Core Cheap Rare Strong Strong Strong Core Cheap "
-                    + "Rare Strong Strong Core Rare Rare Strong Strong Strong Core",
+                    + "Rare Strong Strong Core Rare Rare Strong Strong Strong Core "
+                    + "Weak Weak Weak Weak Weak",
                 true,
                 true
             ),
@@ -125,11 +127,14 @@ public sealed class WeightedDealTest
             let ofClass = pieces.Where(piece => piece.Class == pieceClass).ToArray()
             from tier in (ImmutableList<(DealingTier Tier, double Low, double High)>)
             [
-                (DealingTier.Core, 0.39, 0.52),
-                (DealingTier.Strong, 0.19, 0.31),
-                (DealingTier.Cheap, 0.19, 0.31),
+                (DealingTier.Core, 0.39, 0.54),
+                (DealingTier.Strong, 0.19, 0.32),
+                (DealingTier.Cheap, 0.14, 0.27),
                 (DealingTier.Rare, 0.03, 0.09),
+                (DealingTier.Weak, 0.02, 0.09),
             ]
+            // a tier the class may be dealt here (the Xiangqi Elephant, its cavalry's weak, only with rivers)
+            where dealable.Any(piece => piece.Class == pieceClass && piece.Tier == tier.Tier)
             let share = Share(ofClass, piece => piece.Tier == tier.Tier)
             where share < tier.Low || share > tier.High
             select $"{pieceClass} {tier.Tier} {share:F2}",
@@ -145,12 +150,16 @@ public sealed class WeightedDealTest
             where piece.Tier != DealingTier.Core && pieces.Count(dealt => dealt.Id == piece.Id) > least * 1.25
             select piece.Name,
         ];
+        // the infantry's weak, the Shogi Pawn and the Xiangqi Advisor, about 5% of its draws between them, its cheap
+        // tier left empty (the user, 2026-12-20: "should only be about 5%")
+        GrandPiece[] infantry = [.. pieces.Where(piece => piece.Class == PieceClass.Infantry)];
         Assert.Equal(
-            (string.Empty, string.Empty, true),
+            (string.Empty, string.Empty, true, true),
             (
                 string.Join(", ", offShare),
                 string.Join(", ", above),
-                Share(pieces, piece => piece.Tier == DealingTier.Rare) is > 0.03 and < 0.07
+                Share(pieces, piece => piece.Tier == DealingTier.Rare) is > 0.03 and < 0.07,
+                Share(infantry, piece => piece.Tier == DealingTier.Weak) is > 0.03 and < 0.09
             )
         );
     }
@@ -634,7 +643,7 @@ public sealed class WeightedDealTest
     {
         // Arrange - from the tiered edition, a class's piece priced at what one drawn of it costs on average, each
         // tier at its share, not at the core's price, which is under half the draws: a little less, the cheap a
-        // quarter; the purists' budgets, the larger, as they were
+        // fifth; the purists' budgets, the larger, as they were
         ImmutableList<QuickGame> games =
             [.. QuickGame.All.Select(quick => quick with { Edition = QuickArmy.TieredEdition })];
 
@@ -643,7 +652,7 @@ public sealed class WeightedDealTest
             string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
 
         // Assert
-        Assert.Equal("100/129 112/137 168/211 140/179", budgets);
+        Assert.Equal("101/129 114/137 170/211 142/179", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>
