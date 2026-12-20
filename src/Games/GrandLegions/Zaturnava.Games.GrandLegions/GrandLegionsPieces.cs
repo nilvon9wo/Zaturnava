@@ -158,6 +158,15 @@ public static class GrandLegionsPieces
     public const int ShogiSliders = 28;
 
     /// <summary>
+    /// The edition the Shogi Rook and Bishop promote in an enemy kingdom, as the Makruk Pawn does, not in the far three
+    /// rows, and a piece that has stood where it may promote by its own promotion keeps it wherever it goes, from the
+    /// move that took it there or away on (the user, 2026-12-19, open question Q1: "(b) an enemy kingdom, as the Makruk
+    /// Pawn"; a move leaving the zone "(b) as Shogi"; Q2, a promotion never lost: "I'm okay with that, as long as we
+    /// are consistent").
+    /// </summary>
+    public const int ShogiZones = 29;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -178,8 +187,9 @@ public static class GrandLegionsPieces
         Piece(FairyGeneral, "Fairy General", Leader, Fairy, Step(DirectionSets.Any), KnightLeap),
         // The pieces other games play too, under their own names (Proposed, 2026-11-20, as moving alike; the user's
         // word: such pieces, left out as redundant, count as those games' own): Makruk's Khun the Western King;
-        // Makruk's Met the Courtier; Makruk's Ma the Knight; Makruk's Ruea and the Chariots of Xiangqi and Janggi
-        // (whose palace lines aside) the Rook; Janggi's Horse Xiangqi's. Shogi's King, Rook and Bishop were the Western
+        // Makruk's Met the Courtier; Makruk's Ma the Knight; Makruk's Ruea and the Chariots of Xiangqi and Janggi the
+        // Rook, though Janggi's should also slide along palace lines, never decided otherwise (open-questions.md, Q3,
+        // till its own); Janggi's Horse Xiangqi's. Shogi's King, Rook and Bishop were the Western
         // King, Rook and Bishop till ShogiSliders, and are its own since, as its pieces are mercenaries.
         Piece(WesternKing, "King (Western)", Leader, Western, Step(DirectionSets.Any))
             .Also(Makruk)

@@ -195,6 +195,12 @@ public sealed record GameState(
     public CellId? PromotionDue { get; init; }
 
     /// <summary>
+    /// The pieces that have stood where their own promotion may be taken, and so keep it wherever they go (the user,
+    /// 2026-12-19: no piece "looses the option to promote once it gets it"); none, in a game whose rules forget it.
+    /// </summary>
+    public ImmutableHashSet<PieceId> PromotionsKept { get; init; } = [];
+
+    /// <summary>
     /// The cell of a piece part-way through a chain of jumps, jump by jump, which the deciding seat may jump on with,
     /// using no die, or stop; null if none.
     /// </summary>

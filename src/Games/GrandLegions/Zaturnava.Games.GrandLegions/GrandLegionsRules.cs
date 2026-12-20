@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
+using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
+using Net.NowhereAtAll.Zaturnava.Topology.SquareGrid;
 
 namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 
@@ -24,6 +26,13 @@ public static class GrandLegionsRules
     /// one move, as it was played.
     /// </summary>
     public const int JumpByJumpEdition = 6;
+
+    /// <summary>The rows from the far edge a Shogi piece promotes within, as in Shogi.</summary>
+    private const int FarRows = 3;
+
+    /// <summary>The Shogi Rook and Bishop, which promote in an enemy kingdom (<see cref="OwnPromotionsOn"/>).</summary>
+    private static readonly ImmutableHashSet<PieceKindId> PromotingInKingdoms =
+        [GrandLegionsPieces.ShogiRook, GrandLegionsPieces.ShogiBishop];
 
     public static ImmutableHashSet<PieceKindId> Pawns { get; } =
         [GrandLegionsPieces.WesternPawn, GrandLegionsPieces.MakrukPawn, GrandLegionsPieces.ShogiPawn];
@@ -52,21 +61,48 @@ public static class GrandLegionsRules
     /// <summary>
     /// Each piece's own promotion on <paramref name="board"/>, as the catalogue names it (specification §6.2): a
     /// Western or Checkers piece's on the last row; a Shogi piece's in the far three rows; a Makruk Pawn's in an enemy
-    /// kingdom (<see cref="EnemyKingdoms"/>).
+    /// kingdom (<see cref="EnemyKingdoms"/>), and so, from <see cref="GrandLegionsPieces.ShogiZones"/>, the Shogi
+    /// Rook's and Bishop's, which before it promoted in the far three rows. From that edition a piece that has stood
+    /// where it may be promoted keeps its promotion wherever it goes, from the move that took it there or away on.
     /// </summary>
     public static ImmutableDictionary<PieceKindId, OwnPromotion> OwnPromotionsOn([Required] GrandBoard board) =>
         GrandLegionsPieces.Catalogue
             .Where(piece => piece.PromotesTo.Count > 0)
             .ToImmutableDictionary(
                 piece => piece.Id,
-                piece => piece.Id == GrandLegionsPieces.MakrukPawn
-                    ? new OwnPromotion([.. piece.PromotesTo], 0)
+                piece => (piece.Id == GrandLegionsPieces.MakrukPawn
+                        ? new OwnPromotion([.. piece.PromotesTo], 0)
+                        {
+                            Zone = EnemyKingdoms.On(board),
+                            Where = EnemyKingdoms.Where,
+                        }
+                        : PromotingInKingdoms.Contains(piece.Id)
+                            ? new OwnPromotion([.. piece.PromotesTo], FarRows)
+                            {
+                                Zone = EnemyKingdomsSince(board, GrandLegionsPieces.ShogiZones),
+                                Where = EnemyKingdoms.Where,
+                            }
+                            : new OwnPromotion([.. piece.PromotesTo], piece.PromotesOnLastRow ? 1 : FarRows)
+                    ) with
                     {
-                        Zone = EnemyKingdoms.On(board),
-                        Where = EnemyKingdoms.Where,
+                        KeptSince = GrandLegionsPieces.ShogiZones,
                     }
-                    : new OwnPromotion([.. piece.PromotesTo], piece.PromotesOnLastRow ? 1 : 3)
             );
+
+    /// <summary>
+    /// An enemy kingdom (<see cref="EnemyKingdoms"/>), in a game of <paramref name="edition"/> or later; before it, the
+    /// far <see cref="FarRows"/> rows of the piece's army's forward.
+    /// </summary>
+    private static PromotionZone EnemyKingdomsSince(GrandBoard board, int edition)
+    {
+        PromotionZone kingdoms = EnemyKingdoms.On(board);
+        return (state, grid, piece, cell) => state.Edition >= edition
+            ? kingdoms(state, grid, piece, cell)
+            : RowsAhead(grid, cell, state.SeatOf(piece.Owner).Forward) < FarRows;
+    }
+
+    private static int RowsAhead(SquareGridTopology grid, CellId cell, Direction forward) =>
+        grid.Step(cell, forward) is { } next ? 1 + RowsAhead(grid, next, forward) : 0;
 
     /// <summary>
     /// How many of its own army's turns a piece must have ended on a throne to promote in the field into a Silver

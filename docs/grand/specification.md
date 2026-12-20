@@ -260,6 +260,16 @@ They may be added later. The program keeps their keys apart from the grand piece
 - **Stated (2026-11-13).** A piece moving along a palace line takes along it too, as it moves: a
   step onto an enemy takes it. (So it already was played.) Its card draws it on the throne of a
   palace, with the palace's lines and the steps along them.
+- **Stated (2026-12-20) — sliding and hopping along the lines.** The Janggi Chariot, its own piece,
+  slides along the palace lines as well as along its files, and the Janggi Cannon hops along them
+  ("We should have Janggi variants who can correctly follow the lines -- regardless of where the
+  throne is in the palace (center, corner, edge)"). A slide follows one line, either way, and goes
+  on past the throne only onto a line that runs straight on: so a centre throne makes Janggi's X,
+  and a corner throne's lines end at it. Where a line passes two cells side by side, it goes on
+  only if both are empty: "if there is anyone on the line or a square the line goes through, that
+  should be blocking further movements (unless of course the rook can take the piece, but even
+  then it is the end of the line". The Cannon hops along the same paths, over exactly one piece,
+  never a Cannon, as on its files.
 - **Stated (2026-11-13).** A confined piece that comes back to the board (ransomed, or escaping on
   doubles) while its palace has no free square is put elsewhere: as any piece coming back is, on
   the free square nearest its own starting square. Outside every palace it moves freely until it
@@ -339,8 +349,12 @@ on, with what follows in place of the Raja-and-dice parts.
 - **Stated — a piece's own promotion.** A piece that meets its own promotion condition (a Shogi
   piece in the far three ranks, a Makruk Pawn on the sixth rank, a Western Pawn on the last rank)
   is promoted free. *(Stated 2026-11-06)* Here the Makruk Pawn's sixth rank is any enemy kingdom
-  it enters, which follows the board's and kingdoms' sizes.
-- **Stated.** Every promotion is optional, and may be put off for as long as its condition holds:
+  it enters, which follows the board's and kingdoms' sizes. *(Stated 2026-12-19)* So is the Shogi
+  Rook's and Bishop's zone; and a piece that has stood where it may be promoted keeps its
+  promotion wherever it goes, from the move that took it there or away on: "no piece ever looses
+  the option to promote once it gets it".
+- **Stated.** Every promotion is optional, and may be put off for as long as its condition holds
+  (a piece's own promotion, from 2026-12-19, for good once reached):
   a player who expects the piece to be captured at once need not hand its captor the dearer score.
 - **Stated.** An Infantry piece with a promotion of its own (a Western Pawn) chooses, at the far
   edge, between that promotion and becoming any captured piece.
