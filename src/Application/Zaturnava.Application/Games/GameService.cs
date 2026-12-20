@@ -477,9 +477,10 @@ public sealed class GameService(
     }
 
     /// <summary>
-    /// Lets go of the games abandoned, not over and with nothing done: with a person at a seat who never signed in,
-    /// for <see cref="GameServiceSettings.GuestGamesKept"/>; or waiting for a signed-in player to decide, for
-    /// <see cref="GameServiceSettings.AwaitedGamesKept"/>, who has not signed in for as long. How many there were.
+    /// Lets go of the games abandoned, not over and with nothing done: with a person at a seat who never signed in, or
+    /// of bots alone (<see cref="IsBotsAlone"/>), for <see cref="GameServiceSettings.GuestGamesKept"/>; or waiting for
+    /// a signed-in player to decide, for <see cref="GameServiceSettings.AwaitedGamesKept"/>, who has not signed in for
+    /// as long. How many there were.
     /// </summary>
     public async Task<int> PurgeAbandoned(CancellationToken cancellationToken)
     {
@@ -495,7 +496,7 @@ public sealed class GameService(
             await this._players.LastSignedIn([.. awaited.Values.Distinct()], cancellationToken);
         ImmutableList<GameId> abandoned =
         [
-            .. guests.Where(game => game.Controllers.Any(controller => controller.IsGuest))
+            .. guests.Where(game => game.Controllers.Any(controller => controller.IsGuest) || IsBotsAlone(game))
                 .Select(game => game.Id)
                 .Concat(
                     awaited
@@ -616,7 +617,8 @@ public sealed class GameService(
             // read again, under the gate: a person who has moved since leaves the bots nothing to decide; a game its
             // rules no longer replay is left, so that it never keeps the rest waiting
             GameRecord record = await this.Load(due.Id, cancellationToken);
-            if (GameSnapshot.TryOf(record, this._rulesets.Find(record.RulesetId)) is not { } snapshot
+            if (IsBotsAlone(record)
+                || GameSnapshot.TryOf(record, this._rulesets.Find(record.RulesetId)) is not { } snapshot
                 || this.PauseOf(snapshot) is not null)
             {
                 continue;
@@ -644,6 +646,15 @@ public sealed class GameService(
 
         return moved;
     }
+
+    /// <summary>
+    /// Whether the server's own bots hold every seat of <paramref name="game"/>, as "Just watch" seats them: no one
+    /// waits on them, so they play only at a watcher's pace (<see cref="Advance"/>), never on their own, and the game,
+    /// left alone, is let go (<see cref="PurgeAbandoned"/>). The user, 2026-12-20: a 26 x 26 game of bots alone, played
+    /// on unwatched up to <see cref="IdleBotSteps"/> decisions of up to 30 seconds each, kept the server from answering
+    /// anything else ("since then it is impossible even to view the lobby").
+    /// </summary>
+    private static bool IsBotsAlone(GameRecord game) => game.Controllers.All(controller => controller is BotSeat);
 
     /// <summary>The most decisions <see cref="PlayIdleBots"/> makes in one game at a time (Proposed).</summary>
     public const int IdleBotSteps = 1000;

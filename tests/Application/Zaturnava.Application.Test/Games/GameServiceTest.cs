@@ -1925,6 +1925,30 @@ public sealed class GameServiceTest
     }
 
     [Fact]
+    public async Task PurgeAbandoned_WhenAGameOfBotsAloneWasLeftLongEnough_LetsGoOfIt()
+    {
+        // Arrange - bots alone, as "Just watch" seats them, left long enough; and a game of a bot and a person (the
+        // user, 2026-12-20: a huge game of bots alone, which no route deletes, kept the server from answering)
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store);
+        DateTimeOffset longAgo = this._time.Now - GameServiceSettings.DefaultGuestGamesKept - FiveSeconds;
+        BotSeat bot = new(FirstChoiceBot.BotId);
+        await store.Add(Waiting("watched", "ada", longAgo) with { Controllers = [bot, bot] }, this._cancellation);
+        GameRecord played = Waiting("played", "ada", longAgo) with { Controllers = [bot, new OpenSeat()] };
+        await store.Add(played, this._cancellation);
+
+        // Act
+        int purged = await service.PurgeAbandoned(this._cancellation);
+
+        // Assert
+        ImmutableList<GameRecord> kept = await store.List(this._cancellation);
+        Assert.Equal(
+            (1, "played"),
+            (purged, string.Join(",", kept.Select(game => game.Id.Value)))
+        );
+    }
+
+    [Fact]
     public async Task PurgeAbandoned_WhenGamesWaitLongForPlayersGoneAsLong_LetsGoOfThoseAlone()
     {
         // Arrange - each game but the last left long enough, the first seat to decide in each
@@ -3339,6 +3363,8 @@ public sealed class GameServiceTest
                 RulesetId = "retired",
             },
             Waiting("recent", "ada", this._time.Now) with { Controllers = [bot, ada], Deciding = First },
+            // bots alone, as "Just watch" seats them: no one waits on them, so they play only at a watcher's pace
+            Waiting("watched", "ada", longAgo) with { Controllers = [bot, bot], Deciding = First },
             Waiting("broken", "ada", longAgo) with
             {
                 Controllers = [bot, ada],
@@ -3357,7 +3383,7 @@ public sealed class GameServiceTest
         // Assert - the bot passed, and Ada is to decide
         ImmutableList<GameRecord> kept = await store.List(this._cancellation);
         Assert.Equal(
-            (1, "broken:1:0,due:1:1,open:0:0,person:0:0,recent:0:0,retired:0:0,stale:0:1,unsummarized:0:0"),
+            (1, "broken:1:0,due:1:1,open:0:0,person:0:0,recent:0:0,retired:0:0,stale:0:1,unsummarized:0:0,watched:0:0"),
             (
                 moved,
                 string.Join(

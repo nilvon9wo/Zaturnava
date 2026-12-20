@@ -262,14 +262,11 @@
             </div>
             @if (mode == SetupMode.Quick)
             {
+                @* the buttons' line the same whether or not the player only watches, the choice on a line of its own
+                   below them (the user, 2026-12-20: confusing "because it appears before the buttons and on the same
+                   line as them... and then worse, when you check it the text changes and the buttons move") *@
                 <div class="quick-games">
-                    <label class="just-watch" title="@JustWatchTitle">
-                        <input type="checkbox" class="just-watch" @bind="this._isJustWatched" />
-                        Just watch
-                    </label>
-                    <span class="quick-label">
-                        @(this._isJustWatched ? "Bots at every seat, for you to watch:" : "At any seat, against bots:")
-                    </span>
+                    <span class="quick-label">Quick game, bots of strength:</span>
                     <button class="quick easy primary"
                             disabled="@this.IsBoardWrong(catalog)"
                             @onclick="() => this.Quick(catalog, Difficulty.Easy)">Easy</button>
@@ -288,15 +285,20 @@
                         </select>
                     </label>
                 </div>
+                <label class="just-watch" title="@JustWatchTitle">
+                    <input type="checkbox" class="just-watch" @bind="this._isJustWatched" />
+                    Just watch: bots at every seat, none of them yours
+                </label>
                 <p class="quick-hint">
                     @if (this._isJustWatched)
                     {
-                        @:Easy seats the easiest bots, hard the hardest, medium any. Take over any seat from its bot
-                        @:whenever you like. Click a bot's name on the leaderboard to see who it is.
+                        @:You watch: easy seats the easiest bots, hard the hardest, medium any. Take over any seat
+                        @:from its bot whenever you like. Click a bot's name on the leaderboard to see who it is.
                     }
                     else
                     {
-                        @:Easy seats the easiest bots against you, and the strongest beside you; hard, the hardest
+                        @:You play at a seat drawn at random. Easy seats the easiest bots against you, and the
+                        @:strongest beside you; hard, the hardest
                         @:against you, and the weakest beside you; medium, any. Click a bot's name on the leaderboard to
                         @:see who it is.
                     }

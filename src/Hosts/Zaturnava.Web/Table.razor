@@ -264,12 +264,14 @@
                         }
                         else
                         {
-                            <button class="action primary again" @onclick="() => this.PlayAgain(view)">Play again</button>
+                            <button class="action primary again" @onclick="() => this.PlayAgain(view)">
+                                @(IsWatchedOnly(view) ? "Watch another" : "Play again")
+                            </button>
                         }
                         @if (view.IsDealt)
                         {
                             <button class="action again same-armies" @onclick="() => this.PlayAgain(view, true)">
-                                Play again, same armies
+                                @(IsWatchedOnly(view) ? "Watch again, same armies" : "Play again, same armies")
                             </button>
                         }
                         <button class="action quick" @onclick="() => this.QuickGame(view)">Quick game</button>
@@ -1452,7 +1454,7 @@
     /// budget and drafter (Stated, 2026-11-12), unless the very same armies are asked for. A game started from a
     /// scenario starts from it again (the user's report of 2026-11-19). Bots left to chance when this game was started
     /// here, by strength or in a quick game, are chosen anew the same way (<see cref="BotPicks"/>; the user's report of
-    /// 2026-12-01, #450); those picked by name stay.
+    /// 2026-12-01, #450); those picked by name stay. One the person only watched they watch again.
     /// </summary>
     private Task PlayAgain(GameViewDto view, bool isSameArmies = false) =>
         this.SitAgain(async () =>
@@ -1542,6 +1544,14 @@
         && this.Seating.Claim is null
         && view.Outcome is null
         && seat.BotId is not null;
+
+    /// <summary>
+    /// Whether the person only watched a game of bots alone, as "Just watch" starts one: started again, they watch
+    /// another (the user, 2026-12-20: "instead of a play again button there should be be a 'Watch another' button as
+    /// the user hasn't actually played").
+    /// </summary>
+    private bool IsWatchedOnly(GameViewDto view) =>
+        this.Seating.Claim is null && view.Seats.All(seat => seat.BotId is not null);
 
     /// <summary>
     /// The seat taken over from its bot, the person sitting at it from now on: as the player signed in, if one is,
