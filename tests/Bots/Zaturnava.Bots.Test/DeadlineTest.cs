@@ -46,6 +46,18 @@ public sealed class DeadlineTest
     }
 
     [Fact]
+    public void Limit_WhenTheTestsRun_IsNeverReached()
+    {
+        // Arrange - the tests' fixture (Untimed), so that every search ends by its budget alone
+
+        // Act
+        TimeSpan limit = Deadline.Limit;
+
+        // Assert
+        Assert.Equal(Deadline.Never, limit);
+    }
+
+    [Fact]
     public void Choose_WhenTacticsHasNoTime_PlaysWhatLooksBestAtOnce()
     {
         // Arrange
