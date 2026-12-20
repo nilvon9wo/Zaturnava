@@ -61,7 +61,7 @@ public sealed class LearningTest
         // Arrange - a finished game, and it with its first move made twice, which the rules refuse, as they would an
         // action of a game played before they changed (2026-11-25: a night's learning stopped on one)
         string finished = FinishedGames.First;
-        GameHistory played =JsonSerializer.Deserialize<GameHistory>(finished, JsonSerializerOptions.Web)!;
+        GameHistory played = JsonSerializer.Deserialize<GameHistory>(finished, JsonSerializerOptions.Web)!;
         int firstMove = played.Actions.FindIndex(action => action.Kind == "move");
         string broken = JsonSerializer.Serialize(
             played with { Actions = played.Actions.Insert(firstMove, played.Actions[firstMove]) },
