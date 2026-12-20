@@ -34,6 +34,31 @@ public sealed class WeightedDealTest
         Assert.Equal(budget, recommended);
     }
 
+    [Theory]
+    [InlineData("grand-legions-small")]
+    [InlineData("grand-legions-medium")]
+    [InlineData("grand-legions-large")]
+    public void Pick_AtTheMostBudgetAllowedForStrongerPieces_NeverDealsAnArmyOfLeadersAlone(string id)
+    {
+        // Arrange - report 95261b38 (2026-12-05): an insane budget dealt every piece a leader, the game drawn at once
+        // ("only leaders are left"); from BalancedEdition on, an army keeps its infantry as its pieces rise across
+        // classes, so even the most allowed (every square of the kingdom at the dearest piece's price) is safe, which
+        // every army dealt before it at that budget failed; measured 2026-12-20, the most leaders an army is dealt, a
+        // third of the small board's, a quarter of the medium's
+        QuickGame plain = QuickGame.All.Single(each => each.Id == id);
+        QuickGame game = plain with { Edition = QuickArmy.TieredEdition, HasPalacePieces = true };
+        game = game with { Budget = game.Cells * QuickArmy.Eligible(game).Max(piece => piece.Value) };
+
+        // Act
+        ImmutableList<ImmutableList<GrandPiece>> armies =
+        [
+            .. Enumerable.Range(0, 3).Select(seed => QuickArmy.Pick(game, new Random(seed), null, QuickArmy.Stronger)),
+        ];
+
+        // Assert - each with a piece of another class
+        Assert.All(armies, army => Assert.Contains(army, piece => piece.Class != PieceClass.Leader));
+    }
+
     [Fact]
     public void TargetOf_FromTheWeightedEdition_FollowsTheUsersFormulaWithoutTheOldMinimums()
     {

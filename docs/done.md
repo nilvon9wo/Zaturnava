@@ -432,6 +432,22 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-05
 
+- **An all-leader deal draws at once**. Report 95261b38 (the user, 2026-12-05; game c6350551, small, an insane
+  budget, dealt): every piece dealt a leader, so the game is drawn ("an honourable peace") but only after Black's
+  first move, which even captured a leader. Done (2026-12-09): the draw is declared before any roll or move, saying
+  "only leaders are left" where a game has several kinds of leader. Left then: a helpful line offering the most budget
+  a deal at this size can use without every piece a leader; the user (report aa6b2eb1, #548, 2026-12-06) wanted it in
+  the lobby's budget advice, beside the most and the recommended, and above it, for dealt armies, a warning that the
+  game will be drawn. *Stated* (2026-12-20): "between recommended budget and most allowed, there should be a value
+  where not every piece will be a leader... though that might be less relevant now that the dealer shouldn't upgrade
+  everything to the max". Measured 2026-12-20 (40 armies at each of 11 budgets from the recommended to the most
+  allowed, on the small, medium, large and a 20 × 20 board, diverse and for stronger pieces): no army is all leaders
+  at any budget up to the most allowed, which the game holds every budget to; at most a third of the small board's
+  pieces, a quarter of the others'. Since `QuickArmy.BalancedEdition` (2026-12-12) an army keeps its infantry as its
+  pieces rise across classes; every army dealt before it at the most allowed was all leaders. So no such line or
+  warning is needed: `WeightedDealTest.Pick_AtTheMostBudgetAllowedForStrongerPieces_NeverDealsAnArmyOfLeadersAlone`
+  pins it on the real catalogue.
+
 - **Arena runs while idle** (the user, 2026-12-05: "This is why I wanted a script for training and running
   tournaments in the background which I could run while you are not doing anything"). Done (#638, #648, 2026-12-12):
   arenas queued in `artifacts/overnight/queue` are played by the overnight run before its next step, through
