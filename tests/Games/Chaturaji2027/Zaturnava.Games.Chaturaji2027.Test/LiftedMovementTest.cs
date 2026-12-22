@@ -169,16 +169,9 @@ public sealed class LiftedMovementTest
             PawnPromotion.OtherArmies,
             variant: Chaturaji2027Variant.Standard with
             {
-                EarlierMovements =
-                    ImmutableDictionary<PieceKindId, ImmutableSortedDictionary<int, ImmutableList<MovementRule>>>
-                        .Empty
-                        .Add(
-                            Chaturaji2027Pieces.Horse,
-                            ImmutableSortedDictionary<int, ImmutableList<MovementRule>>.Empty.Add(
-                                10,
-                                [MovementRule.Step(DirectionSets.Orthogonal)]
-                            )
-                        ),
+                EarlierMovementOf = (kind, before) => kind == Chaturaji2027Pieces.Horse && before < 10
+                    ? [MovementRule.Step(DirectionSets.Orthogonal)]
+                    : null,
                 AreaLiftAdds = ImmutableDictionary<PieceKindId, ImmutableList<MovementRule>>.Empty.Add(
                     Chaturaji2027Pieces.Horse,
                     [MovementRule.Step(DirectionSets.Diagonal)]

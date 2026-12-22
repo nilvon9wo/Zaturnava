@@ -89,6 +89,13 @@ public sealed record GrandPiece(
         this with { EarlierMovements = this.EarlierMovements.SetItem(edition, [.. earlier]) };
 
     /// <summary>
+    /// How it moves in a game of <paramref name="edition"/>, if its moves changed since; none, if it moves as it does
+    /// now.
+    /// </summary>
+    public ImmutableList<MovementRule>? MovementBefore(int edition) =>
+        this.EarlierMovements.Where(earlier => edition < earlier.Key).Select(earlier => earlier.Value).FirstOrDefault();
+
+    /// <summary>
     /// What it is worth in a game of <paramref name="edition"/>: its earlier value, if it was repriced since.
     /// </summary>
     public int ValueAt(int edition) =>
