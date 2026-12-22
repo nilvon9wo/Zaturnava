@@ -6,6 +6,25 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-21
+
+- **The palace on the cards** (the user's reports 294d109a, 4f0c3dce, c75b217b and 36a37f76; #718, #719, #733,
+  #732). *Stated*: the Janggi Cannon's card, "In its palace" checked or not, looked the same, "it doesn't look like I
+  am seeing neither moves nor captures"; the Janggi Guard's card said it moves diagonally where nothing showed it;
+  "you are using the checkboxes like radio buttons... in the center isn't represented... It would be better to just
+  simply have a checkbox for displaying it in the palace, which should be checked by default if/as/when it is actually
+  in the palace; then there should be a dropdown selector for selecting between center, corner, or side"; a forward
+  arrow on the Janggi Chariot's and the Abbot's cards; the Abbot's card made it "look as if this pieces normal
+  movement should be diagonal, but it should move orthogonal before it converts". Found: a hopper on the throne in a
+  palace's centre can never hop along its lines, nothing lying beyond the corners, so the Cannon was drawn there
+  exactly as on an open board. Done: a palace hopper is drawn in a corner of its palace, the throne beside it to hop,
+  its straight hops drawn too (none behind the palace's own screen); one checkbox, "In a palace", unchecked for a piece
+  standing out of one, and a list for where the throne is, in the centre, in a corner, on a side; the forward arrow
+  only for a piece that moves otherwise forward than back, judged on an open board, never by a palace or a power's
+  example; where a piece is drawn as it stands in its palace, the key says it moves diagonally only where a line runs
+  so; and converting is drawn along a line the piece moves on, diagonally for the Abbot (which moves as a Bishop does;
+  it converts in all eight directions).
+
 ## Asked 2026-12-20
 
 - **Each tier's pieces dealt alike; the Xiangqi Cannon strong**. *Stated*: "When 'More diverse armies' is selected,

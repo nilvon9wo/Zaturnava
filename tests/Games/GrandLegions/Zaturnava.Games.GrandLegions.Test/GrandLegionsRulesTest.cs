@@ -1820,7 +1820,9 @@ public sealed class GrandLegionsRulesTest
         "10,13,16,37,43,64,67,70",
         "20,22,24,38,42,56,58,60"
     )]
-    [InlineData("janggi-cannon", "4,13,36,37,43,44,67,76", "4,13,36,37,43,44,67,76", "22,38,42,58")]
+    // in a corner of its palace, the throne beside it to hop too, landing in the far corner, 60 (the user's report of
+    // 2026-12-20, 294d109a: on the throne, its palace drawn no different from an open board)
+    [InlineData("janggi-cannon", "4,13,36,37,43,44,60,67,76", "4,13,36,37,43,44,60,67,76", "50,22,38,42,58")]
     public void GuideOf_WhenAPieceHops_DrawsItWithAPieceToHopTwoSquaresOutOnEachLine(
         string hopper,
         string moves,

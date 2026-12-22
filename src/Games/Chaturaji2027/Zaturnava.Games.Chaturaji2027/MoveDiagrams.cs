@@ -84,7 +84,18 @@ internal sealed class MoveDiagrams(
     )
     {
         ImmutableList<CellId> cells = [.. palace.Select(At)];
-        ImmutableList<CellId> screens = palaceHoppers.Contains(kind) ? MiddleOf(cells) : [];
+        // a hopper: a piece of its own to hop on the palace's middle, and those it is drawn with on an open board, so
+        // that what it does in the palace is drawn beside what it does anywhere
+        // - but none on a line the palace's own lies on, which would stand behind it, blocking the hop
+        ImmutableList<CellId> middle = palaceHoppers.Contains(kind) ? MiddleOf(cells) : [];
+        ImmutableList<CellId> screens =
+        [
+            .. middle.Concat(
+                palaceHoppers.Contains(kind)
+                    ? ScreensFor(this._kinds[kind]).Where(open => !middle.Any(own => IsOnLineWith(open, own)))
+                    : []
+            ),
+        ];
         Position stood = WithStands(Alone(kind), screens);
         ImmutableList<int> steps =
         [
@@ -112,6 +123,14 @@ internal sealed class MoveDiagrams(
             Throne = At(throne).Value,
             Elsewhere = this.OpenUnlessHeld(kind),
         };
+    }
+
+    /// <summary>Whether <paramref name="cell"/> and <paramref name="other"/> lie one way from the centre.</summary>
+    private static bool IsOnLineWith(CellId cell, CellId other)
+    {
+        (int across, int up) = (Grid.ColumnOf(cell) - Middle, Grid.RowOf(cell) - Middle);
+        (int otherAcross, int otherUp) = (Grid.ColumnOf(other) - Middle, Grid.RowOf(other) - Middle);
+        return across * otherUp == up * otherAcross && (across * otherAcross) + (up * otherUp) > 0;
     }
 
     /// <summary>A piece of <paramref name="kind"/> alone on the diagram's board, on its centre.</summary>
@@ -196,7 +215,12 @@ internal sealed class MoveDiagrams(
             sidewaysAcrossRiver.Contains(kind)
         ) switch
         {
-            (true, _) => this.Draw(kind, isOnTerrain: true) with
+            // a hopper on the throne in its palace's centre could never hop along the palace's lines, as nothing lies
+            // beyond the corners: drawn in a corner instead, to hop the throne (the user's report of 2026-12-20,
+            // 294d109a: the Janggi Cannon's palace looked no different from an open board)
+            (true, _) => (palaceHoppers.Contains(kind)
+                ? this.InPalace(kind, Cornered, (1, 1))
+                : this.Draw(kind, isOnTerrain: true)) with
             {
                 Elsewhere = this.OpenUnlessHeld(kind),
                 Alternates = this.IsLined(kind)

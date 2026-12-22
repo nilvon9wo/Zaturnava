@@ -11,17 +11,17 @@ written.
 
 Each question says what it asks, the choices, what is done until it is answered, and what answer is wanted.
 
-## Q4. The other promotions, once reached, kept too? (2026-12-20)
+## Q4. A promotion at the far edge, once reached, kept too? (2026-12-20)
 
 Q2 was answered: a piece's own promotion, once reached, is never lost, "as long as we are consistent" (edition 29).
-Two other promotions can still be lost by moving away:
+Half of Q4 was answered on 2026-12-22: a piece that has stood its turns on a throne keeps its chance to become a
+Silver General after it steps off ("as long as it qualified before it stepped off"; in the
+[backlog](backlog.md)). One promotion can still be lost by moving away:
 
-- **In the field.** A piece that has stood 10 of its army's turns on a throne may become a Silver General "there"; if
-  it steps off, its count starts again from nothing.
 - **At the far edge, into a captured piece.** Any infantry piece on the far edge may become a piece taken; one that
   can step back off it (the Minister, the Courtier, the Courier) loses the chance.
 
-Choices, for each: (a) kept for good once reached, as a piece's own promotion now is; (b) as now, only while it
-stands there; (c) another rule.
+Choices: (a) kept for good once reached, as a piece's own promotion and the throne's now are; (b) as now, only while
+it stands there; (c) another rule.
 
-Until answered: (b). Wanted: a choice for each.
+Until answered: (b). Wanted: a choice.

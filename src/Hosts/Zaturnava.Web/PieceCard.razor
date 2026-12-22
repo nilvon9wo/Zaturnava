@@ -71,7 +71,8 @@
                              Piece="this.Piece"
                              Pieces="this.Pieces"
                              Angle="this.Turn.AngleOf(this.Forward)"
-                             IsOnDark="this.IsOnDark" />
+                             IsOnDark="this.IsOnDark"
+                             IsOffPalace="this.Piece.Diagram is null && this.Cell.Length > 0" />
         }
         @if (kind.Diagram is not { Side: > 0 } || !kind.Diagram.Screens.IsEmpty || !kind.Diagram.Jumps.IsEmpty)
         {

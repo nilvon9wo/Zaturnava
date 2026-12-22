@@ -1334,17 +1334,23 @@ public sealed class TableTest : IDisposable
 
     [Theory]
     [InlineData(true, "By a river")]
-    [InlineData(false, "In its palace")]
+    [InlineData(false, "In a palace")]
     public void Click_WhenThePlayerPutsTheRiverOrPalaceAway_DrawsTheKindOnAnOpenBoard(bool isRiver, string label)
     {
-        // Arrange - on a 3 x 3 diagram, a river just ahead of the Raja, or a palace about it; on an open board, it
-        // moves to 1 and 7 alike, forward and back
+        // Arrange - on a 3 x 3 diagram, a river just ahead of the Raja, or a palace about it, where it stands; on an
+        // open board, it moves to 1 and 7 alike, forward and back
         MoveDiagramDto open = new(3, [1, 7], [], []);
         MoveDiagramDto held = isRiver
             ? new MoveDiagramDto(3, [1], [], []) { RiverRow = 2, Elsewhere = open }
             : new MoveDiagramDto(3, [1, 7], [], []) { Palace = [0, 1, 2, 3, 4, 5, 6, 7, 8], Elsewhere = open };
         this._page.Server.View = FakeGameServer.SeatZeroToMove with
         {
+            Pieces =
+            [
+                .. FakeGameServer.SeatZeroToMove.Pieces.Select(piece =>
+                    piece.Cell == 0 && !isRiver ? piece with { Diagram = held } : piece
+                ),
+            ],
             Kinds = [new PieceKindDto("raja", "Raja", 5) { Diagram = held }],
         };
         IRenderedComponent<Table> table = this.Render(SeatZero);
@@ -1367,6 +1373,93 @@ public sealed class TableTest : IDisposable
                 table.FindAll(".move-diagram .palace-lines").Count,
                 string.Join(" | ", table.FindAll(".diagram-key .key-item").Select(item => item.TextContent.Trim()))
             )
+        );
+    }
+
+    [Fact]
+    public void Change_WhenThePlayerChoosesWhereThePalacesThroneIs_DrawsItSoFromAListNotBoxes()
+    {
+        // Arrange - the user's report of 2026-12-21, c75b217b: "you are using the checkboxes like radio buttons... in
+        // the center isn't represented"; on a 3 x 3 diagram, in the centre it moves to 7; with its throne in a corner,
+        // to 8, a palace about it; the piece on a board, out of any palace, so its palace unchecked at first
+        MoveDiagramDto corner = new(3, [8], [], []) { Palace = [4, 5, 7, 8], Throne = 4 };
+        this._page.Server.View = FakeGameServer.SeatZeroToMove with
+        {
+            Kinds =
+            [
+                new PieceKindDto("raja", "Raja", 5)
+                {
+                    Diagram = new MoveDiagramDto(3, [7], [], [])
+                    {
+                        Palace = [0, 1, 2, 3, 4, 5, 6, 7, 8],
+                        Elsewhere = new MoveDiagramDto(3, [1, 7], [], []),
+                        Alternates = [new NamedDiagramDto("Throne in a corner", corner)],
+                    },
+                },
+            ],
+        };
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+        Cell(table, 0).Click();
+        (bool IsChecked, int Lists, string Open) before = (
+            table.Find(".diagram-options .show-terrain").HasAttribute("checked"),
+            table.FindAll(".diagram-options .throne-at").Count,
+            Square(table, 1).ClassName!
+        );
+        table.Find(".diagram-options .show-terrain").Change(true);
+
+        // Act
+        table.Find(".diagram-options .throne-at").Change("Throne in a corner");
+
+        // Assert - the palace's places listed, none a box; no arrow, as it moves alike forward and back
+        Assert.Equal(
+            (
+                (false, 0, "square light move"),
+                "in the centre|in a corner",
+                0,
+                "square dark move",
+                0
+            ),
+            (
+                before,
+                string.Join('|', table.FindAll(".throne-at option").Select(option => option.TextContent.Trim())),
+                table.FindAll(".diagram-options .show-situation").Count,
+                Square(table, 8).ClassName,
+                table.FindAll(".forward-arrow").Count
+            )
+        );
+    }
+
+    [Fact]
+    public void Change_WhenThePlayerChoosesTheThroneInTheCentreAgain_DrawsItAsAtFirst()
+    {
+        // Arrange
+        MoveDiagramDto corner = new(3, [8], [], []) { Palace = [4, 5, 7, 8], Throne = 4 };
+        this._page.Server.View = FakeGameServer.SeatZeroToMove with
+        {
+            Kinds =
+            [
+                new PieceKindDto("raja", "Raja", 5)
+                {
+                    Diagram = new MoveDiagramDto(3, [7], [], [])
+                    {
+                        Palace = [0, 1, 2, 3, 4, 5, 6, 7, 8],
+                        Alternates = [new NamedDiagramDto("Corner", corner)],
+                    },
+                },
+            ],
+        };
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+        Cell(table, 0).Click();
+        table.Find(".diagram-options .throne-at").Change("Corner");
+        string? cornered = Square(table, 8).ClassName;
+
+        // Act
+        table.Find(".diagram-options .throne-at").Change(string.Empty);
+
+        // Assert - a name not of the form "Throne ..." listed as it is
+        Assert.Equal(
+            ("square dark move", "square dark", "Corner"),
+            (cornered, Square(table, 8).ClassName, table.FindAll(".throne-at option")[1].TextContent.Trim())
         );
     }
 
@@ -1566,8 +1659,8 @@ public sealed class TableTest : IDisposable
                 25,
                 8,
                 "1.5 3.5",
-                "its palace, as it stands in it: along each line through its square to the throne, it moves and "
-                    + "captures, diagonally too"
+                "its palace, as it stands in it: along each line drawn through its square, it moves and captures; "
+                    + "diagonally, only where such a line runs so"
             ),
             (
                 table.FindAll(".move-diagram .square").Count,
