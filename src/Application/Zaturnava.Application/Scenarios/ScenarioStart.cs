@@ -98,9 +98,10 @@ public static class ScenarioStart
     /// since the Xiangqi Cannon is strong, not core, the Janggi Chariot core, not cheap, and the Janggi Cannon 9, its
     /// palace lines priced (that day); 33, since a piece that changed sides goes home to its new army's kingdom, and
     /// one that has stood its turns on a throne keeps its promotion off it (2026-12-22, reports 38e3ee80 and 83f9b455,
-    /// open question Q4). A game dealt before says none, and is 0.
+    /// open question Q4); 34, since the Witness, an Othello-inspired infantry piece converting one piece in each
+    /// direction (2026-12-22, #740). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 33;
+    public const int Edition = 34;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

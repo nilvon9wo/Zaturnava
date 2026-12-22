@@ -82,6 +82,7 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId ShogiBishop = new("shogi-bishop");
     public static readonly PieceKindId ShogiKing = new("shogi-king");
     public static readonly PieceKindId JanggiChariot = new("janggi-chariot");
+    public static readonly PieceKindId Witness = new("witness");
 
     /// <summary>The edition of the catalogue the Checkers and Tafl pieces came with (2026-11-13).</summary>
     private const int CheckersAndTafl = 1;
@@ -184,6 +185,13 @@ public static class GrandLegionsPieces
     /// diagonals -- but we didn't adjust its price which is still equal to grasshopper").
     /// </summary>
     public const int PalaceLinesPriced = QuickArmy.StrongCannonEdition;
+
+    /// <summary>
+    /// The edition the Witness came with: an Othello-inspired infantry piece, stepping as the King does, never taking,
+    /// converting one enemy piece held between it and another of its player's in each direction (the user's issue
+    /// #740, 2026-12-22: "some weak 'Othello' pieces, only able to convert one piece at a time").
+    /// </summary>
+    public const int WitnessAdded = 34;
 
     /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
@@ -432,6 +440,11 @@ public static class GrandLegionsPieces
         // were.
         Piece(JanggiChariot, "Chariot (Janggi)", Heavy, Janggi, OrthogonalSlide)
             .Since(JanggiChariots),
+        // The Witness (WitnessAdded): the King's step, never taking; converting as the Evangelist does, but one piece
+        // in each direction, never a line (GrandLegionsRules, its ConverterReaches). Listed last, as it came into the
+        // catalogue, so that the armies dealt before stay as they were.
+        Piece(Witness, "Witness", Infantry, Othello, Step(DirectionSets.Any).MoveOnly())
+            .Since(WitnessAdded),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>
@@ -507,7 +520,8 @@ public static class GrandLegionsPieces
             .Add(ShogiRook, "rook")
             .Add(ShogiBishop, "bishop")
             .Add(ShogiKing, "king")
-            .Add(JanggiChariot, "janggi-chariot");
+            .Add(JanggiChariot, "janggi-chariot")
+            .Add(Witness, "eye");
 
     /// <summary>
     /// The abbreviation every piece bears beneath its symbol, beside its class's emblem, each its own (Stated: an
@@ -572,7 +586,8 @@ public static class GrandLegionsPieces
             .Add(ShogiRook, "RS")
             .Add(ShogiBishop, "BS")
             .Add(ShogiKing, "KS")
-            .Add(JanggiChariot, "ChJ");
+            .Add(JanggiChariot, "ChJ")
+            .Add(Witness, "Wi");
 
     /// <summary>
     /// What sort of beast each Cavalry piece is, for people sorting them (Proposed): the Knight's kin, horses; the

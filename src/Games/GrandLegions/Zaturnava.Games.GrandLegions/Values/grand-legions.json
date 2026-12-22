@@ -54,5 +54,6 @@
   "shogi-rook": 15,
   "shogi-bishop": 13,
   "shogi-king": 68,
-  "janggi-chariot": 15
+  "janggi-chariot": 15,
+  "witness": 8
 }

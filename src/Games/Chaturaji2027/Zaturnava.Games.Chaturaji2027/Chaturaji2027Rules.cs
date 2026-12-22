@@ -241,7 +241,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         );
         this._flying = new FlyingCapture(this._grid, this._variant.FlyingCapturers, this._variant.Leaders);
         this._custody = new Custody(this._grid, this._variant.Custodians);
-        this._conversion = new Conversion(this._grid, this._variant.Converters, this._variant.Leaders);
+        this._conversion = new Conversion(
+            this._grid,
+            this._variant.Converters,
+            this._variant.Leaders,
+            this._variant.ConverterReaches
+        );
         this._flight = new Flight(this._grid, this._variant.Width, this._variant.Height, this._variant.Fleers);
         this._mercenaries = new Mercenaries(
             this._grid,
@@ -1122,7 +1127,16 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "pieces is not taken. "
                     + "While an enemy holds its throne, it is berserk: whatever stands between it and a piece "
                     + "beyond is taken, friend or foe, whoever's piece moved into place."),
-                (this._variant.Converters.Contains(kind),
+                (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) == 1,
+                    "Converts, inspired by Othello, though Othello has no such piece: it takes nothing. Instead, "
+                    + "after it moves, each enemy piece next to it, in any of the eight directions, with another of "
+                    + "its player's pieces just beyond, becomes its player's, where it stands: one piece in each "
+                    + "direction, never two or more in a row, though several directions may convert at once. None "
+                    + "of them may be a leader. For example, your Pawn on d6 and an enemy's Rook on d5: moving to d4, "
+                    + "it converts the Rook. It need not move itself: any other piece of its player's that moves to "
+                    + "hold an enemy between them so converts it just the same; an ally's does not. Where a piece "
+                    + "could also be taken by custody, it is converted instead."),
+                (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) != 1,
                     "Converts, inspired by Othello, though Othello has no such piece: it takes nothing. Instead, "
                     + "after it moves, every unbroken line of "
                     + "enemy pieces running from next to it, in any of the eight directions, up to another of its "

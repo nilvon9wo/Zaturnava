@@ -228,6 +228,12 @@ public sealed record Chaturaji2027Variant(
     public ImmutableHashSet<PieceKindId> Converters { get; init; } = [];
 
     /// <summary>
+    /// Of <see cref="Converters"/>, those that convert lines no longer than so many pieces: the Witness, one (the
+    /// user's issue #740: "only able to convert one piece at a time"); any other, a line of any length.
+    /// </summary>
+    public ImmutableDictionary<PieceKindId, int> ConverterReaches { get; init; } = [];
+
+    /// <summary>
     /// The kinds that may flee the board from their own army's far corner (the Tafl King): none, unless set
     /// (<see cref="Flight"/>).
     /// </summary>

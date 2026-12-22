@@ -8,6 +8,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-22
 
+- **Witness, an Othello-inspired infantry piece** (the user's issue #740; edition 34). *Stated*: "some weak 'Othello'
+  pieces, only able to convert one piece at a time ... The Witness moves (like a King) onto an empty square. If an
+  opposing piece is directly between the Witness and a friendly piece, it converts that opposing piece. Only one
+  opposing piece can be converted per direction. Multiple directions can resolve simultaneously. It cannot capture
+  through this ability. Only non-leader opposing pieces can be converted"; priced "as a core (or maybe strong) infantry
+  piece". *Done*: the Witness, infantry, Othello's, so Desdemona's; converting as the Evangelist does but only a line
+  of one (`Chaturaji2027Variant.ConverterReaches`); priced 8 by the sheet's columns (reach 8, premium 1, powers +3,
+  limits −4; row 58), dealt as strong infantry; an eye for its symbol, "Wi" its letters. Its card tells and draws a
+  single piece converted.
+
 - **A piece that changed sides goes home to its new kingdom** (the user's reports 38e3ee80 and 83f9b455; #729,
   #739; edition 33). *Stated*: "Like hiring a mercenary, a converted piece should escape to my palace or at least my
   kingdom"; "Any piece which ever returns or escapes, should always return or escape to the kingdom it now belongs

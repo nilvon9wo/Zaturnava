@@ -218,7 +218,9 @@ public static class QuickArmy
     /// Dragon Bishop are expensive and powerful, but nowhere near as expensive and powerful as Amazon"; "Noble,
     /// Minister, and Pawn (Berolina) should be strong"; "Zebra and knight should be strong"; "Abbot, Dragon King,
     /// Missionary, Fairy General, and Apostle are exensive and powerful, but nowhere near as expensive and powerful
-    /// as Prophet"); and from <see cref="StrongCannonEdition"/> the Xiangqi Cannon.
+    /// as Prophet"); and from <see cref="StrongCannonEdition"/> the Xiangqi Cannon; and the Witness, which came with
+    /// <see cref="GrandLegionsPieces.WitnessAdded"/> (the user's issue #740: "possibly priced as a core (or maybe
+    /// strong) infantry piece"; at 8, dearer than the core infantry's 3 to 4).
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Strong =
     [
@@ -229,6 +231,7 @@ public static class QuickArmy
         GrandLegionsPieces.Noble, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
         GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight,
         GrandLegionsPieces.XiangqiCannon,
+        GrandLegionsPieces.Witness,
     ];
 
     /// <summary>

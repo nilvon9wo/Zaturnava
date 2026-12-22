@@ -81,7 +81,8 @@ public static partial class PieceStyle
     /// Engine; a cannon on its wheel, and a grasshopper; a draughtsman for the Man of Checkers, a horned helmet for
     /// the Swede; a messenger's winged hat for the Courier; a cross for the Evangelist, and for its kin a cross of how
     /// each moves: the Missionary's arrow-tipped, along the lines it slides; the Abbot's a saltire, diagonal; the
-    /// Apostle's the Evangelist's with the Knight's horseshoe; the Prophet's both crosses at once. A piece drawn as a
+    /// Apostle's the Evangelist's with the Knight's horseshoe; the Prophet's both crosses at once; an eye for the
+    /// Witness, which converts what it sees held next to it. A piece drawn as a
     /// chess piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon
     /// and Chancellor a small horseshoe, as they leap as a Knight does too, and the Manchu Chariot a small cannon
     /// besides, as it also takes as a Cannon does; the Janggi Chariot a small diagonal cross, a palace's lines, as it
@@ -213,6 +214,10 @@ public static partial class PieceStyle
                     + "M-0.16 -0.22L-0.11 -0.2L-0.25 0.21L-0.3 0.2Z"
                     + "M0.08 0.04L0.12 0.2H0.08L0.04 0.05Z"
                     + "M0.22 -0.07L0.28 -0.26L0.3 -0.25L0.25 -0.06Z"
+            )
+            .Add(
+                "eye",
+                "M-0.3 0Q0 -0.26 0.3 0Q0 -0.18 -0.3 0Z" + "M-0.3 0Q0 0.26 0.3 0Q0 0.18 -0.3 0Z" + Circle(0, 0, 0.09)
             );
 
     /// <summary>
