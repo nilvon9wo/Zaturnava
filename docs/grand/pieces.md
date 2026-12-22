@@ -363,6 +363,17 @@ edge just beyond it, or an empty corner cell, takes it, as if a cooperating piec
 the custodian that moves: it "does not become an independently hostile square", so a piece of its team closing on a
 custodian standing still needs the custodian on the far side.
 
+**The shieldwall**, from edition 37 (*Stated*, issue #741, "inspired by traditional Hnefatafl shieldwall
+captures"). A custodian that moves takes, all at once, two enemy pieces or more in an unbroken row along an edge
+when:
+
+- each end of the row has a piece of its team just beyond it, or one end has and the other is the board's corner
+  (the row reaching the corner, or a corner cell, whatever stands on it, beyond it);
+- each enemy in the row has a piece of its team just inward of it;
+- the custodian is one of those pieces, at an end or inward.
+
+Its player takes them. A piece custody takes in the same move is taken once.
+
 **Berserk**, from edition 8 (*Stated*, B7): while an enemy holds the custodian's throne, it captures any piece,
 friend or foe, held so between it and any other piece.
 

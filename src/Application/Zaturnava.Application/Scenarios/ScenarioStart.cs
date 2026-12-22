@@ -101,9 +101,10 @@ public static class ScenarioStart
     /// open question Q4); 34, since the Witness, an Othello-inspired infantry piece converting one piece in each
     /// direction (2026-12-22, #740); 35, since the Man jumps backward too and the Checkers King flies, as an
     /// International Draughts king (2026-12-22, #742); 36, since a custodian that moves takes a piece against the
-    /// board's edge or an empty corner (2026-12-22, #741). A game dealt before says none, and is 0.
+    /// board's edge or an empty corner (2026-12-22, #741); 37, since it takes a shieldwall too (2026-12-22, #741). A
+    /// game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 36;
+    public const int Edition = 37;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

@@ -17,6 +17,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
   of one (`Chaturaji2027Variant.ConverterReaches`); priced 8 by the sheet's columns (reach 8, premium 1, powers +3,
   limits −4; row 58), dealt as strong infantry; an eye for its symbol, "Wi" its letters. Its card tells and draws a
   single piece converted.
+- **Tafl: shieldwall** (the user's issue #741; edition 37). *Stated*: two enemy pieces or more along an edge,
+  "bracketed at both ends by friendly pieces, or by a friendly piece at one end and a board corner at the other",
+  each with "a friendly piece occupying the square immediately inward", all taken by the move that completes it.
+  *Done*: by a custodian that moves, as one of the brackets or inward pieces (`Custody.ShieldwallTakenBy`); a corner
+  cell anchors whatever stands on it (*Proposed*, as Hnefatafl's corners).
 - **Tafl: edge and corner custody** (the user's issue #741; edition 36). *Stated*: "An enemy piece can be captured
   when it is trapped between a moving friendly Tafl piece and ... The board boundary on the opposite side"; "Corners
   can also serve as hostile supporting positions". *Done*: a custodian that moves takes an enemy with the edge, or an

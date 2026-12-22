@@ -57,4 +57,5 @@ Also wanted:
 - Is a route through a third player's pieces open or closed?
 - Is a group of several armies' pieces taken together, and an ally's piece inside it too?
 
-Until answered: no encirclement capture. Edge and corner custody (edition 36) is done, and the shieldwall is next.
+Until answered: no encirclement capture. Edge and corner custody (edition 36) and the shieldwall (edition 37) are
+done.

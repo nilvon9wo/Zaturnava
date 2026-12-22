@@ -1132,6 +1132,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "pieces is not taken. "
                     + "Moving, it also takes an enemy against the board's edge, or against an empty corner cell, as "
                     + "if a piece stood there: for example, from b3 to b2, it takes an enemy on b1. "
+                    + "Moving, it also takes a shieldwall, inspired by Hnefatafl's: two enemy pieces or more in a "
+                    + "row along an edge, with a piece of its team at each end, or one at one end and the corner at "
+                    + "the other, and one just inward of each enemy; it must be one of those pieces. For example, "
+                    + "enemies on c1 and d1, your pieces on b1, c2 and d2: moving to e1, it takes both. "
                     + "While an enemy holds its throne, it is berserk: whatever stands between it and a piece "
                     + "beyond is taken, friend or foe, whoever's piece moved into place."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) == 1,
@@ -2657,6 +2661,20 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     each.Custodian
                 )),
         ];
+        ImmutableList<CellId> walled = state.Edition >= Custody.ShieldwallEdition
+            ?
+            [
+                .. this._custody.ShieldwallTakenBy(
+                        position,
+                        move.To,
+                        mover,
+                        target => !state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target),
+                        friend => this.MayHoldInCustody(state, friend, move.Actor)
+                    )
+                    .Where(cell => !convertedCells.Contains(cell) && takings.All(each => each.Cell != cell)),
+            ]
+            : [];
+        takings = takings.AddRange(walled.Select(cell => (cell, move.Actor, mover)));
         ImmutableList<CellId> taken = [.. takings.Select(each => each.Cell)];
         PieceMoved went = new(mover, move.From, move.To, move.Actor);
         ImmutableList<GameEvent> events = castled is { } rookMove
