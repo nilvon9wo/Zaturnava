@@ -42,9 +42,18 @@
     </div>
 }
 @if (this.Power is null
-     && (!this.ObstaclesShown.IsEmpty || this.Diagram.Elsewhere is not null || this.Situations.Any() || this.Thrones.Any()))
+     && (this.IsLiftShown is not null || !this.ObstaclesShown.IsEmpty || this.Diagram.Elsewhere is not null
+         || this.Situations.Any() || this.Thrones.Any()))
 {
     <div class="diagram-options" role="group" aria-label="What changes it">
+        @if (this.IsLiftShown is { } isLiftShown)
+        {
+            <label class="show-lifts" title="Draw how it moves with the limits bought off for it">
+                <input type="checkbox" checked="@isLiftShown"
+                       @onchange="change => this.OnLiftShown.InvokeAsync(IsChecked(change))" />
+                With lifts
+            </label>
+        }
         @if (!this.ObstaclesShown.IsEmpty)
         {
             <label>
@@ -290,6 +299,18 @@
     /// </summary>
     [Parameter]
     public bool IsOffPalace { get; set; }
+
+    /// <summary>
+    /// Whether the drawing shows the piece with the limits bought off for it, as checked; null if none was bought, and
+    /// there is nothing to check. Offered beside the other options, after the buttons (the user's report 4ecb617e,
+    /// #725: "confusing that the 'With lifts' checkbox appears before the buttons").
+    /// </summary>
+    [Parameter]
+    public bool? IsLiftShown { get; set; }
+
+    /// <summary>What to do as the player checks or unchecks <see cref="IsLiftShown"/>.</summary>
+    [Parameter]
+    public EventCallback<bool> OnLiftShown { get; set; }
 
     /// <summary>
     /// How the piece moves and captures, as checked: where it stands, if checked; on an open board, if its river or

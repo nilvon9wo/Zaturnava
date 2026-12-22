@@ -1254,6 +1254,37 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
+    public void Click_WhenAPieceHasLifts_OffersThemAmongTheDrawingsOptionsAfterItsButtons()
+    {
+        // Arrange - the user's report 4ecb617e (#725): "It is confusing that the 'With lifts' checkbox appears before
+        // the buttons on the cards instead of after them"
+        GameViewDto view = FakeGameServer.SeatZeroToMove;
+        this._page.Server.View = view with
+        {
+            Pieces =
+            [
+                view.Pieces[0] with { LiftedDiagram = new MoveDiagramDto(3, [1], [1], []) },
+                .. view.Pieces.Skip(1),
+            ],
+            Kinds = [new PieceKindDto("raja", "Raja", 5) { Diagram = new MoveDiagramDto(3, [7], [6, 7], []) }],
+        };
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Act
+        Cell(table, 0).Click();
+
+        // Assert - the buttons, then the options, the lifts among them
+        Assert.Equal(
+            "diagram-toggles,diagram-options",
+            string.Join(
+                ',',
+                table.FindAll(".piece-card .diagram-toggles, .piece-card .diagram-options:has(.show-lifts)")
+                    .Select(group => group.ClassName)
+            )
+        );
+    }
+
+    [Fact]
     public void Click_WhenThePlayerLastTurnedCardLiftsOff_DrawsHowItsKindMoves()
     {
         // Arrange
