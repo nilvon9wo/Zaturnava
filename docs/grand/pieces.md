@@ -74,7 +74,7 @@ board alike since 2026-11-29 ([Prices for each game](#prices-for-each-game)):
 | Pawn (Berolina) | Queen | 25 | 3 | 5 | 6 |
 | Pawn (Makruk), Soldier (Xiangqi) | the far edge (Rook) | 12 | 2 | 4 | 4 |
 | Noble, Soldier (Janggi), Minister, Courtier, Courier | the far edge (Rook) | 6 to 11 | 1 | 6, 6, 5, 4, 9 | 7, 7, 6, 5, 9 |
-| Man | King (Checkers); the far edge (Rook), from edition 26 | 0; 11 | 0; 1 | 4 | 13 |
+| Man | King (Checkers); the far edge (Rook), from edition 26 | 8 (0 before edition 35); 10 | 1 | 5 (4 before edition 35) | 13 |
 
 The gain is the promoted piece's value less a leader's 60 and less the piece's own value without its premium; the
 premium is the gain over 8, rounded. Every Infantry piece not confined to its palace may also promote at the far edge
@@ -207,7 +207,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | General (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Leader face-off; palace lines | 66 | — / 5 |
 | Gold General (Shogi) | One square orthogonally, or diagonally forward | — | — | 66 | — / — |
 | Silver General (Shogi) | One square diagonally, or straight forward | — | → Gold General in the far three ranks | 65 | — / — |
-| King (Checkers) | One square diagonally; takes only by jumping | One colour (by its move) | [Jump chains](#jumping-and-custody) | 63 | — / — |
+| King (Checkers) | Any distance diagonally; takes only by jumping, [flying](#jumping-and-custody) (edition 35; one square, jumping a piece next to it, before) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 72 | — / — |
 | Evangelist | One square in any direction; never takes | — | [Conversion](#the-evangelist) | 70 | — / — |
 | Missionary | Any distance orthogonally; never takes | — | [Conversion](#the-evangelists-kin) | 76 | — / — |
 | Abbot | Any distance diagonally; never takes | One colour (by its move) | [Conversion](#the-evangelists-kin) | 74 | — / — |
@@ -230,7 +230,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Advisor (Xiangqi) | One square diagonally | Area: its 3 × 3 palace | — | 2 | — / 5 |
 | Courier | One square in any direction | — | — | 9 | — / — |
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
-| Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward | One colour (by its move) | → King (Checkers) on the last rank | 4 | — / — |
+| Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward or backward (backward from edition 35) | One colour (by its move) | → King (Checkers) on the last rank | 5 | — / — |
 | Witness | One square in any direction; never takes | — | [Conversion, one piece each way](#the-witness) | 8 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
@@ -334,7 +334,19 @@ to the empty cell just beyond; from there it may jump again, as often as it can.
 - before edition 6, a chain was one move, ending wherever it may stop: of the chains that end on the same
   cell, the one that takes the most was played (the first found, among those that take as many); a chain may
   not end where it began;
-- the Man jumps only diagonally forward, as it steps; the King, either way.
+- the Man jumps either way diagonally, forward or backward, though it steps only forward; before
+  [edition 35](#editions), only forward, as it steps (*Stated*, the user's issue #742, 2026-12-22: "Ordinary checker
+  men should be permitted to capture enemy pieces both forward and backward", "Ordinary movement remains
+  forward-only").
+
+**Flying** (the Checkers King, from edition 35; *Stated*, issue #742: "Checker kings should adopt the flying-king
+movement rules used in International Draughts"). Inspired by International Draughts' king, as the game plays it: it
+slides any distance diagonally onto empty cells, and jumps the first piece on a diagonal, next to it or any number of
+empty cells away, landing on any empty cell beyond it, up to the next piece; then, as any jumper, it may jump again,
+changing direction. Within a chain of one move (before edition 6 only), the pieces jumped stand till it ends, so that
+none is jumped twice, as in International Draughts; from edition 6, each jump is a move of its own, and the piece it
+took is gone before the next. Where it could reach a cell both by sliding and by jumping, the move there jumps. Before
+edition 35, it stepped one cell diagonally and jumped only a piece next to it.
 
 **Custody** (the Tafl King and the Swede). Both capture, though not by landing on the piece taken: each needs a
 second piece to cooperate. Moving next to an enemy piece, orthogonally, with a cooperating piece just beyond that
@@ -366,12 +378,13 @@ Their values, by the sheet's columns:
 | Piece | Leader | Reach | Premium | Powers | Limits | Value |
 |---|---|---|---|---|---|---|
 | King (Tafl) | 60 | 14 | 0 | +4 | −10 | 68 |
-| King (Checkers) | 60 | 4 | 0 | +5 | −6 | 63 |
-| Man | 0 | 2 | 1 | +4 | −3 | 4 |
+| King (Checkers) | 60 | 13 | 0 | +5 | −6 | 72 |
+| Man | 0 | 2 | 1 | +5 | −3 | 5 |
 | Swede | 0 | 14 | 0 | +4 | −11 | 7 |
 
 The limits are those [measured in play](#the-tafl-and-checkers-prices-measured), from edition 26; the reasoning below
-gave the ones before it.
+gave the ones before it. From edition 35 (*Proposed*, issue #742), the flying King reaches as the Bishop does, 13
+cells, not 4: 72, 63 before; the Man jumping backward too, +5 for its powers, not +4: 5, 4 before.
 
 - Reach counts the cells a piece moves to or takes on. A jump takes on the cell next to the jumper, which its
   step reaches already, so a jump adds no reach.
@@ -640,7 +653,9 @@ longer Janggi's, which has its own Chariot, and the Chariot and the Janggi Canno
 a game of an earlier edition deals the Rook to a Janggi army, and its Cannons keep to their files. From edition 31, a
 class's pieces are dealt in five tiers, core 45%, strong 25%, cheap 20%, rare 5% and weak 5%, the Zebra, the Knight,
 the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn strong, core before (the sheet's column Z;
-[roadmap](roadmap.md)); a game of an earlier edition deals core and outliers as it did.
+[roadmap](roadmap.md)); a game of an earlier edition deals core and outliers as it did. From edition 35, the Man
+jumps backward too and the Checkers King flies ([above](#jumping-and-custody)), priced 5 and 72; a game of an earlier
+edition moves and prices them as it did (a piece whose moves changed keeps its old moves for such a game).
 
 ### Mercenaries' prices
 

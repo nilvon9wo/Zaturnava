@@ -75,6 +75,27 @@ public sealed record GrandPiece(
     public PieceKind Kind => new(this.Id, this.Movement);
 
     /// <summary>
+    /// How it moved before a change of its moves: by the edition it changed in, its moves in a game of an edition
+    /// before that (the Man, jumping only forward till 35); so that a game stored before replays as it was played.
+    /// </summary>
+    public ImmutableSortedDictionary<int, ImmutableList<MovementRule>> EarlierMovements { get; init; } =
+        ImmutableSortedDictionary<int, ImmutableList<MovementRule>>.Empty;
+
+    /// <summary>
+    /// The same piece, moving as <paramref name="earlier"/> says in a game of an edition before
+    /// <paramref name="edition"/>.
+    /// </summary>
+    public GrandPiece MovedBefore(int edition, params MovementRule[] earlier) =>
+        this with { EarlierMovements = this.EarlierMovements.SetItem(edition, [.. earlier]) };
+
+    /// <summary>
+    /// How it moves in a game of <paramref name="edition"/>, if its moves changed since; none, if it moves as it does
+    /// now.
+    /// </summary>
+    public ImmutableList<MovementRule>? MovementBefore(int edition) =>
+        this.EarlierMovements.Where(earlier => edition < earlier.Key).Select(earlier => earlier.Value).FirstOrDefault();
+
+    /// <summary>
     /// What it is worth in a game of <paramref name="edition"/>: its earlier value, if it was repriced since.
     /// </summary>
     public int ValueAt(int edition) =>

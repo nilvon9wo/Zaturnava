@@ -34,7 +34,8 @@ public sealed class MovementTextTest
             .Add("leap-diagonal-2", MovementRule.Leap(DirectionSets.Diagonal, 2))
             .Add("hop-just-beyond", MovementRule.Hop(DirectionSets.Any, 1))
             .Add("hop-any-beyond", MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue))
-            .Add("jump-diagonal", MovementRule.Jump(DirectionSets.Diagonal));
+            .Add("jump-diagonal", MovementRule.Jump(DirectionSets.Diagonal))
+            .Add("fly-diagonal", MovementRule.FlyingJump(DirectionSets.Diagonal));
 
     [Theory]
     [InlineData("step-orthogonal", "One cell orthogonally")]
@@ -95,6 +96,11 @@ public sealed class MovementTextTest
         "jump-diagonal",
         "Jumps diagonally over a piece next to it, taking it, to the empty cell just beyond; and on from there, as "
             + "often as it can, or stops"
+    )]
+    [InlineData(
+        "fly-diagonal",
+        "Jumps diagonally over the first piece in its line, whether next to it or any number of empty cells away, "
+            + "taking it, to any empty cell beyond it; and on from there, as often as it can, or stops"
     )]
     public void Of_WhenAsked_TellsTheRuleForPeople(string name, string expected)
     {

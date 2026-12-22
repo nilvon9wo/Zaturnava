@@ -25,6 +25,7 @@ public sealed class MoveGeneratorTest
     private static readonly PieceKindId Wary = new("wary");
     private static readonly PieceKindId Jumper = new("jumper");
     private static readonly PieceKindId Choosy = new("choosy");
+    private static readonly PieceKindId Flyer = new("flyer");
 
     private readonly MoveGenerator _generator = new(
         new LineTopology(BoardLength),
@@ -41,6 +42,7 @@ public sealed class MoveGeneratorTest
             .Add(Wanderer, Kind(Wanderer, MovementRule.Step(DirectionSets.Diagonal)))
             .Add(Jumper, Kind(Jumper, MovementRule.Jump(DirectionSets.Orthogonal)))
             .Add(Choosy, Kind(Choosy, MovementRule.Jump(DirectionSets.Orthogonal).Shunning([Cannon])))
+            .Add(Flyer, Kind(Flyer, MovementRule.FlyingJump(DirectionSets.Orthogonal).Shunning([Cannon])))
     );
 
     [Fact]
@@ -486,6 +488,63 @@ public sealed class MoveGeneratorTest
 
         // Assert
         Assert.Empty(moves);
+    }
+
+    [Fact]
+    public void MovesFrom_WhenAFlyerHasEnemiesFarAlongItsLine_LandsAnywhereBeyondEachNeverJumpingOneTwice()
+    {
+        // Arrange - the user's issue #742, a flying king as in International Draughts: an enemy next to it, another
+        // two cells beyond that; from 5, the enemy on 4, already jumped, still stands, and is not jumped again
+        Position position = Position.Empty
+            .Place(new CellId(0), Friend(Flyer))
+            .Place(new CellId(1), Enemy(Stepper))
+            .Place(new CellId(4), Enemy(Stepper));
+
+        // Act
+        ImmutableList<Move> moves = this._generator.MovesFrom(position, new CellId(0), MySeat, IsEnemy);
+
+        // Assert
+        Assert.Equal(
+            ["2 over 1", "3 over 1", "5 over 1,4"],
+            moves.Select(move => $"{move.To.Value} over {string.Join(',', move.Jumped.Select(cell => cell.Value))}")
+                .Order(StringComparer.Ordinal)
+        );
+    }
+
+    [Fact]
+    public void MovesFrom_WhenAFlyersFirstPieceIsAFriendOrShunnedOrNone_CannotMove()
+    {
+        // Arrange - to the left, a Cannon two cells away, which it shuns; to the right, a friend, then an enemy
+        Position position = Position.Empty
+            .Place(new CellId(2), Friend(Flyer))
+            .Place(new CellId(0), Enemy(Cannon))
+            .Place(new CellId(3), Friend(Stepper))
+            .Place(new CellId(4), Enemy(Stepper));
+        Position alone = Position.Empty.Place(new CellId(2), Friend(Flyer));
+
+        // Act
+        ImmutableList<Move> moves = this._generator.MovesFrom(position, new CellId(2), MySeat, IsEnemy);
+        ImmutableList<Move> movesAlone = this._generator.MovesFrom(alone, new CellId(2), MySeat, IsEnemy);
+
+        // Assert
+        Assert.Empty(moves);
+        Assert.Empty(movesAlone);
+    }
+
+    [Fact]
+    public void AttacksFrom_WhenAFlyerHasEmptyCellsThenAPiece_AttacksEachWithAnEmptyCellBeyond()
+    {
+        // Arrange - a friend two cells to the right, an empty cell beyond it; to the left, two empty cells, the second
+        // at the edge
+        Position position = Position.Empty
+            .Place(new CellId(2), Friend(Flyer))
+            .Place(new CellId(4), Friend(Stepper));
+
+        // Act
+        ImmutableList<Attack> attacks = this._generator.AttacksFrom(position, new CellId(2), MySeat);
+
+        // Assert
+        Assert.Equal([1, 4], attacks.Select(attack => attack.Target.Value).Order());
     }
 
     [Fact]

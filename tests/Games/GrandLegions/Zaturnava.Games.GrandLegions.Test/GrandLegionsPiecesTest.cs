@@ -394,31 +394,34 @@ public sealed class GrandLegionsPiecesTest
     }
 
     [Theory]
-    [InlineData("tafl-king", 71, 74, 68)]
-    [InlineData("swede", 11, 14, 7)]
-    [InlineData("checkers-king", 64, 67, 63)]
-    [InlineData("man", 54, 4, 3)]
-    [InlineData("rook", 14, 14, 14)]
+    [InlineData("tafl-king", 71, 74, 68, 68)]
+    [InlineData("swede", 11, 14, 7, 7)]
+    [InlineData("checkers-king", 64, 67, 63, 72)]
+    [InlineData("man", 54, 4, 3, 4)]
+    [InlineData("rook", 14, 14, 14, 14)]
     public void ValueAt_WhenThePieceWasRepricedOrNot_IsItsEarlierValueInAnEarlierGame(
         string kind,
         int before,
         int since,
+        int unrevised,
         int now
     )
     {
-        // Arrange - the pieces that take several in one move, repriced in edition 5, and again by what they earned in
-        // edition 26 (the Man's 3 before its premium); the Rook, never
+        // Arrange - the pieces that take several in one move, repriced in edition 5, again by what they earned in
+        // edition 26 (the Man's 3 before its premium), and again for their new moves in edition 35 (the Man jumping
+        // backward too, the King flying: the user's issue #742); the Rook, never
         GrandPiece piece = GrandLegionsPieces.ById[new PieceKindId(kind)];
 
         // Act
-        (int Before, int Since, int Later) values = (
+        (int Before, int Since, int Unrevised, int Later) values = (
             piece.ValueAt(GrandLegionsPieces.MultipleCapturesRepriced - 1),
             piece.ValueAt(GrandLegionsPieces.MultipleCapturesRepriced),
+            piece.ValueAt(GrandLegionsPieces.CheckersRevised - 1),
             piece.ValueAt(int.MaxValue)
         );
 
         // Assert
-        Assert.Equal((before, since, now), values);
+        Assert.Equal((before, since, unrevised, now), values);
     }
 
     [Fact]

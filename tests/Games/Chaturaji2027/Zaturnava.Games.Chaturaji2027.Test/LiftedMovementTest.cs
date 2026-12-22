@@ -150,6 +150,51 @@ public sealed class LiftedMovementTest
         );
     }
 
+    [Theory]
+    [InlineData(9, false, 4)]
+    [InlineData(9, true, 8)]
+    [InlineData(10, false, 8)]
+    public void LegalActions_ForAHorseWhoseMovesChangedInAnEdition_MovesAsItDidInTheGamesEdition(
+        int edition,
+        bool isLoosed,
+        int expected
+    )
+    {
+        // Arrange - the Horse stepping orthogonally in a game of an edition before 10, as a piece whose moves changed
+        // replays as it was played (the Checkers pieces in Grand Legions, edition 35, the user's issue #742); its area
+        // lifted, it steps diagonally too
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                EarlierMovementOf = (kind, before) => kind == Chaturaji2027Pieces.Horse && before < 10
+                    ? [MovementRule.Step(DirectionSets.Orthogonal)]
+                    : null,
+                AreaLiftAdds = ImmutableDictionary<PieceKindId, ImmutableList<MovementRule>>.Empty.Add(
+                    Chaturaji2027Pieces.Horse,
+                    [MovementRule.Step(DirectionSets.Diagonal)]
+                ),
+            }
+        );
+        GameState state = this.Horse() with
+        {
+            Edition = edition,
+            Lifts = isLoosed ? [new Lift(Mover, Chaturaji2027Pieces.Horse, LiftKind.Area)] : [],
+        };
+
+        // Act
+        ImmutableList<MoveAction> moves = [.. rules.LegalActions(state).OfType<MoveAction>().Where(m => m.From == D4)];
+        GameState after = rules.ApplyLegal(state, moves[0]).State;
+
+        // Assert - and it goes where it was moved
+        Assert.Equal(
+            (expected, Chaturaji2027Pieces.Horse),
+            (moves.Count, after.Position.PieceAt(moves[0].To)?.Kind)
+        );
+    }
+
     /// <summary>Black to move its Horse on d4, on two Horse dice; each army's Raja in a corner.</summary>
     private GameState Horse()
     {

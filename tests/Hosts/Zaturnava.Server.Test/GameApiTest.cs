@@ -741,7 +741,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Theory]
-    [InlineData(null, null, "31,31,31,31")]
+    [InlineData(null, null, "30,30,30,30")]
     [InlineData("diverse", 9, "9,9,9,9")]
     [InlineData("stronger", null, "-1,-1,-1,-1")]
     [InlineData("random", null, "?")]
@@ -757,7 +757,8 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         // (2026-12-18: the purists' budget less the mixed army's, and a tenth more; 31 since mercenaries cost less,
         // edition 28; still 31 with the tiers, edition 31, the mixed army's priced at an average draw; 32 from edition
         // 32, the Janggi Cannon 9 and the Xiangqi Cannon strong shifting that average; 31 from edition 34, the Witness,
-        // strong infantry, shifting it again); stronger told
+        // strong infantry, shifting it again; 30 from edition 35, the Man and the Checkers King repriced, the King a
+        // strong leader); stronger told
         // as -1; the random ones checked only for being dealt
         CreateGameRequest request = new("grand-legions-small", [null, "random", "random", "random"])
         {

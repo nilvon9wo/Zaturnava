@@ -220,12 +220,15 @@ public static class QuickArmy
     /// Missionary, Fairy General, and Apostle are exensive and powerful, but nowhere near as expensive and powerful
     /// as Prophet"); and from <see cref="StrongCannonEdition"/> the Xiangqi Cannon; and the Witness, which came with
     /// <see cref="GrandLegionsPieces.WitnessAdded"/> (the user's issue #740: "possibly priced as a core (or maybe
-    /// strong) infantry piece"; at 8, dearer than the core infantry's 3 to 4).
+    /// strong) infantry piece"; at 8, dearer than the core infantry's 3 to 4); and from
+    /// <see cref="GrandLegionsPieces.CheckersRevised"/> the Checkers King, flying, at 72 dearer than the core leaders
+    /// (70 at most) and among the strong (72 to 78), a cheap outlier before (Proposed, by its price; the user's issue
+    /// #742).
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Strong =
     [
         GrandLegionsPieces.Abbot, GrandLegionsPieces.DragonKing, GrandLegionsPieces.Missionary,
-        GrandLegionsPieces.FairyGeneral, GrandLegionsPieces.Apostle,
+        GrandLegionsPieces.FairyGeneral, GrandLegionsPieces.Apostle, GrandLegionsPieces.CheckersKing,
         GrandLegionsPieces.Queen, GrandLegionsPieces.ManchuChariot, GrandLegionsPieces.Chancellor,
         GrandLegionsPieces.DragonBishop,
         GrandLegionsPieces.Noble, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
@@ -311,7 +314,8 @@ public static class QuickArmy
     public static DealingTier? TierAt(int edition, PieceKindId piece) =>
         edition < TieredEdition ? null
         : CoreAt(edition).Contains(piece) ? DealingTier.Core
-        : Strong.Contains(piece) ? DealingTier.Strong
+        : Strong.Contains(piece) && (piece != GrandLegionsPieces.CheckersKing
+            || edition >= GrandLegionsPieces.CheckersRevised) ? DealingTier.Strong
         : Rare.Contains(piece) ? DealingTier.Rare
         : Weak.Contains(piece) ? DealingTier.Weak
         : DealingTier.Cheap;

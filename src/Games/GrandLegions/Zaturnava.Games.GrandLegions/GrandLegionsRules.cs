@@ -306,6 +306,7 @@ public static class GrandLegionsRules
             SidewaysAcrossRiver = [GrandLegionsPieces.XiangqiSoldier],
             MovementLifted = LiftedMoves.Movement,
             AreaLiftAdds = LiftedMoves.AreaAdds,
+            EarlierMovementOf = (kind, edition) => GrandLegionsPieces.ById[kind].MovementBefore(edition),
         };
 
     /// <summary>What the board lets a piece do in <paramref name="game"/>: cross a river, and leave a palace.</summary>

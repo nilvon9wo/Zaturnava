@@ -194,14 +194,18 @@ public sealed class WeightedDealTest
     [InlineData("xiangqi-cannon", QuickArmy.StrongCannonEdition, DealingTier.Strong)]
     [InlineData("janggi-chariot", QuickArmy.TieredEdition, DealingTier.Cheap)]
     [InlineData("janggi-chariot", QuickArmy.StrongCannonEdition, DealingTier.Core)]
-    public void TierAt_TheXiangqiCannonAndJanggiChariot_AreStrongAndCoreFromTheirEdition(
+    [InlineData("checkers-king", GrandLegionsPieces.CheckersRevised - 1, DealingTier.Cheap)]
+    [InlineData("checkers-king", GrandLegionsPieces.CheckersRevised, DealingTier.Strong)]
+    [InlineData("abbot", GrandLegionsPieces.CheckersRevised - 1, DealingTier.Strong)]
+    public void TierAt_TheXiangqiCannonJanggiChariotAndCheckersKing_AreStrongAndCoreFromTheirEdition(
         string piece,
         int edition,
         DealingTier expected
     )
     {
         // Arrange - the user, 2026-12-20: "let's go ahead and make Cannon (X) strong instead of 'core'"; "Why is
-        // Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?"
+        // Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?"; the
+        // Checkers King, flying from edition 35 (issue #742), at 72 among the strong leaders
         // Act
         DealingTier? tier = QuickArmy.TierAt(edition, new PieceKindId(piece));
 

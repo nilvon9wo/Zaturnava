@@ -58,6 +58,12 @@ public sealed record Chaturaji2027Variant(
     public ImmutableDictionary<PieceKindId, ImmutableList<MovementRule>> MovementLifted { get; init; } = [];
 
     /// <summary>
+    /// How a kind moves in a game of an edition, where its moves changed since, in place of its own (the Checkers
+    /// pieces till 35, the user's issue #742); none, if it moves as its kind does now, as every kind does unless set.
+    /// </summary>
+    public Func<PieceKindId, int, ImmutableList<MovementRule>?> EarlierMovementOf { get; init; } = (_, _) => null;
+
+    /// <summary>
     /// The moves a kind gains once its area restriction is bought off, where the board's rules alone do not give them
     /// (the Janggi Soldier's forward diagonals, off its palace lines): none, unless set.
     /// </summary>

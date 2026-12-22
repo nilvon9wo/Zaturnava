@@ -194,6 +194,14 @@ public static class GrandLegionsPieces
     public const int WitnessAdded = 34;
 
     /// <summary>
+    /// The edition the Checkers pieces gained their new moves (the user's issue #742, 2026-12-22, "Improve Checker
+    /// Piece Mobility"): the Man jumps backward as well as forward, still stepping only forward; the King flies, as an
+    /// International Draughts king does, sliding any distance diagonally, and jumping a piece however far along its
+    /// line, landing on any empty cell beyond it.
+    /// </summary>
+    public const int CheckersRevised = 35;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -237,13 +245,15 @@ public static class GrandLegionsPieces
                 "King (Checkers)",
                 Leader,
                 Checkers,
-                DiagonalStep.MoveOnly(),
-                MovementRule.Jump(DirectionSets.Diagonal)
+                DiagonalSlide.MoveOnly(),
+                MovementRule.FlyingJump(DirectionSets.Diagonal)
             )
+            .MovedBefore(CheckersRevised, DiagonalStep.MoveOnly(), MovementRule.Jump(DirectionSets.Diagonal))
             .Restricted(ColourBound(OneColour))
             .Since(CheckersAndTafl)
             .ValuedBefore(MultipleCapturesRepriced, 64)
-            .ValuedBefore(TaflAndCheckersRepriced, 67),
+            .ValuedBefore(TaflAndCheckersRepriced, 67)
+            .ValuedBefore(CheckersRevised, 63),
         // Steps as the Western King does, but never takes: after it moves, it converts the enemy lines it brackets
         // against another of its player's pieces, as in Othello (Stated, 2026-11-19, the designer's sheet). Othello's
         // alone, not a Fairy piece, since 18 (the user, 2026-12-11: "it's quite different from 'traditional' fairy
@@ -400,6 +410,11 @@ public static class GrandLegionsPieces
                 Infantry,
                 Checkers,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
+                MovementRule.Jump(DirectionSets.Diagonal)
+            )
+            .MovedBefore(
+                CheckersRevised,
+                Step(DirectionSets.ForwardDiagonals).MoveOnly(),
                 MovementRule.Jump(DirectionSets.ForwardDiagonals)
             )
             .Restricted(ColourBound(OneColour))
@@ -407,6 +422,7 @@ public static class GrandLegionsPieces
             .Since(CheckersAndTafl)
             .ValuedBefore(MultipleCapturesRepriced, 54)
             .ValuedBefore(TaflAndCheckersRepriced, 4)
+            .ValuedBefore(CheckersRevised, 3)
             .ClassedBefore(ManInfantry, Artillery),
         // Manchu chess's Chariot (its Banner): the Chariot's slide, a Knight's leap (unblocked, Proposed, as the
         // designer's sheet has it), and the Cannon's capture, hopping one piece. A heavy piece, as the Chariot it
