@@ -2642,7 +2642,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         // each piece taken, and who takes it: the mover's player, but a custodian standing takes for its own player
         // (the user, 2026-12-04: "the sandwiched pieces are captured by the King Tafl or the Swede, not the piece which
         // just moved ... This, of course, matters for both points and knowing who imprisons the pieces")
-        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings =
+        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> custodial =
         [
             .. this.JumpedBy(state, move, mover, MayTake).Select(cell => (cell, move.Actor, mover)),
             .. this._custody.TakenBy(
@@ -2671,10 +2671,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                         target => !state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target),
                         friend => this.MayHoldInCustody(state, friend, move.Actor)
                     )
-                    .Where(cell => !convertedCells.Contains(cell) && takings.All(each => each.Cell != cell)),
+                    .Where(cell => !convertedCells.Contains(cell) && custodial.All(each => each.Cell != cell)),
             ]
             : [];
-        takings = takings.AddRange(walled.Select(cell => (cell, move.Actor, mover)));
+        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings =
+            custodial.AddRange(walled.Select(cell => (cell, move.Actor, mover)));
         ImmutableList<CellId> taken = [.. takings.Select(each => each.Cell)];
         PieceMoved went = new(mover, move.From, move.To, move.Actor);
         ImmutableList<GameEvent> events = castled is { } rookMove
