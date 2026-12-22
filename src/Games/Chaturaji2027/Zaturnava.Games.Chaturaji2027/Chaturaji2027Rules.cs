@@ -1130,6 +1130,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "need not move itself: any piece of its team that moves to the far side of an enemy next to "
                     + "it takes that enemy just the same, for its own player. A piece that moves in between two "
                     + "pieces is not taken. "
+                    + "Moving, it also takes an enemy against the board's edge, or against an empty corner cell, as "
+                    + "if a piece stood there: for example, from b3 to b2, it takes an enemy on b1. "
                     + "While an enemy holds its throne, it is berserk: whatever stands between it and a piece "
                     + "beyond is taken, friend or foe, whoever's piece moved into place."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) == 1,
@@ -2645,7 +2647,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     mover,
                     (custodian, target) => IsBerserk(custodian)
                         || (!state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target)),
-                    (custodian, holder) => IsBerserk(custodian) || this.MayHoldInCustody(state, holder, move.Actor)
+                    (custodian, holder) => IsBerserk(custodian) || this.MayHoldInCustody(state, holder, move.Actor),
+                    state.Edition >= Custody.EdgeEdition
                 )
                 .Where(each => !convertedCells.Contains(each.Cell))
                 .Select(each => (

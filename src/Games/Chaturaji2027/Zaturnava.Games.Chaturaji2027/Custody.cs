@@ -24,6 +24,15 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
     /// </summary>
     public const int AlliedAndBerserkEdition = 8;
 
+    /// <summary>
+    /// The edition from which a custodian that moves takes a piece against the board's edge, or against an empty
+    /// corner cell, as against a piece beyond it (the user's issue #741, 2026-12-22: "An enemy piece can be captured
+    /// when it is trapped between a moving friendly Tafl piece and ... The board boundary on the opposite side";
+    /// "Corners can also serve as hostile supporting positions"; "The board boundary substitutes for a supporting
+    /// piece; it does not become an independently hostile square"). Before it, only a piece held.
+    /// </summary>
+    public const int EdgeEdition = 36;
+
     private static readonly ImmutableList<Direction> Orthogonal = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
 
     private readonly SquareGridTopology _grid = grid;
@@ -41,23 +50,51 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
         CellId cell,
         Piece mover,
         Func<Piece, Piece, bool> isTaken,
-        Func<Piece, Piece, bool> isHolding
+        Func<Piece, Piece, bool> isHolding,
+        bool isEdgeHolding = false
     ) =>
     [
         .. Orthogonal
             .Select(way =>
                 this._grid.Step(cell, way) is { } next
                 && position.PieceAt(next) is { } taken
-                && this._grid.Step(next, way) is { } beyond
-                && position.PieceAt(beyond) is { } holder
-                && this.CustodianOf(mover, holder) is { } custodian
+                && this.HolderOf(position, next, way, mover, isHolding, isEdgeHolding) is { } custodian
                 && isTaken(custodian, taken)
-                && isHolding(custodian, holder)
                     ? (next, custodian)
                     : ((CellId, Piece)?)null
             )
             .OfType<(CellId, Piece)>(),
     ];
+
+    /// <summary>
+    /// The custodian that takes the piece on <paramref name="taken"/>, held from beyond it along
+    /// <paramref name="way"/>: by a piece there, as <paramref name="isHolding"/> allows; or, where
+    /// <paramref name="isEdgeHolding"/>, by the board's edge, or an empty corner cell, if the mover is a custodian
+    /// (<see cref="EdgeEdition"/>); none, if it is not held.
+    /// </summary>
+    private Piece? HolderOf(
+        Position position,
+        CellId taken,
+        Direction way,
+        Piece mover,
+        Func<Piece, Piece, bool> isHolding,
+        bool isEdgeHolding
+    )
+    {
+        CellId? beyond = this._grid.Step(taken, way);
+        Piece? holder = beyond is { } cell ? position.PieceAt(cell) : null;
+        bool isEdge = isEdgeHolding
+            && this._custodians.Contains(mover.Kind)
+            && (beyond is not { } edge || this.IsCorner(edge));
+        return holder is not null
+            ? this.CustodianOf(mover, holder) is { } custodian && isHolding(custodian, holder) ? custodian : null
+            : isEdge
+                ? mover
+                : null;
+    }
+
+    /// <summary>Whether the cell is a corner of the board: off it on two sides.</summary>
+    private bool IsCorner(CellId cell) => Orthogonal.Count(way => this._grid.Step(cell, way) is null) == 2;
 
     /// <summary>The custodian of the two, the mover first; none, if neither is one.</summary>
     private Piece? CustodianOf(Piece mover, Piece holder) =>

@@ -110,8 +110,9 @@ Detail in the [roadmap](grand/roadmap.md).
 | Item | Status | What is left | Source |
 |---|---|---|---|
 | Desperation: palace pieces freed | Asked | The user's report e1797a9b (#722): Yi Sun-sin dealt five Guards on the large board, six of its pieces bound to the palace. Proposed there: a player with no piece allowed to leave its palace may move its palace-bound pieces out, those within two king's steps of its leader kept within two of it. Waiting on the user's word (open question Q5) | 2026-12-22 |
-| Tafl: edge and corner custody, execution, shieldwall, encirclement | To do | The user's issue #741 | 2026-12-22 |
-| Checkers: encirclement execution | To do | The user's issue #742 (backward captures and flying kings done, edition 35): two checker pieces or more about an enemy with no free diagonal may take it, as an action, no piece moving; to share the action with Tafl's execution (#741) | 2026-12-22 |
+| Tafl: shieldwall | To do | The user's issue #741 (edge and corner custody done, edition 36): two or more enemies in a row along an edge, bracketed at both ends by friends or a friend and a corner, each with a friend just inward, are all taken by the move that completes it | 2026-12-22 |
+| Tafl: complete encirclement | Asked | The user's issue #741; open question [Q6](open-questions.md) on what counts as enclosed | 2026-12-22 |
+| Tafl and Checkers: execution | To do | The user's issues #741 and #742: a new action, no piece moving, taking an enemy surrounded orthogonally by Tafl pieces or the edge (Tafl), or diagonally by two Checkers pieces or more and the edge (Checkers); one per available action, each by a different piece next to it | 2026-12-22 |
 | Buying lifts, made plain | To do | Buy a lift with its piece, in the draft, seeing what it does and costs; on the card, "With lifts" beside "Pieces in the way", the drawing alone changing on click | 2026-11-27 |
 | Purchases in play | To do | Upgrades, promotions and lifts bought in a palace with one's own leader on its throne, lowering the score | Stage 5 |
 | Four-throne bonus | To do | Once for each set of leaders | Stage 5 |

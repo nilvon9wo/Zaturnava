@@ -356,6 +356,13 @@ one, it captures it; every piece so held about it at once. The cooperating piece
 - a piece of an army they command;
 - from [edition 8](#editions), an ally's piece (*Stated*, playtest 2026-11-15, B7).
 
+**The edge and the corners**, from edition 36 (*Stated*, the user's issue #741, 2026-12-22: "An enemy piece can be
+captured when it is trapped between a moving friendly Tafl piece and ... The board boundary on the opposite side";
+"Corners can also serve as hostile supporting positions"). A custodian that moves next to an enemy with the board's
+edge just beyond it, or an empty corner cell, takes it, as if a cooperating piece stood there. The edge holds only for
+the custodian that moves: it "does not become an independently hostile square", so a piece of its team closing on a
+custodian standing still needs the custodian on the far side.
+
 **Berserk**, from edition 8 (*Stated*, B7): while an enemy holds the custodian's throne, it captures any piece,
 friend or foe, held so between it and any other piece.
 

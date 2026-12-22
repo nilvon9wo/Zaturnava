@@ -379,6 +379,46 @@ public sealed class JumpAndCustodyTest
         Assert.Empty(transition.Events.OfType<PieceCaptured>());
     }
 
+    [Theory]
+    [InlineData("edge", 36, "6")]
+    [InlineData("edge", 35, "")]
+    [InlineData("corner", 36, "6")]
+    [InlineData("side", 36, "")]
+    [InlineData("boat", 36, "")]
+    public void Apply_WhenACustodianMovesToHoldAnEnemyAgainstTheEdgeOrACorner_TakesItFromTheEdition(
+        string held,
+        int edition,
+        string expected
+    )
+    {
+        // Arrange - the user's issue #741: "An enemy piece can be captured when it is trapped between a moving friendly
+        // Tafl piece and ... The board boundary on the opposite side"; "Corners can also serve as hostile supporting
+        // positions". Yellow's Horse on a2: the Elephant goes c2 to b2, the edge beyond the Horse; or a4 to a3, the
+        // empty corner a1 beyond it. Or Yellow's Horse on a3: the Elephant goes a5 to a4, a2 beyond it empty, but no
+        // corner. Or Black's Boat, no custodian, goes c3 to b2, the edge beyond the Horse on a2
+        (CellId from, CellId to, CellId horse, Piece mover) = held switch
+        {
+            "edge" => (Cell(2, 1), Cell(1, 1), Cell(0, 1), BlackElephant),
+            "corner" => (Cell(0, 3), Cell(0, 2), Cell(0, 1), BlackElephant),
+            "side" => (Cell(0, 4), Cell(0, 3), Cell(0, 2), BlackElephant),
+            _ => (Cell(2, 2), Cell(1, 1), Cell(0, 1), BlackBoat),
+        };
+        GameState state = BlackToMove(
+            held == "boat" ? BoatDie : ElephantDie,
+            (from, mover),
+            (horse, FirstHorse)
+        ) with
+        {
+            Edition = edition,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, from, to));
+
+        // Assert
+        Assert.Equal(expected, Captured(transition));
+    }
+
     [Fact]
     public void GuideOf_WhenTheKindTakesByCustody_TellsSo()
     {

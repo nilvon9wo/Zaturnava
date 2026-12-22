@@ -17,6 +17,10 @@ only in part, what is left is in the backlog, and its history here. The playtest
   of one (`Chaturaji2027Variant.ConverterReaches`); priced 8 by the sheet's columns (reach 8, premium 1, powers +3,
   limits −4; row 58), dealt as strong infantry; an eye for its symbol, "Wi" its letters. Its card tells and draws a
   single piece converted.
+- **Tafl: edge and corner custody** (the user's issue #741; edition 36). *Stated*: "An enemy piece can be captured
+  when it is trapped between a moving friendly Tafl piece and ... The board boundary on the opposite side"; "Corners
+  can also serve as hostile supporting positions". *Done*: a custodian that moves takes an enemy with the edge, or an
+  empty corner cell, just beyond it; the edge holds only for the custodian that moves (`Custody.EdgeEdition`).
 - **Checkers: backward captures and flying Kings** (the user's issue #742; edition 35). *Stated*: "Ordinary checker
   men should be permitted to capture enemy pieces both forward and backward", "Ordinary movement remains
   forward-only"; "Checker kings should adopt the flying-king movement rules used in International Draughts".
