@@ -62,10 +62,12 @@ internal static class GameStarter
 
     /// <summary>
     /// The bots a quick game seats, <paramref name="count"/> of them, shuffled: those of the strength asked for
-    /// (<see cref="Strengths"/>), at random; should it have too few, the easiest of the rest, by their ratings, for an
-    /// easy game, the hardest, for a hard one, any, for a medium one; and only if too few are rated, any of those not
-    /// yet rated, whose strength no one knows (Proposed; the user's report of 2026-11-12, of new bots offered as easy
-    /// at Elo 0). Never one paid for each use; nor, unless each army is <paramref name="isOwnArmy"/> its seat's own,
+    /// (<see cref="Strengths"/>), at random; should it have too few, rated medium ones, at random, so that not every
+    /// game fills the seat left with the same bot (the user's report of 2026-12-21, 81b4666a: "it is always the same 4
+    /// hard bots"); then the easiest of the rest, by their ratings, for an easy game, the hardest, for a hard one, any,
+    /// for a medium one; and only if too few are rated, any of those not yet rated, whose strength no one knows
+    /// (Proposed; the user's report of 2026-11-12, of new bots offered as easy at Elo 0). Never one paid for each use;
+    /// nor, unless each army is <paramref name="isOwnArmy"/> its seat's own,
     /// dealt for it, one that plays its own family's pieces, whatever its rating, as in a scenario, whose armies are
     /// set (the user's word of 2026-11-20: such bots "should not be selected at random" where they cannot have their
     /// armies). Those whose ratings are unknown or unconfirmed, as <paramref name="unconfirmed"/> says.
@@ -81,10 +83,11 @@ internal static class GameStarter
     {
         (ImmutableList<BotDto> rated, ImmutableList<BotDto> unrated) =
             Ranked(isOwnArmy ? catalog : Familyless(catalog), rulesetId, unconfirmed);
-        IEnumerable<BotDto> asked = Strengths(catalog, rulesetId, !isOwnArmy, unconfirmed: unconfirmed)
-            .Where(strength => strength.Name == StrengthNames[(int)difficulty])
-            .SelectMany(strength => strength.Bots)
-            .OrderBy(_ => Random.Shared.Next());
+        ImmutableList<Strength> strengths = Strengths(catalog, rulesetId, !isOwnArmy, unconfirmed: unconfirmed);
+        IEnumerable<BotDto> asked = Graded(difficulty);
+        IEnumerable<BotDto> nearest = difficulty == Difficulty.Medium
+            ? []
+            : Graded(Difficulty.Medium).Where(bot => rated.Any(sure => sure.Id == bot.Id));
         IEnumerable<BotDto> ranked = difficulty switch
         {
             Difficulty.Easy => rated,
@@ -92,12 +95,20 @@ internal static class GameStarter
             _ => rated.OrderBy(_ => Random.Shared.Next()),
         };
         return asked
+            .Concat(nearest)
             .Concat(ranked)
             .Concat(unconfirmed != UnconfirmedBots.LeftOut ? unrated.OrderBy(_ => Random.Shared.Next()) : [])
             .Select(bot => bot.Id)
             .Distinct(StringComparer.Ordinal)
             .Take(count)
             .OrderBy(_ => Random.Shared.Next());
+
+        // the bots of that strength, in any order
+        IEnumerable<BotDto> Graded(Difficulty grade) =>
+            strengths
+                .Where(strength => strength.Name == StrengthNames[(int)grade])
+                .SelectMany(strength => strength.Bots)
+                .OrderBy(_ => Random.Shared.Next());
     }
 
     /// <summary>

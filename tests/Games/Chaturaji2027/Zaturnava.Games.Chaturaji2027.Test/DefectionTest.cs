@@ -16,6 +16,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027.Test;
 public sealed class DefectionTest
 {
     private const int Turns = 3;
+    private const int BoatDie = 1;
 
     private static readonly SeatId Black = new(0);
     private static readonly SeatId Yellow = new(1);
@@ -148,6 +149,65 @@ public sealed class DefectionTest
                 after.Defection,
                 Assert.Single(answered.Events).GetType()
             )
+        );
+    }
+
+    [Theory]
+    [InlineData(Chaturaji2027Rules.NewKingdomEdition, true)]
+    [InlineData(Chaturaji2027Rules.NewKingdomEdition - 1, false)]
+    public void Apply_WhenADefectionIsTakenIn_BilletsThePieceWhereItDefectedFromTheEditionThatSaysSo(
+        int edition,
+        bool isBilleted
+    )
+    {
+        // Arrange - the user's report of 2026-12-22, 83f9b455: "If a piece defects, is captured, and then returns or
+        // escapes, it should return to the square it was standing on when it defected in its new kingdom"
+        GameState state = this.BlackDeciding(InYellows, Chaturaji2027Pieces.Boat, Yellow, Turns - 1) with
+        {
+            Edition = edition,
+        };
+        GameState waiting = this._rules.Apply(state, new PassAction(Black)).State;
+
+        // Act
+        GameState after = this._rules.Apply(waiting, new AnswerDefectionAction(Yellow, true)).State;
+
+        // Assert
+        Assert.Equal(isBilleted, after.Billets.GetValueOrDefault(Defector) == InYellows);
+    }
+
+    [Theory]
+    [InlineData(Chaturaji2027Rules.NewKingdomEdition, 28, "48,56")]
+    [InlineData(Chaturaji2027Rules.NewKingdomEdition, 56, "56")]
+    [InlineData(Chaturaji2027Rules.NewKingdomEdition - 1, 28, "28")]
+    public void LegalActions_WhenAPieceThatChangedSidesMayEscape_LandsItOnlyInItsNewArmysKingdom(
+        int edition,
+        int billet,
+        string lands
+    )
+    {
+        // Arrange - Black's Boat, now Yellow's, billeted on e4, in no one's kingdom, or a8, in Yellow's; Black holds
+        // it, and Yellow rolls doubles that move Boats (the user's reports of 2026-12-21 and 2026-12-22, 38e3ee80 and
+        // 83f9b455: "Any piece which ever returns or escapes, should always return or escape to the kingdom it now
+        // belongs to, even if it has been hired, converted, or defected")
+        Piece yellows = new(Defector, Chaturaji2027Pieces.Boat, Yellow);
+        GameState start = this.BlackDeciding(new CellId(63), Chaturaji2027Pieces.Pawn, Yellow, 0);
+        GameState state = start with
+        {
+            Edition = edition,
+            DecidingSeat = Yellow,
+            Dice = [BoatDie, BoatDie],
+            Position = new Position(start.Position.Occupants.Remove(new CellId(63))),
+            Prisoners = [new Prisoner(yellows, Black)],
+            Billets = ImmutableDictionary<PieceId, CellId>.Empty.Add(Defector, new CellId(billet)),
+        };
+
+        // Act
+        ImmutableList<GameAction> actions = this._rules.LegalActions(state);
+
+        // Assert - out of its kingdom, to the free squares of it nearest its billet, a7 and a8 four steps from e4
+        Assert.Equal(
+            lands,
+            string.Join(",", actions.OfType<EscapeAction>().Select(escape => escape.Home.Value).Order())
         );
     }
 

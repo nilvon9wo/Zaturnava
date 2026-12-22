@@ -6,6 +6,28 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-22
+
+- **A piece that changed sides goes home to its new kingdom** (the user's reports 38e3ee80 and 83f9b455; #729,
+  #739; edition 33). *Stated*: "Like hiring a mercenary, a converted piece should escape to my palace or at least my
+  kingdom"; "Any piece which ever returns or escapes, should always return or escape to the kingdom it now belongs
+  to, even if it has been hired, converted, or defected". *Done*: a piece converted, taken in by an enemy or
+  naturalized by an ally is billeted where it changed sides, as a hired mercenary is where it was placed; going home,
+  by escape or ransom, it goes to its billet or starting square only if that is in its present army's kingdom, else
+  to the free square of that kingdom nearest it. Games dealt before replay as they were played.
+- **A throne's promotion kept once reached** (open question Q4, half; edition 33). *Stated*: "the promotion option
+  should be kept even if/as/when the piece steps off the throne as long as it qualified before it stepped off". *Done*:
+  a piece that has stood its turns on a throne keeps them, not counting on, wherever it goes, and may be promoted
+  there.
+- **Watching hard bots, not always the same** (the user's report 81b4666a, #731). *Stated*: "When I select to create
+  a game to watch with 4 hard bots, it is always the same 4 hard bots". The large board has three confirmed hard bots;
+  the fourth seat always went to the highest-rated of the rest. *Done*: a seat the strength asked cannot fill goes to
+  a rated medium bot, at random, before the highest or lowest rated of the rest.
+- **Inspired, not the same** (the user, 2026-12-22: "we should be accurate that these are Othello inspired pieces and
+  not actual Othello pieces; we should also clarify similar inaccuracies with western king's castling, en passant,
+  etc."). *Done*: the cards say "From: Othello-inspired", and Desdemona is "An Othello-inspired purist"; the
+  conversion, castling and *en passant* texts say each is only inspired by its game's rule.
+
 ## Asked 2026-12-21
 
 - **The palace on the cards** (the user's reports 294d109a, 4f0c3dce, c75b217b and 36a37f76; #718, #719, #733,

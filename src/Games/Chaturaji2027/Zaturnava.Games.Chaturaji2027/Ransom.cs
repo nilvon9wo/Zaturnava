@@ -47,6 +47,9 @@ internal sealed class Ransom(
     /// </summary>
     public const int PalaceFirstEdition = 8;
 
+    /// <inheritdoc cref="Chaturaji2027Rules.NewKingdomEdition"/>
+    public const int NewKingdomEdition = Chaturaji2027Rules.NewKingdomEdition;
+
     private readonly ImmutableHashSet<PieceKindId> _palaceBound = palaceBound;
     private readonly SquareGridTopology _grid = grid;
     private readonly ImmutableHashSet<PieceKindId> _leaders = leaders;
@@ -205,6 +208,7 @@ internal sealed class Ransom(
     {
         CellId? home = this.HomeOf(state, prisoner.Piece.Id);
         return home is { } own
+            && this.IsAtHome(state, prisoner.Piece.Owner, own)
             && state.Position.PieceAt(own) is { } there
             && !state.Teams.AreAllied(there.Owner, prisoner.Piece.Owner)
             ? [own]
@@ -289,7 +293,8 @@ internal sealed class Ransom(
         Direction forward = state.SeatOf(prisoner.Piece.Owner).Forward;
         ImmutableList<CellId> free = [.. this._grid.Cells.Where(cell => state.Position.PieceAt(cell) is null)];
         ImmutableList<CellId> kins = isBilleted ? [billet] : homes.KinOf(prisoner.Piece);
-        ImmutableList<CellId> kin = [.. kins.Where(free.Contains)];
+        ImmutableList<CellId> kin =
+            [.. kins.Where(free.Contains).Where(cell => this.IsAtHome(state, prisoner.Piece.Owner, cell))];
         ImmutableList<CellId> palace = this._palaceBound.Contains(prisoner.Piece.Kind)
             && state.Edition >= PalaceFirstEdition
                 ? state.Palaces?.GetValueOrDefault(prisoner.Piece.Owner) ?? []
@@ -327,6 +332,16 @@ internal sealed class Ransom(
                 .ThenBy(cell => this.FileOf(cell, forward)),
         ];
     }
+
+    /// <summary>
+    /// Whether <paramref name="cell"/> may be a piece of <paramref name="seat"/>'s home: in its kingdom (its palace
+    /// with it, as a palace stands all within its kingdom), from <see cref="NewKingdomEdition"/> on, in a game of
+    /// kingdoms; anywhere, before it or without them.
+    /// </summary>
+    private bool IsAtHome(GameState state, SeatId seat, CellId cell) =>
+        state.Edition < NewKingdomEdition
+        || !this._kingdoms.TryGetValue(seat, out ImmutableHashSet<CellId>? kingdom)
+        || kingdom.Contains(cell);
 
     /// <summary>How far forward the cell is, for an army facing <paramref name="forward"/>.</summary>
     private int RankOf(CellId cell, Direction forward) =>

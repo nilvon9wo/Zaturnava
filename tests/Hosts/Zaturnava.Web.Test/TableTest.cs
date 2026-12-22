@@ -4412,6 +4412,33 @@ public sealed class TableTest : IDisposable
         Assert.Equal("Boat", table.Find("aside.piece-card h2").TextContent);
     }
 
+    [Theory]
+    [InlineData("Othello", "Othello-inspired")]
+    [InlineData("Chaturaji", "Chaturaji")]
+    public void Click_WhenAPieceOfAGamesFamilyIsPicked_TellsItsOriginOnlyInspiredByOthelloSo(
+        string origin,
+        string told
+    )
+    {
+        // Arrange - the user, 2026-12-22: "we should be accurate that these are Othello inspired pieces and not
+        // actual Othello pieces"
+        GameViewDto view = DraftingView(left: 3, throne: false);
+        this._page.Server.View = view with
+        {
+            DraftKinds =
+            [
+                .. view.DraftKinds.Select(kind => kind.Origin is null ? kind : kind with { Origin = origin }),
+            ],
+        };
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Act
+        table.FindAll("button.pick")[0].Click();
+
+        // Assert
+        Assert.Equal(told, table.Find("dd.origin").TextContent);
+    }
+
     /// <summary>
     /// Black drafting, with <paramref name="left"/> to spend, from a Raja (5), a Boat (2) and a Pawn (1): its throne
     /// to set on cell 1 or 2, if <paramref name="throne"/>; else any it can pay for on cell 1.

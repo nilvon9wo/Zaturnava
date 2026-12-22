@@ -31,10 +31,12 @@ internal sealed class Castling(
 
     /// <summary>
     /// Castling, for people, with its own <paramref name="rooks"/> (the user's report of 2026-11-19: the card must
-    /// make clear that, unlike in chess, either may have moved, and they may stand anywhere, in line).
+    /// make clear that, unlike in chess, either may have moved, and they may stand anywhere, in line; the user,
+    /// 2026-12-22: the game should be accurate about rules only inspired by another game's).
     /// </summary>
     public static string Told(string rooks) =>
-        $"Castles with its own {rooks} anywhere in its row or column, nothing between them, however often either has "
+        $"Inspired by chess's castling, not chess's own rule: it castles with its own {rooks} anywhere in its row or "
+        + "column, nothing between them, however often either has "
         + $"moved: it goes two cells towards the {rooks}, which jumps over to land beside it. Not if an enemy could "
         + "capture on the cell it starts on, passes or lands on.";
 

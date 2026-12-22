@@ -39,14 +39,16 @@ public sealed class FamilyBot : IBotPlaying
                 new BotProfile(
                     family.Id,
                     family.Name,
-                    $"A {family.Family} purist: drafts its army only of {family.Family} pieces, then plays "
-                        + "thoughtfully, weighing the whole board (points, pieces, leaders, prisoners, thrones, what "
-                        + "could be taken next) and planning the rest of its turn, dice included.",
+                    $"{Article(Told(family.Family))} {Told(family.Family)} purist: drafts its army only of "
+                        + $"{Told(family.Family)} pieces, then plays thoughtfully, weighing the whole board (points, "
+                        + "pieces, leaders, prisoners, thrones, what could be taken next) and planning the rest of its "
+                        + "turn, dice included.",
                     UsesAi: false
                 )
                 {
-                    AsAlly = $"As strong as its {family.Family} pieces are in this game; steady, as Sage is.",
-                    AsEnemy = $"As strong as its {family.Family} pieces are in this game; punishes loose pieces.",
+                    AsAlly = $"As strong as its {Told(family.Family)} pieces are in this game; steady, as Sage is.",
+                    AsEnemy =
+                        $"As strong as its {Told(family.Family)} pieces are in this game; punishes loose pieces.",
                     Family = family.Family,
                     Grade = BotGrade.Hard,
                 },
@@ -55,6 +57,15 @@ public sealed class FamilyBot : IBotPlaying
             )
         ),
     ];
+
+    /// <summary>
+    /// The family, for people: Othello's pieces are only inspired by Othello, which has no such pieces (the user,
+    /// 2026-12-22: "we should be accurate that these are Othello inspired pieces and not actual Othello pieces").
+    /// </summary>
+    public static string Told(string family) => family == "Othello" ? "Othello-inspired" : family;
+
+    /// <summary>"An" before a vowel, else "A".</summary>
+    private static string Article(string word) => "AEIOU".Contains(word[0], StringComparison.Ordinal) ? "An" : "A";
 
     /// <summary>
     /// Each family, its bot's id and name (Proposed, 2026-11-20): Othello's, Desdemona, of the play the game is named

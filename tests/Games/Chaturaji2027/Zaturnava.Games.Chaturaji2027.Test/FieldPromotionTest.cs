@@ -57,6 +57,55 @@ public sealed class FieldPromotionTest
         Assert.Equal(isOffered, actions.Contains(promotion));
     }
 
+    [Theory]
+    [InlineData(Chaturaji2027Rules.NewKingdomEdition, Turns, true, Turns)]
+    [InlineData(Chaturaji2027Rules.NewKingdomEdition, Turns - 1, false, 0)]
+    [InlineData(Chaturaji2027Rules.NewKingdomEdition - 1, Turns, false, 0)]
+    public void Apply_WhenAPieceThatStoodItsTurnsStepsOffTheThrone_KeepsItsPromotionFromTheEditionThatSaysSo(
+        int edition,
+        int stood,
+        bool isOffered,
+        int kept
+    )
+    {
+        // Arrange - Black's Boat, having stood its turns on Red's throne, or a turn short, stepped off it to e4
+        // (Stated 2026-12-22, open question Q4: "the promotion option should be kept even if/as/when the piece steps
+        // off the throne as long as it qualified before it stepped off"); Black's turn ends
+        CellId off = new((3 * 8) + 4);
+        GameState state = this.BlackDeciding(off, Chaturaji2027Pieces.Boat, stood) with { Edition = edition };
+        GameState passed = this._rules.Apply(state, new PassAction(Black)).State;
+        GameState again = passed with { DecidingSeat = Black, AwaitedDice = null, Dice = [] };
+
+        // Act
+        ImmutableList<GameAction> actions = this._rules.LegalActions(again);
+
+        // Assert - kept, not counted on, off the throne
+        Assert.Equal(
+            (kept, isOffered),
+            (
+                passed.ThroneTenure.GetValueOrDefault(new PieceId(1)),
+                actions.Contains(new PromoteOwnAction(Black, off, Chaturaji2027Pieces.Raja))
+            )
+        );
+    }
+
+    [Fact]
+    public void Apply_WhenAPiecePromotedInTheFieldStandsAnywhere_IsNotOfferedThePromotionAgain()
+    {
+        // Arrange - a Raja, what the field promotes into, its turns counted, off any throne
+        CellId off = new((3 * 8) + 4);
+        GameState state = this.BlackDeciding(off, Chaturaji2027Pieces.Raja, Turns) with
+        {
+            Edition = Chaturaji2027Rules.NewKingdomEdition,
+        };
+
+        // Act
+        GameState passed = this._rules.Apply(state, new PassAction(Black)).State;
+
+        // Assert
+        Assert.Equal(0, passed.ThroneTenure.GetValueOrDefault(new PieceId(1)));
+    }
+
     [Fact]
     public void LegalActions_WhenThePiecesSeatHasRetired_OffersNoFieldPromotion()
     {
