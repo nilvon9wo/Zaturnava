@@ -213,6 +213,12 @@ public sealed record GameState(
     public CellId? Fleeing { get; init; }
 
     /// <summary>
+    /// The pieces that have executed an enemy this turn (<see cref="Actions.ExecuteAction"/>): each may execute once a
+    /// turn; none at a turn's start.
+    /// </summary>
+    public ImmutableHashSet<PieceId> Executioners { get; init; } = [];
+
+    /// <summary>
     /// The moves straight ahead of two cells or more that may still be taken <i>en passant</i>: each by a seat until
     /// its own turn ends (<see cref="Passage.Closed"/>), or the piece moves on.
     /// </summary>

@@ -374,6 +374,20 @@ when:
 
 Its player takes them. A piece custody takes in the same move is taken once.
 
+**Execution**, from edition 38 (*Stated*, issues #741 and #742). An enemy is hemmed in when every neighbour that
+counts is off the board or holds a piece of the family of the player's team:
+
+| Family | Pieces | Neighbours that count | Pieces needed |
+|---|---|---|---|
+| Tafl | Tafl King, Swede | the four orthogonal | one at least (a corner leaves two) |
+| Checkers | Man, Checkers King | the four diagonal | two at least, so never one in a corner |
+
+Only pieces of that family count; a ring of mixed families hems in nothing. As its move, one of the ring, of an
+army the player commands, may take the enemy where it stands: nothing moves, and the piece need not be able to move
+itself. It uses a die that moves its kind, or is the turn's move without dice; each piece executes once a turn at
+most, so two dice may execute twice by two pieces. It is never automatic. A new action, `execute`, names the piece
+acting (`cell`) and the enemy (`target`).
+
 **Berserk**, from edition 8 (*Stated*, B7): while an enemy holds the custodian's throne, it captures any piece,
 friend or foe, held so between it and any other piece.
 

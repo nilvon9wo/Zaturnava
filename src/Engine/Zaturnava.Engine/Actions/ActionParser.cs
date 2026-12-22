@@ -40,6 +40,7 @@ public sealed class ActionParser(ImmutableDictionary<string, Func<ActionDescript
             .Add(LiftAction.Kind, LiftAction.Parse)
             .Add(FillArmyAction.Kind, FillArmyAction.Parse)
             .Add(FleeAction.Kind, FleeAction.Parse)
+            .Add(ExecuteAction.Kind, ExecuteAction.Parse)
             .Add(HireAction.Kind, HireAction.Parse)
             .Add(DeployAction.Kind, DeployAction.Parse)
     );

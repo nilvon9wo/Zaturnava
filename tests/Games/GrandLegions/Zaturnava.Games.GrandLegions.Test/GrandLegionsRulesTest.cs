@@ -1491,9 +1491,9 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
-    public void GuideOf_WhenTheTaflKing_TellsItMayEscapeTheBoardFromItsFarCorner()
+    public void GuideOf_WhenTheTaflKing_TellsItMayEscapeTheBoardFromItsFarCornerAndExecuteOrthogonally()
     {
-        // Arrange
+        // Arrange - custody first, then escape, then execution (the user's issue #741)
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
@@ -1501,8 +1501,31 @@ public sealed class GrandLegionsRulesTest
 
         // Assert
         Assert.Equal(
-            [false, true],
-            guide.SpecialPowers.Select(power => power.StartsWith("Escape: ", StringComparison.Ordinal))
+            [(false, false), (true, false), (false, true)],
+            guide.SpecialPowers.Select(power => (
+                power.StartsWith("Escape: ", StringComparison.Ordinal),
+                power.StartsWith("Execution: an enemy whose every orthogonal neighbour", StringComparison.Ordinal)
+            ))
+        );
+    }
+
+    [Fact]
+    public void GuideOf_WhenTheMan_TellsItExecutesDiagonallyWithAnotherAtLeast()
+    {
+        // Arrange - the user's issue #742: "At least TWO friendly checker pieces must participate"
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+
+        // Act
+        PieceGuide guide = rules.GuideOf(GrandLegionsPieces.Man);
+
+        // Assert
+        Assert.Contains(
+            guide.SpecialPowers,
+            power => power.StartsWith(
+                "Execution: an enemy whose every diagonal neighbour is off the board or holds a Checkers piece of "
+                + "your team, 2 of them at least,",
+                StringComparison.Ordinal
+            )
         );
     }
 

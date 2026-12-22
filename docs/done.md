@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-22
 
+- **Tafl and Checkers: execution** (the user's issues #741 and #742; edition 38). *Stated*: an enemy whose "four
+  orthogonally adjacent positions are occupied by either: Friendly Tafl pieces; or The board boundary" (Tafl), or
+  whose "diagonal escape positions are blocked", "At least TWO friendly checker pieces" (Checkers), may be executed:
+  "No pieces move", "One available piece action permits one execution", "Each execution must use a different
+  activating" piece, "The ability remains available even when the activating checker is immobilized". *Done*: a new
+  action, `ExecuteAction`, offered at the piece acting, as a move of its kind (`Execution`, `Encirclement`); the turn's
+  executioners kept in `GameState.Executioners`. "Friendly" is the player's team, as for custody (*Proposed*); the
+  piece acting is of an army the player commands.
 - **Witness, an Othello-inspired infantry piece** (the user's issue #740; edition 34). *Stated*: "some weak 'Othello'
   pieces, only able to convert one piece at a time ... The Witness moves (like a King) onto an empty square. If an
   opposing piece is directly between the Witness and a friendly piece, it converts that opposing piece. Only one
@@ -33,8 +41,8 @@ only in part, what is left is in the backlog, and its history here. The playtest
   jumps the first piece on a diagonal however far, landing on any empty cell beyond (`MovementRule.FlyingJump`). A
   piece whose moves changed keeps its old moves in a game of an earlier edition (`GrandPiece.MovedBefore`,
   `Chaturaji2027Variant.EarlierMovementOf`), so old games replay. Repriced by the sheet: the King 72 (reach 13, 4
-  before), dealt as a strong leader, cheap before; the Man 5 (+1 for its powers). The encirclement execution is left
-  ([backlog](backlog.md)).
+  before), dealt as a strong leader, cheap before; the Man 5 (+1 for its powers). The encirclement
+  execution followed, in edition 38.
 
 - **A piece that changed sides goes home to its new kingdom** (the user's reports 38e3ee80 and 83f9b455; #729,
   #739; edition 33). *Stated*: "Like hiring a mercenary, a converted piece should escape to my palace or at least my

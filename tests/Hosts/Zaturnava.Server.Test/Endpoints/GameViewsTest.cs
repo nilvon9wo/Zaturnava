@@ -714,6 +714,58 @@ public sealed class GameViewsTest
     }
 
     [Fact]
+    public void ViewOf_WhenAPieceMayExecuteAnEnemy_LabelsItAtThatPiece()
+    {
+        // Arrange - Black's Boats on c3, e3, c5 and e5 hem in Yellow's Horse on d4; Black rolled a Boat's 1; the Boat
+        // executes, as the Checkers pieces do (the user's issue #742)
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Encirclements = [new Encirclement("Boat", [Chaturaji2027Pieces.Boat], IsDiagonal: true, 2)],
+            }
+        );
+        SeatId black = new(0);
+        GameState state = rules.CreateInitialState() with
+        {
+            Edition = 38,
+            RollOff = [],
+            AwaitedDice = null,
+            Dice = [1],
+            Position = new[] { 18, 20, 34, 36 }.Aggregate(
+                Position.Empty
+                    .Place(new CellId(7), new Piece(new PieceId(1), Chaturaji2027Pieces.Raja, black))
+                    .Place(new CellId(63), new Piece(new PieceId(2), Chaturaji2027Pieces.Raja, new SeatId(1)))
+                    .Place(new CellId(27), new Piece(new PieceId(3), Chaturaji2027Pieces.Horse, new SeatId(1))),
+                (position, cell) => position.Place(
+                    new CellId(cell),
+                    new Piece(new PieceId(10 + cell), Chaturaji2027Pieces.Boat, black)
+                )
+            ),
+        };
+
+        // Act
+        GameViewDto view = GameViews.ViewOf(Snapshot(rules, state), Bots);
+
+        // Assert
+        ImmutableList<ActionDto> executions = [.. view.LegalActions.Where(action => action.Kind == "execute")];
+        Assert.Equal(
+            (
+                "18,20,34,36",
+                "27",
+                "Execute Yellow's Horse on d4, hemmed in: no piece moves"
+            ),
+            (
+                string.Join(',', executions.Select(action => action.Arguments["cell"]).Order(StringComparer.Ordinal)),
+                string.Join(',', executions.Select(action => action.Arguments["target"]).Distinct()),
+                string.Join(',', executions.Select(action => action.Label).Distinct())
+            )
+        );
+    }
+
+    [Fact]
     public void ViewOf_WhenAnAllyMayTakeTheTurn_LabelsHandingItOver()
     {
         // Arrange - Black's Raja is gone, so Green, which has its own, may take Black's turn

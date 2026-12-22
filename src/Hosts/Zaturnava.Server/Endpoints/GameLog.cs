@@ -194,6 +194,15 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 $"{this.Name(fled.Piece.Owner)}'s {this.Rules.NameOf(fled.Piece.Kind)} escaped the board from "
                     + $"{this.Rules.Topology.NameOf(fled.Cell)}: no one can take it until it comes back."
             ),
+            PieceExecuted executed => this.Add(
+                number,
+                EventDto.Moved,
+                executed.ExecutedBy,
+                $"{this.Name(executed.ExecutedBy)}'s {this.Rules.NameOf(executed.Executioner.Kind)} on "
+                    + $"{this.Rules.Topology.NameOf(executed.Cell)} executed {this.Name(executed.Piece.Owner)}'s "
+                    + $"{this.Rules.NameOf(executed.Piece.Kind)} on {this.Rules.Topology.NameOf(executed.Target)}, "
+                    + "hemmed in."
+            ),
             PieceHired hired => this.Add(
                 number,
                 EventDto.Escaped,
