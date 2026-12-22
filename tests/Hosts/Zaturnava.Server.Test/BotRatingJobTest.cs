@@ -39,12 +39,13 @@ public sealed class BotRatingJobTest(RatingServer server) : IClassFixture<Rating
     }
 
     /// <summary>
-    /// What <paramref name="read"/> gives once it holds <paramref name="count"/>, in a minute: a slow runner may take
-    /// more than half of one to play two games.
+    /// What <paramref name="read"/> gives once it holds <paramref name="count"/>, in two minutes: a slow runner may take
+    /// more than half of one to play two games, and CI's Windows runner took over a minute twice on 2026-12-22 (#747,
+    /// #749), the server tests running beside it. It returns as soon as they are there.
     /// </summary>
     internal static async Task<ImmutableList<T>> Eventually<T>(Func<Task<ImmutableList<T>>> read, int count)
     {
-        DateTimeOffset until = DateTimeOffset.UtcNow.AddSeconds(60);
+        DateTimeOffset until = DateTimeOffset.UtcNow.AddSeconds(120);
         ImmutableList<T> found = await read();
         while (found.Count < count && DateTimeOffset.UtcNow < until)
         {
