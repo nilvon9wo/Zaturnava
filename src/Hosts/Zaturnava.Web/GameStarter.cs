@@ -65,8 +65,9 @@ internal static class GameStarter
     /// (<see cref="Strengths"/>), at random; should it have too few, rated medium ones, at random, so that not every
     /// game fills the seat left with the same bot (the user's report of 2026-12-21, 81b4666a: "it is always the same 4
     /// hard bots"); then the easiest of the rest, by their ratings, for an easy game, the hardest, for a hard one, any,
-    /// for a medium one; and only if too few are rated, any of those not yet rated, whose strength no one knows (Proposed; the user's report of 2026-11-12, of new bots offered as easy
-    /// at Elo 0). Never one paid for each use; nor, unless each army is <paramref name="isOwnArmy"/> its seat's own,
+    /// for a medium one; and only if too few are rated, any of those not yet rated, whose strength no one knows
+    /// (Proposed; the user's report of 2026-11-12, of new bots offered as easy at Elo 0). Never one paid for each use;
+    /// nor, unless each army is <paramref name="isOwnArmy"/> its seat's own,
     /// dealt for it, one that plays its own family's pieces, whatever its rating, as in a scenario, whose armies are
     /// set (the user's word of 2026-11-20: such bots "should not be selected at random" where they cannot have their
     /// armies). Those whose ratings are unknown or unconfirmed, as <paramref name="unconfirmed"/> says.
