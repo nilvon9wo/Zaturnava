@@ -23,6 +23,9 @@ public sealed class GameViewsTest
     private static readonly Chaturaji2027Rules Rules = new();
     private static readonly ImmutableList<BotProfile> Bots = [new("midas", "Midas", "Greedy.", false)];
 
+    /// <summary>c3, e3, c5 and e5: the cells about d4, diagonally.</summary>
+    private static readonly ImmutableList<int> HemmingBoats = [18, 20, 34, 36];
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -734,7 +737,7 @@ public sealed class GameViewsTest
             RollOff = [],
             AwaitedDice = null,
             Dice = [1],
-            Position = new[] { 18, 20, 34, 36 }.Aggregate(
+            Position = HemmingBoats.Aggregate(
                 Position.Empty
                     .Place(new CellId(7), new Piece(new PieceId(1), Chaturaji2027Pieces.Raja, black))
                     .Place(new CellId(63), new Piece(new PieceId(2), Chaturaji2027Pieces.Raja, new SeatId(1)))

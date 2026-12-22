@@ -171,7 +171,7 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
     private ImmutableList<CellId> RunFrom(CellId from, Direction way, Func<CellId, bool> isTaken) =>
         this._grid.Step(from, way) is { } next && isTaken(next)
             ? this.RunFrom(next, way, isTaken).Insert(0, next)
-            : ImmutableList<CellId>.Empty;
+            : [];
 
     /// <summary>
     /// Whether a wall's end beyond its row is the board's corner: off the board, the row reaching the corner, or a
