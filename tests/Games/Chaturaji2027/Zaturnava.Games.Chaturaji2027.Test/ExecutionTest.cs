@@ -306,13 +306,13 @@ public sealed class ExecutionTest
     public void GuideOf_WhenTheKindExecutes_TellsHowItsFamilyHemsAnEnemyIn(string kind, string expected)
     {
         // Arrange - the Boat hems in diagonally, two at least; the Elephant orthogonally; the Horse not at all
-        const string Opening = "Execution: an enemy whose every ";
-        const string Closing = " is hemmed in.";
+        const string opening = "Execution: an enemy whose every ";
+        const string closing = " is hemmed in.";
 
         // Act
         string told = this._rules.GuideOf(new PieceKindId(kind)).SpecialPowers
-            .Where(power => power.StartsWith(Opening, StringComparison.Ordinal))
-            .Select(power => power[Opening.Length..power.IndexOf(Closing, StringComparison.Ordinal)])
+            .Where(power => power.StartsWith(opening, StringComparison.Ordinal))
+            .Select(power => power[opening.Length..power.IndexOf(closing, StringComparison.Ordinal)])
             .FirstOrDefault("");
 
         // Assert
