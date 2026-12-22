@@ -8,6 +8,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-22
 
+- **"With lifts" after the card's buttons** (the user's report 4ecb617e, #725; part of "Buying lifts, made plain").
+  *Stated*: "It is confusing that the 'With lifts' checkbox appears before the buttons on the cards instead of after
+  them". *Done*: it is among the drawing's options, beside "Pieces in the way", after the Moves and Captures buttons;
+  checking it changes the drawing alone. Also, en passant's text now says it is inspired by chess's, not chess's own
+  rule, as castling's does (the user, 2026-12-22).
 - **Tafl and Checkers: execution** (the user's issues #741 and #742; edition 38). *Stated*: an enemy whose "four
   orthogonally adjacent positions are occupied by either: Friendly Tafl pieces; or The board boundary" (Tafl), or
   whose "diagonal escape positions are blocked", "At least TWO friendly checker pieces" (Checkers), may be executed:

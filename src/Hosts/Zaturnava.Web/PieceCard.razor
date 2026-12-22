@@ -57,13 +57,6 @@
     </dl>
     @if (this.Kind is { } kind)
     {
-        @if (this.Piece.LiftedDiagram is not null)
-        {
-            <label class="show-lifts" title="Draw how it moves with the limits bought off for it">
-                <input type="checkbox" checked="@this._isLiftShown" @onchange="this.ShowLifts" />
-                With lifts
-            </label>
-        }
         @if (((this._isLiftShown ? this.Piece.LiftedDiagram : null) ?? this.Piece.Diagram ?? kind.Diagram)
              is { Side: > 0 } diagram)
         {
@@ -72,7 +65,9 @@
                              Pieces="this.Pieces"
                              Angle="this.Turn.AngleOf(this.Forward)"
                              IsOnDark="this.IsOnDark"
-                             IsOffPalace="this.Piece.Diagram is null && this.Cell.Length > 0" />
+                             IsOffPalace="this.Piece.Diagram is null && this.Cell.Length > 0"
+                             IsLiftShown="this.Piece.LiftedDiagram is null ? null : this._isLiftShown"
+                             OnLiftShown="this.ShowLifts" />
         }
         @if (kind.Diagram is not { Side: > 0 } || !kind.Diagram.Screens.IsEmpty || !kind.Diagram.Jumps.IsEmpty)
         {
@@ -151,9 +146,9 @@
     protected override async Task OnInitializedAsync() => this._isLiftShown = await this.Browser.AreCardLiftsShown();
 
     /// <summary>Its lifts drawn, or not, as every card opens from now on.</summary>
-    private async Task ShowLifts(ChangeEventArgs change)
+    private async Task ShowLifts(bool isShown)
     {
-        this._isLiftShown = Convert.ToBoolean(change.Value, CultureInfo.InvariantCulture);
+        this._isLiftShown = isShown;
         await this.Browser.SetCardLiftsShown(this._isLiftShown);
     }
 

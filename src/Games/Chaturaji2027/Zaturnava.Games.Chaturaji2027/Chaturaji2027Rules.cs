@@ -1123,8 +1123,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 (this._variant.StartRowPowers.Contains(kind),
                     "From its start rows, its first move may go two cells straight ahead."),
                 (this._variant.StartRowPowers.Contains(kind),
-                    "Takes en passant any enemy piece, not just a pawn, that just went two cells or more past it, "
-                    + "even out of turn, until its own turn ends."),
+                    "Inspired by chess's en passant, not chess's own rule: takes en passant any enemy piece, not just "
+                    + "a pawn, that just went two cells or more past it, even out of turn, until its own turn ends."),
                 (this._variant.Castlers.Contains(kind),
                     Castling.Told(rooks)),
                 (this._variant.FlyingCapturers.Contains(kind),

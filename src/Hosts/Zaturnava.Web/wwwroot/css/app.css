@@ -1033,17 +1033,8 @@ label.just-watch { display: flex; align-items: center; gap: 6px; margin-top: 8px
 }
 .diagram-options { gap: 4px 14px; font-size: 0.85rem; }
 .diagram-options label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
-/* a piece card's switch to draw its lifts, in the violet of a movement lift's badge */
-.piece-card .show-lifts {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 4px;
-    margin: 10px 0 0;
-    font-size: 0.85rem;
-    color: #7b4fc9;
-    cursor: pointer;
-}
+/* the switch to draw a piece's lifts, among the options, in the violet of a movement lift's badge */
+.diagram-options .show-lifts { color: #7b4fc9; }
 .diagram-toggles button { padding: 3px 10px; font-size: 0.85rem; border-radius: 999px; }
 .diagram-toggles button[aria-pressed="true"] { background: var(--accent); color: var(--panel); }
 .diagram-play .play-example {

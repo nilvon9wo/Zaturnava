@@ -112,7 +112,7 @@ Detail in the [roadmap](grand/roadmap.md).
 | Desperation: palace pieces freed | Asked | The user's report e1797a9b (#722): Yi Sun-sin dealt five Guards on the large board, six of its pieces bound to the palace. Proposed there: a player with no piece allowed to leave its palace may move its palace-bound pieces out, those within two king's steps of its leader kept within two of it. Waiting on the user's word (open question Q5) | 2026-12-22 |
 | Tafl: complete encirclement | Asked | The user's issue #741; open question [Q6](open-questions.md) on what counts as enclosed | 2026-12-22 |
 | Bots: executions | To do | The user's issues #741 and #742 ask to track how often each capture is used and what it takes, and whether the Tafl and Checkers armies win more; the bots weigh an execution only as any capture, by what it takes | 2026-12-22 |
-| Buying lifts, made plain | To do | Buy a lift with its piece, in the draft, seeing what it does and costs; on the card, "With lifts" beside "Pieces in the way", the drawing alone changing on click | 2026-11-27 |
+| Buying lifts, made plain | To do | Buy a lift with its piece, in the draft, seeing what it does and costs | 2026-11-27 |
 | Purchases in play | To do | Upgrades, promotions and lifts bought in a palace with one's own leader on its throne, lowering the score | Stage 5 |
 | Four-throne bonus | To do | Once for each set of leaders | Stage 5 |
 | Recruiting in play | To do | Fully specified ([roadmap](grand/roadmap.md#stage-5--points-to-spend)); bots must recruit, guard and spoil | 2026-11-27 |
