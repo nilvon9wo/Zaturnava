@@ -1535,7 +1535,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// How <paramref name="piece"/> moves, where a restriction of its is bought off (specification §7): with its
     /// movement restriction lifted, as the variant says it then moves; with its area restriction lifted, with the
     /// moves that adds too; in a game of an edition before its moves changed, as it moved then
-    /// (<see cref="Chaturaji2027Variant.EarlierMovements"/>); else none, its kind's own.
+    /// (<see cref="Chaturaji2027Variant.EarlierMovementOf"/>); else none, its kind's own.
     /// </summary>
     private ImmutableList<MovementRule>? MovementOf(GameState state, Piece piece)
     {

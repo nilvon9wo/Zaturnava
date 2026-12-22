@@ -23,7 +23,7 @@ only in part, what is left is in the backlog, and its history here. The playtest
   *Done*: the Man jumps every way diagonally, stepping only forward; the King slides any distance diagonally and
   jumps the first piece on a diagonal however far, landing on any empty cell beyond (`MovementRule.FlyingJump`). A
   piece whose moves changed keeps its old moves in a game of an earlier edition (`GrandPiece.MovedBefore`,
-  `Chaturaji2027Variant.EarlierMovements`), so old games replay. Repriced by the sheet: the King 72 (reach 13, 4
+  `Chaturaji2027Variant.EarlierMovementOf`), so old games replay. Repriced by the sheet: the King 72 (reach 13, 4
   before), dealt as a strong leader, cheap before; the Man 5 (+1 for its powers). The encirclement execution is left
   ([backlog](backlog.md)).
 
