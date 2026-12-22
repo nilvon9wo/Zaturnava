@@ -16,6 +16,9 @@ public static class MovementText
     public static string Of([Required] MovementRule rule, [Required] Func<PieceKindId, string> nameOf) =>
         (rule.IsHopping, rule.IsLeaping) switch
         {
+            _ when rule.IsFlying => $"Jumps {DirectionOf(rule.Directions)} over the first piece in its line, whether "
+                + "next to it or any number of empty cells away, taking it, to any empty cell beyond it; and on from "
+                + "there, as often as it can, or stops",
             _ when rule.IsJumping => $"Jumps {DirectionOf(rule.Directions)} over a piece next to it, taking it, to the "
                 + "empty cell just beyond; and on from there, as often as it can, or stops",
             (true, _) => HopOf(rule, nameOf),

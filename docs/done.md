@@ -17,6 +17,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
   of one (`Chaturaji2027Variant.ConverterReaches`); priced 8 by the sheet's columns (reach 8, premium 1, powers +3,
   limits −4; row 58), dealt as strong infantry; an eye for its symbol, "Wi" its letters. Its card tells and draws a
   single piece converted.
+- **Checkers: backward captures and flying Kings** (the user's issue #742; edition 35). *Stated*: "Ordinary checker
+  men should be permitted to capture enemy pieces both forward and backward", "Ordinary movement remains
+  forward-only"; "Checker kings should adopt the flying-king movement rules used in International Draughts".
+  *Done*: the Man jumps every way diagonally, stepping only forward; the King slides any distance diagonally and
+  jumps the first piece on a diagonal however far, landing on any empty cell beyond (`MovementRule.FlyingJump`). A
+  piece whose moves changed keeps its old moves in a game of an earlier edition (`GrandPiece.MovedBefore`,
+  `Chaturaji2027Variant.EarlierMovements`), so old games replay. Repriced by the sheet: the King 72 (reach 13, 4
+  before), dealt as a strong leader, cheap before; the Man 5 (+1 for its powers). The encirclement execution is left
+  ([backlog](backlog.md)).
 
 - **A piece that changed sides goes home to its new kingdom** (the user's reports 38e3ee80 and 83f9b455; #729,
   #739; edition 33). *Stated*: "Like hiring a mercenary, a converted piece should escape to my palace or at least my

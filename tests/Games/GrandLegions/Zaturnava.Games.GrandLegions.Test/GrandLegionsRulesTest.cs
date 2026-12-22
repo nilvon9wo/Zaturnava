@@ -1349,6 +1349,97 @@ public sealed class GrandLegionsRulesTest
         );
     }
 
+    [Theory]
+    [InlineData(GrandLegionsPieces.CheckersRevised, true)]
+    [InlineData(GrandLegionsPieces.CheckersRevised - 1, false)]
+    public void LegalActions_WhenAManHasAnEnemyBehindIt_JumpsItBackwardOnlyFromTheRevision(int edition, bool isOffered)
+    {
+        // Arrange - the user's issue #742: "Ordinary checker men should be permitted to capture enemy pieces both
+        // forward and backward", "Ordinary movement remains forward-only". On the small board, Black's Man on c3,
+        // Yellow's Rook behind it on b2, a1 empty beyond
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        CellId man = new((2 * side) + 2);
+        CellId landing = new(0);
+        GameState state = BlackDeciding(
+            rules,
+            (man, BlackPiece(GrandLegionsPieces.Man)),
+            (new CellId(side + 1), new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
+        ) with
+        {
+            Edition = edition,
+        };
+
+        // Act
+        ImmutableList<MoveAction> moves = [.. rules.LegalActions(state).OfType<MoveAction>().Where(m => m.From == man)];
+
+        // Assert
+        Assert.Equal(isOffered, moves.Any(move => move.To == landing));
+    }
+
+    [Theory]
+    [InlineData(GrandLegionsPieces.CheckersRevised, "7,21,28,35")]
+    [InlineData(GrandLegionsPieces.CheckersRevised - 1, "7")]
+    public void LegalActions_WhenACheckersKingHasAnEnemyFarAlongItsDiagonal_FliesOverItOnlyFromTheRevision(
+        int edition,
+        string expected
+    )
+    {
+        // Arrange - the user's issue #742: "Checker kings should adopt the flying-king movement rules used in
+        // International Draughts". On the small board, Black's Checkers King on a1, Yellow's Rook on c3, d4 to f6 empty
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        CellId king = new(0);
+        GameState state = BlackDeciding(
+            rules,
+            (king, BlackPiece(GrandLegionsPieces.CheckersKing)),
+            (new CellId((2 * side) + 2), new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
+        ) with
+        {
+            Edition = edition,
+        };
+
+        // Act
+        IEnumerable<int> targets = rules.LegalActions(state)
+            .OfType<MoveAction>()
+            .Where(move => move.From == king)
+            .Select(move => move.To.Value)
+            .Order();
+
+        // Assert
+        Assert.Equal(expected, string.Join(',', targets));
+    }
+
+    [Fact]
+    public void ApplyLegal_WhenACheckersKingFliesOverAnEnemy_TakesItAndLandsWhereChosen()
+    {
+        // Arrange - as above: Black's Checkers King on a1 flies over Yellow's Rook on c3 to f6
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        CellId rook = new((2 * side) + 2);
+        CellId landing = new((5 * side) + 5);
+        GameState state = BlackDeciding(
+            rules,
+            (new CellId(0), BlackPiece(GrandLegionsPieces.CheckersKing)),
+            (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
+        ) with
+        {
+            Edition = GrandLegionsPieces.CheckersRevised,
+        };
+        GameAction flight = rules.LegalActions(state)
+            .OfType<MoveAction>()
+            .Single(move => move.From == new CellId(0) && move.To == landing);
+
+        // Act
+        GameState after = rules.ApplyLegal(state, flight).State;
+
+        // Assert
+        Assert.Equal(
+            (null, GrandLegionsPieces.CheckersKing),
+            (after.Position.PieceAt(rook)?.Kind, after.Position.PieceAt(landing)?.Kind)
+        );
+    }
+
     private static Piece BlackPiece(PieceKindId kind) => new(new PieceId(1), kind, new SeatId(0));
 
     /// <summary>
@@ -1477,8 +1568,13 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("man", "48,50", "48,50,64,70", "56,60,72,80")]
-    [InlineData("checkers-king", "30,32,48,50", "10,16,30,32,48,50,64,70", "0,8,20,24,56,60,72,80")]
+    [InlineData("man", "48,50", "10,16,30,32,48,50,64,70", "0,8,20,24,56,60,72,80")]
+    [InlineData(
+        "checkers-king",
+        "0,8,10,16,20,24,30,32,48,50,56,60,64,70,72,80",
+        "10,16,20,24,30,32,48,50,56,60,64,70",
+        "0,8,20,24,56,60,72,80"
+    )]
     [InlineData("western-king", "30,31,32,39,41,48,49,50", "30,31,32,39,41,48,49,50", "")]
     public void GuideOf_WhenAKindJumps_DrawsItLandingBeyondEachPieceItTakesAndJumpingOnAgain(
         string kind,
@@ -1487,8 +1583,10 @@ public sealed class GrandLegionsRulesTest
         string jumps
     )
     {
-        // Arrange - from the centre, 40: the Man steps and jumps diagonally forward only, the Checkers King every way
-        // diagonally, an enemy one and three squares out along each line it jumps; the Western King never jumps
+        // Arrange - from the centre, 40: the Man steps diagonally forward only, but jumps every way diagonally, the
+        // Checkers King slides and flies every way diagonally (edition 35, the user's issue #742), taking a piece one,
+        // two or three squares out; an enemy one and three squares out along each line it jumps; the Western King
+        // never jumps
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act

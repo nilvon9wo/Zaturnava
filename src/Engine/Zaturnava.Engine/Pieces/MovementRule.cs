@@ -74,6 +74,17 @@ public sealed record MovementRule(
     public static MovementRule Jump([Required] DirectionSet directions) =>
         new(directions, 2, 2, true, false, true) { IsJumping = true };
 
+    /// <summary>
+    /// A flying jump, as an International Draughts king's (the user's issue #742): along each direction, over the
+    /// first piece on its line, however many empty cells away, which it takes, to any empty cell beyond it, up to the
+    /// next piece; and on from there, the pieces it has jumped standing till the chain ends, never jumped twice.
+    /// </summary>
+    public static MovementRule FlyingJump([Required] DirectionSet directions) =>
+        Jump(directions) with { MaximumDistance = int.MaxValue };
+
+    /// <summary>Whether it is a flying jump (<see cref="FlyingJump"/>).</summary>
+    public bool IsFlying => this.IsJumping && this.MaximumDistance > 2;
+
     public MovementRule MoveOnly() => this with { CanCapture = false };
 
     public MovementRule CaptureOnly() => this with { CanMove = false };

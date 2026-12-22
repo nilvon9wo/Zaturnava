@@ -130,6 +130,12 @@ public static class GrandLegionsRules
             .Select(piece => piece.Id),
     ];
 
+    /// <summary>How each piece whose moves changed moved before, by the edition they changed in.</summary>
+    private static ImmutableDictionary<PieceKindId, ImmutableSortedDictionary<int, ImmutableList<MovementRule>>>
+        EarlierMovements { get; } = GrandLegionsPieces.Catalogue
+        .Where(piece => !piece.EarlierMovements.IsEmpty)
+        .ToImmutableDictionary(piece => piece.Id, piece => piece.EarlierMovements);
+
     public static ImmutableHashSet<PieceKindId> Heavies { get; } =
     [
         .. GrandLegionsPieces.Catalogue
@@ -306,6 +312,7 @@ public static class GrandLegionsRules
             SidewaysAcrossRiver = [GrandLegionsPieces.XiangqiSoldier],
             MovementLifted = LiftedMoves.Movement,
             AreaLiftAdds = LiftedMoves.AreaAdds,
+            EarlierMovements = EarlierMovements,
         };
 
     /// <summary>What the board lets a piece do in <paramref name="game"/>: cross a river, and leave a palace.</summary>

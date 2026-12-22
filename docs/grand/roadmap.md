@@ -169,7 +169,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
 
   | Class | Core (45%) | Strong (25%) | Cheap (20%) | Rare (5%) | Weak (5%) |
   |---|---|---|---|---|---|
-  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle | the rest | Prophet | Silver General |
+  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle, Checkers King (from edition 35, flying, 72; cheap before) | the rest | Prophet | Silver General |
   | Heavy | Dragon Horse, Rook, Janggi Chariot (from edition 32; cheap before, for want of a tier named when it came, the user, 2026-12-20: "Why is Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?") | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon | Lance |
   | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn, Witness (from edition 34, as it came) | — | Courier, Western Pawn | Shogi Pawn, Xiangqi Advisor |
   | Cavalry | Camel, Horse, Janggi Elephant | Zebra, Knight | the rest | Knightrider | Xiangqi Elephant |

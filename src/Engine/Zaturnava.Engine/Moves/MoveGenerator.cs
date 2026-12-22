@@ -141,12 +141,25 @@ file sealed record MoveSearch(Reach Reach, Piece Mover, Func<Piece, bool> IsCapt
     ) =>
         this.Reach.Topology
             .Resolve(rule.Directions, this.Reach.OwnerSeat.Forward)
-            .Select(direction => this.JumpOf(rule, position, from, direction, jumped))
-            .OfType<Chain>()
+            .SelectMany(direction => this.JumpsOf(rule, position, from, direction, jumped))
             .SelectMany(chain => this.IsJumpByJump
                 ? (IEnumerable<Chain>)[chain]
                 : (IEnumerable<Chain>)[chain, .. this.ChainsFrom(rule, chain.Position, chain.Landing, chain.Jumped)]
             );
+
+    /// <summary>The jumps along <paramref name="direction"/>, flying or not.</summary>
+    private IEnumerable<Chain> JumpsOf(
+        MovementRule rule,
+        Position position,
+        CellId from,
+        Direction direction,
+        ImmutableList<CellId> jumped
+    ) =>
+        rule.IsFlying
+            ? this.FlyingJumpsOf(rule, position, from, direction, jumped)
+            : this.JumpOf(rule, position, from, direction, jumped) is { } chain
+                ? [chain]
+                : [];
 
     /// <summary>
     /// The jump along <paramref name="direction"/>: over a piece it may take, to the empty cell beyond, that piece
@@ -167,6 +180,33 @@ file sealed record MoveSearch(Reach Reach, Piece Mover, Func<Piece, bool> IsCapt
         && position.PieceAt(landing) is null
             ? new Chain(landing, jumped.Add(over), new Position(position.Occupants.Remove(over)))
             : null;
+
+    /// <summary>
+    /// The flying jumps along <paramref name="direction"/> (<see cref="MovementRule.FlyingJump"/>): over the first
+    /// piece on the line, however far, if it may take it and has not jumped it already, to each empty cell beyond it,
+    /// up to the next piece. The pieces jumped stand till the chain ends, so that none is jumped twice, and none passed
+    /// over as if gone, as in International Draughts.
+    /// </summary>
+    private IEnumerable<Chain> FlyingJumpsOf(
+        MovementRule rule,
+        Position position,
+        CellId from,
+        Direction direction,
+        ImmutableList<CellId> jumped
+    )
+    {
+        ImmutableList<CellId> ray = this.Reach.Ray(from, direction, int.MaxValue);
+        int over = ray.FindIndex(cell => position.PieceAt(cell) is not null);
+        Piece? piece = over >= 0 ? position.PieceAt(ray[over]) : null;
+        return piece is not null
+            && !jumped.Contains(ray[over])
+            && !rule.Shunned.Contains(piece.Kind)
+            && this.IsCapturable(piece)
+                ? ray.Skip(over + 1)
+                    .TakeWhile(cell => position.PieceAt(cell) is null)
+                    .Select(landing => new Chain(landing, jumped.Add(ray[over]), position))
+                : [];
+    }
 
     private Move? MoveTo(CellId target, MovementRule rule)
     {
@@ -193,19 +233,32 @@ file sealed record Reach(ICellNavigating Topology, Position Position, CellId Fro
 
     /// <summary>
     /// The cells a jump could take a piece on, were one there: each next to it whose cell beyond is on the board and
-    /// empty.
+    /// empty; for a flying jump, each on its line up to and including the first piece, whose cell beyond is.
     /// </summary>
     public IEnumerable<CellId> JumpedFor(MovementRule rule) =>
         this.Topology
             .Resolve(rule.Directions, this.OwnerSeat.Forward)
-            .Select(direction =>
-                this.Topology.Step(this.From, direction) is { } over
-                && this.Topology.Step(over, direction) is { } landing
-                && this.Position.PieceAt(landing) is null
-                    ? over
-                    : (CellId?)null
-            )
-            .OfType<CellId>();
+            .SelectMany(direction => rule.IsFlying ? this.FlownOver(direction) : this.JumpedAlong(direction));
+
+    private IEnumerable<CellId> JumpedAlong(Direction direction) =>
+        this.Topology.Step(this.From, direction) is { } over
+        && this.Topology.Step(over, direction) is { } landing
+        && this.Position.PieceAt(landing) is null
+            ? [over]
+            : [];
+
+    /// <summary>
+    /// The cells along <paramref name="direction"/> a flying jump could take a piece on: each empty one and the first
+    /// piece's, each with an empty cell just beyond.
+    /// </summary>
+    private IEnumerable<CellId> FlownOver(Direction direction)
+    {
+        ImmutableList<CellId> ray = this.Ray(this.From, direction, int.MaxValue);
+        int first = ray.FindIndex(cell => this.Position.PieceAt(cell) is not null);
+        ImmutableList<CellId> reached = first < 0 ? ray : ray.GetRange(0, first + 1);
+        return reached
+            .Where((_, index) => index + 1 < ray.Count && this.Position.PieceAt(ray[index + 1]) is null);
+    }
 
     /// <summary>
     /// Along each way of the rule's lame leaps that lands on the board, at the first step whose leg a piece stands
@@ -267,7 +320,7 @@ file sealed record Reach(ICellNavigating Topology, Position Position, CellId Fro
             this.Topology.WaypointsOf(direction).Select(offset => this.Topology.Step(start, offset)).OfType<CellId>()
         );
 
-    private ImmutableList<CellId> Ray(CellId from, Direction direction, int remaining)
+    public ImmutableList<CellId> Ray(CellId from, Direction direction, int remaining)
     {
         CellId? next = remaining > 0
             ? this.Topology.Step(from, direction)

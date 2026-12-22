@@ -206,7 +206,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         this._control = new ThroneControl(this.Thrones, this._variant.Leaders);
         this._command = new Command(this._control);
         this._everyPiece = new EveryPiece(this._control, this._variant.Scoring.EveryPieceBonus);
-        this._farming = new Farming(this._control, this._moves, this._variant.Scoring.ThroneEntryBonus);
+        this._farming = new Farming(
+            this._control,
+            this._moves,
+            this._variant.Scoring.ThroneEntryBonus,
+            this._variant.EarlierMovementOf
+        );
         this._kingdoms = this._variant.Drafting is { } kingdoms
             ? ArmyDrafting.KingdomsOf(kingdoms, this._grid, this._variant.Width, this._variant.Height)
             : [];
@@ -1529,7 +1534,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>
     /// How <paramref name="piece"/> moves, where a restriction of its is bought off (specification §7): with its
     /// movement restriction lifted, as the variant says it then moves; with its area restriction lifted, with the
-    /// moves that adds too; else none, its kind's own.
+    /// moves that adds too; in a game of an edition before its moves changed, as it moved then
+    /// (<see cref="Chaturaji2027Variant.EarlierMovements"/>); else none, its kind's own.
     /// </summary>
     private ImmutableList<MovementRule>? MovementOf(GameState state, Piece piece)
     {
@@ -1539,10 +1545,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableList<MovementRule>? added = state.IsLifted(piece, LiftKind.Area)
             ? this._variant.AreaLiftAdds.GetValueOrDefault(piece.Kind)
             : null;
-        return (freed, added) switch
+        ImmutableList<MovementRule>? earlier = this._variant.EarlierMovementOf(piece.Kind, state.Edition);
+        return (freed, added, earlier) switch
         {
-            (null, null) => null,
-            _ => [.. freed ?? this._variant.Kinds[piece.Kind].Movement, .. added ?? []],
+            (null, null, null) => null,
+            _ => [.. freed ?? earlier ?? this._variant.Kinds[piece.Kind].Movement, .. added ?? []],
         };
     }
 
@@ -2711,13 +2718,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>The cells of the pieces the move jumps over, and takes, in order; none unless it jumps.</summary>
     private ImmutableList<CellId> JumpedBy(GameState state, MoveAction move, Piece mover, Func<Piece, bool> mayTake) =>
-        this._variant.Kinds[mover.Kind].Movement.Any(rule => rule.IsJumping)
+        (this._variant.EarlierMovementOf(mover.Kind, state.Edition) ?? this._variant.Kinds[mover.Kind].Movement)
+            .Any(rule => rule.IsJumping)
             ? this._moves.MovesFrom(
                     state.Position,
                     move.From,
                     state.SeatOf(mover.Owner),
                     mayTake,
-                    this.IsJumpByJump(state)
+                    this.IsJumpByJump(state),
+                    this._variant.EarlierMovementOf(mover.Kind, state.Edition)
                 )
                 .FirstOrDefault(jump => jump.To == move.To && !jump.Jumped.IsEmpty)?.Jumped ?? []
             : [];
