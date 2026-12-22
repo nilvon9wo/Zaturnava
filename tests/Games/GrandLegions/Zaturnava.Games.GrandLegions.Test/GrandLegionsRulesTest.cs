@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
@@ -1255,6 +1256,99 @@ public sealed class GrandLegionsRulesTest
         Assert.Equal((new SeatId(0), 4), (after.Position.PieceAt(rook)?.Owner, after.Position.Occupants.Count));
     }
 
+    [Theory]
+    [InlineData("one", "0,-", 4)]
+    [InlineData("two in a row", "1,1", 5)]
+    [InlineData("two ways", "0,0", 6)]
+    public void ApplyLegal_WhenAWitnessStepsToHoldEnemies_ConvertsOneInEachDirectionNeverALine(
+        string held,
+        string owners,
+        int count
+    )
+    {
+        // Arrange - the user's issue #740: "If an opposing piece is directly between the Witness and a friendly piece,
+        // it converts that opposing piece. Only one opposing piece can be converted per direction. Multiple directions
+        // can resolve simultaneously." On the small board, 6 × 6, Black's Witness steps from a3 to a4: Yellow's Rook
+        // on b4, and beyond it Black's Minister on c4, or a Yellow Knight on c4 and the Minister on d4; or Yellow's
+        // Rook on b4, the Minister on c4, and Yellow's Knight on a5, a Black Pawn beyond on a6
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        CellId from = new(2 * side);
+        CellId to = new(3 * side);
+        CellId rook = new((3 * side) + 1);
+        CellId knight = held == "two in a row" ? new((3 * side) + 2) : new(4 * side);
+        CellId minister = held == "two in a row" ? new((3 * side) + 3) : new((3 * side) + 2);
+        SeatId black = new(0);
+        SeatId yellow = new(1);
+        ImmutableList<(CellId Cell, Piece Piece)> pieces =
+        [
+            (from, BlackPiece(GrandLegionsPieces.Witness)),
+            (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, yellow)),
+            (minister, new Piece(new PieceId(3), GrandLegionsPieces.Minister, black)),
+        ];
+        GameState state = BlackDeciding(
+            rules,
+            [
+                .. pieces,
+                .. held == "one"
+                    ? []
+                    : (IEnumerable<(CellId, Piece)>)
+                    [
+                        (knight, new Piece(new PieceId(4), GrandLegionsPieces.Knight, yellow)),
+                        .. held == "two ways"
+                            ? [(new CellId(5 * side), new Piece(new PieceId(5), GrandLegionsPieces.WesternPawn, black))]
+                            : (IEnumerable<(CellId, Piece)>)[],
+                    ],
+            ]
+        );
+        GameAction step = rules.LegalActions(state)
+            .OfType<MoveAction>()
+            .Single(move => move.From == from && move.To == to);
+
+        // Act
+        GameState after = rules.ApplyLegal(state, step).State;
+
+        // Assert - the seats owning the Rook and the Knight after (none, "-", for no Knight); nothing taken
+        Assert.Equal(
+            (owners, count),
+            (
+                $"{Owner(rook)},{Owner(knight)}",
+                after.Position.Occupants.Count
+            )
+        );
+
+        string Owner(CellId cell) =>
+            after.Position.PieceAt(cell) is { Kind: var kind } piece && kind != GrandLegionsPieces.Minister
+                ? piece.Owner.Value.ToString(CultureInfo.InvariantCulture)
+                : "-";
+    }
+
+    [Theory]
+    [InlineData("witness", "each enemy piece next to it", 1)]
+    [InlineData("evangelist", "every unbroken line of", 2)]
+    public void GuideOf_WhenAConverter_TellsAndDrawsHowFarItsConversionReaches(
+        string kind,
+        string told,
+        int converted
+    )
+    {
+        // Arrange - the user's issue #740: the Witness converts "one piece at a time", the Evangelist a whole line
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+
+        // Act
+        PieceGuide guide = rules.GuideOf(new PieceKindId(kind));
+
+        // Assert
+        MoveDiagram converting = guide.Diagram.Alternates.Single(other => other.Name == "Converting").Diagram;
+        Assert.Equal(
+            (true, converted),
+            (
+                guide.SpecialPowers.Single().Contains(told, StringComparison.Ordinal),
+                converting.Marks.Single(mark => mark.Mark == CellMark.Converted).Cells.Count
+            )
+        );
+    }
+
     private static Piece BlackPiece(PieceKindId kind) => new(new PieceId(1), kind, new SeatId(0));
 
     /// <summary>
@@ -1551,6 +1645,7 @@ public sealed class GrandLegionsRulesTest
     [InlineData("western-king", "Castling")]
     [InlineData("janggi-general", "Throne in a corner,Throne on a side,Face-off")]
     [InlineData("evangelist", "Converting")]
+    [InlineData("witness", "Converting")]
     [InlineData("tafl-king", "Escape,Berserk")]
     [InlineData("swede", "Berserk")]
     [InlineData("knight", "")]

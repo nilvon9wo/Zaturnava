@@ -279,8 +279,9 @@ public static class GrandLegionsRules
             Converters =
             [
                 GrandLegionsPieces.Evangelist, GrandLegionsPieces.Missionary, GrandLegionsPieces.Abbot,
-                GrandLegionsPieces.Apostle, GrandLegionsPieces.Prophet,
+                GrandLegionsPieces.Apostle, GrandLegionsPieces.Prophet, GrandLegionsPieces.Witness,
             ],
+            ConverterReaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(GrandLegionsPieces.Witness, 1),
             Fleers = [GrandLegionsPieces.TaflKing],
             Mercenaries =
             [

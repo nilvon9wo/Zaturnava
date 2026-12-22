@@ -231,6 +231,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Courier | One square in any direction | — | — | 9 | — / — |
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
 | Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward | One colour (by its move) | → King (Checkers) on the last rank | 4 | — / — |
+| Witness | One square in any direction; never takes | — | [Conversion, one piece each way](#the-witness) | 8 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
 Chaturaji 2027.
@@ -482,7 +483,7 @@ A leader, row 48 of the sheet. The designer added it on 2026-11-19, with its nam
 program filled in the columns left open (*Proposed*). It steps as the Western King does, one square in any
 direction, but never takes.
 
-**Conversion**, as in Othello. After it moves, each unbroken line of enemy pieces that runs from next to it
+**Conversion**, inspired by Othello, which has no such piece. After it moves, each unbroken line of enemy pieces that runs from next to it
 to another of its player's pieces becomes its player's. A line runs in any of the eight directions, and its pieces
 stay where they stand (*Stated*: the sheet). A line converts only if:
 
@@ -557,6 +558,36 @@ Their values, by the sheet's columns:
 - The Prophet, at 89, is now the dearest piece, so a game's budget cap (every square of a kingdom at the dearest
   piece's price) rises with it: from 78 a square to 89.
 
+### The Witness
+
+An infantry piece added on 2026-12-22 at the designer's word (issue #740): "some weak 'Othello' pieces, only able to
+convert one piece at a time". Othello-inspired, as the Evangelist is, so Desdemona drafts and is dealt it; it came
+with [edition](#editions) 34, row 58 of the sheet. *Stated*:
+
+- it steps as the King does, onto an empty square, and never takes;
+- an enemy piece directly between it and a piece of its own player's is converted: one piece in each direction, never
+  a line of two or more, though several directions may convert at once;
+- only pieces that are not leaders are converted; they keep their moves and powers, and a conversion sets off no
+  other.
+
+As the Evangelist's, any other piece of its own player's that moves to hold an enemy against a Witness standing
+converts that enemy just the same (*Proposed*: "Everything the same" held for the Evangelist's kin). Its symbol is an
+eye, its letters "Wi".
+
+Its value, by the sheet's columns:
+
+| Piece | Leader | Reach | Premium | Powers | Limits | Value |
+|---|---|---|---|---|---|---|
+| Witness | 0 | 8 | 1 | +3 | −4 | 8 |
+
+- **Reach:** the King's; **premium:** the far-edge promotion every infantry piece has.
+- **Limits:** the Evangelist's: it never takes, and needs a piece of its own player's to convert (−4).
+- **Powers:** the Evangelist's factors, but a single piece converted, about half a line's 15 points: 1 in 8 × 1 in 2 ×
+  4 in 5 × 7 × 8 = 2.8, so +3 (*Proposed*).
+- At 8 it costs what the Western Pawn does, and less than the Courier (9), which steps as it does and takes. It is
+  dealt as a strong piece of the infantry (the designer: "a core (or maybe strong) infantry piece"), as dearer than the
+  core's 3 to 4.
+
 ### The Shogi Knight
 
 Shogi's Keima, row 49 of the sheet, added on 2026-11-20 at the designer's word, the one piece of the families'
@@ -589,7 +620,7 @@ A game stored before these pieces came must replay as it was played, and an army
 the pieces there are. So every piece carries the edition it came in (0 for the catalogue as it was, 1 for
 the four Checkers and Tafl pieces, 4 for the Berolina Pawn, the Manchu Chariot and the Courier, 11 for the
 Evangelist, 24 for the Missionary, the Abbot, the Apostle and the Prophet, 28 for Shogi's King, Rook and Bishop, 30 for Janggi's
-Chariot), and every
+Chariot, 34 for the Witness), and every
 game records the edition it was started in. A game deals and offers only the pieces of
 its edition or before; a game started before editions were recorded is of edition 0. New games are of the
 latest edition.

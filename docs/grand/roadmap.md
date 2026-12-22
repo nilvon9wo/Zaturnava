@@ -171,7 +171,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   |---|---|---|---|---|---|
   | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle | the rest | Prophet | Silver General |
   | Heavy | Dragon Horse, Rook, Janggi Chariot (from edition 32; cheap before, for want of a tier named when it came, the user, 2026-12-20: "Why is Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?") | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon | Lance |
-  | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn | — | Courier, Western Pawn | Shogi Pawn, Xiangqi Advisor |
+  | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn, Witness (from edition 34, as it came) | — | Courier, Western Pawn | Shogi Pawn, Xiangqi Advisor |
   | Cavalry | Camel, Horse, Janggi Elephant | Zebra, Knight | the rest | Knightrider | Xiangqi Elephant |
   | Artillery | Janggi Cannon, Grasshopper | Xiangqi Cannon (from edition 32; the user, 2026-12-20: "let's go ahead and make Cannon (X) strong instead of 'core'") | the rest | — | — |
 

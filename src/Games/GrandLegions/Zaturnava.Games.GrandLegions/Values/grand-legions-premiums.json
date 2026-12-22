@@ -13,5 +13,6 @@
   "berolina-pawn": 3,
   "courier": 1,
   "shogi-rook": 1,
-  "shogi-bishop": 1
+  "shogi-bishop": 1,
+  "witness": 1
 }

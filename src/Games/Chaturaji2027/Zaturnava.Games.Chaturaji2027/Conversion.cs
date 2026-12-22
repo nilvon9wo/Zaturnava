@@ -15,12 +15,16 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// none of them a leader (<paramref name="leaders"/>). Any piece of the converter's own player may close the line on a
 /// converter standing (the user, 2026-12-04: the same "as if the piece which was arriving ... was the piece that was
 /// standing"; "There only needs to be one of any of those pieces"); an ally's may not, which would be "inconsistent
-/// with how the Evangelist worked when it moved before and also be ambiguous towards the resulting conversion".
+/// with how the Evangelist worked when it moved before and also be ambiguous towards the resulting conversion". A
+/// converter of <paramref name="reaches"/> converts only a line no longer than its reach there (the Witness, the user's
+/// issue #740: "If an opposing piece is directly between the Witness and a friendly piece, it converts that opposing
+/// piece. Only one opposing piece can be converted per direction").
 /// </summary>
 internal sealed class Conversion(
     SquareGridTopology grid,
     ImmutableHashSet<PieceKindId> converters,
-    ImmutableHashSet<PieceKindId> leaders
+    ImmutableHashSet<PieceKindId> leaders,
+    ImmutableDictionary<PieceKindId, int> reaches
 )
 {
     private static readonly ImmutableList<Direction> Ways =
@@ -38,6 +42,7 @@ internal sealed class Conversion(
     private readonly SquareGridTopology _grid = grid;
     private readonly ImmutableHashSet<PieceKindId> _converters = converters;
     private readonly ImmutableHashSet<PieceKindId> _leaders = leaders;
+    private readonly ImmutableDictionary<PieceKindId, int> _reaches = reaches;
 
     /// <summary>
     /// The cells of the pieces <paramref name="mover"/>, just moved to <paramref name="cell"/> of
@@ -57,17 +62,23 @@ internal sealed class Conversion(
                     { } end
                 )
             && end.Owner == mover.Owner
-            && this.ConverterOf(mover, end) is { } converter
+            && this.ConverterOf(mover, end, line.Count) is { } converter
                 ? line.Select(each => (each, converter.Owner))
                 : []
         ),
     ];
 
-    /// <summary>The converter of the two, the mover first; none, if neither is one.</summary>
-    private Piece? ConverterOf(Piece mover, Piece end) =>
-        this._converters.Contains(mover.Kind) ? mover
-        : this._converters.Contains(end.Kind) ? end
+    /// <summary>
+    /// The converter of the two that reaches a line of <paramref name="length"/>, the mover first; none, if neither.
+    /// </summary>
+    private Piece? ConverterOf(Piece mover, Piece end, int length) =>
+        this.Reaches(mover, length) ? mover
+        : this.Reaches(end, length) ? end
         : null;
+
+    /// <summary>Whether the piece converts, and a line of <paramref name="length"/> pieces is in its reach.</summary>
+    private bool Reaches(Piece piece, int length) =>
+        this._converters.Contains(piece.Kind) && length <= this._reaches.GetValueOrDefault(piece.Kind, int.MaxValue);
 
     /// <summary>
     /// <paramref name="line"/>, the enemy pieces met so far going <paramref name="way"/> from <paramref name="at"/>,

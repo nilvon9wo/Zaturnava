@@ -830,6 +830,8 @@ public sealed class QuickArmyTest
     }
 
     [Theory]
+    [InlineData(GrandLegionsPieces.WitnessAdded, "abbot|apostle|evangelist|missionary|prophet|witness")]
+    [InlineData(GrandLegionsPieces.WitnessAdded - 1, "abbot|apostle|evangelist|missionary|prophet")]
     [InlineData(GrandLegionsPieces.ConvertersAdded, "abbot|apostle|evangelist|missionary|prophet")]
     [InlineData(GrandLegionsPieces.ConvertersAdded - 1, "evangelist")]
     public void OfFamily_ForOthello_IsTheEvangelistAndItsKinFromTheirEdition(int edition, string expected)
