@@ -109,7 +109,7 @@ public sealed class GrandLegionsPiecesTest
 
         // Assert
         Assert.Equal(
-            "bishop:Bishop,cannon:Cannon,elephant:Elephant,king:King,pawn:Pawn,rook:Rook,"
+            "bishop:Bishop,cannon:Cannon,checker:Man,elephant:Elephant,king:King,pawn:Pawn,rook:Rook,"
                 + "star:Fairy/General/Gold/Silver,sword:Soldier",
             string.Join(
                 ',',
@@ -303,8 +303,9 @@ public sealed class GrandLegionsPiecesTest
         // Assert
         Assert.Equal(
             // the Man infantry since 2026-12-18, artillery before; Shogi's King, Rook and Bishop since 2026-12-19;
-            // Janggi's Chariot since 2026-12-20; the Witness, infantry, since 2026-12-22
-            (57, 15, 14, 13, 12, 3),
+            // Janggi's Chariot since 2026-12-20; the Witness, infantry, since 2026-12-22; the Draughts Man and King
+            // since 2026-12-23
+            (59, 16, 15, 13, 12, 3),
             (
                 GrandLegionsPieces.ById.Count,
                 counts[PieceClass.Leader],
@@ -394,34 +395,37 @@ public sealed class GrandLegionsPiecesTest
     }
 
     [Theory]
-    [InlineData("tafl-king", 71, 74, 68, 68)]
-    [InlineData("swede", 11, 14, 7, 7)]
-    [InlineData("checkers-king", 64, 67, 63, 72)]
-    [InlineData("man", 54, 4, 3, 4)]
-    [InlineData("rook", 14, 14, 14, 14)]
+    [InlineData("tafl-king", 71, 74, 68, 68, 68)]
+    [InlineData("swede", 11, 14, 7, 7, 7)]
+    [InlineData("checkers-king", 64, 67, 63, 72, 63)]
+    [InlineData("man", 54, 4, 3, 4, 3)]
+    [InlineData("rook", 14, 14, 14, 14, 14)]
     public void ValueAt_WhenThePieceWasRepricedOrNot_IsItsEarlierValueInAnEarlierGame(
         string kind,
         int before,
         int since,
         int unrevised,
+        int revised,
         int now
     )
     {
         // Arrange - the pieces that take several in one move, repriced in edition 5, again by what they earned in
-        // edition 26 (the Man's 3 before its premium), and again for their new moves in edition 35 (the Man jumping
-        // backward too, the King flying: the user's issue #742); the Rook, never
+        // edition 26 (the Man's 3 before its premium), again for their new moves in edition 35 (the Man jumping
+        // backward too, the King flying: the user's issue #742), and back again in edition 39, as those moves went to
+        // the Draughts Man and King; the Rook, never
         GrandPiece piece = GrandLegionsPieces.ById[new PieceKindId(kind)];
 
         // Act
-        (int Before, int Since, int Unrevised, int Later) values = (
+        (int Before, int Since, int Unrevised, int Revised, int Later) values = (
             piece.ValueAt(GrandLegionsPieces.MultipleCapturesRepriced - 1),
             piece.ValueAt(GrandLegionsPieces.MultipleCapturesRepriced),
             piece.ValueAt(GrandLegionsPieces.CheckersRevised - 1),
+            piece.ValueAt(GrandLegionsPieces.DraughtsAdded - 1),
             piece.ValueAt(int.MaxValue)
         );
 
         // Assert
-        Assert.Equal((before, since, unrevised, now), values);
+        Assert.Equal((before, since, unrevised, revised, now), values);
     }
 
     [Fact]

@@ -289,7 +289,15 @@ public static class GrandLegionsRules
             Encirclements =
             [
                 new Encirclement("Tafl", [GrandLegionsPieces.TaflKing, GrandLegionsPieces.Swede], false, Fewest: 1),
-                new Encirclement("Checkers", [GrandLegionsPieces.Man, GrandLegionsPieces.CheckersKing], true, 2),
+                new Encirclement(
+                    "Checkers",
+                    [
+                        GrandLegionsPieces.Man, GrandLegionsPieces.CheckersKing, GrandLegionsPieces.DraughtsMan,
+                        GrandLegionsPieces.DraughtsKing,
+                    ],
+                    true,
+                    2
+                ),
             ],
             Mercenaries =
             [

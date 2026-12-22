@@ -6,6 +6,23 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-23
+
+- **Checkers and Draughts, side by side** (the user, 2026-12-23; edition 39). *Stated*: "rather than complete
+  replacing the old checker pieces with more power pieces (as you just did), we actually want to suppliment them, so
+  we have two infantry: (Cheap) Standard Man who cannot capture backwards; (Core) Backward-Capturing Man who can
+  capture backwards ... and two leaders: Standard King - can move both backwards and forwards (like before); Flying
+  King - can move over multiple squares and capture over distance"; "Standard Man and Backward-Capturing Man, when
+  eligible for promotion to King can be promoted to either King"; "Palamedes, the checkers purist, can use any checker
+  piece"; of the Flying King's tier, "evaluate whether that makes sense if the piece is given a price which represents
+  its abilities -- which we still need to remember limits it to one colour square". *Done*: the Man (Checkers) and
+  King (Checkers) move and are priced again as before edition 35 (4 and 63 on the board), the Man a cheap outlier; the
+  new Man (Draughts), core, 5, and King (Draughts), strong, 72, move as they did from 35 (*Proposed*: the names, after
+  English Checkers and International Draughts, whose pieces these are). Each Man promotes into either King. A
+  promotion's premium counts only pieces of the game's edition, so no earlier Man is repriced. The Draughts King's
+  tier follows its price ([pieces.md](grand/pieces.md#jumping-and-custody)); measuring it in play, and the bots'
+  choice of King, are backlog rows.
+
 ## Asked 2026-12-22
 
 - **"With lifts" after the card's buttons** (the user's report 4ecb617e, #725; part of "Buying lifts, made plain").

@@ -178,7 +178,9 @@ public static class QuickArmy
     /// so below the core leaders and heavies, are cheap outliers. From <see cref="TieredEdition"/>, the Zebra, the
     /// Knight, the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn are <see cref="Strong"/>, core
     /// before; from <see cref="StrongCannonEdition"/>, the Xiangqi Cannon too (the user, 2026-12-20: "let's go ahead
-    /// and make Cannon (X) strong instead of 'core'"), and the Janggi Chariot is core.
+    /// and make Cannon (X) strong instead of 'core'"), and the Janggi Chariot is core. From
+    /// <see cref="GrandLegionsPieces.DraughtsAdded"/>, the Draughts Man is core, the Checkers Man a cheap outlier (the
+    /// user, 2026-12-23: "(Cheap) Standard Man ... (Core) Backward-Capturing Man").
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Core =
     [
@@ -187,7 +189,7 @@ public static class QuickArmy
         GrandLegionsPieces.Camel, GrandLegionsPieces.Horse, GrandLegionsPieces.JanggiElephant,
         GrandLegionsPieces.DragonHorse, GrandLegionsPieces.Rook, GrandLegionsPieces.JanggiChariot,
         GrandLegionsPieces.JanggiGuard, GrandLegionsPieces.JanggiSoldier, GrandLegionsPieces.Courtier,
-        GrandLegionsPieces.MakrukPawn, GrandLegionsPieces.XiangqiSoldier, GrandLegionsPieces.Man,
+        GrandLegionsPieces.MakrukPawn, GrandLegionsPieces.XiangqiSoldier, GrandLegionsPieces.DraughtsMan,
         GrandLegionsPieces.JanggiCannon, GrandLegionsPieces.Grasshopper,
     ];
 
@@ -221,14 +223,16 @@ public static class QuickArmy
     /// as Prophet"); and from <see cref="StrongCannonEdition"/> the Xiangqi Cannon; and the Witness, which came with
     /// <see cref="GrandLegionsPieces.WitnessAdded"/> (the user's issue #740: "possibly priced as a core (or maybe
     /// strong) infantry piece"; at 8, dearer than the core infantry's 3 to 4); and from
-    /// <see cref="GrandLegionsPieces.CheckersRevised"/> the Checkers King, flying, at 72 dearer than the core leaders
-    /// (70 at most) and among the strong (72 to 78), a cheap outlier before (Proposed, by its price; the user's issue
-    /// #742).
+    /// <see cref="GrandLegionsPieces.CheckersRevised"/> till <see cref="GrandLegionsPieces.DraughtsAdded"/> the Checkers
+    /// King, flying, at 72 dearer than the core leaders (70 at most) and among the strong (72 to 78), a cheap outlier
+    /// before and after (Proposed, by its price; the user's issue #742); and from
+    /// <see cref="GrandLegionsPieces.DraughtsAdded"/> the Draughts King, flying in its stead (the user, 2026-12-23:
+    /// "Flying King should be a more expensive piece ... I'm leaning strong").
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Strong =
     [
         GrandLegionsPieces.Abbot, GrandLegionsPieces.DragonKing, GrandLegionsPieces.Missionary,
-        GrandLegionsPieces.FairyGeneral, GrandLegionsPieces.Apostle, GrandLegionsPieces.CheckersKing,
+        GrandLegionsPieces.FairyGeneral, GrandLegionsPieces.Apostle, GrandLegionsPieces.DraughtsKing,
         GrandLegionsPieces.Queen, GrandLegionsPieces.ManchuChariot, GrandLegionsPieces.Chancellor,
         GrandLegionsPieces.DragonBishop,
         GrandLegionsPieces.Noble, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
@@ -272,11 +276,18 @@ public static class QuickArmy
     private const double WeakShare = 0.05;
 
     /// <summary>
+    /// The core before <see cref="GrandLegionsPieces.DraughtsAdded"/>: the Man in it, which jumped backward then; no
+    /// Draughts Man yet.
+    /// </summary>
+    private static readonly ImmutableHashSet<PieceKindId> CoreBeforeDraughts =
+        Core.Remove(GrandLegionsPieces.DraughtsMan).Add(GrandLegionsPieces.Man);
+
+    /// <summary>
     /// The core before <see cref="StrongCannonEdition"/>: the Xiangqi Cannon in it, the Janggi Chariot not, a cheap
     /// outlier then for want of a tier named.
     /// </summary>
     private static readonly ImmutableHashSet<PieceKindId> CoreBeforeStrongCannon =
-        Core.Add(GrandLegionsPieces.XiangqiCannon).Remove(GrandLegionsPieces.JanggiChariot);
+        CoreBeforeDraughts.Add(GrandLegionsPieces.XiangqiCannon).Remove(GrandLegionsPieces.JanggiChariot);
 
     /// <summary>
     /// The core before <see cref="TieredEdition"/>: the Zebra, the Knight, the Chancellor, the Dragon Bishop, the
@@ -307,15 +318,21 @@ public static class QuickArmy
             < GrandLegionsPieces.TaflAndCheckersRepriced => CoreBeforeRepricing,
             < TieredEdition => CoreBeforeTiers,
             < StrongCannonEdition => CoreBeforeStrongCannon,
+            < GrandLegionsPieces.DraughtsAdded => CoreBeforeDraughts,
             _ => Core,
         };
 
-    /// <summary>The piece's tier in a game of <paramref name="edition"/>; none before it was tiered.</summary>
+    /// <summary>
+    /// The piece's tier in a game of <paramref name="edition"/>; none before it was tiered. The Checkers King is strong
+    /// while it flew (<see cref="GrandLegionsPieces.CheckersRevised"/> till
+    /// <see cref="GrandLegionsPieces.DraughtsAdded"/>).
+    /// </summary>
     public static DealingTier? TierAt(int edition, PieceKindId piece) =>
         edition < TieredEdition ? null
         : CoreAt(edition).Contains(piece) ? DealingTier.Core
-        : Strong.Contains(piece) && (piece != GrandLegionsPieces.CheckersKing
-            || edition >= GrandLegionsPieces.CheckersRevised) ? DealingTier.Strong
+        : Strong.Contains(piece) || (piece == GrandLegionsPieces.CheckersKing
+            && edition is >= GrandLegionsPieces.CheckersRevised and < GrandLegionsPieces.DraughtsAdded)
+            ? DealingTier.Strong
         : Rare.Contains(piece) ? DealingTier.Rare
         : Weak.Contains(piece) ? DealingTier.Weak
         : DealingTier.Cheap;
