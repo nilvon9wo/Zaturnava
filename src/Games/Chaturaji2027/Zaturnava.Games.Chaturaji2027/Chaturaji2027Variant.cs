@@ -246,6 +246,12 @@ public sealed record Chaturaji2027Variant(
     public ImmutableHashSet<PieceKindId> Fleers { get; init; } = [];
 
     /// <summary>
+    /// How the families of pieces that hem an enemy in, and take it where it stands, do so (the Tafl and Checkers
+    /// pieces): none, unless set (<see cref="Execution"/>).
+    /// </summary>
+    public ImmutableList<Encirclement> Encirclements { get; init; } = [];
+
+    /// <summary>
     /// The kinds whose pieces, leaders too, start as mercenaries (the Shogi pieces): none, unless set
     /// (<see cref="Mercenaries"/>).
     /// </summary>

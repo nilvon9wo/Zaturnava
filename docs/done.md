@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-22
 
+- **Tafl and Checkers: execution** (the user's issues #741 and #742; edition 38). *Stated*: an enemy whose "four
+  orthogonally adjacent positions are occupied by either: Friendly Tafl pieces; or The board boundary" (Tafl), or
+  whose "diagonal escape positions are blocked", "At least TWO friendly checker pieces" (Checkers), may be executed:
+  "No pieces move", "One available piece action permits one execution", "Each execution must use a different
+  activating" piece, "The ability remains available even when the activating checker is immobilized". *Done*: a new
+  action, `ExecuteAction`, offered at the piece acting, as a move of its kind (`Execution`, `Encirclement`); the turn's
+  executioners kept in `GameState.Executioners`. "Friendly" is the player's team, as for custody (*Proposed*); the
+  piece acting is of an army the player commands.
 - **Witness, an Othello-inspired infantry piece** (the user's issue #740; edition 34). *Stated*: "some weak 'Othello'
   pieces, only able to convert one piece at a time ... The Witness moves (like a King) onto an empty square. If an
   opposing piece is directly between the Witness and a friendly piece, it converts that opposing piece. Only one
@@ -17,6 +25,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
   of one (`Chaturaji2027Variant.ConverterReaches`); priced 8 by the sheet's columns (reach 8, premium 1, powers +3,
   limits −4; row 58), dealt as strong infantry; an eye for its symbol, "Wi" its letters. Its card tells and draws a
   single piece converted.
+- **Tafl: shieldwall** (the user's issue #741; edition 37). *Stated*: two enemy pieces or more along an edge,
+  "bracketed at both ends by friendly pieces, or by a friendly piece at one end and a board corner at the other",
+  each with "a friendly piece occupying the square immediately inward", all taken by the move that completes it.
+  *Done*: by a custodian that moves, as one of the brackets or inward pieces (`Custody.ShieldwallTakenBy`); a corner
+  cell anchors whatever stands on it (*Proposed*, as Hnefatafl's corners).
+- **Tafl: edge and corner custody** (the user's issue #741; edition 36). *Stated*: "An enemy piece can be captured
+  when it is trapped between a moving friendly Tafl piece and ... The board boundary on the opposite side"; "Corners
+  can also serve as hostile supporting positions". *Done*: a custodian that moves takes an enemy with the edge, or an
+  empty corner cell, just beyond it; the edge holds only for the custodian that moves (`Custody.EdgeEdition`).
 - **Checkers: backward captures and flying Kings** (the user's issue #742; edition 35). *Stated*: "Ordinary checker
   men should be permitted to capture enemy pieces both forward and backward", "Ordinary movement remains
   forward-only"; "Checker kings should adopt the flying-king movement rules used in International Draughts".
@@ -24,8 +41,8 @@ only in part, what is left is in the backlog, and its history here. The playtest
   jumps the first piece on a diagonal however far, landing on any empty cell beyond (`MovementRule.FlyingJump`). A
   piece whose moves changed keeps its old moves in a game of an earlier edition (`GrandPiece.MovedBefore`,
   `Chaturaji2027Variant.EarlierMovementOf`), so old games replay. Repriced by the sheet: the King 72 (reach 13, 4
-  before), dealt as a strong leader, cheap before; the Man 5 (+1 for its powers). The encirclement execution is left
-  ([backlog](backlog.md)).
+  before), dealt as a strong leader, cheap before; the Man 5 (+1 for its powers). The encirclement
+  execution followed, in edition 38.
 
 - **A piece that changed sides goes home to its new kingdom** (the user's reports 38e3ee80 and 83f9b455; #729,
   #739; edition 33). *Stated*: "Like hiring a mercenary, a converted piece should escape to my palace or at least my

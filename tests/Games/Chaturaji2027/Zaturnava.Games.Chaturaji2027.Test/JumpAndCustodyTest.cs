@@ -379,6 +379,118 @@ public sealed class JumpAndCustodyTest
         Assert.Empty(transition.Events.OfType<PieceCaptured>());
     }
 
+    [Theory]
+    [InlineData("edge", 36, "6")]
+    [InlineData("edge", 35, "")]
+    [InlineData("corner", 36, "6")]
+    [InlineData("side", 36, "")]
+    [InlineData("boat", 36, "")]
+    public void Apply_WhenACustodianMovesToHoldAnEnemyAgainstTheEdgeOrACorner_TakesItFromTheEdition(
+        string held,
+        int edition,
+        string expected
+    )
+    {
+        // Arrange - the user's issue #741: "An enemy piece can be captured when it is trapped between a moving friendly
+        // Tafl piece and ... The board boundary on the opposite side"; "Corners can also serve as hostile supporting
+        // positions". Yellow's Horse on a2: the Elephant goes c2 to b2, the edge beyond the Horse; or a4 to a3, the
+        // empty corner a1 beyond it. Or Yellow's Horse on a3: the Elephant goes a5 to a4, a2 beyond it empty, but no
+        // corner. Or Black's Boat, no custodian, goes c3 to b2, the edge beyond the Horse on a2
+        (CellId from, CellId to, CellId horse, Piece mover) = held switch
+        {
+            "edge" => (Cell(2, 1), Cell(1, 1), Cell(0, 1), BlackElephant),
+            "corner" => (Cell(0, 3), Cell(0, 2), Cell(0, 1), BlackElephant),
+            "side" => (Cell(0, 4), Cell(0, 3), Cell(0, 2), BlackElephant),
+            _ => (Cell(2, 2), Cell(1, 1), Cell(0, 1), BlackBoat),
+        };
+        GameState state = BlackToMove(
+            held == "boat" ? BoatDie : ElephantDie,
+            (from, mover),
+            (horse, FirstHorse)
+        ) with
+        {
+            Edition = edition,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, from, to));
+
+        // Assert
+        Assert.Equal(expected, Captured(transition));
+    }
+
+    [Theory]
+    [InlineData("bracketed", 37, "6,7")]
+    [InlineData("bracketed", 36, "")]
+    [InlineData("on the corner", 37, "6,7")]
+    [InlineData("empty corner", 37, "6,7")]
+    [InlineData("inward", 37, "6,7")]
+    [InlineData("one unsupported", 37, "")]
+    [InlineData("no anchor", 37, "")]
+    [InlineData("alone", 37, "6")]
+    [InlineData("boat", 37, "")]
+    public void Apply_WhenACustodianMovesToCloseAShieldwall_TakesTheWholeRowFromTheEdition(
+        string wall,
+        int edition,
+        string expected
+    )
+    {
+        // Arrange - the user's issue #741: "At least two enemy pieces occupy consecutive squares along the same board
+        // edge", "bracketed at both ends by friendly pieces, or by a friendly piece at one end and a board corner at
+        // the other", "Every enemy piece in the formation has a friendly piece occupying the square immediately
+        // inward". Yellow's Horses on c1 and d1, Black's Pawns on b1, c2 and d2, the Elephant going e3 to e1; or the
+        // Horses on a1 and b1, the Pawns on a2 and b2, the Elephant going c3 to c1; or the Horses on b1 and c1, a1
+        // empty, the Pawns on b2 and c2, the Elephant going d3 to d1; or the Pawns on b1, e1 and c2, the Elephant
+        // going d4 to d2, inward of d1; or as first, but no Pawn on d2, or none on b1; or a Horse on d1 alone, a Pawn
+        // on c1 (custody, not a wall); or Black's Boat, no custodian, going f2 to e1
+        (CellId, Piece)[] horses = wall switch
+        {
+            "on the corner" => Horses(Cell(0, 0), Cell(1, 0)),
+            "empty corner" => Horses(Cell(1, 0), Cell(2, 0)),
+            "alone" => [(Cell(3, 0), FirstHorse)],
+            _ => Horses(Cell(2, 0), Cell(3, 0)),
+        };
+        (CellId, Piece)[] pawns = wall switch
+        {
+            "on the corner" => Pawns(Cell(0, 1), Cell(1, 1)),
+            "empty corner" => Pawns(Cell(1, 1), Cell(2, 1)),
+            "inward" => Pawns(Cell(1, 0), Cell(4, 0), Cell(2, 1)),
+            "one unsupported" => Pawns(Cell(1, 0), Cell(2, 1)),
+            "no anchor" => Pawns(Cell(2, 1), Cell(3, 1)),
+            "alone" => Pawns(Cell(2, 0)),
+            _ => Pawns(Cell(1, 0), Cell(2, 1), Cell(3, 1)),
+        };
+        (CellId from, CellId to) = wall switch
+        {
+            "on the corner" => (Cell(2, 2), Cell(2, 0)),
+            "empty corner" => (Cell(3, 2), Cell(3, 0)),
+            "inward" => (Cell(3, 3), Cell(3, 1)),
+            "boat" => (Cell(5, 1), Cell(4, 0)),
+            _ => (Cell(4, 2), Cell(4, 0)),
+        };
+        GameState state = BlackToMove(
+            wall == "boat" ? BoatDie : ElephantDie,
+            [.. horses, .. pawns, (from, wall == "boat" ? BlackBoat : BlackElephant)]
+        ) with
+        {
+            Edition = edition,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, from, to));
+
+        // Assert
+        Assert.Equal(expected, Captured(transition));
+    }
+
+    /// <summary>Yellow's two Horses, on the cells given.</summary>
+    private static (CellId, Piece)[] Horses(CellId first, CellId second) =>
+        [(first, FirstHorse), (second, SecondHorse)];
+
+    /// <summary>Black's Pawns, on the cells given, each its own.</summary>
+    private static (CellId, Piece)[] Pawns(params CellId[] cells) =>
+        [.. cells.Select((cell, index) => (cell, BlackPawn with { Id = new PieceId(20 + index) }))];
+
     [Fact]
     public void GuideOf_WhenTheKindTakesByCustody_TellsSo()
     {

@@ -37,3 +37,25 @@ the leader, as now, or fewer); (c) both; (d) neither.
 
 Until answered: nothing changes. Wanted: a choice, and whether "no piece allowed to leave" counts pieces already
 taken, or only those on the board.
+
+## Q6. Tafl's complete encirclement: what is enclosed? (2026-12-22)
+
+Issue #741, §4, says an enemy group is enclosed when "there is no orthogonally connected route from the group to the
+board edge through unoccupied squares", but also that "Board boundaries may form part of the perimeter". These
+conflict: if reaching the edge is an escape, the edge cannot be part of the wall.
+
+Choices:
+
+- (a) as Copenhagen Hnefatafl: enclosed when no route reaches the edge. The edge is never part of the wall.
+- (b) enclosed when the wall of the capturer's pieces, with the edge, cuts the group off from some larger part of the
+  board. That needs a rule for which side counts as "inside".
+- (c) something else.
+
+Also wanted:
+
+- Whose pieces may form the wall: Tafl pieces only, any of the capturer's, or the team's?
+- Is a route through a third player's pieces open or closed?
+- Is a group of several armies' pieces taken together, and an ally's piece inside it too?
+
+Until answered: no encirclement capture. Edge and corner custody (edition 36) and the shieldwall (edition 37) are
+done.

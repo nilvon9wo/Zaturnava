@@ -283,6 +283,14 @@ public static class GrandLegionsRules
             ],
             ConverterReaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(GrandLegionsPieces.Witness, 1),
             Fleers = [GrandLegionsPieces.TaflKing],
+            // the user's issues #741 (Tafl: "all four orthogonally adjacent positions are occupied by either: Friendly
+            // Tafl pieces; or The board boundary") and #742 (Checkers: "all of its available diagonal escape positions
+            // are blocked", "At least TWO friendly checker pieces must participate")
+            Encirclements =
+            [
+                new Encirclement("Tafl", [GrandLegionsPieces.TaflKing, GrandLegionsPieces.Swede], false, Fewest: 1),
+                new Encirclement("Checkers", [GrandLegionsPieces.Man, GrandLegionsPieces.CheckersKing], true, 2),
+            ],
             Mercenaries =
             [
                 .. GrandLegionsPieces.Catalogue

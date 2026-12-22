@@ -356,6 +356,38 @@ one, it captures it; every piece so held about it at once. The cooperating piece
 - a piece of an army they command;
 - from [edition 8](#editions), an ally's piece (*Stated*, playtest 2026-11-15, B7).
 
+**The edge and the corners**, from edition 36 (*Stated*, the user's issue #741, 2026-12-22: "An enemy piece can be
+captured when it is trapped between a moving friendly Tafl piece and ... The board boundary on the opposite side";
+"Corners can also serve as hostile supporting positions"). A custodian that moves next to an enemy with the board's
+edge just beyond it, or an empty corner cell, takes it, as if a cooperating piece stood there. The edge holds only for
+the custodian that moves: it "does not become an independently hostile square", so a piece of its team closing on a
+custodian standing still needs the custodian on the far side.
+
+**The shieldwall**, from edition 37 (*Stated*, issue #741, "inspired by traditional Hnefatafl shieldwall
+captures"). A custodian that moves takes, all at once, two enemy pieces or more in an unbroken row along an edge
+when:
+
+- each end of the row has a piece of its team just beyond it, or one end has and the other is the board's corner
+  (the row reaching the corner, or a corner cell, whatever stands on it, beyond it);
+- each enemy in the row has a piece of its team just inward of it;
+- the custodian is one of those pieces, at an end or inward.
+
+Its player takes them. A piece custody takes in the same move is taken once.
+
+**Execution**, from edition 38 (*Stated*, issues #741 and #742). An enemy is hemmed in when every neighbour that
+counts is off the board or holds a piece of the family of the player's team:
+
+| Family | Pieces | Neighbours that count | Pieces needed |
+|---|---|---|---|
+| Tafl | Tafl King, Swede | the four orthogonal | one at least (a corner leaves two) |
+| Checkers | Man, Checkers King | the four diagonal | two at least, so never one in a corner |
+
+Only pieces of that family count; a ring of mixed families hems in nothing. As its move, one of the ring, of an
+army the player commands, may take the enemy where it stands: nothing moves, and the piece need not be able to move
+itself. It uses a die that moves its kind, or is the turn's move without dice; each piece executes once a turn at
+most, so two dice may execute twice by two pieces. It is never automatic. A new action, `execute`, names the piece
+acting (`cell`) and the enemy (`target`).
+
 **Berserk**, from edition 8 (*Stated*, B7): while an enemy holds the custodian's throne, it captures any piece,
 friend or foe, held so between it and any other piece.
 

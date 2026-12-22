@@ -857,6 +857,7 @@ internal static class GameViews
             (RetireAction, _, _) => "Retire from the game: taking your Raja will score no one",
             (FaceOffAction faceOff, _, _) => FaceOffOf(snapshot, faceOff),
             (FleeAction flee, _, _) => FleeOf(snapshot, flee),
+            (ExecuteAction execute, _, _) => ExecutionOf(snapshot, execute),
             (HireAction hire, _, _) => HireOf(snapshot, hire),
             (DeployAction deploy, _, _) =>
                 $"{HiredOf(snapshot, deploy)}, to {snapshot.Rules.Topology.NameOf(deploy.Home)}",
@@ -893,6 +894,15 @@ internal static class GameViews
         Piece piece = snapshot.State.Position.PieceAt(flee.Cell)!; // a flight is offered only from a piece's cell
         return $"Escape the board with {rules.NameOf(piece.Owner)}'s {rules.NameOf(piece.Kind)}, from "
             + $"{rules.Topology.NameOf(flee.Cell)}: no one can take it until it comes back";
+    }
+
+    /// <summary>"Execute Yellow's Horse on d4, hemmed in: no piece moves".</summary>
+    private static string ExecutionOf(GameSnapshot snapshot, ExecuteAction execute)
+    {
+        IRulesApplying rules = snapshot.Rules;
+        Piece target = snapshot.State.Position.PieceAt(execute.Target)!; // an execution names a piece on the board
+        return $"Execute {rules.NameOf(target.Owner)}'s {rules.NameOf(target.Kind)} on "
+            + $"{rules.Topology.NameOf(execute.Target)}, hemmed in: no piece moves";
     }
 
     /// <summary>"Face-off: your General (Janggi) on e1 and Yellow's Raja on e8, each taken by the other's side".

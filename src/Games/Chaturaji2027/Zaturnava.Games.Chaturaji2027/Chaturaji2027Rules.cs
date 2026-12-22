@@ -132,6 +132,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private readonly Custody _custody;
     private readonly Conversion _conversion;
     private readonly Flight _flight;
+    private readonly Execution _execution;
     private readonly Mercenaries _mercenaries;
     private readonly PalaceSteps _palaceSteps;
     private readonly PalaceSlides _palaceSlides;
@@ -253,6 +254,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             this._variant.ConverterReaches
         );
         this._flight = new Flight(this._grid, this._variant.Width, this._variant.Height, this._variant.Fleers);
+        this._execution = new Execution(this._grid, this._variant.Encirclements);
         this._mercenaries = new Mercenaries(
             this._grid,
             this._variant.Mercenaries,
@@ -1096,6 +1098,18 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             .Select(power => power.Power);
     }
 
+    /// <summary>How a piece of <paramref name="ring"/>'s family executes, for people (<see cref="Execution"/>).
+    /// </summary>
+    private static string Executes(Encirclement ring) =>
+        $"Execution: an enemy whose every {(ring.IsDiagonal ? "diagonal" : "orthogonal")} neighbour is off the board "
+        + $"or holds a {ring.Family} piece of your team"
+        + (ring.Fewest > 1 ? $", {ring.Fewest} of them at least," : ",")
+        + " is hemmed in. As its move, one of those next to it, of an army you command, may take it where it stands; "
+        + "nothing moves, and it need not be able to move. Each piece executes once a turn at most. "
+        + (ring.IsDiagonal
+            ? "For example, an enemy on b1 with your pieces on a2 and c2 is hemmed in; one in a corner never is."
+            : "For example, an enemy on a1 with your pieces on a2 and b1 is hemmed in.");
+
     /// <summary>The powers these rules give <paramref name="kind"/> alone among its sort, for people.</summary>
     private IEnumerable<string> SpecialPowersOf(PieceKindId kind)
     {
@@ -1103,6 +1117,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             " or ",
             this._variant.CastlingRooks.Select(this.NameOf).Order(StringComparer.Ordinal)
         );
+        Encirclement? encircling = this._variant.Encirclements.FirstOrDefault(each => each.Kinds.Contains(kind));
         return new (bool Has, string Power)[]
             {
                 (this._variant.StartRowPowers.Contains(kind),
@@ -1130,6 +1145,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "need not move itself: any piece of its team that moves to the far side of an enemy next to "
                     + "it takes that enemy just the same, for its own player. A piece that moves in between two "
                     + "pieces is not taken. "
+                    + "Moving, it also takes an enemy against the board's edge, or against an empty corner cell, as "
+                    + "if a piece stood there: for example, from b3 to b2, it takes an enemy on b1. "
+                    + "Moving, it also takes a shieldwall, inspired by Hnefatafl's: two enemy pieces or more in a "
+                    + "row along an edge, with a piece of its team at each end, or one at one end and the corner at "
+                    + "the other, and one just inward of each enemy; it must be one of those pieces. For example, "
+                    + "enemies on c1 and d1, your pieces on b1, c2 and d2: moving to e1, it takes both. "
                     + "While an enemy holds its throne, it is berserk: whatever stands between it and a piece "
                     + "beyond is taken, friend or foe, whoever's piece moved into place."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) == 1,
@@ -1155,6 +1176,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     "Escape: on its own far corner, the board's corner across from its army's, it may leave the board "
                     + "as its move, where no one can take it; or at once, with no die, on the move it gets there. It "
                     + "comes back only on doubles that let a captured piece of its kind escape, as one would."),
+                (encircling is not null,
+                    encircling is { } ring ? Executes(ring) : ""),
             }
             .Where(power => power.Has)
             .Select(power => power.Power);
@@ -1210,6 +1233,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 new PassAction(seat),
                 .. this.MovesOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.FleesOf(state, seat, IsFreeFlight(state) ? _ => true : this.RolledKinds(state).Contains),
+                .. this.ExecutionsOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.HiringsOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.PromotionsOf(state, seat),
                 .. this.PetitionsOf(state, seat),
@@ -1288,6 +1312,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         new PassAction(seat),
         .. this.MovesOf(state, seat, _ => true),
         .. this.FleesOf(state, seat, _ => true),
+        .. this.ExecutionsOf(state, seat, _ => true),
         .. this.HiringsOf(state, seat, _ => true),
         .. this.PromotionsOf(state, seat),
         .. this.PetitionsOf(state, seat),
@@ -1298,6 +1323,52 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>The flights from the far corner the seat may make (<see cref="Flight"/>), as moves of a kind.</summary>
     private IEnumerable<FleeAction> FleesOf(GameState state, SeatId seat, Func<PieceKindId, bool> isMovable) =>
         this._flight.FleesOf(state, seat, this._control.ArmiesOf(state, seat), isMovable);
+
+    /// <summary>
+    /// The executions the seat may choose (<see cref="Execution"/>), from <see cref="Execution.Edition"/>: of an enemy
+    /// it may take, hemmed in by pieces of its team, by one of an army it commands, but a retired seat's, of a kind
+    /// <paramref name="isMovable"/>, that has not executed this turn.
+    /// </summary>
+    private IEnumerable<ExecuteAction> ExecutionsOf(GameState state, SeatId seat, Func<PieceKindId, bool> isMovable)
+    {
+        ImmutableHashSet<SeatId> armies = this._control.ArmiesOf(state, seat);
+        return state.Edition >= Execution.Edition && !this._variant.Encirclements.IsEmpty
+            ? this._execution.ExecutionsOf(
+                state.Position,
+                seat,
+                target => !state.Teams.AreAllied(target.Owner, seat) && this.IsCapturable(state, target, seat),
+                friend => this.MayHoldInCustody(state, friend, seat),
+                hemmer => armies.Contains(hemmer.Owner)
+                    && !state.Retired.Contains(hemmer.Owner)
+                    && isMovable(hemmer.Kind)
+                    && !state.Executioners.Contains(hemmer.Id)
+            )
+            : [];
+    }
+
+    /// <summary>
+    /// The enemy is taken where it stands, using a die that moves its executioner, if any was rolled; the turn goes on,
+    /// unless the game is over.
+    /// </summary>
+    private Transition AfterExecution(GameState state, ExecuteAction execute)
+    {
+        Piece executioner = state.Position.PieceAt(execute.Cell)!; // an execution is legal only by a piece standing
+        Piece target = state.Position.PieceAt(execute.Target)!;
+        Transition executed = new(
+            state with
+            {
+                Position = new Position(state.Position.Occupants.Remove(execute.Target)),
+                Executioners = state.Executioners.Add(executioner.Id),
+                EnemyKingdomStay = state.EnemyKingdomStay.Remove(executioner.Id),
+            },
+            [new PieceExecuted(executioner, execute.Cell, target, execute.Target, execute.Actor)]
+        );
+        Transition used = this.WithoutDieFor(
+            this.Captured(executed, target, execute.Actor, execute.Target),
+            executioner.Kind
+        );
+        return GameEnd.AfterMove(used, this._variant) ?? this.GoneOn(used);
+    }
 
     /// <summary>
     /// The mercenaries the seat may hire, and those hired it may place (<see cref="Mercenaries"/>), each as a move of
@@ -1657,6 +1728,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             PromoteOwnAction promote => this.PromotedOwn(state, promote),
             EscapeAction escape => this.Escaped(state, escape),
             FleeAction flee => this.AfterFlight(state, flee),
+            ExecuteAction execute => this.AfterExecution(state, execute),
             HireAction or DeployAction => this.AfterHiring(state, action),
             HandOverAction handOver => HandedToRegent(state, handOver),
             RetireAction retire => this.Retired(state, retire),
@@ -2097,6 +2169,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private bool MayUse(GameState state, Func<PieceKindId, bool> isRolled) =>
         this.MayMove(state, isRolled)
         || this.EscapesOf(state, state.DecidingSeat!.Value).Any()
+        || this.ExecutionsOf(state, state.DecidingSeat!.Value, isRolled).Any()
         || this.HiringsOf(state, state.DecidingSeat!.Value, isRolled).Any();
 
     /// <summary>
@@ -2195,6 +2268,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         {
             DecidingSeat = next,
             ActingFor = null,
+            Executioners = [],
             TurnNumber = state.TurnNumber + 1,
             AwaitedDice = null,
             Dice = [],
@@ -2636,7 +2710,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         // each piece taken, and who takes it: the mover's player, but a custodian standing takes for its own player
         // (the user, 2026-12-04: "the sandwiched pieces are captured by the King Tafl or the Swede, not the piece which
         // just moved ... This, of course, matters for both points and knowing who imprisons the pieces")
-        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings =
+        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> custodial =
         [
             .. this.JumpedBy(state, move, mover, MayTake).Select(cell => (cell, move.Actor, mover)),
             .. this._custody.TakenBy(
@@ -2645,7 +2719,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     mover,
                     (custodian, target) => IsBerserk(custodian)
                         || (!state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target)),
-                    (custodian, holder) => IsBerserk(custodian) || this.MayHoldInCustody(state, holder, move.Actor)
+                    (custodian, holder) => IsBerserk(custodian) || this.MayHoldInCustody(state, holder, move.Actor),
+                    state.Edition >= Custody.EdgeEdition
                 )
                 .Where(each => !convertedCells.Contains(each.Cell))
                 .Select(each => (
@@ -2654,6 +2729,21 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     each.Custodian
                 )),
         ];
+        ImmutableList<CellId> walled = state.Edition >= Custody.ShieldwallEdition
+            ?
+            [
+                .. this._custody.ShieldwallTakenBy(
+                        position,
+                        move.To,
+                        mover,
+                        target => !state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target),
+                        friend => this.MayHoldInCustody(state, friend, move.Actor)
+                    )
+                    .Where(cell => !convertedCells.Contains(cell) && custodial.All(each => each.Cell != cell)),
+            ]
+            : [];
+        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings =
+            custodial.AddRange(walled.Select(cell => (cell, move.Actor, mover)));
         ImmutableList<CellId> taken = [.. takings.Select(each => each.Cell)];
         PieceMoved went = new(mover, move.From, move.To, move.Actor);
         ImmutableList<GameEvent> events = castled is { } rookMove
