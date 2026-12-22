@@ -69,6 +69,17 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public const int PureEdition = 21;
 
     /// <summary>
+    /// The edition from which a piece that changed sides - converted, defected, naturalized - is billeted where it
+    /// changed, and any piece going home goes only to a square of its present army's kingdom, its billet or
+    /// its starting square if there, else the free one there nearest it (the user's reports of 2026-12-21 and
+    /// 2026-12-22, 38e3ee80 and 83f9b455: a Lance converted, promoted, taken, escaped back to its old army's starting
+    /// square; "Any piece which ever returns or escapes, should always return or escape to the kingdom it now belongs
+    /// to, even if it has been hired, converted, or defected"); and a piece that has stood its turns on a throne keeps
+    /// its promotion off it (open question Q4, answered 2026-12-22).
+    /// </summary>
+    public const int NewKingdomEdition = 33;
+
+    /// <summary>
     /// How many rounds may pass with no piece taken before the game ends on points: fifty, each seat's fifty
     /// turns, as chess counts fifty moves (Stated 2026-11-06).
     /// </summary>
@@ -1112,7 +1123,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "While an enemy holds its throne, it is berserk: whatever stands between it and a piece "
                     + "beyond is taken, friend or foe, whoever's piece moved into place."),
                 (this._variant.Converters.Contains(kind),
-                    "Converts, as in Othello: it takes nothing. Instead, after it moves, every unbroken line of "
+                    "Converts, inspired by Othello, though Othello has no such piece: it takes nothing. Instead, "
+                    + "after it moves, every unbroken line of "
                     + "enemy pieces running from next to it, in any of the eight directions, up to another of its "
                     + "player's pieces becomes its player's, where it stands. A line's pieces must all be one "
                     + "enemy's, and none of them a leader. For example, your Pawn on d6 and an enemy's Rook and "
@@ -2279,6 +2291,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 resumed with
                 {
                     Position = resumed.Position.Place(defection.Cell, now),
+                    Billets = BilletedOn(resumed, was.Id, defection.Cell),
                     EnemyKingdomStay = resumed.EnemyKingdomStay.Remove(was.Id),
                     KingdomTenure = resumed.KingdomTenure.Remove(was.Id),
                     ThroneTenure = resumed.ThroneTenure.Remove(was.Id),
@@ -2300,19 +2313,37 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// needs to sit there for awhile to earn the promotion"); as long as it had been, if not. None, unless the rules
     /// promote in the field (<see cref="Chaturaji2027Variant.FieldPromotion"/>).
     /// </summary>
+    /// <remarks>
+    /// From <see cref="NewKingdomEdition"/> on, a piece that has stood its turns keeps them wherever it goes on
+    /// the board (Stated 2026-12-22, open question Q4: "the promotion option should be kept even if/as/when the piece
+    /// steps off the throne as long as it qualified before it stepped off").
+    /// </remarks>
     private ImmutableDictionary<PieceId, int> TenureAfterTurn(GameState state, SeatId ended) =>
-        this._variant.FieldPromotion is null
+        this._variant.FieldPromotion is not { } field
             ? state.ThroneTenure
             :
             [
                 .. state.Position.Occupants
-                    .Where(occupant => this.IsOnThrone(state, occupant.Key, occupant.Value))
+                    .Where(occupant => this.IsOnThrone(state, occupant.Key, occupant.Value)
+                        || this.HasQualified(state, occupant.Value, field)
+                    )
                     .Select(occupant => KeyValuePair.Create(
                         occupant.Value.Id,
                         state.ThroneTenure.GetValueOrDefault(occupant.Value.Id)
-                            + (occupant.Value.Owner == ended ? 1 : 0)
+                            + (occupant.Value.Owner == ended && this.IsOnThrone(state, occupant.Key, occupant.Value)
+                                ? 1
+                                : 0)
                     )),
             ];
+
+    /// <summary>
+    /// Whether the piece, not a leader (as what it would become is), has stood its turns on a throne, and so keeps its
+    /// promotion off it, from <see cref="NewKingdomEdition"/> on.
+    /// </summary>
+    private bool HasQualified(GameState state, Piece piece, FieldPromotion field) =>
+        state.Edition >= NewKingdomEdition
+        && !this.IsLeader(piece.Kind)
+        && state.ThroneTenure.GetValueOrDefault(piece.Id) >= field.Turns;
 
     /// <summary>
     /// Whether the piece, not a leader, stands on a throne: any seat's, its own army's, an ally's or an enemy's (the
@@ -2325,12 +2356,13 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// A piece that has stood on a throne for as many turns as the rules ask may become the leader they name, for its
-    /// own army (<see cref="Chaturaji2027Variant.FieldPromotion"/>); a retired seat's may not.
+    /// own army (<see cref="Chaturaji2027Variant.FieldPromotion"/>), there or, once it has, anywhere it goes from
+    /// <see cref="NewKingdomEdition"/> on; a retired seat's may not.
     /// </summary>
     private IEnumerable<PromoteOwnAction> FieldPromotionsOf(GameState state, SeatId seat, CellId cell, Piece piece) =>
         this._variant.FieldPromotion is { } field
         && state.ThroneTenure.GetValueOrDefault(piece.Id) >= field.Turns
-        && this.IsOnThrone(state, cell, piece)
+        && (this.IsOnThrone(state, cell, piece) || this.HasQualified(state, piece, field))
         && !state.Retired.Contains(piece.Owner)
             ? [new PromoteOwnAction(seat, cell, field.Into)]
             : [];
@@ -2396,6 +2428,13 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     }
 
     /// <summary>
+    /// <paramref name="state"/>'s billets, the piece that changed sides on <paramref name="cell"/> billeted there, to
+    /// go home to, if in its new army's kingdom, from <see cref="NewKingdomEdition"/> on.
+    /// </summary>
+    private static ImmutableDictionary<PieceId, CellId> BilletedOn(GameState state, PieceId piece, CellId cell) =>
+        state.Edition >= NewKingdomEdition ? state.Billets.SetItem(piece, cell) : state.Billets;
+
+    /// <summary>
     /// Agreed, the piece becomes the ally's where it stands, and its count ends; refused, it stays its army's, and may
     /// not ask again this turn. Either way, its owner decides again.
     /// </summary>
@@ -2410,6 +2449,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 resumed with
                 {
                     Position = resumed.Position.Place(petition.Cell, now),
+                    Billets = BilletedOn(resumed, was.Id, petition.Cell),
                     KingdomTenure = resumed.KingdomTenure.Remove(was.Id),
                 },
                 [new PieceNaturalized(was, now, petition.Cell)]
@@ -2609,7 +2649,17 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             cleared,
             (sofar, change) => sofar.Place(change.Cell, change.Piece with { Owner = change.ConvertedTo })
         );
-        Transition moved = new(state with { Position = after }, [.. events, .. converted]);
+        Transition moved = new(
+            state with
+            {
+                Position = after,
+                Billets = converted.Aggregate(
+                    state.Billets,
+                    (sofar, change) => BilletedOn(state with { Billets = sofar }, change.Piece.Id, change.Cell)
+                ),
+            },
+            [.. events, .. converted]
+        );
         Transition onArrival = captured is null
             ? moved
             : this.Captured(moved, captured, move.Actor, passing?.To ?? move.To, (mover.Owner, IsMover: false));

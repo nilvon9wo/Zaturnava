@@ -32,7 +32,7 @@
         @if (this.Kind?.Origin is { } origin)
         {
             <dt title="The game it comes from">From</dt>
-            <dd class="origin">@origin</dd>
+            <dd class="origin">@(origin == "Othello" ? "Othello-inspired" : origin)</dd>
         }
         @if (this.Kind is { } known)
         {

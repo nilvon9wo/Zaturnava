@@ -447,6 +447,16 @@ forced into either):
     where not only is nothing available in either the kingdom but outside the
     kingdom but not in my palace"); and only when those are full too, any. A
     piece bound to its palace looks in its palace first.
+  - *(The user's reports of 2026-12-21 and 2026-12-22, 38e3ee80 and 83f9b455:
+    "Any piece which ever returns or escapes, should always return or escape
+    to the kingdom it now belongs to, even if it has been hired, converted, or
+    defected")* A piece that changed sides, hired, converted, taken in by an
+    enemy or naturalized by an ally, counts as its own starting square the
+    square it stood on as it changed sides, if that is in its new army's
+    kingdom or palace; if not, it goes to the free square of that kingdom
+    nearest it, as above. From edition 33; games dealt before replay as they
+    were played, the converted, defected and naturalized going back to where
+    they started.
   - *(Stated 2026-10-26)* The escape is instead of the double move, and the
     player chooses between them: it uses both dice, and the turn ends. It is
     offered only while both dice of the doubles are unused. What the escaping

@@ -96,9 +96,11 @@ public static class ScenarioStart
     /// longer Janggi's, and the Chariot and the Janggi Cannon follow a palace's lines (2026-12-20, open question Q3);
     /// 31, since a class's pieces are dealt in tiers, core 45%, strong 25%, cheap 20%, rare 5%, weak 5% (that day); 32,
     /// since the Xiangqi Cannon is strong, not core, the Janggi Chariot core, not cheap, and the Janggi Cannon 9, its
-    /// palace lines priced (that day). A game dealt before says none, and is 0.
+    /// palace lines priced (that day); 33, since a piece that changed sides goes home to its new army's kingdom, and
+    /// one that has stood its turns on a throne keeps its promotion off it (2026-12-22, reports 38e3ee80 and 83f9b455,
+    /// open question Q4). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 32;
+    public const int Edition = 33;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

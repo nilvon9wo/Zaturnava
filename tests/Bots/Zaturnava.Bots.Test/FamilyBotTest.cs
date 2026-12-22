@@ -131,4 +131,19 @@ public sealed class FamilyBotTest
             named
         );
     }
+
+    [Theory]
+    [InlineData("desdemona", "An Othello-inspired purist: drafts its army only of Othello-inspired pieces")]
+    [InlineData("musashi", "A Shogi purist: drafts its army only of Shogi pieces")]
+    public void All_WhenAsked_TellsEachFamilyAccuratelyOthellosAsOnlyInspired(string bot, string told)
+    {
+        // Arrange - the user, 2026-12-22: "we should be accurate that these are Othello inspired pieces and not
+        // actual Othello pieces"
+
+        // Act
+        FamilyBot family = FamilyBot.All(new Random(1)).Single(candidate => candidate.Profile.Id == bot);
+
+        // Assert
+        Assert.StartsWith(told, family.Profile.Description, StringComparison.Ordinal);
+    }
 }

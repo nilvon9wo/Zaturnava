@@ -1277,7 +1277,7 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("western-king", "Castles with its own Rook (Western) anywhere in its row or column, nothing between")]
+    [InlineData("western-king", "Inspired by chess's castling, not chess's own rule: it castles with its own Rook")]
     [InlineData("xiangqi-general", "Flying general: ")]
     [InlineData("janggi-general", "Face-off: ")]
     [InlineData("tafl-king", "Takes by custody, ")]

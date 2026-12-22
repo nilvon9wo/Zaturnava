@@ -235,7 +235,33 @@ public sealed class GameStarterTest
     }
 
     [Theory]
-    [InlineData("Easy", 2, "midas,random")]
+    [InlineData("Hard")]
+    [InlineData("Easy")]
+    public void QuickBots_WhenTooFewAreOfTheStrengthAsked_FillsTheRestWithAnyMediumOneNotAlwaysTheSame(
+        string difficulty
+    )
+    {
+        // Arrange - one hard bot, one easy, two medium, for two seats (the user's report of 2026-12-21, 81b4666a: "it
+        // is always the same 4 hard bots")
+        CatalogDto catalog = Catalog(Random, Midas, Solomon, Oracle);
+
+        // Act
+        ImmutableHashSet<string> seated =
+        [
+            .. Enumerable.Range(0, 100)
+                .SelectMany(_ => GameStarter.QuickBots(catalog, Ruleset, Enum.Parse<Difficulty>(difficulty), 2)),
+        ];
+
+        // Assert - the bot of that strength always, and either medium one beside it, never the other extreme
+        string asked = difficulty == "Hard" ? "oracle" : "random";
+        Assert.Equal(
+            string.Join(",", new[] { asked, "midas", "solomon" }.Order(StringComparer.Ordinal)),
+            string.Join(",", seated.Order(StringComparer.Ordinal))
+        );
+    }
+
+    [Theory]
+    [InlineData("Easy", 1, "random")]
     [InlineData("Hard", 2, "midas,solomon")]
     [InlineData("Medium", 3, "midas,pythia,solomon")]
     [InlineData("Hard", 4, "midas,pythia,random,solomon")]
@@ -257,9 +283,9 @@ public sealed class GameStarterTest
     }
 
     [Theory]
-    [InlineData("Easy", "midas,random", "oracle")]
+    [InlineData("Easy", "medium,random", "oracle")]
     [InlineData("Medium", null, null)]
-    [InlineData("Hard", "oracle,solomon", "random")]
+    [InlineData("Hard", "medium,oracle", "random")]
     public void QuickSeats_WhenThePlayerHasAnAlly_SeatsTheEnemiesAsHardAsAskedAndTheAllyTheOtherWayAbout(
         string difficulty,
         string? enemies,
@@ -274,12 +300,20 @@ public sealed class GameStarterTest
         // Act
         ImmutableList<string?> bots = GameStarter.QuickSeats(catalog, ruleset, Enum.Parse<Difficulty>(difficulty), 0);
 
-        // Assert - medium: any three bots, each at one seat
+        // Assert - medium: any three bots, each at one seat; easy or hard, the one bot of that strength and either
+        // medium one, at random (the user's report of 2026-12-21, 81b4666a)
         Assert.Equal(
             (null, enemies ?? "*", ally ?? "*", 3),
             (
                 bots[0],
-                enemies is null ? "*" : string.Join(",", new[] { bots[1], bots[3] }.Order(StringComparer.Ordinal)),
+                enemies is null
+                    ? "*"
+                    : string.Join(
+                        ",",
+                        new[] { bots[1], bots[3] }
+                            .Select(bot => bot is "midas" or "solomon" ? "medium" : bot)
+                            .Order(StringComparer.Ordinal)
+                    ),
                 ally is null ? "*" : bots[2],
                 bots.Skip(1).Distinct().Count()
             )

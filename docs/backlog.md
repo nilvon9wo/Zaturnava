@@ -109,7 +109,10 @@ Detail in the [roadmap](grand/roadmap.md).
 
 | Item | Status | What is left | Source |
 |---|---|---|---|
-| A throne's promotion kept once reached | To do | Stated 2026-12-22 (Q4, half): "the promotion option should be kept even if/as/when the piece steps off the throne as long as it qualified before it stepped off." A piece that has stood its turns on a throne keeps its chance to become a Silver General wherever it goes, as a piece's own promotion is kept (edition 29). A new edition; old games replay as they were | 2026-12-22 |
+| Desperation: palace pieces freed | Asked | The user's report e1797a9b (#722): Yi Sun-sin dealt five Guards on the large board, six of its pieces bound to the palace. Proposed there: a player with no piece allowed to leave its palace may move its palace-bound pieces out, those within two king's steps of its leader kept within two of it. Waiting on the user's word (open question Q5) | 2026-12-22 |
+| Witness, an Othello-inspired infantry piece | To do | The user's issue #740: steps as a King, never takes; converts one enemy piece, not a leader, held between it and a piece of its own player's, in each direction at once, one per direction. Priced as core or strong infantry. A new edition | 2026-12-22 |
+| Tafl: edge and corner custody, execution, shieldwall, encirclement | To do | The user's issue #741 | 2026-12-22 |
+| Checkers: backward captures, encirclement execution, flying kings | To do | The user's issue #742: Men take backward too, still moving only forward; two checker pieces or more about an enemy with no free diagonal may take it, as an action, no piece moving; the Checkers King moves and takes along a whole diagonal, International Draughts' way | 2026-12-22 |
 | Buying lifts, made plain | To do | Buy a lift with its piece, in the draft, seeing what it does and costs; on the card, "With lifts" beside "Pieces in the way", the drawing alone changing on click | 2026-11-27 |
 | Purchases in play | To do | Upgrades, promotions and lifts bought in a palace with one's own leader on its throne, lowering the score | Stage 5 |
 | Four-throne bonus | To do | Once for each set of leaders | Stage 5 |

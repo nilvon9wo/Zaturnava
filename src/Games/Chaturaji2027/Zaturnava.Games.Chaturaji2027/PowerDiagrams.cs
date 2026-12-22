@@ -53,7 +53,8 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
         ));
         yield return (variant.StartRowPowers.Contains(kind), Power(
             "En passant",
-            "Any enemy piece, not just a pawn, that just went two cells or more past it, it may take as it lands "
+            "Inspired by chess's en passant, not chess's own rule: any enemy piece, not just a pawn, that just "
+                + "went two cells or more past it, it may take as it lands "
                 + "on the first cell passed, even out of turn, until its own turn ends.",
             new PlayedExample(At(1, 1), [At(1, 0)]) { EnemyFrom = At(1, 2) },
             new CellMark(CellMark.Trail, "where the enemy came from, two cells past it", [At(1, 2)]),
