@@ -317,6 +317,44 @@ public sealed class PalaceSlidesTest
         );
     }
 
+    [Fact]
+    public void Of_WhenAKindHopsOnAnOpenBoardAndAlongPalaceLines_DrawsItInACornerWithBothAndNoScreenBehindAnother()
+    {
+        // Arrange - the Horse given a Cannon's hops, straight, as well as along palace lines (the user's report of
+        // 2026-12-20, 294d109a: the Janggi Cannon's palace looked no different from an open board)
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Kinds = Chaturaji2027Variant.Standard.Kinds.SetItem(
+                    Chaturaji2027Pieces.Horse,
+                    Chaturaji2027Variant.Standard.Kinds[Chaturaji2027Pieces.Horse] with
+                    {
+                        Movement = [MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue)],
+                    }
+                ),
+                PalaceHoppers = [Chaturaji2027Pieces.Horse],
+            }
+        );
+
+        // Act
+        MoveDiagram diagram = rules.GuideOf(Chaturaji2027Pieces.Horse).Diagram;
+
+        // Assert - in a corner of its palace, the throne, 50, to hop to the far corner, 60, beside its straight hops
+        // over 22, 38, 42 and 58; its throne on a side, the palace's own screen, 49, ahead, and none behind it on 58
+        Assert.Equal(
+            ("50,22,38,42,58", true, true, "49,22,38,42"),
+            (
+                string.Join(",", diagram.Screens),
+                diagram.Moves.Contains(60),
+                diagram.Moves.Contains(44),
+                string.Join(",", diagram.Alternates.Single(other => other.Name == "Throne on a side").Diagram.Screens)
+            )
+        );
+    }
+
     /// <summary><paramref name="state"/>, Black's army facing up.</summary>
     private static GameState FacingUp(GameState state) =>
         state with

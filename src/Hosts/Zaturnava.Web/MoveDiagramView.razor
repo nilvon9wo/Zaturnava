@@ -41,7 +41,8 @@
         }
     </div>
 }
-@if (this.Power is null && (!this.ObstaclesShown.IsEmpty || this.Diagram.Elsewhere is not null || this.Situations.Any()))
+@if (this.Power is null
+     && (!this.ObstaclesShown.IsEmpty || this.Diagram.Elsewhere is not null || this.Situations.Any() || this.Thrones.Any()))
 {
     <div class="diagram-options" role="group" aria-label="What changes it">
         @if (!this.ObstaclesShown.IsEmpty)
@@ -57,7 +58,22 @@
             <label>
                 <input type="checkbox" class="show-terrain" checked="@(!this._isElsewhere)"
                        @onchange="change => this.Switch(() => (this._isElsewhere, this._situation) = IsChecked(change) ? (false, this._situation) : (true, null))" />
-                @(this.Diagram.RiverRow is null ? "In its palace" : "By a river")
+                @(this.Diagram.RiverRow is null ? "In a palace" : "By a river")
+            </label>
+        }
+        @* where the palace's throne is, one of three, chosen from a list, not checked as boxes (the user's report of
+           2026-12-21, c75b217b: "you are using the checkboxes like radio buttons... in the center isn't represented") *@
+        @if (this.Thrones.Any() && !this._isElsewhere)
+        {
+            <label>
+                Throne
+                <select class="throne-at" @onchange="change => this.Switch(() => this._situation = change.Value as string is { Length: > 0 } name ? name : null)">
+                    <option value="" selected="@(this.Situation is null)">in the centre</option>
+                    @foreach (NamedDiagramDto throne in this.Thrones)
+                    {
+                        <option value="@throne.Name" selected="@(this.Situation == throne)">@ThroneNamed(throne)</option>
+                    }
+                </select>
             </label>
         }
         @foreach (NamedDiagramDto situation in this.Situations)
@@ -204,7 +220,7 @@
     }
     @if (this.Shown.Throne is not null)
     {
-        <span class="key-item"><span class="key palace"></span>its palace, as it stands in it: along each line through its square to the throne, it moves and captures, diagonally too</span>
+        <span class="key-item"><span class="key palace"></span>its palace, as it stands in it: along each line drawn through its square, it moves and captures; diagonally, only where such a line runs so</span>
     }
 </p>
 
@@ -247,13 +263,33 @@
     /// throne: each changes its moves and captures, so is checked.
     /// </summary>
     private IEnumerable<NamedDiagramDto> Situations =>
-        this.Diagram.Alternates.Where(other => other.Diagram.Told is null);
+        this.Diagram.Alternates.Where(other => other.Diagram.Told is null && other.Diagram.Throne is null);
+
+    /// <summary>
+    /// Its palace with its throne elsewhere than the centre, the piece on it - in a corner, on a side: chosen from a
+    /// list, with the centre, which is how it is drawn otherwise.
+    /// </summary>
+    private IEnumerable<NamedDiagramDto> Thrones =>
+        this.Diagram.Alternates.Where(other => other.Diagram.Told is null && other.Diagram.Throne is not null);
+
+    /// <summary>A throne's place, as the list offers it: "in a corner", of "Throne in a corner".</summary>
+    private static string ThroneNamed(NamedDiagramDto throne) =>
+        throne.Name.StartsWith("Throne ", StringComparison.Ordinal) ? throne.Name["Throne ".Length..] : throne.Name;
 
     /// <summary>The power the player chose to see at work, if any.</summary>
     private NamedDiagramDto? Power => this.Powers.FirstOrDefault(power => power.Name == this._power);
 
-    /// <summary>Where it stands the player checked, if anywhere.</summary>
-    private NamedDiagramDto? Situation => this.Situations.FirstOrDefault(situation => situation.Name == this._situation);
+    /// <summary>Where it stands the player checked or chose, if anywhere.</summary>
+    private NamedDiagramDto? Situation =>
+        this.Situations.Concat(this.Thrones).FirstOrDefault(situation => situation.Name == this._situation);
+
+    /// <summary>
+    /// Whether the piece stands on the board, out of any palace: its palace, if it has one, is drawn unchecked at first
+    /// (the user's report of 2026-12-21, c75b217b: the palace "checked by default if/as/when it is actually in the
+    /// palace").
+    /// </summary>
+    [Parameter]
+    public bool IsOffPalace { get; set; }
 
     /// <summary>
     /// How the piece moves and captures, as checked: where it stands, if checked; on an open board, if its river or
@@ -356,19 +392,23 @@
     /// <summary>
     /// Whether it moves alike forward and back, with no river ahead: which way is forward does not matter.
     /// </summary>
-    private bool IsTurnless =>
-        this.Shown.RiverRow is null
-        && this.Shown.Marks.IsEmpty
-        && ((ImmutableList<int>[])
-            [
-                this.Shown.Moves,
-                this.Shown.Captures,
-                this.Shown.Jumps,
-                this.Shown.Screens,
-                this.Shown.Leaps,
-                this.Shown.Palace,
-            ])
-            .All(cells => cells.Select(this.Flipped).Order().SequenceEqual(cells.Order()));
+    /// <remarks>
+    /// Judged by how the piece itself moves - on an open board, if it has a palace - never by a palace drawn about it
+    /// nor a power's example (the user's reports of 2026-12-21, c75b217b and 36a37f76: a forward arrow on the Janggi
+    /// Chariot's and the Abbot's cards, though neither cares which way is forward).
+    /// </remarks>
+    private bool IsTurnless
+    {
+        get
+        {
+            MoveDiagramDto own = this.Diagram.RiverRow is null && !this.Diagram.Palace.IsEmpty
+                ? this.Diagram.Elsewhere ?? this.Diagram
+                : this.Moving;
+            return this.Shown.RiverRow is null
+                && ((ImmutableList<int>[]) [own.Moves, own.Captures, own.Jumps, own.Screens, own.Leaps])
+                .All(cells => cells.Select(this.Flipped).Order().SequenceEqual(cells.Order()));
+        }
+    }
 
     private int Centre => (this.Shown.Side * this.Shown.Side) / 2;
 
@@ -447,8 +487,14 @@
     }
 
     /// <summary>Opens on its captures if the player last looked at a card's captures.</summary>
-    protected override async Task OnInitializedAsync() =>
+    protected override async Task OnInitializedAsync()
+    {
+        this._isElsewhere = this.IsOffPalace
+            && this.Diagram.Elsewhere is not null
+            && this.Diagram.RiverRow is null
+            && !this.Diagram.Palace.IsEmpty;
         this._isCapturing = await this.Browser.AreCardCapturesShown();
+    }
 
     /// <summary>The square halfway from the centre to <paramref name="cell"/>, where the piece jumped over lies.</summary>
     private int Between(int cell) =>

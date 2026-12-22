@@ -87,14 +87,17 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
             null,
             new CellMark(CellMark.Taken, "it and the enemy leader facing it, both taken", [At(0, 0), leader])
         ));
+        // along a line it moves on: straight ahead, if it may step so, else diagonally, as the Abbot does (the user's
+        // report of 2026-12-21, 36a37f76: the Abbot's card seemed to have it move straight, which it never does)
+        int across = drawn.Moves.Contains(ahead) ? 0 : 1;
         yield return (variant.Converters.Contains(kind), Power(
             "Converting",
             "It takes nothing: after it moves, every unbroken line of one enemy's pieces, none a leader, from next to "
-                + "it up to another of its player's pieces, becomes its player's.",
-            new PlayedExample(ahead, []),
-            new CellMark(CellMark.Lands, "it moves here", [ahead]),
-            new CellMark(CellMark.Converted, "an enemy's pieces, won over", [At(0, 2), At(0, 3)]),
-            new CellMark(CellMark.Standing, "another of its player's pieces", [leader])
+                + "it up to another of its player's pieces, becomes its player's, in any of the eight directions.",
+            new PlayedExample(At(across, 1), []),
+            new CellMark(CellMark.Lands, "it moves here", [At(across, 1)]),
+            new CellMark(CellMark.Converted, "an enemy's pieces, won over", [At(2 * across, 2), At(3 * across, 3)]),
+            new CellMark(CellMark.Standing, "another of its player's pieces", [At(4 * across, 4)])
         ));
         yield return (variant.Fleers.Contains(kind), Power(
             "Escape",

@@ -109,6 +109,7 @@ Detail in the [roadmap](grand/roadmap.md).
 
 | Item | Status | What is left | Source |
 |---|---|---|---|
+| A throne's promotion kept once reached | To do | Stated 2026-12-22 (Q4, half): "the promotion option should be kept even if/as/when the piece steps off the throne as long as it qualified before it stepped off." A piece that has stood its turns on a throne keeps its chance to become a Silver General wherever it goes, as a piece's own promotion is kept (edition 29). A new edition; old games replay as they were | 2026-12-22 |
 | Buying lifts, made plain | To do | Buy a lift with its piece, in the draft, seeing what it does and costs; on the card, "With lifts" beside "Pieces in the way", the drawing alone changing on click | 2026-11-27 |
 | Purchases in play | To do | Upgrades, promotions and lifts bought in a palace with one's own leader on its throne, lowering the score | Stage 5 |
 | Four-throne bonus | To do | Once for each set of leaders | Stage 5 |
