@@ -326,8 +326,8 @@ by the program's rules, *Proposed*), come from Checkers and Tafl and take in way
 
 **Two of each** (*Stated*, the user, 2026-12-23: "rather than complete replacing the old checker pieces with more
 power pieces ... we actually want to suppliment them"). From [edition 39](#editions), Checkers has two Men and two
-Kings: the Checkers Man and King, as English Checkers has them, cheap; and the Draughts Man, core, and King, strong,
-as International Draughts has them, which the Checkers pieces were from edition 35 till 38. Either Man promotes into
+Kings: the Checkers Man, core, and King, cheap, as English Checkers has them; and the Draughts Man and King, both
+strong, as International Draughts has them, which the Checkers pieces were from edition 35 till 38. Either Man promotes into
 either King, its player choosing; a Flying King strikes further, but is a dearer piece to lose. Palamedes, the
 Checkers purist, may be dealt all four.
 
@@ -350,8 +350,8 @@ to the empty cell just beyond; from there it may jump again, as often as it can.
 
 **Flying** (the Draughts King; the Checkers King from edition 35 till 38; *Stated*, issue #742: "Checker kings
 should adopt the flying-king movement rules used in International Draughts"). Inspired by International Draughts'
-king, as the game plays it: it slides any distance diagonally onto empty cells, and jumps the first piece on a diagonal, next to it or any number of
-empty cells away, landing on any empty cell beyond it, up to the next piece; then, as any jumper, it may jump again,
+king, as the game plays it: it slides any distance diagonally onto empty cells, and jumps the first piece on a
+diagonal, next to it or any number of empty cells away, landing on any empty cell beyond it, up to the next piece; then, as any jumper, it may jump again,
 changing direction. Within a chain of one move (before edition 6 only), the pieces jumped stand till it ends, so that
 none is jumped twice, as in International Draughts; from edition 6, each jump is a move of its own, and the piece it
 took is gone before the next. Where it could reach a cell both by sliding and by jumping, the move there jumps. The
@@ -438,7 +438,9 @@ colour (−1) and its taking only by jumping (−1). At 72 it is dearer than any
 cheapest of the strong (72 to 78), just below the Abbot (74), which also slides diagonally on one colour, never
 taking but converting. Part of its −6 was measured on the stepping King, not the flying one; until the Draughts King
 is measured in play itself, its price, and so its tier, is a reasoned guess (backlog: Checkers: measure the Draughts
-pieces).
+pieces). Each Man is tiered by its price too (*Stated*, the user, 2026-12-23: "If we are keeping checks man at 4, it
+should stay core. If draughts man is 5, it should be stong ... to keep pricing and tiers consistent"): the Checkers
+Man, 4, core, as the core infantry's 3 to 4; the Draughts Man, 5, strong, beside the Minister (5).
 
 - Reach counts the cells a piece moves to or takes on. A jump takes on the cell next to the jumper, which its
   step reaches already, so a jump adds no reach.
@@ -710,8 +712,8 @@ the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn strong, co
 [roadmap](roadmap.md)); a game of an earlier edition deals core and outliers as it did. From edition 35, the Man
 jumps backward too and the Checkers King flies ([above](#jumping-and-custody)), priced 5 and 72; a game of an earlier
 edition moves and prices them as it did (a piece whose moves changed keeps its old moves for such a game). From
-edition 39, those moves and prices are the Draughts Man's and King's, new pieces, the Draughts Man core and King
-strong; the Checkers Man and King move and are priced as before 35 again, the Man a cheap outlier, and either Man
+edition 39, those moves and prices are the Draughts Man's and King's, new pieces, both strong; the Checkers Man and
+King move, are priced and are tiered as before 35 again, the Man core, the King cheap, and either Man
 promotes into either King; a game of editions 35 to 38 moves, prices and deals them as it did.
 
 ### Mercenaries' prices

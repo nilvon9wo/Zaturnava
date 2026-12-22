@@ -15,13 +15,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
   King - can move over multiple squares and capture over distance"; "Standard Man and Backward-Capturing Man, when
   eligible for promotion to King can be promoted to either King"; "Palamedes, the checkers purist, can use any checker
   piece"; of the Flying King's tier, "evaluate whether that makes sense if the piece is given a price which represents
-  its abilities -- which we still need to remember limits it to one colour square". *Done*: the Man (Checkers) and
-  King (Checkers) move and are priced again as before edition 35 (4 and 63 on the board), the Man a cheap outlier; the
-  new Man (Draughts), core, 5, and King (Draughts), strong, 72, move as they did from 35 (*Proposed*: the names, after
-  English Checkers and International Draughts, whose pieces these are). Each Man promotes into either King. A
-  promotion's premium counts only pieces of the game's edition, so no earlier Man is repriced. The Draughts King's
-  tier follows its price ([pieces.md](grand/pieces.md#jumping-and-custody)); measuring it in play, and the bots'
-  choice of King, are backlog rows.
+  its abilities -- which we still need to remember limits it to one colour square"; then "If we are keeping checks
+  man at 4, it should stay core. If draughts man is 5, it should be stong ... to keep pricing and tiers consistent".
+  *Done*: the Man (Checkers) and King (Checkers) move and are priced again as before edition 35 (4 and 63 on the
+  board), the Man core, the King a cheap outlier, as then; the new Man (Draughts), 5, and King (Draughts), 72, move as
+  they did from 35, both strong, by their prices (*Proposed*: the names, after English Checkers and International
+  Draughts, whose pieces these are). Each Man promotes into either King. A promotion's premium counts only pieces of
+  the game's edition, so no earlier Man is repriced. Each tier follows its price
+  ([pieces.md](grand/pieces.md#jumping-and-custody)); measuring the Draughts pieces in play, and the bots' choice of
+  King, are backlog rows.
 
 ## Asked 2026-12-22
 
