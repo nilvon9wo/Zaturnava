@@ -83,6 +83,8 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId ShogiKing = new("shogi-king");
     public static readonly PieceKindId JanggiChariot = new("janggi-chariot");
     public static readonly PieceKindId Witness = new("witness");
+    public static readonly PieceKindId DraughtsMan = new("draughts-man");
+    public static readonly PieceKindId DraughtsKing = new("draughts-king");
 
     /// <summary>The edition of the catalogue the Checkers and Tafl pieces came with (2026-11-13).</summary>
     private const int CheckersAndTafl = 1;
@@ -202,6 +204,16 @@ public static class GrandLegionsPieces
     public const int CheckersRevised = 35;
 
     /// <summary>
+    /// The edition the Checkers pieces were kept beside their stronger kin, not replaced by them (the user, 2026-12-23:
+    /// "rather than complete replacing the old checker pieces with more power pieces (as you just did), we actually
+    /// want to suppliment them, so we have two infantry ... and two leaders"): the Man and the Checkers King move again
+    /// as before <see cref="CheckersRevised"/>, at their prices then, the Man cheap; the Draughts Man, core, jumps
+    /// backward as well, and the Draughts King, strong, flies, as International Draughts has them, and as the Man and
+    /// the Checkers King did from <see cref="CheckersRevised"/>. Either Man promotes into either King.
+    /// </summary>
+    public const int DraughtsAdded = 39;
+
+    /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
     /// </summary>
@@ -240,20 +252,23 @@ public static class GrandLegionsPieces
             .Since(CheckersAndTafl)
             .ValuedBefore(MultipleCapturesRepriced, 71)
             .ValuedBefore(TaflAndCheckersRepriced, 74),
+        // It flew from CheckersRevised till DraughtsAdded, as the Draughts King does since.
         Piece(
                 CheckersKing,
                 "King (Checkers)",
                 Leader,
                 Checkers,
-                DiagonalSlide.MoveOnly(),
-                MovementRule.FlyingJump(DirectionSets.Diagonal)
+                DiagonalStep.MoveOnly(),
+                MovementRule.Jump(DirectionSets.Diagonal)
             )
             .MovedBefore(CheckersRevised, DiagonalStep.MoveOnly(), MovementRule.Jump(DirectionSets.Diagonal))
+            .MovedBefore(DraughtsAdded, DiagonalSlide.MoveOnly(), MovementRule.FlyingJump(DirectionSets.Diagonal))
             .Restricted(ColourBound(OneColour))
             .Since(CheckersAndTafl)
             .ValuedBefore(MultipleCapturesRepriced, 64)
             .ValuedBefore(TaflAndCheckersRepriced, 67)
-            .ValuedBefore(CheckersRevised, 63),
+            .ValuedBefore(CheckersRevised, 63)
+            .ValuedBefore(DraughtsAdded, 72),
         // Steps as the Western King does, but never takes: after it moves, it converts the enemy lines it brackets
         // against another of its player's pieces, as in Othello (Stated, 2026-11-19, the designer's sheet). Othello's
         // alone, not a Fairy piece, since 18 (the user, 2026-12-11: "it's quite different from 'traditional' fairy
@@ -403,26 +418,35 @@ public static class GrandLegionsPieces
             // lifted, it steps as the King too: eight cells' reach more, and a point, as every lift (2026-11-26)
             .Restricted(Moves("Must hop, landing just beyond", 9)),
         // Infantry since ManInfantry, artillery before; kept in its place among the artillery, so that the catalogue's
-        // order, and so the armies dealt before, stay as they were.
+        // order, and so the armies dealt before, stay as they were. It jumped backward too from CheckersRevised till
+        // DraughtsAdded, as the Draughts Man does since.
         Piece(
                 Man,
-                "Man",
+                // the Man till DraughtsAdded, then told from the Man (Draughts) by its game (the user, 2026-12-23:
+                // "Use "Man (Checkers)" and "Man (Draughts)""); its key stays, so that games kept still read
+                "Man (Checkers)",
                 Infantry,
                 Checkers,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
-                MovementRule.Jump(DirectionSets.Diagonal)
+                MovementRule.Jump(DirectionSets.ForwardDiagonals)
             )
             .MovedBefore(
                 CheckersRevised,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
                 MovementRule.Jump(DirectionSets.ForwardDiagonals)
             )
+            .MovedBefore(
+                DraughtsAdded,
+                Step(DirectionSets.ForwardDiagonals).MoveOnly(),
+                MovementRule.Jump(DirectionSets.Diagonal)
+            )
             .Restricted(ColourBound(OneColour))
-            .Promoting(CheckersKing)
+            .Promoting(CheckersKing, DraughtsKing)
             .Since(CheckersAndTafl)
             .ValuedBefore(MultipleCapturesRepriced, 54)
             .ValuedBefore(TaflAndCheckersRepriced, 4)
             .ValuedBefore(CheckersRevised, 3)
+            .ValuedBefore(DraughtsAdded, 4)
             .ClassedBefore(ManInfantry, Artillery),
         // Manchu chess's Chariot (its Banner): the Chariot's slide, a Knight's leap (unblocked, Proposed, as the
         // designer's sheet has it), and the Cannon's capture, hopping one piece. A heavy piece, as the Chariot it
@@ -461,6 +485,31 @@ public static class GrandLegionsPieces
         // catalogue, so that the armies dealt before stay as they were.
         Piece(Witness, "Witness", Infantry, Othello, Step(DirectionSets.Any).MoveOnly())
             .Since(WitnessAdded),
+        // International Draughts' man and king (DraughtsAdded): the Man's step, jumping backward as well as forward;
+        // the King sliding any distance diagonally, and jumping a piece however far along its line, landing on any
+        // empty cell beyond it. Listed last, as they came into the catalogue, so that the armies dealt before stay as
+        // they were.
+        Piece(
+                DraughtsMan,
+                "Man (Draughts)",
+                Infantry,
+                Checkers,
+                Step(DirectionSets.ForwardDiagonals).MoveOnly(),
+                MovementRule.Jump(DirectionSets.Diagonal)
+            )
+            .Restricted(ColourBound(OneColour))
+            .Promoting(CheckersKing, DraughtsKing)
+            .Since(DraughtsAdded),
+        Piece(
+                DraughtsKing,
+                "King (Draughts)",
+                Leader,
+                Checkers,
+                DiagonalSlide.MoveOnly(),
+                MovementRule.FlyingJump(DirectionSets.Diagonal)
+            )
+            .Restricted(ColourBound(OneColour))
+            .Since(DraughtsAdded),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>
@@ -537,7 +586,9 @@ public static class GrandLegionsPieces
             .Add(ShogiBishop, "bishop")
             .Add(ShogiKing, "king")
             .Add(JanggiChariot, "janggi-chariot")
-            .Add(Witness, "eye");
+            .Add(Witness, "eye")
+            .Add(DraughtsMan, "checker")
+            .Add(DraughtsKing, "king");
 
     /// <summary>
     /// The abbreviation every piece bears beneath its symbol, beside its class's emblem, each its own (Stated: an
@@ -603,7 +654,9 @@ public static class GrandLegionsPieces
             .Add(ShogiBishop, "BS")
             .Add(ShogiKing, "KS")
             .Add(JanggiChariot, "ChJ")
-            .Add(Witness, "Wi");
+            .Add(Witness, "Wi")
+            .Add(DraughtsMan, "MD")
+            .Add(DraughtsKing, "KD");
 
     /// <summary>
     /// What sort of beast each Cavalry piece is, for people sorting them (Proposed): the Knight's kin, horses; the

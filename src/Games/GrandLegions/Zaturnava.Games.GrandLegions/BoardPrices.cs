@@ -127,7 +127,8 @@ public static class BoardPrices
     /// does more (a leader's worth as a target aside: <see cref="LeaderWorth"/>), over the 8 × 8 board's length; and
     /// never above <see cref="MostPremium"/> (the user, 2026-11-28: "promotion seems relatively rare so I don't think
     /// it should weigh much into the price ... I don't think promotion potential should ever cost more than 5 points
-    /// ... probably 1 or 2 points is much more balanced and reasonable").
+    /// ... probably 1 or 2 points is much more balanced and reasonable"). Only the pieces the game's edition has count,
+    /// so that the Draughts King, come with <see cref="GrandLegionsPieces.DraughtsAdded"/>, reprices no earlier Man.
     /// </summary>
     private static int PremiumOf(GrandPiece piece, int edition)
     {
@@ -135,7 +136,9 @@ public static class BoardPrices
             GrandLegionsPieces.ById[kind].ValueAt(edition)
             - (GrandLegionsPieces.ById[kind].Class == PieceClass.Leader ? LeaderWorth : 0);
         int unpromoted = piece.ValueAt(edition) - Premiums.GetValueOrDefault(piece.Id);
-        int own = piece.PromotesTo.Count == 0 ? 0 : Scaled(piece.PromotesTo.Max(DoesOf) - unpromoted);
+        ImmutableList<PieceKindId> into =
+            [.. piece.PromotesTo.Where(kind => GrandLegionsPieces.ById[kind].Edition <= edition)];
+        int own = into.IsEmpty ? 0 : Scaled(into.Max(DoesOf) - unpromoted);
         int farEdge = piece.ClassAt(edition) == PieceClass.Infantry
                       && !piece.Restrictions.Any(limit => limit.IsConfining)
             ? Scaled(DoesOf(GrandLegionsPieces.Rook) - unpromoted)

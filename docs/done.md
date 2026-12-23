@@ -6,6 +6,33 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-23
+
+- **Checkers and Draughts, side by side** (the user, 2026-12-23; edition 39). *Stated*: "rather than complete
+  replacing the old checker pieces with more power pieces (as you just did), we actually want to suppliment them, so
+  we have two infantry: (Cheap) Standard Man who cannot capture backwards; (Core) Backward-Capturing Man who can
+  capture backwards ... and two leaders: Standard King - can move both backwards and forwards (like before); Flying
+  King - can move over multiple squares and capture over distance"; "Standard Man and Backward-Capturing Man, when
+  eligible for promotion to King can be promoted to either King"; "Palamedes, the checkers purist, can use any checker
+  piece"; of the Flying King's tier, "evaluate whether that makes sense if the piece is given a price which represents
+  its abilities -- which we still need to remember limits it to one colour square"; then "If we are keeping checks
+  man at 4, it should stay core. If draughts man is 5, it should be stong ... to keep pricing and tiers consistent".
+  *Done*: the Man and the King (Checkers) move and are priced again as before edition 35 (4 and 63 on the board),
+  the Man core, the King a cheap outlier, as then; the new Man (Draughts), 5, and King (Draughts), 72, move as they
+  did from 35, both strong, by their prices (the names, after English Checkers and International Draughts, whose
+  pieces these are; the user: "Use "Man (Checkers)" and "Man (Draughts)""). Each Man promotes into either King. The
+  shipped scenario names the Man `Black Man (Checkers)`; its key, `man`, stays. A promotion's premium counts only
+  pieces of the game's edition, so no earlier Man is repriced. Each tier follows its price
+  ([pieces.md](grand/pieces.md#jumping-and-custody)); measuring the Draughts pieces in play, and the bots' choice of
+  King, are backlog rows.
+- **Starting points 31** (the user: "I'm not sure whether/how-much the prices should shift the averages"). The
+  budget's averages count only the core, so no new piece moved them: the Man (Checkers), core, back to 4 from 5,
+  lowered the core infantry's average, so a mixed army needs a point less and keeps one more back (31; 30 from
+  edition 35 to 38, when it cost 5).
+- **Old-edition tests** (the user: "I'm still concerned how much tests of old editions break tests"). *Done*: the
+  tests this change had added or widened for editions 35 to 38 are gone; the Checkers King's strong tier in those
+  editions is a lookup, so coverage needs no test of it.
+
 ## Asked 2026-12-22
 
 - **"With lifts" after the card's buttons** (the user's report 4ecb617e, #725; part of "Buying lifts, made plain").

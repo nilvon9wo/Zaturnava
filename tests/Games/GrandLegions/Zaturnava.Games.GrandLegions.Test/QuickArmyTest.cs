@@ -905,7 +905,7 @@ public sealed class QuickArmyTest
     [Theory]
     [InlineData("Makruk", "King (Western)|Noble (Makruk)|Courtier|Pawn (Makruk)|Rook (Western)|Knight (Western)", 18)]
     // a host of Men, not the two the minimum asks (the user's report of 2026-11-28: Palamedes dealt a King and two Men)
-    [InlineData("Checkers", "King (Checkers)|Man", 18)]
+    [InlineData("Checkers", "King (Checkers)|Man (Checkers)", 18)]
     [InlineData("Othello", "Evangelist", 3)]
     public void Dealt_WhenASeatIsNamedAFamily_DealsItOnlyThatGamesPiecesButNotWhereArmiesAreAlike(
         string family,
@@ -938,6 +938,22 @@ public sealed class QuickArmyTest
                 dealt.Where(placed => placed.Owner != new SeatId(0)).Any(placed => !ById[placed.Kind].IsOf(family)),
                 alike.SequenceEqual(QuickArmy.Dealt(game, 3, areAlike: true))
             )
+        );
+    }
+
+    [Fact]
+    public void OfFamily_WhenCheckers_HasEveryCheckersPiece()
+    {
+        // Arrange - the user, 2026-12-23: "Palamedes, the checkers purist, can use any checker piece"
+        QuickGame game = QuickGame.Large with { Edition = GrandLegionsPieces.DraughtsAdded };
+
+        // Act
+        ImmutableList<GrandPiece> pieces = QuickArmy.OfFamily(QuickArmy.Eligible(game), "Checkers", game.Edition);
+
+        // Assert
+        Assert.Equal(
+            "checkers-king,draughts-king,draughts-man,man",
+            string.Join(',', pieces.Select(piece => piece.Id.Value).Order(StringComparer.Ordinal))
         );
     }
 

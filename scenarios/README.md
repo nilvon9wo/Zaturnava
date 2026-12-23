@@ -68,7 +68,8 @@ a Shogi piece among them is a mercenary by its own kind.
 `grand-legions-medium`: 8 × 8, columns `a` to `h` left to right, rows `1` to
 `8` bottom to top. Black's army faces up, as in Chaturaji 2027; Black and
 Green are a team, and so are Yellow and Red. Pieces are named as the game
-names them: `Black King (Checkers)`, `Red Rook (Western)`, `Black Man`. Dice:
+names them: `Black King (Checkers)`, `Red Rook (Western)`,
+`Black Man (Checkers)`. Dice:
 1 artillery, 2 cavalry, 3 or 4 heavy, 5 or 6 infantry or leader.
 
 | Scenario | What it tries |
