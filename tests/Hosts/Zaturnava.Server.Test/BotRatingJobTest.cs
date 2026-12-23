@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Net.NowhereAtAll.Zaturnava.Application.Bots;
+using Net.NowhereAtAll.Zaturnava.Application.Games;
 using Net.NowhereAtAll.Zaturnava.Application.Ports;
 using Net.NowhereAtAll.Zaturnava.Server.Composition;
 
@@ -18,11 +19,13 @@ public sealed class BotRatingJobTest(RatingServer server) : IClassFixture<Rating
     [Fact]
     public async Task Start_WhenTheBotsAreRated_PlaysThemAgainstEachOtherAndKeepsEachGameAtAnOfferedRuleset()
     {
-        // Arrange
+        // Arrange - the rulesets offered, read from the server itself, not asked of it over HTTP: on CI's Windows
+        // runner, its two cores busy with the job's games, the request timed out (#756, twice, 2026-12-23)
         IBotMatchupPersisting matchups = this._server.Services.GetRequiredService<IBotMatchupPersisting>();
+        using IServiceScope scope = this._server.Services.CreateScope();
         ImmutableHashSet<string> rulesets =
         [
-            .. (await this._server.GameClient().Catalog(this._cancellation)).Rulesets.Select(ruleset => ruleset.Id),
+            .. scope.ServiceProvider.GetRequiredService<GameService>().Rulesets.Select(ruleset => ruleset.Id),
         ];
 
         // Act
@@ -79,7 +82,10 @@ public sealed class FailingBotRatingJobTest(FailingRatingServer server) : IClass
     }
 }
 
-/// <summary>The server, its bots playing each other to be rated, in games of a few decisions, one on another.</summary>
+/// <summary>
+/// The server, its bots playing each other to be rated, in games of one decision, one on another (four were too many
+/// for CI's Windows runner, its bots searching: under two games in two minutes, #756, 2026-12-23).
+/// </summary>
 public class RatingServer : ZaturnavaServer
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -88,7 +94,7 @@ public class RatingServer : ZaturnavaServer
         _ = builder
             .UseSetting(ZaturnavaServices.BotRatingOnKey, "true")
             .UseSetting(ZaturnavaServices.BotRatingPauseKey, "0.01")
-            .UseSetting(ZaturnavaServices.BotRatingStepsKey, "4")
+            .UseSetting(ZaturnavaServices.BotRatingStepsKey, "1")
             .UseSetting(ZaturnavaServices.BotRatingGamesKey, "1");
     }
 }

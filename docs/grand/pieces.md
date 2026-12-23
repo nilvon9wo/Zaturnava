@@ -737,8 +737,18 @@ Its symbol is the Knight's, with an arrow pointing ahead; its letters "Ke".
 
 ### Editions
 
-A game stored before these pieces came must replay as it was played, and an army is dealt or offered from
-the pieces there are. So every piece carries the edition it came in (0 for the catalogue as it was, 1 for
+Editions exist for one reason only: so that a game someone has reported can be replayed as it was played, to
+understand the report (the designer, 2026-12-23: "We only need editions so you can understand bug reports!"). Other
+games kept are never a reason: a game of an older edition need not replay at all. So:
+
+- an edition is bumped only when a change makes a game's recorded actions illegal or play out differently;
+- a gate is retired (its old branch deleted, the rule kept as it is now) once the reports that need it are
+  understood, whether or not they are closed ("If you understand the reports, you don't need to maintain the
+  edition"); ideally a gate lives a week or two;
+- no test preserves an old version of the game, "only functionality we want to preserve": a regression test built
+  from a reported game is rebuilt on the current rules, or dropped.
+
+Every piece carries the edition it came in (0 for the catalogue as it was, 1 for
 the four Checkers and Tafl pieces, 4 for the Berolina Pawn, the Manchu Chariot and the Courier, 11 for the
 Evangelist, 24 for the Missionary, the Abbot, the Apostle and the Prophet, 28 for Shogi's King, Rook and Bishop, 30 for Janggi's
 Chariot, 34 for the Witness), and every
