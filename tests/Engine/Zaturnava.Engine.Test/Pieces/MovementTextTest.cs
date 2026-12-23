@@ -15,6 +15,7 @@ public sealed class MovementTextTest
             .Add("step-forward", MovementRule.Step(DirectionSets.Forward))
             .Add("step-forward-diagonals", MovementRule.Step(DirectionSets.ForwardDiagonals))
             .Add("step-sideways", MovementRule.Step(DirectionSets.Sideways))
+            .Add("step-forward-and-sideways", MovementRule.Step(DirectionSets.ForwardAndSideways))
             .Add("step-hex", MovementRule.Step(new DirectionSet("hex")))
             .Add("slide-orthogonal", MovementRule.Slide(DirectionSets.Orthogonal))
             .Add("slide-knight", MovementRule.Slide(DirectionSets.Knight))
@@ -44,6 +45,7 @@ public sealed class MovementTextTest
     [InlineData("step-forward", "One cell straight forward")]
     [InlineData("step-forward-diagonals", "One cell diagonally forward")]
     [InlineData("step-sideways", "One cell sideways")]
+    [InlineData("step-forward-and-sideways", "One cell straight forward or sideways")]
     [InlineData("step-hex", "One cell hex")]
     [InlineData("slide-orthogonal", "Any distance orthogonally, up to the first piece in the way")]
     [InlineData("slide-knight", "Any number of Knight's leaps in one line, up to the first piece in the way")]

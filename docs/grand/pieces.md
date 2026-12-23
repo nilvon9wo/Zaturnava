@@ -209,6 +209,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Silver General (Shogi) | One square diagonally, or straight forward | — | → Gold General in the far three ranks | 65 | — / — |
 | King (Checkers) | One square diagonally; takes only by [jumping](#jumping-and-custody) a piece next to it (flying from edition 35 till 38, as the Draughts King) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 63 | — / — |
 | King (Draughts) | Any distance diagonally; takes only by jumping, [flying](#jumping-and-custody) (from edition 39) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 72 | — / — |
+| King (Turkish) | Any distance orthogonally; takes only by jumping, [flying](#jumping-and-custody) (from edition 40) | — | [Jump chains](#jumping-and-custody) | 74 | — / — |
 | Evangelist | One square in any direction; never takes | — | [Conversion](#the-evangelist) | 70 | — / — |
 | Missionary | Any distance orthogonally; never takes | — | [Conversion](#the-evangelists-kin) | 76 | — / — |
 | Abbot | Any distance diagonally; never takes | One colour (by its move) | [Conversion](#the-evangelists-kin) | 74 | — / — |
@@ -233,6 +234,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
 | Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward (backward too from edition 35 till 38, as the Man (Draughts)) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 4 | — / — |
 | Man (Draughts) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward or backward (from edition 39) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 5 | — / — |
+| Man (Turkish) | One square straight forward or sideways; captures by [jumping](#jumping-and-custody), straight forward or sideways, never back (from edition 40) | — | → King (Turkish) on the last rank | 7 | — / — |
 | Witness | One square in any direction; never takes | — | [Conversion, one piece each way](#the-witness) | 8 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
@@ -331,6 +333,14 @@ King (Draughts), both strong, as International Draughts has them, which the Chec
 38. Either Man promotes into either King, its player choosing; a flying King strikes further, but is a dearer piece
 to lose. Palamedes, the Checkers purist, may be dealt all four.
 
+**Turkish draughts** (*Stated*, the user, 2026-12-23: "Should we allow the checker player to also have checkers from
+Turkish checkers which I understand move orthogonally?"; "Please do"). From [edition 40](#editions), the Man
+(Turkish) steps and jumps straight forward or sideways, never back, and the King (Turkish) slides and flies along
+rows and columns. Moving orthogonally, they reach both colours, as no other Checkers piece does. The Man (Turkish)
+promotes into the King (Turkish) alone, and the diagonal Men never into it (the user, 2026-12-23: "somehow the
+Turkish variants seem too different... like going from janitor to CEO"). As with our other Checkers pieces, nothing forces a capture, though Turkish draughts' own rules force
+the largest.
+
 **Jumping** (the Kings and the Men). The piece takes a piece next to it, diagonally, by jumping over it
 to the empty cell just beyond; from there it may jump again, as often as it can. *Proposed*:
 
@@ -390,7 +400,7 @@ counts is off the board or holds a piece of the family of the player's team:
 | Family | Pieces | Neighbours that count | Pieces needed |
 |---|---|---|---|
 | Tafl | Tafl King, Swede | the four orthogonal | one at least (a corner leaves two) |
-| Checkers | the Men and Kings of Checkers and Draughts | the four diagonal, or the four orthogonal | two at least of the ring; the rest of it any pieces of the team |
+| Checkers | the Men and Kings of Checkers, Draughts and Turkish draughts | the four diagonal, or the four orthogonal | two at least of the ring; the rest of it any pieces of the team |
 
 A Checkers piece keeps to one colour, and a cell's diagonal neighbours are of its colour, its orthogonal ones of the
 other; on the diagonal ring alone, an army of one colour could never hem in an enemy on the other (*Stated*, the
@@ -431,8 +441,10 @@ Their values, by the sheet's columns:
 | King (Tafl) | 60 | 14 | 0 | +4 | −10 | 68 |
 | King (Checkers) | 60 | 4 | 0 | +5 | −6 | 63 |
 | King (Draughts) | 60 | 13 | 0 | +5 | −6 | 72 |
+| King (Turkish) | 60 | 14 | 0 | +5 | −5 | 74 |
 | Man (Checkers) | 0 | 2 | 1 | +4 | −3 | 4 |
 | Man (Draughts) | 0 | 2 | 1 | +5 | −3 | 5 |
+| Man (Turkish) | 0 | 3 | 1 | +5 | −2 | 7 |
 | Swede | 0 | 14 | 0 | +4 | −11 | 7 |
 
 The limits are those [measured in play](#the-tafl-and-checkers-prices-measured), from edition 26; the reasoning below
@@ -450,6 +462,15 @@ is measured in play itself, its price, and so its tier, is a reasoned guess (bac
 pieces). Each Man is tiered by its price too (*Stated*, the user, 2026-12-23: "If we are keeping checks man at 4, it
 should stay core. If draughts man is 5, it should be stong ... to keep pricing and tiers consistent"): the Man
 (Checkers), 4, core, as the other core infantry; the Man (Draughts), 5, strong, beside the Minister (5).
+
+The Turkish pieces (*Proposed*, edition 40), by the same columns: neither keeps to one colour, so neither has that
+limit (−1). The King (Turkish) reaches as the Rook does, 14 cells: 74, strong, two above the King (Draughts). The
+Man (Turkish) reaches three cells, not two, and jumps three ways: 7, strong, dearer than the Man (Draughts), as the
+user expected (2026-12-23: "I expect Man (Turkish) will be stronger than Man (Draughts)"). The user leans dearer for
+the King ("possibly even rare ... maybe 80 isn't even enough"); against that, the Dragon King (78) takes anything on a
+Rook's lines, and next to it diagonally, with no empty cell needed beyond, so a King that takes only by jumping
+dearer than it needs play to show it. Both prices, and so both tiers, are reasoned guesses until measured in play
+(backlog: Checkers: measure the Draughts and Turkish pieces).
 
 - Reach counts the cells a piece moves to or takes on. A jump takes on the cell next to the jumper, which its
   step reaches already, so a jump adds no reach.
@@ -723,7 +744,9 @@ jumps backward too and the Checkers King flies ([above](#jumping-and-custody)), 
 edition moves and prices them as it did (a piece whose moves changed keeps its old moves for such a game). From
 edition 39, those moves and prices are the Man's and King's (Draughts), new pieces, both strong; the Man and King
 (Checkers) move, are priced and are tiered as before 35 again, the Man core, the King cheap, and either Man
-promotes into either King; a game of editions 35 to 38 moves, prices and deals them as it did.
+promotes into either King; a game of editions 35 to 38 moves, prices and deals them as it did. From edition 40, the
+Man and King (Turkish) may be dealt, both strong, the one promoting into the other alone; a game of an earlier
+edition deals as it did.
 
 ### Mercenaries' prices
 

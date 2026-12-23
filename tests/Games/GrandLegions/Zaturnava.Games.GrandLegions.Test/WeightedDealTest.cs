@@ -198,6 +198,8 @@ public sealed class WeightedDealTest
     [InlineData("draughts-king", GrandLegionsPieces.DraughtsAdded, DealingTier.Strong)]
     [InlineData("man", GrandLegionsPieces.DraughtsAdded, DealingTier.Core)]
     [InlineData("draughts-man", GrandLegionsPieces.DraughtsAdded, DealingTier.Strong)]
+    [InlineData("turkish-man", GrandLegionsPieces.TurkishAdded, DealingTier.Strong)]
+    [InlineData("turkish-king", GrandLegionsPieces.TurkishAdded, DealingTier.Strong)]
     public void TierAt_TheXiangqiCannonJanggiChariotAndCheckersKing_AreStrongAndCoreFromTheirEdition(
         string piece,
         int edition,

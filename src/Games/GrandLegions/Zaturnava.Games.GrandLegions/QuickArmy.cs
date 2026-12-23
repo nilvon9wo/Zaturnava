@@ -229,16 +229,18 @@ public static class QuickArmy
     /// <see cref="GrandLegionsPieces.DraughtsAdded"/> the Draughts King, flying in its stead, at 72 too, and the
     /// Draughts Man, at 5 dearer than the core infantry (the user, 2026-12-23: "evaluate whether that makes sense if
     /// the piece is given a price which represents its abilities"; "If draughts man is 5, it should be stong ... to
-    /// keep pricing and tiers consistent").
+    /// keep pricing and tiers consistent"); and from <see cref="GrandLegionsPieces.TurkishAdded"/> the Turkish King, at
+    /// 74, and the Turkish Man, at 7 on the board, by their prices (Proposed, till measured in play).
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Strong =
     [
         GrandLegionsPieces.Abbot, GrandLegionsPieces.DragonKing, GrandLegionsPieces.Missionary,
         GrandLegionsPieces.FairyGeneral, GrandLegionsPieces.Apostle, GrandLegionsPieces.DraughtsKing,
+        GrandLegionsPieces.TurkishKing,
         GrandLegionsPieces.Queen, GrandLegionsPieces.ManchuChariot, GrandLegionsPieces.Chancellor,
         GrandLegionsPieces.DragonBishop,
         GrandLegionsPieces.Noble, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
-        GrandLegionsPieces.DraughtsMan,
+        GrandLegionsPieces.DraughtsMan, GrandLegionsPieces.TurkishMan,
         GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight,
         GrandLegionsPieces.XiangqiCannon,
         GrandLegionsPieces.Witness,

@@ -1560,12 +1560,14 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("man")]
-    [InlineData("draughts-man")]
-    public void LegalActions_WhenAManReachesTheLastRow_OffersBothKings(string kind)
+    [InlineData("man", "checkers-king,draughts-king")]
+    [InlineData("draughts-man", "checkers-king,draughts-king")]
+    [InlineData("turkish-man", "turkish-king")]
+    public void LegalActions_WhenAManReachesTheLastRow_OffersTheKingsMovingAsItDoes(string kind, string expected)
     {
         // Arrange - the user, 2026-12-23: "Standard Man and Backward-Capturing Man, when eligible for promotion to King
-        // can be promoted to either King". On the small board, Black's Man (Black facing up) on b7, stepping to a8
+        // can be promoted to either King"; but the Turkish ones apart, "like going from janitor to CEO". On the small
+        // board, Black's Man (Black facing up) on a8, its last row
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;
         CellId last = new((side - 1) * side);
@@ -1582,7 +1584,7 @@ public sealed class GrandLegionsRulesTest
         );
 
         // Assert
-        Assert.Equal("checkers-king,draughts-king", kings);
+        Assert.Equal(expected, kings);
     }
 
     [Theory]
@@ -1656,6 +1658,13 @@ public sealed class GrandLegionsRulesTest
         "10,16,20,24,30,32,48,50,56,60,64,70",
         "0,8,20,24,56,60,72,80"
     )]
+    [InlineData("turkish-man", "39,41,49", "37,39,41,43,49,67", "36,38,42,44,58,76")]
+    [InlineData(
+        "turkish-king",
+        "4,13,22,31,36,37,38,39,41,42,43,44,49,58,67,76",
+        "13,22,31,37,38,39,41,42,43,49,58,67",
+        "4,22,36,38,42,44,58,76"
+    )]
     [InlineData("western-king", "30,31,32,39,41,48,49,50", "30,31,32,39,41,48,49,50", "")]
     public void GuideOf_WhenAKindJumps_DrawsItLandingBeyondEachPieceItTakesAndJumpingOnAgain(
         string kind,
@@ -1667,8 +1676,9 @@ public sealed class GrandLegionsRulesTest
         // Arrange - from the centre, 40: the Checkers Man steps and jumps diagonally forward only; the Draughts Man
         // steps diagonally forward only, but jumps every way diagonally; the Checkers King steps and jumps every way
         // diagonally; the Draughts King slides and flies every way diagonally (the user's issue #742; apart since
-        // edition 39), taking a piece one, two or three squares out; an enemy one and three squares out along each
-        // line it jumps; the Western King never jumps
+        // edition 39), taking a piece one, two or three squares out; the Turkish Man steps and jumps straight forward
+        // or sideways, never back, and the Turkish King slides and flies every way orthogonally (edition 40); an enemy
+        // one and three squares out along each line it jumps; the Western King never jumps
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act

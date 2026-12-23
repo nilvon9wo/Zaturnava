@@ -85,6 +85,8 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId Witness = new("witness");
     public static readonly PieceKindId DraughtsMan = new("draughts-man");
     public static readonly PieceKindId DraughtsKing = new("draughts-king");
+    public static readonly PieceKindId TurkishMan = new("turkish-man");
+    public static readonly PieceKindId TurkishKing = new("turkish-king");
 
     /// <summary>The edition of the catalogue the Checkers and Tafl pieces came with (2026-11-13).</summary>
     private const int CheckersAndTafl = 1;
@@ -212,6 +214,14 @@ public static class GrandLegionsPieces
     /// the Checkers King did from <see cref="CheckersRevised"/>. Either Man promotes into either King.
     /// </summary>
     public const int DraughtsAdded = 39;
+
+    /// <summary>
+    /// The edition Turkish draughts' man and king joined the Checkers pieces (the user, 2026-12-23: "Should we allow
+    /// the checker player to also have checkers from Turkish checkers which I understand move orthogonally?"; "Please
+    /// do"): moving orthogonally, they reach both colours, as no other Checkers piece does. Every Man promotes into
+    /// every King.
+    /// </summary>
+    public const int TurkishAdded = 40;
 
     /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
@@ -510,6 +520,31 @@ public static class GrandLegionsPieces
             )
             .Restricted(ColourBound(OneColour))
             .Since(DraughtsAdded),
+        // Turkish draughts' man and king (TurkishAdded): the man stepping and jumping straight forward or sideways,
+        // never back; the king sliding any distance orthogonally, and jumping a piece however far along its line,
+        // landing on any empty cell beyond it. Moving orthogonally, both reach either colour. The Turkish Man promotes
+        // into the Turkish King alone, and the diagonal Men never into it (the user, 2026-12-23: "somehow the Turkish
+        // variants seem too different... like going from janitor to CEO"). Listed last, as they came into the
+        // catalogue, so that the armies dealt before stay as they were.
+        Piece(
+                TurkishMan,
+                "Man (Turkish)",
+                Infantry,
+                Checkers,
+                Step(DirectionSets.ForwardAndSideways).MoveOnly(),
+                MovementRule.Jump(DirectionSets.ForwardAndSideways)
+            )
+            .Promoting(TurkishKing)
+            .Since(TurkishAdded),
+        Piece(
+                TurkishKing,
+                "King (Turkish)",
+                Leader,
+                Checkers,
+                OrthogonalSlide.MoveOnly(),
+                MovementRule.FlyingJump(DirectionSets.Orthogonal)
+            )
+            .Since(TurkishAdded),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>
@@ -588,7 +623,9 @@ public static class GrandLegionsPieces
             .Add(JanggiChariot, "janggi-chariot")
             .Add(Witness, "eye")
             .Add(DraughtsMan, "checker")
-            .Add(DraughtsKing, "king");
+            .Add(DraughtsKing, "king")
+            .Add(TurkishMan, "checker")
+            .Add(TurkishKing, "king");
 
     /// <summary>
     /// The abbreviation every piece bears beneath its symbol, beside its class's emblem, each its own (Stated: an
@@ -656,7 +693,9 @@ public static class GrandLegionsPieces
             .Add(JanggiChariot, "ChJ")
             .Add(Witness, "Wi")
             .Add(DraughtsMan, "MD")
-            .Add(DraughtsKing, "KD");
+            .Add(DraughtsKing, "KD")
+            .Add(TurkishMan, "MTu")
+            .Add(TurkishKing, "KTu");
 
     /// <summary>
     /// What sort of beast each Cavalry piece is, for people sorting them (Proposed): the Knight's kin, horses; the

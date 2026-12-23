@@ -15,5 +15,6 @@
   "shogi-rook": 1,
   "shogi-bishop": 1,
   "witness": 1,
-  "draughts-man": 0
+  "draughts-man": 0,
+  "turkish-man": 0
 }
