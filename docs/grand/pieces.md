@@ -742,10 +742,11 @@ understand the report (the designer, 2026-12-23: "We only need editions so you c
 games kept are never a reason: a game of an older edition need not replay at all. So:
 
 - an edition is bumped only when a change makes a game's recorded actions illegal or play out differently;
-- a gate is retired (its old branch deleted, the rule kept as it is now) once no open bug report needs an edition
-  older than it; ideally a gate lives a week or two;
-- a regression test built from a reported game must not hold a gate up: it is kept as the position it tests, not as
-  the actions that led there.
+- a gate is retired (its old branch deleted, the rule kept as it is now) once the reports that need it are
+  understood, whether or not they are closed ("If you understand the reports, you don't need to maintain the
+  edition"); ideally a gate lives a week or two;
+- no test preserves an old version of the game, "only functionality we want to preserve": a regression test built
+  from a reported game is rebuilt on the current rules, or dropped.
 
 Every piece carries the edition it came in (0 for the catalogue as it was, 1 for
 the four Checkers and Tafl pieces, 4 for the Berolina Pawn, the Manchu Chariot and the Courier, 11 for the
