@@ -328,6 +328,7 @@ public static class GrandLegionsRules
             PalaceSlidesSince = GrandLegionsPieces.JanggiChariots,
             DieNames = dice.Classes.ToImmutableDictionary(face => face.Key, face => NameOf(face.Value)),
             MayMove = MayMoveOn(game),
+            IsDesperate = PalaceConfinement.IsDesperate,
             RiverBound = [GrandLegionsPieces.XiangqiElephant],
             SidewaysAcrossRiver = [GrandLegionsPieces.XiangqiSoldier],
             MovementLifted = LiftedMoves.Movement,
@@ -335,11 +336,14 @@ public static class GrandLegionsRules
             EarlierMovementOf = (kind, edition) => GrandLegionsPieces.ById[kind].MovementBefore(edition),
         };
 
-    /// <summary>What the board lets a piece do in <paramref name="game"/>: cross a river, and leave a palace.</summary>
+    /// <summary>
+    /// What the board lets a piece do in <paramref name="game"/>: cross a river, and leave a palace, or, in
+    /// Desperation, go anywhere near its leader (<see cref="PalaceConfinement"/>).
+    /// </summary>
     private static MoveAllowing MayMoveOn(QuickGame game)
     {
         MoveAllowing river = RiverCrossing.On(game);
-        return (state, grid, move) => river(state, grid, move) && PalaceConfinement.MayMove(state, move);
+        return (state, grid, move) => river(state, grid, move) && PalaceConfinement.MayMove(state, grid, move);
     }
 
     /// <summary>

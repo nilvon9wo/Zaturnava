@@ -198,6 +198,12 @@ public sealed record Chaturaji2027Variant(
     public MoveAllowing? MayMove { get; init; }
 
     /// <summary>
+    /// Whether a seat's army is in Desperation now, as the game's pieces have it (<see cref="GameState.Desperate"/>,
+    /// which keeps it for good as each turn ends); null, if no army ever is.
+    /// </summary>
+    public Func<GameState, SeatId, bool>? IsDesperate { get; init; }
+
+    /// <summary>
     /// The kinds a river holds back (<see cref="MayMove"/> says how), drawn with a river just ahead of them that
     /// they may not cross: none, unless set.
     /// </summary>

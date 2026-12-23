@@ -3,13 +3,16 @@
 The pieces of the [grand game](specification.md), as listed in the designer's spreadsheet,
 [`pieces.xlsx`](pieces.xlsx) (till 2026-12-20 `docs/Other Potential Pieces.xlsx`, from when it listed pieces still
 proposed), grouped by class (within a class, not necessarily most valuable first). The spreadsheet is the source;
-this page is a readable copy of it, and the two are changed together. Its column AA, the price, is one formula for
-every row: a piece marked a mercenary in column AB costs its value less MercenaryShare of it, and one naming a loyal
-twin in column AC at least 1 less than that twin, so the rows may be sorted in any order, every column together.
+this page is a readable copy of it, and the two are changed together. Its columns keep related things together (from
+2026-12-23): the piece and its moves (A–G), its promotion (H–J), the parts of its value (K–Q), what it costs and how
+often it is dealt (R–U), and its lifts (V–W). The **Columns** sheet says what each one is. Its column T, the price, is
+one formula for every row: a piece marked a mercenary in column R costs its value less MercenaryShare of it, and one
+naming a loyal twin in column S at least 1 less than that twin, so the rows may be sorted in any order, every column
+together.
 
 ## Value
 
-A piece's value is the sum of the sheet's columns (`=O+P+Q+R+S`):
+A piece's value is the sum of the sheet's columns (`=K+L+M+N`, the base value, column O, plus the premium, P):
 
 | Part | What it counts |
 |---|---|
@@ -90,7 +93,7 @@ Before, the premium was the gain over the rows the piece had to cross and surviv
 Infantry and row 1 for the rest, the far edge over 6 rows, with no ceiling (a premium factor of 1 broke even if one
 in "distance" such pieces got through). It gave the Shogi Pawn 16, the Shogi Knight 13 and the Lance 12.
 
-The sheet's formulas name what they look up (`PieceNames`, column B; `BaseValues`, column Y) and its settings, so
+The sheet's formulas name what they look up (`PieceNames`, column B; `BaseValues`, column O) and its settings, so
 that sorting the rows breaks none of them (*Stated* 2026-11-25), and a row added below is found as well. The settings
 once sat beside the first rows of pieces (Z1:AA5), so that a sort carried them off with those rows, and every
 promotion's premium then looked up the wrong cells; on their own sheet, no sort of the pieces reaches them
@@ -209,7 +212,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Silver General (Shogi) | One square diagonally, or straight forward | — | → Gold General in the far three ranks | 65 | — / — |
 | King (Checkers) | One square diagonally; takes only by [jumping](#jumping-and-custody) a piece next to it (flying from edition 35 till 38, as the Draughts King) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 63 | — / — |
 | King (Draughts) | Any distance diagonally; takes only by jumping, [flying](#jumping-and-custody) (from edition 39) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 72 | — / — |
-| King (Turkish) | Any distance orthogonally; takes only by jumping, [flying](#jumping-and-custody) (from edition 40) | — | [Jump chains](#jumping-and-custody) | 74 | — / — |
+| King (Turkish) | Any distance orthogonally; takes only by jumping, [flying](#jumping-and-custody) (from edition 40) | — | [Jump chains](#jumping-and-custody) | 82 | — / — |
 | Evangelist | One square in any direction; never takes | — | [Conversion](#the-evangelist) | 70 | — / — |
 | Missionary | Any distance orthogonally; never takes | — | [Conversion](#the-evangelists-kin) | 76 | — / — |
 | Abbot | Any distance diagonally; never takes | One colour (by its move) | [Conversion](#the-evangelists-kin) | 74 | — / — |
@@ -234,7 +237,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
 | Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward (backward too from edition 35 till 38, as the Man (Draughts)) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 4 | — / — |
 | Man (Draughts) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward or backward (from edition 39) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 5 | — / — |
-| Man (Turkish) | One square straight forward or sideways; captures by [jumping](#jumping-and-custody), straight forward or sideways, never back (from edition 40) | — | → King (Turkish) on the last rank | 7 | — / — |
+| Man (Turkish) | One square straight forward or sideways; captures by [jumping](#jumping-and-custody), straight forward or sideways, never back (from edition 40) | — | → King (Turkish) on the last rank | 8 | — / — |
 | Witness | One square in any direction; never takes | — | [Conversion, one piece each way](#the-witness) | 8 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
@@ -441,10 +444,10 @@ Their values, by the sheet's columns:
 | King (Tafl) | 60 | 14 | 0 | +4 | −10 | 68 |
 | King (Checkers) | 60 | 4 | 0 | +5 | −6 | 63 |
 | King (Draughts) | 60 | 13 | 0 | +5 | −6 | 72 |
-| King (Turkish) | 60 | 14 | 0 | +5 | −5 | 74 |
+| King (Turkish) | 60 | 14 | 0 | +13 | −5 | 82 |
 | Man (Checkers) | 0 | 2 | 1 | +4 | −3 | 4 |
 | Man (Draughts) | 0 | 2 | 1 | +5 | −3 | 5 |
-| Man (Turkish) | 0 | 3 | 1 | +5 | −2 | 7 |
+| Man (Turkish) | 0 | 3 | 2 | +5 | −2 | 8 |
 | Swede | 0 | 14 | 0 | +4 | −11 | 7 |
 
 The limits are those [measured in play](#the-tafl-and-checkers-prices-measured), from edition 26; the reasoning below
@@ -464,13 +467,21 @@ should stay core. If draughts man is 5, it should be stong ... to keep pricing a
 (Checkers), 4, core, as the other core infantry; the Man (Draughts), 5, strong, beside the Minister (5).
 
 The Turkish pieces (*Proposed*, edition 40), by the same columns: neither keeps to one colour, so neither has that
-limit (−1). The King (Turkish) reaches as the Rook does, 14 cells: 74, strong, two above the King (Draughts). The
-Man (Turkish) reaches three cells, not two, and jumps three ways: 7, strong, dearer than the Man (Draughts), as the
-user expected (2026-12-23: "I expect Man (Turkish) will be stronger than Man (Draughts)"). The user leans dearer for
-the King ("possibly even rare ... maybe 80 isn't even enough"); against that, the Dragon King (78) takes anything on a
-Rook's lines, and next to it diagonally, with no empty cell needed beyond, so a King that takes only by jumping
-dearer than it needs play to show it. Both prices, and so both tiers, are reasoned guesses until measured in play
-(backlog: Checkers: measure the Draughts and Turkish pieces).
+limit (−1). The King (Turkish) reaches as the Rook does, 14 cells. In edition 40 it was 74 and strong, two above the
+King (Draughts). Since 2026-12-23 it is 82 and rare, *Stated* (the user, 2026-12-23: "it certainly should be higher
+than King (Draughts) which can't get to half the board ... one of the most expensive leaders (probably rare)"). Its
+powers are +13, not +5:
+
+- +5 for the jump chains;
+- +8 for what d4 reach hides: a diagonal slider's 13 cells from d4 fall to about 9 near an edge and cover only one
+  colour, while a Rook's 14 hold anywhere and cover both, so the King (Turkish) flies over every file and rank to any
+  square.
+
+That puts it below the Prophet (89) and above every strong leader. The Man (Turkish) reaches three cells, not two,
+and jumps three ways: 6 before its premium. The premium follows the King it promotes into: 1 when that King was 74
+(7 on the board), 2 at 82 (8). That is dearer than the Man (Draughts), as the user expected (2026-12-23: "I expect Man
+(Turkish) will be stronger than Man (Draughts)"), and strong. Both prices, and so both tiers, are reasoned guesses
+until measured in play (backlog: Checkers: measure the Draughts and Turkish pieces).
 
 - Reach counts the cells a piece moves to or takes on. A jump takes on the cell next to the jumper, which its
   step reaches already, so a jump adds no reach.
@@ -738,7 +749,7 @@ of edition 28 promotes them in the far three ranks, only standing there. From ed
 longer Janggi's, which has its own Chariot, and the Chariot and the Janggi Cannon slide and hop along a palace's lines;
 a game of an earlier edition deals the Rook to a Janggi army, and its Cannons keep to their files. From edition 31, a
 class's pieces are dealt in five tiers, core 45%, strong 25%, cheap 20%, rare 5% and weak 5%, the Zebra, the Knight,
-the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn strong, core before (the sheet's column Z;
+the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn strong, core before (the sheet's column U, Tier;
 [roadmap](roadmap.md)); a game of an earlier edition deals core and outliers as it did. From edition 35, the Man
 jumps backward too and the Checkers King flies ([above](#jumping-and-custody)), priced 5 and 72; a game of an earlier
 edition moves and prices them as it did (a piece whose moves changed keeps its old moves for such a game). From
@@ -746,7 +757,9 @@ edition 39, those moves and prices are the Man's and King's (Draughts), new piec
 (Checkers) move, are priced and are tiered as before 35 again, the Man core, the King cheap, and either Man
 promotes into either King; a game of editions 35 to 38 moves, prices and deals them as it did. From edition 40, the
 Man and King (Turkish) may be dealt, both strong, the one promoting into the other alone; a game of an earlier
-edition deals as it did.
+edition deals as it did. On 2026-12-23, with no edition (a price or tier changes no game kept), the King (Turkish)
+became 82 and rare, the Man (Turkish) 8 on the board, and the Pawn (Western) strong, not rare, beside the Witness and
+the Man (Turkish), all at 8 (the user: "I would think they should both be strong").
 
 ### Mercenaries' prices
 

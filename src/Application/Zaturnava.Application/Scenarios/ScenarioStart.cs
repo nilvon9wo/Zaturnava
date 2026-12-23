@@ -106,9 +106,10 @@ public static class ScenarioStart
     /// King move as before 35 again, the Draughts Man and King, added, as they did from it, either Man promoting into
     /// either King (2026-12-23); 40, since Turkish draughts' Man and King may be dealt (2026-12-23); 41, since a piece
     /// keeps its chance to become a captured piece once it has stood on the far edge, and its throne turns while taken
-    /// (2026-12-23, open question Q4). A game dealt before says none, and is 0.
+    /// (2026-12-23, open question Q4); 42, since an army whose pieces on the board are all bound to a palace is in
+    /// Desperation, and may take them out (2026-12-23, #722). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 41;
+    public const int Edition = 42;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

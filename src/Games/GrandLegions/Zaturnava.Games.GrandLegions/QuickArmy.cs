@@ -229,17 +229,18 @@ public static class QuickArmy
     /// <see cref="GrandLegionsPieces.DraughtsAdded"/> the Draughts King, flying in its stead, at 72 too, and the
     /// Draughts Man, at 5 dearer than the core infantry (the user, 2026-12-23: "evaluate whether that makes sense if
     /// the piece is given a price which represents its abilities"; "If draughts man is 5, it should be stong ... to
-    /// keep pricing and tiers consistent"); and from <see cref="GrandLegionsPieces.TurkishAdded"/> the Turkish King, at
-    /// 74, and the Turkish Man, at 7 on the board, by their prices (Proposed, till measured in play).
+    /// keep pricing and tiers consistent"); and from <see cref="GrandLegionsPieces.TurkishAdded"/> the Turkish Man,
+    /// at 8 on the board, by its price (Proposed, till measured in play); and the Western Pawn, at 8 beside the Witness
+    /// and the Turkish Man, rare till 2026-12-23 (the user: "I would think they should both be strong").
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Strong =
     [
         GrandLegionsPieces.Abbot, GrandLegionsPieces.DragonKing, GrandLegionsPieces.Missionary,
         GrandLegionsPieces.FairyGeneral, GrandLegionsPieces.Apostle, GrandLegionsPieces.DraughtsKing,
-        GrandLegionsPieces.TurkishKing,
         GrandLegionsPieces.Queen, GrandLegionsPieces.ManchuChariot, GrandLegionsPieces.Chancellor,
         GrandLegionsPieces.DragonBishop,
         GrandLegionsPieces.Noble, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
+        GrandLegionsPieces.WesternPawn,
         GrandLegionsPieces.DraughtsMan, GrandLegionsPieces.TurkishMan,
         GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight,
         GrandLegionsPieces.XiangqiCannon,
@@ -250,10 +251,14 @@ public static class QuickArmy
     /// The dearest and most powerful of each class, dealt seldom, from <see cref="TieredEdition"/> (the user,
     /// 2026-12-20: the Prophet, the Amazon, "Courier or Pawn (Western)"; "Knightrider should be rare").
     /// </summary>
+    /// <remarks>
+    /// And the Turkish King, at 82 (the user, 2026-12-23: "I expect it should be one of the most expensive leaders
+    /// (probably rare)"); strong at 74 till then.
+    /// </remarks>
     public static readonly ImmutableHashSet<PieceKindId> Rare =
     [
-        GrandLegionsPieces.Prophet, GrandLegionsPieces.Amazon, GrandLegionsPieces.Courier,
-        GrandLegionsPieces.WesternPawn, GrandLegionsPieces.Knightrider,
+        GrandLegionsPieces.Prophet, GrandLegionsPieces.TurkishKing, GrandLegionsPieces.Amazon,
+        GrandLegionsPieces.Courier, GrandLegionsPieces.Knightrider,
     ];
 
     /// <summary>

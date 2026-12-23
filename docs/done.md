@@ -8,6 +8,21 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **King (Turkish) dearer; Pawn (Western) strong** (the user: "74 looks very low considering how fast it can move and
+  its ability to capture multiple pieces in a single turn. It certainly should be higher than King (Draughts) which
+  can't get to half the board ... probably rare"; "I'm not clear why a Pawn (Western) is expected to be more valuable
+  than a Man (Turkish); or why Pawn (Wester) is rare but Witness is strong when they are both 8... I would think they
+  should both be strong"). *Done*: the King (Turkish) 82 (powers +13: +5 the chains, +8 the whole board a d4 reach
+  hides), rare; the Man (Turkish), whose premium follows that King, 8; the Pawn (Western) strong. No edition, as a
+  price or tier changes no game kept. A strong pawn drawn more often raises what the mixed army needs, so the small
+  board's recommended starting points fall from 31 to 30.
+- **The pieces sheet, simplified** (the user: "your headers have become insane"; "We can remove unused and redundant
+  columns to simplify the spreadsheet"; "reorder them to keep related information together"). *Done*: short headers,
+  their meaning on a new Columns sheet; the columns restating the movement (moves orthogonally, diagonally, jumps,
+  directions, speed) and the unused distance to promotion dropped; the rest grouped as the piece and its moves, its
+  promotion, its value's parts, its price and tier, its lifts ([pieces.md](grand/pieces.md)).
+  `set-pieces-cells.py columns:` reorders and drops columns, moving formulas, names, comments and formats with them.
+
 - **Checkers and Draughts, side by side** (the user, 2026-12-23; edition 39). *Stated*: "rather than complete
   replacing the old checker pieces with more power pieces (as you just did), we actually want to suppliment them, so
   we have two infantry: (Cheap) Standard Man who cannot capture backwards; (Core) Backward-Capturing Man who can
@@ -55,7 +70,9 @@ only in part, what is left is in the backlog, and its history here. The playtest
   A kept promotion no longer stops the turn after each move (the user: "I shouldn't need to actively decline it
   every time"): the board already rings a promotable piece, and picking it up offers its promotions.
 - **Q5, Desperation** (the user: "I don't think there should be a cap on how many are dealt"; the spec is the
-  user's comment on #722). Answered: built as that comment says; a backlog row.
+  user's comment on #722). *Done* (edition 42): an army whose pieces on the board are all palace-bound is in
+  Desperation for good, its palace-bound pieces free to leave, those near a leader kept within two king's steps of
+  it ([specification](grand/specification.md)). The bots' part is a backlog row.
 - **Q6, Tafl's complete encirclement** (the user: "as Copenhagen Hnefatafl"; the wall "a percentage of the pieces.
   Maybe 50%?"; "only ... whether pieces are friends or enemies -- with berserkers counting for both"). Answered;
   a backlog row. The last question, whether an ally's piece inside is taken, falls away: an ally is a friend, so

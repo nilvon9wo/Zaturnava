@@ -209,6 +209,13 @@ public sealed record GameState(
     public ImmutableHashSet<PieceId> FarEdgesReached { get; init; } = [];
 
     /// <summary>
+    /// The seats in Desperation, for good once they are (the user's comment on #722, 2026-12-21: "Once a player has
+    /// reached Desperation, even if other pieces escape, are ransomed, are hired, are converted, defect or are
+    /// promoted, he/she remains in Desparation"); none, in a game whose rules know none.
+    /// </summary>
+    public ImmutableHashSet<SeatId> Desperate { get; init; } = [];
+
+    /// <summary>
     /// The cell of a piece part-way through a chain of jumps, jump by jump, which the deciding seat may jump on with,
     /// using no die, or stop; null if none.
     /// </summary>
