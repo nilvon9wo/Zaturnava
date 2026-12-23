@@ -283,6 +283,56 @@ public sealed class GameToolsTest : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SubmitAction_WhenGivenTheVersionItWasChosenIn_SendsItWithTheAction()
+    {
+        // Arrange - issue 769: a client says which version it chose in, to be told if it is out of date
+        Dictionary<string, object?> arguments = new()
+        {
+            ["gameId"] = StubGameServer.GameId,
+            ["token"] = StubGameServer.Token,
+            ["kind"] = "pass",
+            ["arguments"] = new Dictionary<string, string> { ["actor"] = "0" },
+            ["version"] = 7,
+        };
+
+        // Act
+        _ = await this._session.Call("submit_action", arguments, this._cancellation);
+
+        // Assert
+        (string, string, ActionDto)? submitted = this._session.Server.Received as (string, string, ActionDto)?;
+        Assert.Equal(7, submitted?.Item3.Version);
+    }
+
+    [Fact]
+    public async Task Call_WhenAnActionIsRefused_SaysWhyTheVersionNowAndTheActionsItMayTakeNow()
+    {
+        // Arrange - issue 769: "make it straightforward for an automated client to recognize that its view is stale"
+        this._session.Server.Failure = new GameRequestRefusedException(Refusal.Illegal, "That move is not allowed now.")
+        {
+            Reason = ActionRefusalReasons.Stale,
+            Version = 9,
+            LegalActions =
+            [
+                new ActionDto("pass", ImmutableSortedDictionary.CreateRange([KeyValuePair.Create("actor", "0")])),
+                new ActionDto(
+                    "move",
+                    ImmutableSortedDictionary.CreateRange(
+                        [KeyValuePair.Create("actor", "0"), KeyValuePair.Create("from", "8")]
+                    )
+                ),
+            ],
+        };
+
+        // Act
+        (string text, bool isError) = await this._session.Call("get_game", Game, this._cancellation);
+
+        // Assert
+        const string told = "Refused (Illegal, stale): That move is not allowed now. The game is at version 9 now. "
+            + "You may now: pass {actor=0}; move {actor=0, from=8}.";
+        Assert.Equal((true, true), (isError, text.EndsWith(told, StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task Call_WhenTheServerRefuses_ReturnsTheReasonAsTheToolsError()
     {
         // Arrange

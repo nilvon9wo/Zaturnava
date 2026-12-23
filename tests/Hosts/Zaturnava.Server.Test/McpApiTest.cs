@@ -1,6 +1,8 @@
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Net.NowhereAtAll.Zaturnava.Client;
+using Net.NowhereAtAll.Zaturnava.Contracts;
 
 namespace Net.NowhereAtAll.Zaturnava.Server.Test;
 
@@ -64,6 +66,43 @@ public sealed class McpApiTest(ZaturnavaServer server) : IClassFixture<Zaturnava
             (
                 result.IsError == true,
                 JsonElement.Parse(text).GetProperty("rulesets")[0].GetProperty("id").GetString()
+            )
+        );
+    }
+
+    [Fact]
+    public async Task CallTool_WhenAnActionChosenInAnOlderVersionIsRefused_SaysItIsStaleAndWhatItMayDoNow()
+    {
+        // Arrange - issue 769: an AI told its view is out of date, and what it may do now, in the tool's error
+        HttpGameClient games = this._server.GameClient();
+        GameCreatedDto created = await games.Create(
+            new CreateGameRequest(ZaturnavaServer.Chaturaji2027, ZaturnavaServer.OneOpenSeat),
+            this._cancellation
+        );
+        SeatClaimedDto claimed = await games.Claim(created.GameId, 0, null, null, this._cancellation);
+        GameViewDto view = await games.Get(created.GameId, this._cancellation);
+        await using McpClient client = await this.Connected();
+        Dictionary<string, object?> leap = new()
+        {
+            ["gameId"] = created.GameId,
+            ["token"] = claimed.Token,
+            ["kind"] = "move",
+            ["arguments"] = new Dictionary<string, string> { ["actor"] = "0", ["from"] = "0", ["to"] = "63" },
+            ["version"] = view.Version - 1,
+        };
+
+        // Act
+        CallToolResult result =
+            await client.CallToolAsync("submit_action", leap, cancellationToken: this._cancellation);
+
+        // Assert
+        string text = string.Concat(result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+        Assert.Equal(
+            (true, true, true),
+            (
+                result.IsError == true,
+                text.Contains("Refused (Illegal, stale)", StringComparison.Ordinal),
+                text.Contains($"The game is at version {view.Version} now. You may now: ", StringComparison.Ordinal)
             )
         );
     }

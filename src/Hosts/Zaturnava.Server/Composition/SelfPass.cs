@@ -29,7 +29,8 @@ internal sealed class SelfPass
     /// <summary>The address the request came from; empty, if it has none.</summary>
     public static string OwnAddressOf(HttpContext context) => $"{context.Connection.RemoteIpAddress}";
 
-    private bool IsCarriedBy(HttpRequest request) =>
+    /// <summary>Whether the request carries the pass: whether the hosted MCP server made it.</summary>
+    public bool IsCarriedBy(HttpRequest request) =>
         CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(request.Headers[Header].ToString()),
             this._secret

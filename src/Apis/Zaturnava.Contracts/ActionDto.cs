@@ -47,4 +47,13 @@ public sealed record ActionDto(
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ImmutableList<int?>? Faked { get; init; }
+
+    /// <summary>
+    /// Sent with an action, optionally: the game's version (<see cref="GameViewDto.Version"/>) the action was chosen
+    /// in. It changes nothing about whether the action is taken, which is always judged against the game as it is now;
+    /// if the action is refused and the game has moved on since, the refusal says so (<see
+    /// cref="ActionRefusalReasons.Stale"/>), so that a client knows its view is out of date (issue 769).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Version { get; init; }
 }

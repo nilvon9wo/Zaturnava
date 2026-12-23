@@ -69,7 +69,9 @@ claude mcp add zaturnava --env ZATURNAVA_SERVER_URL=http://localhost:5164/ \
 
 Each is one route of [the HTTP API](http-api.md), which explains what they take and return. A
 refused request becomes the tool's error, with the server's reason, so the assistant can correct
-itself. Every seat the tools claim is marked as an AI's. Without a player token, the assistant holds its seat as
+itself. An action refused says more: why in a word (`stale`, if `submit_action` was given the `version` it chose in and
+the game has moved on since), the game's version now, and the actions the seat may take now, so that it can choose
+again without calling `get_game` ([Refusals](http-api.md#refusals)). Every seat the tools claim is marked as an AI's. Without a player token, the assistant holds its seat as
 a guest: it may read the talk, but `say` is refused, as it is for any guest. Given the token of a player who
 signed in (only if that player chose to give it), it plays for them, and may speak, labelled as their AI; the
 players at the table may hide what AIs say. That token can do whatever the player can, so give it only to an

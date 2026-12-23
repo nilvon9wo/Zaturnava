@@ -457,19 +457,38 @@ public sealed class HttpGameClient(HttpClient http) : IGameServing
 
     private static async Task<Exception> Refused(HttpResponseMessage response, CancellationToken cancellationToken) =>
         RefusalStatus.RefusalOf((int)response.StatusCode) is { } refusal
-            ? new GameRequestRefusedException(refusal, await Explanation(response, cancellationToken))
+            ? await Explained(refusal, response, cancellationToken)
             : new HttpRequestException(
                 $"The game server answered {(int)response.StatusCode} ({response.ReasonPhrase}).",
                 null,
                 response.StatusCode
             );
 
-    private static async Task<string> Explanation(HttpResponseMessage response, CancellationToken cancellationToken)
+    /// <summary>
+    /// The refusal, with what its problem says: why, for a person; and, for an action refused, why for a client, the
+    /// game's version now and the actions the seat may take now (issue 769).
+    /// </summary>
+    private static async Task<GameRequestRefusedException> Explained(
+        Refusal refusal,
+        HttpResponseMessage response,
+        CancellationToken cancellationToken
+    )
     {
         Problem? problem = await response.Content.ReadFromJsonAsync<Problem>(Wire, cancellationToken);
-        return problem?.Detail ?? $"The game server refused the request ({(int)response.StatusCode}).";
+        return new GameRequestRefusedException(
+            refusal,
+            problem?.Detail ?? $"The game server refused the request ({(int)response.StatusCode})."
+        )
+        {
+            Reason = problem?.Reason,
+            Version = problem?.Version,
+            LegalActions = problem?.LegalActions ?? [],
+        };
     }
 }
 
-/// <summary>The part of an RFC 9457 problem the client shows: what went wrong, for a person.</summary>
-file sealed record Problem(string? Detail);
+/// <summary>
+/// The part of an RFC 9457 problem the client reads: what went wrong, for a person; and, for an action refused, why,
+/// the game's version now and the actions the seat may take now.
+/// </summary>
+file sealed record Problem(string? Detail, string? Reason, int? Version, ImmutableList<ActionDto>? LegalActions);

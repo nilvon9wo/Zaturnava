@@ -125,20 +125,24 @@ public sealed class GameTools(IGameServing games)
     [McpServerTool(Name = "submit_action")]
     [Description(
         "Takes an action for the seat your token holds, when it is that seat's decision. Copy the kind and "
-        + "arguments of one of get_game's legalActions. Returns the game after it."
+        + "arguments of one of get_game's legalActions. Returns the game after it. If it is refused, the error says "
+        + "why (stale: the game moved on since the version you gave), the game's version now, and the actions you "
+        + "may take now, to choose from again."
     )]
     public Task<GameViewDto> SubmitAction(
         [Description("The ID of the game, returned by create_game or list_games.")] string gameId,
         [Description("The token claim_seat returned.")] string token,
         [Description("The action's kind, as in legalActions.")] string kind,
         [Description("The action's arguments, as in legalActions.")] Dictionary<string, string> arguments,
-        CancellationToken cancellationToken
+        [Description("The game's version the action was chosen in, as get_game gave it; optional.")]
+            int? version = null,
+        CancellationToken cancellationToken = default
     ) =>
         Explained(
             () => this._games.Submit(
                 gameId,
                 token,
-                new ActionDto(kind, arguments.ToImmutableSortedDictionary()),
+                new ActionDto(kind, arguments.ToImmutableSortedDictionary()) { Version = version },
                 cancellationToken
             )
         );
@@ -179,11 +183,29 @@ public sealed class GameTools(IGameServing games)
         }
         catch (GameRequestRefusedException refused)
         {
-            throw new McpException($"Refused ({refused.Refusal}): {refused.Message}", refused);
+            throw new McpException(Told(refused), refused);
         }
         catch (HttpRequestException unreachable)
         {
             throw new McpException($"The game server could not be reached: {unreachable.Message}", unreachable);
         }
     }
+
+    /// <summary>
+    /// A refusal, for an AI: why, and, for an action refused, why in a word, the game's version now and the actions
+    /// it may take now, each as submit_action takes it (issue 769), so that it can choose again without guessing.
+    /// </summary>
+    private static string Told(GameRequestRefusedException refused) =>
+        string.Concat(
+            refused.Reason is { } reason ? $"Refused ({refused.Refusal}, {reason})" : $"Refused ({refused.Refusal})",
+            $": {refused.Message}",
+            refused.Version is { } version ? $" The game is at version {version} now." : "",
+            refused.LegalActions.IsEmpty
+                ? ""
+                : $" You may now: {string.Join("; ", refused.LegalActions.Select(Described))}."
+        );
+
+    /// <summary>An action as submit_action takes it: its kind, then its arguments: "move {actor=0, from=12}".</summary>
+    private static string Described(ActionDto action) =>
+        $"{action.Kind} {{{string.Join(", ", action.Arguments.Select(each => $"{each.Key}={each.Value}"))}}}";
 }
