@@ -57,8 +57,8 @@ def written(path, value):
 
 def save_report(server, folder, report, for_tests=False):
     """The report, and its game's history cut to the point it was sent at, beside it; with `for_tests`, that history
-    also as the bots' tests keep a reported game (Histories/GAME8.json, one compact object), to pin the blunder with a
-    test on the real position."""
+    also as the bots' tests keep a reported game (Histories/GAME8.json, one compact object, or GAME8-REPORT8.json if the
+    game is kept already), to pin the blunder with a test on the real position."""
     written(os.path.join(folder, report["id"] + ".report.json"), report)
     try:
         history = fetched(server, f"api/games/{report['gameId']}/history")
@@ -70,6 +70,9 @@ def save_report(server, folder, report, for_tests=False):
     print(f"{report['id'][:8]} {report['description'][:70]!r}: game {report['gameId'][:8]}, to {path}")
     if for_tests:
         kept = os.path.join(TEST_HISTORIES, report["gameId"][:8] + ".json")
+        if os.path.exists(kept):
+            # another report of the same game is kept there, cut elsewhere, and tests replay it
+            kept = os.path.join(TEST_HISTORIES, f"{report['gameId'][:8]}-{report['id'][:8]}.json")
         with open(kept, "w", encoding="utf-8") as out:
             json.dump(history, out, separators=(",", ":"))
         print(f"  and for the bots' tests, to {kept}")
