@@ -94,6 +94,20 @@ public sealed class UsurpingSage(Random random) : Challenger(
 }
 
 /// <summary>
+/// Sage, a usurper that also counts a leader one move from an enemy throne it could hold
+/// (<see cref="Hunting.SeizesThrones"/>; report daa39fd7, #772: "the throne could have been taken by the fairy general
+/// and held").
+/// </summary>
+public sealed class SeizingSage(Random random) : Challenger(
+    new SageBot(random, Fallback(Seizing), Learned(Seizing)),
+    "sage-seizing",
+    "seizing thrones it could hold"
+)
+{
+    internal static Hunting Seizing => Hunting.OfLeaders with { ThronesByStake = true, SeizesThrones = true };
+}
+
+/// <summary>
 /// Sage, guarding its allies' empty thrones by what an enemy leader stepping onto one would take control of: to play
 /// against <see cref="UsurpingSage"/>, beside Sage as it is.
 /// </summary>

@@ -160,6 +160,11 @@ internal static class Appraisal
             + weights.Leaders.Weigh(Leaders(request, state))
             + weights.Prisoners.Weigh(Prisoners(request, state))
             + weights.Thrones.Weigh(Thrones(request, state, weights.Hunting.ThronesByStake))
+            + (weights.Hunting.SeizesThrones
+                ? weights.Thrones.Own
+                    * Careful.SeizeShare
+                    * Careful.ThroneChance(request, state, ours, theirs, weights.Hunting.ThronesByStake)
+                : 0)
             - (ExposureWeight(weights)
                 * (Careful.Exposure(request, state, theirs, ours, weights.Hunting.Forestalls)
                     + Careful.EscapeThreat(request, state)

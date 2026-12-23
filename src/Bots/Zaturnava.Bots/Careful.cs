@@ -630,6 +630,41 @@ internal static class Careful
     }
 
     /// <summary>
+    /// How much of a throne held a leader one move from it counts (<see cref="ThroneChance"/>): half, as the enemy may
+    /// answer before it steps on (Proposed); less than a whole, so that the leader steps on rather than wait beside it.
+    /// </summary>
+    internal const double SeizeShare = 0.5;
+
+    /// <summary>
+    /// What a leader of the team one move from an enemy throne could gain by stepping on: the most, among the thrones
+    /// not an ally's that are empty or held by an enemy piece not a leader, that a team leader attacks, and that no
+    /// enemy piece but the one on it attacks, of what sitting there counts (one, or as much again as the owner's
+    /// pieces on the board are worth in <see cref="Hunting.StakeUnit"/>s, if <paramref name="byStake"/>, as
+    /// <see cref="Hunting.ThronesByStake"/>); nothing, with none. A throne an enemy piece attacks counts nothing: the
+    /// leader taken back off it, the throne is lost, so that is no throne held (the user, 2026-12-18: recapture is no
+    /// guard on a throne, enemies sacrifice to unseat a leader); a march alone into pieces that strike the throne is
+    /// "suicide", but with the way cleared and the enemy's pieces far off or unable to come, "the throne could have
+    /// been taken ... and held" (the user's report daa39fd7, 2026-12-23, #772).
+    /// </summary>
+    internal static double ThroneChance(
+        DecisionRequest request,
+        GameState state,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs,
+        bool byStake
+    ) =>
+        request.Rules.ThronesOf(state)
+            .Where(throne => !state.Teams.AreAllied(throne.Key, request.Seat)
+                && (state.Position.PieceAt(throne.Value) is not { } held
+                    || (!state.Teams.AreAllied(held.Owner, request.Seat) && !request.Rules.IsLeader(held.Kind)))
+                && ours[throne.Value].Any(attack => request.Rules.IsLeader(attack.Attacker.Kind))
+                && theirs[throne.Value].All(attack => attack.From == throne.Value)
+            )
+            .Select(throne => byStake ? 1 + (StakeOf(request.Rules, state, throne.Key) / (double)Hunting.StakeUnit) : 1)
+            .Append(0)
+            .Max();
+
+    /// <summary>
     /// How many rounds <see cref="EscapeThreat"/> counts the chance of an escape onto a held throne over: as long as
     /// a throne is held, often most of a game. Twelve, at a Raja's one in eighteen, is the half chance six were at the
     /// one in nine counted before 2026-12-19, which kept an ally from taking the throne's owner's Raja (the user's game

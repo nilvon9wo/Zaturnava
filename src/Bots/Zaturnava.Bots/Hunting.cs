@@ -81,6 +81,14 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool GuardsThrone { get; init; }
 
     /// <summary>
+    /// Whether a leader of the team one move from an enemy throne it could hold counts for the team, at
+    /// <see cref="Careful.SeizeShare"/> of what sitting there would (<see cref="Careful.ThroneChance"/>; the user's
+    /// report daa39fd7, 2026-12-23, #772: with Red's Chancellor near and Black's pieces several steps off, "the throne
+    /// could have been taken by the fairy general and held"). Unset, a throne counts only once a leader sits on it.
+    /// </summary>
+    public bool SeizesThrones { get; init; }
+
+    /// <summary>
     /// Whether a piece of the team that an enemy piece alone attacks counts as lost only as likely as another of the
     /// team's armies, moving before that enemy piece's, fails to take it first, its dice not letting it
     /// (<see cref="Careful.ForestallingOf"/>; the user's report b253f67c,
