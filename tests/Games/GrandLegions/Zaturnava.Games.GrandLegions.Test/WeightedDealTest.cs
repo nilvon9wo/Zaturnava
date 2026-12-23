@@ -107,7 +107,7 @@ public sealed class WeightedDealTest
         Assert.Equal(
             (
                 "Rare Strong Core Cheap Rare Strong Strong Strong Core Cheap "
-                    + "Rare Strong Strong Core Rare Rare Strong Strong Strong Core "
+                    + "Rare Strong Strong Core Rare Strong Strong Strong Strong Core "
                     + "Weak Weak Weak Weak Weak",
                 true,
                 true
@@ -199,7 +199,8 @@ public sealed class WeightedDealTest
     [InlineData("man", GrandLegionsPieces.DraughtsAdded, DealingTier.Core)]
     [InlineData("draughts-man", GrandLegionsPieces.DraughtsAdded, DealingTier.Strong)]
     [InlineData("turkish-man", GrandLegionsPieces.TurkishAdded, DealingTier.Strong)]
-    [InlineData("turkish-king", GrandLegionsPieces.TurkishAdded, DealingTier.Strong)]
+    [InlineData("turkish-king", GrandLegionsPieces.TurkishAdded, DealingTier.Rare)]
+    [InlineData("western-pawn", QuickArmy.TieredEdition, DealingTier.Strong)]
     public void TierAt_TheXiangqiCannonJanggiChariotAndCheckersKing_AreStrongAndCoreFromTheirEdition(
         string piece,
         int edition,
@@ -737,7 +738,8 @@ public sealed class WeightedDealTest
     {
         // Arrange - from the tiered edition, a class's piece priced at what one drawn of it costs on average, each
         // tier at its share, not at the core's price, which is under half the draws: a little less, the cheap a
-        // fifth; the purists' budgets, the larger, as they were
+        // fifth; the purists' budgets, the larger, as they were (a point or two more since 2026-12-23, the Western Pawn
+        // drawn as a strong piece, not a rare one)
         ImmutableList<QuickGame> games =
             [.. QuickGame.All.Select(quick => quick with { Edition = QuickArmy.TieredEdition })];
 
@@ -746,7 +748,7 @@ public sealed class WeightedDealTest
             string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
 
         // Assert
-        Assert.Equal("101/129 114/137 170/211 142/179", budgets);
+        Assert.Equal("101/129 115/137 172/211 143/179", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>

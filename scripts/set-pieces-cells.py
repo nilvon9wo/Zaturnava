@@ -18,6 +18,10 @@ Each argument is one change to docs/grand/pieces.xlsx, on its first sheet unless
   `formulas:$Y$2:$Y$47=>BaseValues`, so that a range of rows becomes a name, and a sort of the rows breaks nothing);
 - `row-:14` deletes row 14, moving the rows below it up one, and every reference to them with them (in cells,
   formulas, ranges, comments and names). A range the row was inside shrinks by one;
+- `columns:A,B,F,C` keeps the first sheet's columns named, in that order, by their letters before the change (so
+  F becomes C here, and the old D and E are dropped); cells, formulas, widths, comments and names move with them, and
+  a formula that refers to a dropped column stops it. Done after rows are deleted, before every other change, whose
+  cells are named as they are after it;
 - `@artifacts/changes.txt` reads changes from that file (relative to the repository), one to a line, so that long
   formulas need no quoting in the shell.
 
@@ -187,6 +191,201 @@ def delete_row(parts: dict[str, bytes], deleted: int) -> None:
     parts[WORKBOOK] = workbook.encode("utf-8")
 
 
+def first_group(pattern: str, text: str) -> str:
+    """The first group of the pattern's first match in `text`; none is an error."""
+    found = re.search(pattern, text)
+    if not found:
+        raise SystemExit(f"{pattern} is not in {text[:80]}")
+    return found.group(1)
+
+
+def letters_of(number: int) -> str:
+    text = ""
+    while number:
+        number, rest = divmod(number - 1, 26)
+        text = chr(ord("A") + rest) + text
+    return text
+
+
+COLUMN_RANGE = re.compile(r"(?<![A-Za-z_\d$])(\$?)([A-Z]{1,3}):(\$?)([A-Z]{1,3})(?![A-Za-z_\d(])")
+
+
+def columns_moved(text: str, moved: dict[int, int]) -> str:
+    """Every cell and whole-column reference in `text` in its column's new place; one to a dropped column is an
+    error, as a formula would be broken by it."""
+
+    def new_letters(old: str, found: str) -> str:
+        number = column_number(old)
+        if number not in moved:
+            raise SystemExit(f"{found} refers to a dropped column")
+        return letters_of(moved[number])
+
+    def cell(found: re.Match[str]) -> str:
+        column = found.group(1)
+        lead = "$" if column.startswith("$") else ""
+        trail = "$" if column.endswith("$") and len(column) > 1 else ""
+        return lead + new_letters(column.strip("$"), found.group(0)) + trail + found.group(2)
+
+    def whole(found: re.Match[str]) -> str:
+        return (
+            found.group(1)
+            + new_letters(found.group(2), found.group(0))
+            + ":"
+            + found.group(3)
+            + new_letters(found.group(4), found.group(0))
+        )
+
+    return REFERENCE.sub(cell, COLUMN_RANGE.sub(whole, text))
+
+
+def part_of_relationship(parts: dict[str, bytes], rels: str, kind: str) -> str | None:
+    """The part the first sheet's relationship of `kind` (comments, vmlDrawing) points at, if it has one."""
+    if rels not in parts:
+        return None
+    found = re.search(rf'Target="(?P<target>[^"]*{kind}[^"]*)"', parts[rels].decode("utf-8"))
+    if not found:
+        return None
+    target = found.group("target")
+    return target.lstrip("/") if target.startswith("/") else "xl/" + target.replace("../", "")
+
+
+def reorder_columns(parts: dict[str, bytes], order: list[str]) -> None:
+    """The first sheet's columns as `order` names them, by their letters now: the first becomes A, and so on; a
+    column not named is dropped. Cells, formulas, column widths, comments and names move with them."""
+    moved = {column_number(old): new for new, old in enumerate(order, start=1)}
+    if len(moved) != len(order):
+        raise SystemExit("a column is named twice")
+    sheet = parts[SHEET].decode("utf-8")
+    for unsupported in ('<f t="shared"', "<mergeCell ", "<tablePart ", "<dataValidation", "<hyperlink "):
+        if unsupported in sheet:
+            shown = re.findall(rf"{unsupported}.*?>.*?</", sheet, re.S)[:3]
+            raise SystemExit(f"the sheet holds {unsupported.strip('<')}, which moving columns does not handle: {shown}")
+
+    def row_moved(found: re.Match[str]) -> str:
+        if found.group(2) is None:
+            return re.sub(r'\sspans="[^"]*"', "", found.group(0))
+        cells =re.finditer(r'<c r="(?P<column>[A-Z]+)(?P<row>\d+)"(?P<rest>[^>]*?(?:/>|>.*?</c>))', found.group(2), re.S)
+        kept = sorted(
+            (moved[column_number(cell.group("column"))], cell.group("row"), cell.group("rest"))
+            for cell in cells
+            if column_number(cell.group("column")) in moved
+        )
+        tag = re.sub(r'\sspans="[^"]*"', "", found.group(1))
+        return tag + "".join(f'<c r="{letters_of(column)}{row}"{rest}' for column, row, rest in kept) + found.group(3)
+
+    # A row of formatting alone closes itself (<row .../>), holding no cells.
+    sheet = re.sub(r"<row\b[^>]*/>|(<row\b[^>]*>)(.*?)(</row>)", row_moved, sheet, flags=re.S)
+
+    def formula_moved(found: re.Match[str]) -> str:
+        if "!" in found.group(2):
+            raise SystemExit(f"a formula refers to another sheet: {found.group(2)}")
+        return found.group(1) + columns_moved(found.group(2), moved) + found.group(3)
+
+    sheet = re.sub(r"(<f[^>]*>)(.*?)(</f>)", formula_moved, sheet, flags=re.S)
+
+    widths: list[tuple[int, str]] = []
+    for col in re.finditer(r"<col\b([^>]*)/>", sheet):
+        low = int(first_group(r'\bmin="(\d+)"', col.group(1)))
+        high = int(first_group(r'\bmax="(\d+)"', col.group(1)))
+        rest = re.sub(r'\s(min|max)="\d+"', "", col.group(1))
+        widths.extend((moved[number], rest) for number in range(low, min(high, 16384) + 1) if number in moved)
+    if widths:
+        rebuilt = "".join(f'<col min="{number}" max="{number}"{rest}/>' for number, rest in sorted(widths))
+        sheet = re.sub(r"<cols>.*?</cols>", f"<cols>{rebuilt}</cols>", sheet, flags=re.S)
+
+    last = letters_of(len(order))
+    sheet = re.sub(r'(<dimension ref="A1:)[A-Z]+(\d+")', rf"\g<1>{last}\g<2>", sheet)
+    sheet = re.sub(r'(<autoFilter ref="A1:)[A-Z]+(\d+")', rf"\g<1>{last}\g<2>", sheet)
+
+    def view_moved(found: re.Match[str]) -> str:
+        cell = re.fullmatch(r"([A-Z]+)(\d+)", found.group(2))
+        if not cell or column_number(cell.group(1)) not in moved:
+            return f'{found.group(1)}="A1"'
+        return f'{found.group(1)}="{letters_of(moved[column_number(cell.group(1))])}{cell.group(2)}"'
+
+    sheet = re.sub(
+        r"<sheetViews>.*?</sheetViews>",
+        lambda views: re.sub(r'\b(activeCell|sqref|topLeftCell)="([^"]*)"', view_moved, views.group(0)),
+        sheet,
+        flags=re.S,
+    )
+
+    def formatting_moved(found: re.Match[str]) -> str:
+        """A conditional format on the ranges it had still kept, moved; none, if none is."""
+        kept = [
+            columns_moved(each, moved)
+            for each in found.group(1).split()
+            if all(column_number(end.strip("$")) in moved for end in re.findall(r"\$?[A-Z]+", each))
+        ]
+        if not kept:
+            return ""
+        body = re.sub(
+            r"(<formula>)(.*?)(</formula>)",
+            lambda m: m.group(1) + columns_moved(m.group(2), moved) + m.group(3),
+            found.group(2),
+            flags=re.S,
+        )
+        return f'<conditionalFormatting sqref="{" ".join(kept)}"{body}</conditionalFormatting>'
+
+    sheet = re.sub(
+        r'<conditionalFormatting sqref="([^"]*)"(.*?)</conditionalFormatting>', formatting_moved, sheet, flags=re.S
+    )
+    parts[SHEET] = sheet.encode("utf-8")
+
+    rels = "xl/worksheets/_rels/sheet1.xml.rels"
+    comments_part = part_of_relationship(parts, rels, "comments")
+    if comments_part:
+        comments = parts[comments_part].decode("utf-8")
+
+        def comment_moved(found: re.Match[str]) -> str:
+            if column_number(found.group(1)) not in moved:
+                return ""
+            return found.group(0).replace(f'ref="{found.group(1)}"', f'ref="{columns_moved(found.group(1), moved)}"', 1)
+
+        comments = re.sub(r'<comment ref="([A-Z]+\d+)".*?</comment>', comment_moved, comments, flags=re.S)
+        parts[comments_part] = comments.encode("utf-8")
+    drawing_part = part_of_relationship(parts, rels, "vmlDrawing")
+    if drawing_part:
+        drawing = parts[drawing_part].decode("utf-8")
+
+        def shape_moved(found: re.Match[str]) -> str:
+            column = re.search(r"<x:Column>(\d+)</x:Column>", found.group(0))
+            if not column:
+                return found.group(0)
+            number = int(column.group(1)) + 1
+            if number not in moved:
+                return ""
+            return found.group(0).replace(column.group(0), f"<x:Column>{moved[number] - 1}</x:Column>", 1)
+
+        drawing = re.sub(r"<v:shape\b.*?</v:shape>", shape_moved, drawing, flags=re.S)
+        parts[drawing_part] = drawing.encode("utf-8")
+
+    # The calculation chain names cells by place; Excel rebuilds it when it is missing.
+    if "xl/calcChain.xml" in parts:
+        del parts["xl/calcChain.xml"]
+        types = parts[CONTENT_TYPES].decode("utf-8")
+        parts[CONTENT_TYPES] = re.sub(r'<Override PartName="/xl/calcChain.xml"[^>]*/>', "", types).encode("utf-8")
+        workbook_rels = parts[RELATIONSHIPS].decode("utf-8")
+        parts[RELATIONSHIPS] = re.sub(r'<Relationship\b[^>]*Target="[^"]*calcChain.xml"[^>]*/>', "", workbook_rels).encode(
+            "utf-8"
+        )
+
+    workbook = parts[WORKBOOK].decode("utf-8")
+    first = first_group(r'<sheet\b[^>]*\bname="([^"]+)"', workbook)
+    on_first = re.compile(rf"('?{re.escape(first)}'?!)([$A-Z\d:]+)")
+    workbook = re.sub(
+        r"(<definedName[^>]*>)(.*?)(</definedName>)",
+        lambda m: m.group(1) + on_first.sub(lambda r: r.group(1) + columns_moved(r.group(2), moved), m.group(2))
+        + m.group(3),
+        workbook,
+        flags=re.S,
+    )
+    parts[WORKBOOK] = workbook.encode("utf-8")
+    for name, part in sheet_parts(parts).items():
+        if part != SHEET and re.search(rf"<f[^>]*>[^<]*{re.escape(first)}!", parts[part].decode("utf-8")):
+            raise SystemExit(f"a formula on {name} refers to {first}, which moving columns does not handle")
+
+
 RELATIONSHIPS = "xl/_rels/workbook.xml.rels"
 CONTENT_TYPES = "[Content_Types].xml"
 WORKSHEET_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
@@ -266,6 +465,9 @@ def main(changes: list[str]) -> None:
     for change in [change for change in changes if change.startswith("row-:")]:
         delete_row(parts, int(change[len("row-:") :]))
     changes = [change for change in changes if not change.startswith("row-:")]
+    for change in [change for change in changes if change.startswith("columns:")]:
+        reorder_columns(parts, change[len("columns:") :].split(","))
+    changes = [change for change in changes if not change.startswith("columns:")]
     for change in [change for change in changes if change.startswith("sheet+:")]:
         add_sheet(parts, change[len("sheet+:") :])
     changes = [change for change in changes if not change.startswith("sheet+:")]

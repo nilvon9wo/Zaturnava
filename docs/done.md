@@ -8,6 +8,20 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **King (Turkish) dearer; Pawn (Western) strong** (the user: "74 looks very low considering how fast it can move and
+  its ability to capture multiple pieces in a single turn. It certainly should be higher than King (Draughts) which
+  can't get to half the board ... probably rare"; "I'm not clear why a Pawn (Western) is expected to be more valuable
+  than a Man (Turkish); or why Pawn (Wester) is rare but Witness is strong when they are both 8... I would think they
+  should both be strong"). *Done*: the King (Turkish) 82 (powers +13: +5 the chains, +8 the whole board a d4 reach
+  hides), rare; the Man (Turkish), whose premium follows that King, 8; the Pawn (Western) strong. No edition, as a
+  price or tier changes no game kept.
+- **The pieces sheet, simplified** (the user: "your headers have become insane"; "We can remove unused and redundant
+  columns to simplify the spreadsheet"; "reorder them to keep related information together"). *Done*: short headers,
+  their meaning on a new Columns sheet; the columns restating the movement (moves orthogonally, diagonally, jumps,
+  directions, speed) and the unused distance to promotion dropped; the rest grouped as the piece and its moves, its
+  promotion, its value's parts, its price and tier, its lifts ([pieces.md](grand/pieces.md)).
+  `set-pieces-cells.py columns:` reorders and drops columns, moving formulas, names, comments and formats with them.
+
 - **Checkers and Draughts, side by side** (the user, 2026-12-23; edition 39). *Stated*: "rather than complete
   replacing the old checker pieces with more power pieces (as you just did), we actually want to suppliment them, so
   we have two infantry: (Cheap) Standard Man who cannot capture backwards; (Core) Backward-Capturing Man who can
