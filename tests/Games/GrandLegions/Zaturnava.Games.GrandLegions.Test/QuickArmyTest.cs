@@ -57,6 +57,19 @@ public sealed class QuickArmyTest
     }
 
     [Fact]
+    public void PuristCost_OfAFamilyWithNoPieces_IsNone()
+    {
+        // Arrange - a family no game has, whose army would be nothing but the leaders lent it
+        QuickGame game = QuickGame.Large;
+
+        // Act
+        int? cost = QuickArmy.PuristCost(game, "Nowhere");
+
+        // Assert
+        Assert.Null(cost);
+    }
+
+    [Fact]
     public void RecommendedStartingPoints_OnEveryQuickGame_IsTheGapToThePuristBudgetAndATenthMore()
     {
         // Arrange - the user, 2026-12-18: a mixed army keeps as score "up to the gap between the two prices", the

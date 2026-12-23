@@ -44,13 +44,6 @@ public static class QuickArmy
     /// </summary>
     private const double FloorShare = LeastShare * 1.5;
 
-    /// <summary>
-    /// How much of a class's draws go to its dear outliers, those above its core's average price; the rest of the
-    /// outliers' share (<see cref="CoreShare"/>) to its cheap ones (the user's issue 668: "Most expensive outliers: 5%
-    /// of all pieces").
-    /// </summary>
-    private const double DearShare = 0.05;
-
     /// <summary>How much of its kingdom, in hundredths, an army aims to fill (Stated, E2: at least 80%).</summary>
     public const int OccupiedPercent = 80;
 
@@ -377,23 +370,17 @@ public static class QuickArmy
     /// <summary>
     /// What a piece drawn of the class among <paramref name="eligible"/> costs on average, each tier at its share
     /// (<see cref="TierWeights"/>): the core is under half the draws, and its price alone would not pay for the strong
-    /// pieces drawn a quarter of the time. The average of all of them, if none is core or tiered; 0, if there are
-    /// none.
+    /// pieces drawn a quarter of the time. A class with no core piece among them is all one group, as
+    /// <see cref="Weighted"/> draws it, its average that of all its pieces.
     /// </summary>
     private static double CoreAverage(ImmutableList<GrandPiece> eligible, PieceClass pieceClass)
     {
         ImmutableList<GrandPiece> ofClass = [.. eligible.Where(piece => piece.Class == pieceClass)];
-        ImmutableList<GrandPiece> core = [.. ofClass.Where(IsCore)];
-        if (!core.IsEmpty && ofClass.All(piece => piece.Tier is not null))
-        {
-            ImmutableList<IGrouping<Group, GrandPiece>> groups =
-                [.. ofClass.GroupBy(piece => GroupOf(piece, hasCore: true, average: 0))];
-            ImmutableDictionary<Group, double> weights = TierWeights(groups, hasFloor: true);
-            return groups.Sum(group => weights[group.Key] * group.Average(piece => piece.Value))
-                / groups.Sum(group => weights[group.Key]);
-        }
-
-        return (core.IsEmpty ? ofClass : core).Select(piece => (double)piece.Value).DefaultIfEmpty().Average();
+        bool hasCore = ofClass.Any(IsCore);
+        ImmutableList<IGrouping<Group, GrandPiece>> groups = [.. ofClass.GroupBy(piece => GroupOf(piece, hasCore))];
+        ImmutableDictionary<Group, double> weights = TierWeights(groups, hasFloor: true);
+        return groups.Sum(group => weights[group.Key] * group.Average(piece => piece.Value))
+            / groups.Sum(group => weights[group.Key]);
     }
 
     private static readonly ImmutableList<PieceClass> Classes = [Leader, Heavy, Artillery, Cavalry, Infantry];
@@ -571,7 +558,7 @@ public static class QuickArmy
             (PieceClass pieceClass, GrandPiece? pinned) = slots[at];
             // the piece set aside, if it fits the kingdom and what the budget leaves; else one drawn
             GrandPiece? drawn = fitting.FirstOrDefault(each => each.Id == pinned?.Id && each.Value <= most)
-                ?? Weighted(fitting, ofFamily, pieceClass, most, army, random, isForced: true, isEven, hasFloor)
+                ?? Weighted(fitting, ofFamily, pieceClass, most, army, random, isEven, hasFloor)
                 ?? (pieceClass == Leader && army.All(piece => piece.Class != Leader)
                     ? CheapestOf(fitting, Leader)
                     : null);
@@ -601,7 +588,6 @@ public static class QuickArmy
             random,
             TargetOf(army.Count, present),
             IsAboveRecommended(game),
-            isBalanced: true,
             hasLifts: false, // what the lifts can take is kept from the budget already
             least: least,
             keepsKinds: !isStronger
@@ -725,7 +711,6 @@ public static class QuickArmy
                 left,
                 army,
                 random,
-                isForced: true,
                 isEven: present is not null,
                 hasFloor: present is null
             ))
@@ -734,15 +719,13 @@ public static class QuickArmy
 
     /// <summary>
     /// A piece of the class among <paramref name="fitting"/> costing no more than <paramref name="most"/>, drawn by
-    /// weight (the user's issue 668: core pieces 80% of all, the dearest outliers 5%, the cheap the rest, neither
-    /// disappearing): first its group, core, cheap or dear (<see cref="GroupOf"/>), by its share among the class's
-    /// groups, whatever their pieces cost, so that what the budget leaves does not tilt the draw to the cheap; then a
-    /// piece of the group, evenly, each the less likely the more of it <paramref name="army"/> holds already, so that
-    /// no few pieces fill an army. If no piece of the group drawn fits, one of another group that does, drawn as the
-    /// groups are, when the piece must be had (<paramref name="isForced"/>, a piece of the army's aim); else none.
-    /// None, if none fits. If <paramref name="isEven"/>, the class's pieces are all one group, as a class with no core
-    /// piece's are. If <paramref name="hasFloor"/>, no group's share is less than <see cref="FloorShare"/> for each of
-    /// its pieces.
+    /// weight (the user's issue 668, and the tiers of 2026-12-20, neither disappearing): first its group, core or tier
+    /// (<see cref="GroupOf"/>), by its share among the class's groups, whatever their pieces cost, so that what the
+    /// budget leaves does not tilt the draw to the cheap; then a piece of the group, evenly, each the less likely the
+    /// more of it <paramref name="army"/> holds already, so that no few pieces fill an army. If no piece of the group
+    /// drawn fits, one of another group that does, drawn as the groups are. None, if none fits. If
+    /// <paramref name="isEven"/>, the class's pieces are all one group, as a class with no core piece's are. If
+    /// <paramref name="hasFloor"/>, no group's share is less than <see cref="FloorShare"/> for each of its pieces.
     /// </summary>
     private static GrandPiece? Weighted(
         ImmutableList<GrandPiece> fitting,
@@ -751,12 +734,10 @@ public static class QuickArmy
         int most,
         ImmutableList<GrandPiece> army,
         Random random,
-        bool isForced,
-        bool isEven = false,
-        bool hasFloor = false
+        bool isEven,
+        bool hasFloor
     )
     {
-        double average = CoreAverage(ofFamily, pieceClass);
         bool hasCore = !isEven && ofFamily.Any(piece => piece.Class == pieceClass && IsCore(piece));
         ImmutableList<IGrouping<Group, GrandPiece>> fits =
             Grouped(fitting.Where(piece => piece.Class == pieceClass && piece.Value <= most));
@@ -769,47 +750,34 @@ public static class QuickArmy
             Grouped(fitting.Where(piece => piece.Class == pieceClass));
         ImmutableDictionary<Group, double> weights = TierWeights(ofClass, hasFloor);
         Group drawn = PickedBy(ofClass, Share, random).Key;
-        IGrouping<Group, GrandPiece>? group =
-            fits.FirstOrDefault(each => each.Key == drawn) ?? (isForced ? PickedBy(fits, Share, random) : null);
-        return group is null
-            ? null
-            : PickedBy([.. group], piece => 1.0 / (1 + army.Count(held => held.Id == piece.Id)), random);
+        IGrouping<Group, GrandPiece> group =
+            fits.FirstOrDefault(each => each.Key == drawn) ?? PickedBy(fits, Share, random);
+        return PickedBy([.. group], piece => 1.0 / (1 + army.Count(held => held.Id == piece.Id)), random);
 
         ImmutableList<IGrouping<Group, GrandPiece>> Grouped(IEnumerable<GrandPiece> pieces) =>
-            [.. pieces.GroupBy(piece => GroupOf(piece, hasCore, average))];
+            [.. pieces.GroupBy(piece => GroupOf(piece, hasCore))];
 
-        // pieces of the bare catalogue, untiered, by their group's share, the floor counted by the pieces drawn among
-        double Share(IGrouping<Group, GrandPiece> pieces) =>
-            pieces.Any(piece => piece.Tier is not null) ? weights[pieces.Key]
-            : hasFloor ? Math.Max(ShareOf(pieces.Key, isTiered: false), FloorShare * pieces.Count())
-            : ShareOf(pieces.Key, isTiered: false);
+        double Share(IGrouping<Group, GrandPiece> pieces) => weights[pieces.Key];
     }
 
     /// <summary>
     /// What share of a class's draws each of its <paramref name="groups"/> has (<see cref="ShareOf"/>): if
-    /// <paramref name="hasFloor"/>, none less than <see cref="FloorShare"/> for each of its pieces; and, if tiered, no
-    /// outlier tier's pieces each more than each core piece, the core taking what they
-    /// would have past that, so that a tier of one piece, as the Noble's would be, is not a quarter of its class.
+    /// <paramref name="hasFloor"/>, none less than <see cref="FloorShare"/> for each of its pieces; and no outlier
+    /// tier's pieces each more than each core piece, the core taking what they would have past that, so that a tier of
+    /// one piece, as the Noble's would be, is not a quarter of its class.
     /// </summary>
     private static ImmutableDictionary<Group, double> TierWeights(
         ImmutableList<IGrouping<Group, GrandPiece>> groups,
         bool hasFloor
     )
     {
-        bool isTiered = groups.Any(group => group.Any(piece => piece.Tier is not null));
         Dictionary<Group, double> weights = groups.ToDictionary(
             group => group.Key,
-            group => hasFloor
-                ? Math.Max(ShareOf(group.Key, isTiered), FloorShare * group.Count())
-                : ShareOf(group.Key, isTiered)
+            group => hasFloor ? Math.Max(ShareOf(group.Key), FloorShare * group.Count()) : ShareOf(group.Key)
         );
         Dictionary<Group, int> counts = groups.ToDictionary(group => group.Key, group => group.Count());
-        if (!isTiered || !weights.ContainsKey(Group.Core))
-        {
-            return weights.ToImmutableDictionary();
-        }
-
-        // the core and the tiers capped share alike, piece by piece, what they have together
+        // the core, which every class has (a class with no core piece to be dealt all core: GroupOf), and the tiers
+        // capped share alike, piece by piece, what they have together
         HashSet<Group> capped = [Group.Core];
         while (true)
         {
@@ -848,7 +816,6 @@ public static class QuickArmy
     {
         Core,
         Cheap,
-        Dear,
         Strong,
         Rare,
         Weak,
@@ -856,35 +823,27 @@ public static class QuickArmy
 
     /// <summary>
     /// The piece's group: core, if it is (<see cref="Core"/>), or if its class has no core piece to be dealt; else its
-    /// tier (<see cref="GrandPiece.Tier"/>); untiered (the bare catalogue), dear, if it costs more than
-    /// <paramref name="average"/>, its class's core's average, and cheap if not.
+    /// tier (<see cref="GrandPiece.Tier"/>).
     /// </summary>
-    private static Group GroupOf(GrandPiece piece, bool hasCore, double average) =>
-        (!hasCore || IsCore(piece), piece.Tier, piece.Value > average) switch
+    private static Group GroupOf(GrandPiece piece, bool hasCore) =>
+        (!hasCore || IsCore(piece), piece.Tier) switch
         {
-            (true, _, _) => Group.Core,
-            (_, DealingTier.Strong, _) => Group.Strong,
-            (_, DealingTier.Rare, _) => Group.Rare,
-            (_, DealingTier.Weak, _) => Group.Weak,
-            (_, DealingTier.Core or DealingTier.Cheap, _) => Group.Cheap,
-            (_, null, true) => Group.Dear,
+            (true, _) => Group.Core,
+            (_, DealingTier.Strong) => Group.Strong,
+            (_, DealingTier.Rare) => Group.Rare,
+            (_, DealingTier.Weak) => Group.Weak,
             _ => Group.Cheap,
         };
 
-    /// <summary>
-    /// What share of a class's draws the group has, by tier if <paramref name="isTiered"/>.
-    /// </summary>
-    private static double ShareOf(Group group, bool isTiered) =>
-        (group, isTiered) switch
+    /// <summary>What share of a class's draws the group has.</summary>
+    private static double ShareOf(Group group) =>
+        group switch
         {
-            (Group.Core, true) => TieredCoreShare,
-            (Group.Core, false) => CoreShare,
-            (Group.Strong, _) => StrongShare,
-            (Group.Rare, _) => RareShare,
-            (Group.Weak, _) => WeakShare,
-            (Group.Dear, _) => DearShare,
-            (_, true) => 1 - TieredCoreShare - StrongShare - RareShare - WeakShare,
-            _ => 1 - CoreShare - DearShare,
+            Group.Core => TieredCoreShare,
+            Group.Strong => StrongShare,
+            Group.Rare => RareShare,
+            Group.Weak => WeakShare,
+            _ => 1 - TieredCoreShare - StrongShare - RareShare - WeakShare,
         };
 
     /// <summary>The cheapest piece of the class among <paramref name="eligible"/>; none, if it has none.</summary>
@@ -948,13 +907,13 @@ public static class QuickArmy
     /// equally insane"; half infantry; the rest even among heavies, cavalry and artillery, the surplus too; and any
     /// surplus still left shifted "towards more expensive pieces even if it may skew the number of pieces in any
     /// class", kept as balanced as can be without leaving it unspent. What is left after buys lifts
-    /// (<see cref="Chaturaji2027Variant.BudgetDealer"/>). If <paramref name="isBalanced"/>, the army's balance comes
-    /// before spending across classes: what its lifts can take is left for them, and no piece rises across classes so
-    /// that its infantry falls below the aim's; unless the budget given leaves them out already
-    /// (<paramref name="hasLifts"/> false, where the lifts are kept first, and a purist buys none). Given
-    /// <paramref name="least"/>, no piece rises across classes so that any class falls below what it says, not only
-    /// the infantry. If <paramref name="keepsKinds"/>, no piece rises, nor two are swapped, unless
-    /// another of its kind stays (the user, 2026-12-18: "Never upgrade away the last piece of a kind").
+    /// (<see cref="Chaturaji2027Variant.BudgetDealer"/>). The army's balance comes before spending across classes: what
+    /// its lifts can take is left for them, and no piece rises across classes so that its infantry falls below the
+    /// aim's; unless the budget given leaves them out already (<paramref name="hasLifts"/> false, where the lifts are
+    /// kept first, and a purist buys none). Given <paramref name="least"/>, no piece rises across classes so that any
+    /// class falls below what it says, not only the infantry. If <paramref name="keepsKinds"/>, no piece rises, nor two
+    /// are swapped, unless another of its kind stays (the user, 2026-12-18: "Never upgrade away the last piece of a
+    /// kind").
     /// </summary>
     internal static ImmutableList<GrandPiece> Upgraded(
         int budget,
@@ -963,30 +922,14 @@ public static class QuickArmy
         [Required] Random random,
         [Required] ImmutableDictionary<PieceClass, int> aim,
         bool isAboveRecommended = false,
-        bool isBalanced = false,
-        bool isWithinOnly = false,
         bool hasLifts = true,
         ImmutableDictionary<PieceClass, int>? least = null,
         bool keepsKinds = false
     ) =>
-        Raised(
-            budget,
-            eligible,
-            army,
-            random,
-            aim,
-            new Raising(isAboveRecommended, isBalanced, isWithinOnly, hasLifts, keepsKinds),
-            least
-        );
+        Raised(budget, eligible, army, random, aim, new Raising(isAboveRecommended, hasLifts, keepsKinds), least);
 
     /// <summary>How <see cref="Raised"/> raises an army's pieces, as <see cref="Upgraded"/> tells.</summary>
-    private sealed record Raising(
-        bool IsAboveBudgetRecommended,
-        bool IsBalanced,
-        bool IsWithinOnly,
-        bool HasLifts,
-        bool KeepsKinds
-    );
+    private sealed record Raising(bool IsAboveBudgetRecommended, bool HasLifts, bool KeepsKinds);
 
     /// <summary>
     /// Whether the game's budget is above the one recommended for it (<see cref="BudgetOf"/>): its armies then rise
@@ -1020,26 +963,24 @@ public static class QuickArmy
         ImmutableDictionary<PieceClass, int>? least
     )
     {
-        (bool isAboveRecommended, bool isBalanced, bool isWithinOnly, bool hasLifts, bool keepsKinds) = raising;
+        (bool isAboveRecommended, bool hasLifts, bool keepsKinds) = raising;
         Rung[] all = [.. eligible.Select(piece => new Rung(piece, PalaceConfinement.Confined.Contains(piece.Id)))];
         ILookup<PieceClass, Rung> rungs = all.ToLookup(rung => rung.Piece.Class);
         GrandPiece[] held = [.. army];
         HashSet<int> raised = [];
-        // the least of each class a change across classes may leave, if balanced: the aim's infantry, or every class's
-        // least, if given, each or what the army has, if it has less (a family with too little infantry to make up
-        // half)
-        ImmutableDictionary<PieceClass, int>? floor = isBalanced
-            ? (least ?? ImmutableDictionary<PieceClass, int>.Empty.Add(Infantry, aim.GetValueOrDefault(Infantry)))
-                .ToImmutableDictionary(
-                    each => each.Key,
-                    each => Math.Min(each.Value, army.Count(piece => piece.Class == each.Key))
-                )
-            : null;
+        // the least of each class a change across classes may leave: the aim's infantry, or every class's least, if
+        // given, each or what the army has, if it has less (a family with too little infantry to make up half)
+        ImmutableDictionary<PieceClass, int> floor =
+            (least ?? ImmutableDictionary<PieceClass, int>.Empty.Add(Infantry, aim.GetValueOrDefault(Infantry)))
+            .ToImmutableDictionary(
+                each => each.Key,
+                each => Math.Min(each.Value, army.Count(piece => piece.Class == each.Key))
+            );
         while (true)
         {
             int left = budget - held.Sum(each => each.Value);
-            // what the lifts cannot take, if balanced, which alone may be spent across classes
-            int across = isBalanced && hasLifts ? left - LiftsOf(held) : left;
+            // what the lifts cannot take, which alone may be spent across classes
+            int across = hasLifts ? left - LiftsOf(held) : left;
             List<(int At, GrandPiece Piece)> every = Kept(RisesWithin(rungs, held, left));
 
             // a core piece rises to a core piece, an outlier to an outlier, so the share the draw gave stays (the
@@ -1052,13 +993,12 @@ public static class QuickArmy
             List<(int At, GrandPiece Piece)> pool = within.Count > 0 ? within
                 : left <= FewLeft ? []
                 : every.Count > 0 ? every
-                : isWithinOnly || across <= FewLeft ? []
+                : across <= FewLeft ? []
                 : Kept([.. Across(all, [.. held], left, aim, floor)]);
             if (pool.Count == 0)
             {
-                if (!isWithinOnly
-                    && across > FewLeft
-                    && Paired(eligible, [.. held], left, aim, random, least: floor) is { } paired
+                if (across > FewLeft
+                    && Paired(eligible, [.. held], left, aim, random, floor) is { } paired
                     && (!keepsKinds || held.All(piece => paired.Any(each => each.Id == piece.Id))))
                 {
                     paired.CopyTo(held); // as many pieces, two swapped
@@ -1168,19 +1108,16 @@ public static class QuickArmy
     /// become a heavy of 30 or more for 22 points, but a heavy of 35 a leader of 65 while an infantry piece of 8
     /// becomes a cheaper one); of those that leave the army nearest its <paramref name="aim"/>
     /// (<see cref="Nearest"/>), the dearest, drawn at random among the best; a piece a palace holds only swapped for
-    /// another that a palace holds.
-    /// None, if no two pieces can. Only such swaps as <paramref name="may"/> allows, if given: a piece where it may
-    /// stand, once the army is laid out (<see cref="SmallBoards"/>). None that leave the army fewer of any class than
-    /// <paramref name="least"/> says, if given.
+    /// another that a palace holds. None, if no two pieces can. None that leave the army fewer of any class than
+    /// <paramref name="least"/> says.
     /// </summary>
-    internal static ImmutableList<GrandPiece>? Paired(
-        [Required] ImmutableList<GrandPiece> eligible,
-        [Required] ImmutableList<GrandPiece> army,
+    private static ImmutableList<GrandPiece>? Paired(
+        ImmutableList<GrandPiece> eligible,
+        ImmutableList<GrandPiece> army,
         int left,
-        [Required] ImmutableDictionary<PieceClass, int> aim,
-        [Required] Random random,
-        Func<int, GrandPiece, bool>? may = null,
-        ImmutableDictionary<PieceClass, int>? least = null
+        ImmutableDictionary<PieceClass, int> aim,
+        Random random,
+        ImmutableDictionary<PieceClass, int> least
     )
     {
         ImmutableDictionary<PieceClass, int> counts = CountsOf(army);
@@ -1193,11 +1130,7 @@ public static class QuickArmy
             {
                 bool isConfined = confined.Contains(held.Id);
                 return rungs
-                    .Where(rung =>
-                        rung.Piece.Id != held.Id
-                        && rung.IsConfined == isConfined
-                        && (may is null || may(index, rung.Piece))
-                    )
+                    .Where(rung => rung.Piece.Id != held.Id && rung.IsConfined == isConfined)
                     .Select(rung => (index, rung.Piece, rung.Piece.Value - held.Value));
             }),
         ];
@@ -1263,14 +1196,14 @@ public static class QuickArmy
     /// <summary>
     /// The rises of <paramref name="army"/>'s pieces into other classes (<see cref="CheapestFirst"/>): into any but the
     /// leaders, if one can; else into the leaders. None of a piece that would leave the army fewer of its class than
-    /// <paramref name="least"/> says, if given.
+    /// <paramref name="least"/> says.
     /// </summary>
     private static ImmutableList<(int At, GrandPiece Piece)> Across(
         IReadOnlyList<Rung> rungs,
         ImmutableList<GrandPiece> army,
         int left,
         ImmutableDictionary<PieceClass, int> aim,
-        ImmutableDictionary<PieceClass, int>? least
+        ImmutableDictionary<PieceClass, int> least
     )
     {
         ImmutableDictionary<PieceClass, int> counts = CountsOf(army);
@@ -1288,15 +1221,14 @@ public static class QuickArmy
 
     /// <summary>
     /// Whether an army of <paramref name="counts"/>, its pieces <paramref name="swaps"/> swapped, each held for the
-    /// one by, keeps every class at least as <paramref name="least"/> says; any, if it says nothing.
+    /// one by, keeps every class at least as <paramref name="least"/> says.
     /// </summary>
     private static bool KeepsLeast(
         ImmutableDictionary<PieceClass, int> counts,
-        ImmutableDictionary<PieceClass, int>? least,
+        ImmutableDictionary<PieceClass, int> least,
         params (GrandPiece Held, GrandPiece By)[] swaps
     ) =>
-        least is null
-        || least.All(each =>
+        least.All(each =>
             counts.GetValueOrDefault(each.Key)
             + swaps.Sum(swap => (swap.By.Class == each.Key ? 1 : 0) - (swap.Held.Class == each.Key ? 1 : 0))
             >= each.Value
@@ -1389,10 +1321,9 @@ public static class QuickArmy
 
     /// <summary>
     /// Whether <paramref name="other"/> is of the group <paramref name="held"/> is: of its tier, so that a rise keeps
-    /// the shares the draw gave; for the bare catalogue, untiered, core or outlier.
+    /// the shares the draw gave.
     /// </summary>
-    internal static bool IsWithin([Required] GrandPiece held, [Required] GrandPiece other) =>
-        held.Tier is { } tier && other.Tier is { } otherTier ? tier == otherTier : IsCore(held) == IsCore(other);
+    internal static bool IsWithin([Required] GrandPiece held, [Required] GrandPiece other) => held.Tier == other.Tier;
 
     /// <summary>
     /// The average price of the pieces of the class among <paramref name="eligible"/>, every one of them, whatever it
@@ -1415,9 +1346,9 @@ public static class QuickArmy
 
     /// <summary>
     /// The next piece for an army partly drafted (<see cref="QuickDraft"/>), with <paramref name="left"/> still to
-    /// spend; none, once its kingdom is full or nothing more fits. While the army falls short of the composition it
-    /// aims at (<see cref="TargetOf"/> of <see cref="AimOf"/>), a class it lacks, drawn
-    /// as often as it is lacking; past that, a class it lacks for a kingdom full, or any class that fits, if it lacks
+    /// spend, while its kingdom has a square free; none, once nothing more fits. While the army falls short of the
+    /// composition it aims at (<see cref="TargetOf"/> of <see cref="AimOf"/>), a class it lacks, drawn as often as it
+    /// is lacking; past that, a class it lacks for a kingdom full, or any class that fits, if it lacks
     /// none but has squares free. The piece may cost what is left once
     /// the classes still lacking are paid for at their cheapest, and no more than its class's share of what is left,
     /// in proportion to the classes' average prices. Among the pieces of the class that fit, one drawn by
@@ -1444,12 +1375,8 @@ public static class QuickArmy
         // square)
         ImmutableList<PieceClass> wanted = isPast && full.IsEmpty ? [.. fitting.Select(each => each.Class).Distinct()]
             : full;
-        if (army.Count >= game.Cells || wanted.IsEmpty)
-        {
-            return null;
-        }
-
-        PieceClass drawn = wanted[random.Next(wanted.Count)];
+        // none, if none is wanted: the class drawn, then, is none of them
+        PieceClass drawn = wanted.ElementAtOrDefault(random.Next(wanted.Count));
         double prices = wanted.Sum(each => Math.Max(1, Average(eligible, each)));
         return wanted
             .Distinct()

@@ -129,6 +129,19 @@ public sealed class OwnPromotionTest
         );
     }
 
+    [Fact]
+    public void Apply_WhenAPieceWhosePromotionIsNotKeptMovesWhereItMayBePromoted_KeepsNothingForIt()
+    {
+        // Arrange - Black's Horse, whose promotion is the last row's alone, leaps from c6 to d8
+        GameState state = this.BlackDeciding(Ahead(2), Chaturaji2027Pieces.Horse);
+
+        // Act
+        GameState moved = this._rules.Apply(state, new MoveAction(Black, Ahead(2), new CellId(59))).State;
+
+        // Assert
+        Assert.Empty(moved.PromotionsKept);
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(false, false)]

@@ -97,8 +97,7 @@ public static class QuickDraft
             eligible,
             [.. added.Select(piece => eligible.First(each => each.Id == piece.Kind))],
             fill.Random,
-            aim,
-            isBalanced: true
+            aim
         );
         return [.. added.Select((piece, index) => piece with { Kind = upgraded[index].Id })];
     }

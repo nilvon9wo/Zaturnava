@@ -382,6 +382,45 @@ public sealed class QuickDraftTest
     }
 
     [Fact]
+    public void Filled_WhenEveryClassHasItsShareOfAFullKingdomAndTheThroneHoldsAnother_FillsTheSquareFreeWithAnyClass()
+    {
+        // Arrange - as Morpheus's army (#435) on a kingdom of 15: an infantry piece on the throne, so no leader may
+        // join, and every other class all it aims at for the kingdom full, one square left free, and what an infantry
+        // piece costs left, no more to raise it with
+        QuickGame game = QuickGame.CustomOf(new BoardSize(14, 14, 5, 3))!;
+        ImmutableDictionary<PieceClass, int> full = QuickArmy.TargetOf(game.Cells);
+        Assert.All(
+            QuickArmy.TargetOf(QuickArmy.AimOf(game)),
+            each => Assert.True(each.Value <= full[each.Key], $"{each.Key} aims past the kingdom full's")
+        );
+        ImmutableList<GrandPiece> dealable = QuickArmy.Dealable(game);
+        ImmutableList<PieceKindId> kinds =
+        [
+            .. new[] { Infantry, Heavy, Cavalry, Artillery }.SelectMany(pieceClass => Enumerable.Repeat(
+                dealable.First(piece => piece.Class == pieceClass && !PalaceConfinement.Confined.Contains(piece.Id)).Id,
+                full[pieceClass]
+            )),
+        ];
+        ImmutableList<ArmySquare> kingdom = game.Kingdom;
+        ArmySquare throne = kingdom[0];
+        ArmyFill fill = new(
+            0,
+            ById[kinds[0]].Value,
+            [.. kinds.Select((kind, at) => new ArmyPiece(kind, kingdom[at].Column, kingdom[at].Row))],
+            throne,
+            new(7)
+        );
+
+        // Act
+        ArmyFilled filled = QuickDraft.Filled(game, fill);
+
+        // Assert
+        ArmyPiece added = Assert.Single(filled.Added);
+        Assert.Equal(kingdom[^1], new ArmySquare(added.Column, added.Row));
+        Assert.NotEqual(Leader, ById[added.Kind].Class);
+    }
+
+    [Fact]
     public void Filled_AfterADraft_KeepsWhatWasDraftedAndBalancesTheRestAroundIt()
     {
         // Arrange - the designer (2026-12-03): dealing what a drafting player leaves weighs what was drafted, striving
