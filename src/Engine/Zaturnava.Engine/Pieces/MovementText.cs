@@ -108,6 +108,7 @@ public static class MovementText
             "forward" => "straight forward",
             "forward-diagonals" => "diagonally forward",
             "sideways" => "sideways",
+            "forward-and-sideways" => "straight forward or sideways",
             _ => directions.Name,
         };
 }

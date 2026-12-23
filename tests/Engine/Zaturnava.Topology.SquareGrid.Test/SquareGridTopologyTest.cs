@@ -173,6 +173,18 @@ public sealed class SquareGridTopologyTest
     }
 
     [Fact]
+    public void Resolve_WhenForwardAndSidewaysFacesUp_ReturnsUpLeftAndRight()
+    {
+        // Arrange - nothing beyond the grid; a Turkish draughts man's ways, never back
+
+        // Act
+        ImmutableList<Direction> directions = this._grid.Resolve(DirectionSets.ForwardAndSideways, Up);
+
+        // Assert
+        Assert.Equal([Up, new Direction(-1, 0), new Direction(1, 0)], directions);
+    }
+
+    [Fact]
     public void Resolve_WhenALeaperIsNamed_ReturnsEachOfItsLeaps()
     {
         // Arrange - nothing beyond the grid

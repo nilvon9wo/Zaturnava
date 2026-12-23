@@ -945,14 +945,14 @@ public sealed class QuickArmyTest
     public void OfFamily_WhenCheckers_HasEveryCheckersPiece()
     {
         // Arrange - the user, 2026-12-23: "Palamedes, the checkers purist, can use any checker piece"
-        QuickGame game = QuickGame.Large with { Edition = GrandLegionsPieces.DraughtsAdded };
+        QuickGame game = QuickGame.Large with { Edition = GrandLegionsPieces.TurkishAdded };
 
         // Act
         ImmutableList<GrandPiece> pieces = QuickArmy.OfFamily(QuickArmy.Eligible(game), "Checkers", game.Edition);
 
         // Assert
         Assert.Equal(
-            "checkers-king,draughts-king,draughts-man,man",
+            "checkers-king,draughts-king,draughts-man,man,turkish-king,turkish-man",
             string.Join(',', pieces.Select(piece => piece.Id.Value).Order(StringComparer.Ordinal))
         );
     }

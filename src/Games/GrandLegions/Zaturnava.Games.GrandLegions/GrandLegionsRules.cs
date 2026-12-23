@@ -302,7 +302,7 @@ public static class GrandLegionsRules
                     "Checkers",
                     [
                         GrandLegionsPieces.Man, GrandLegionsPieces.CheckersKing, GrandLegionsPieces.DraughtsMan,
-                        GrandLegionsPieces.DraughtsKing,
+                        GrandLegionsPieces.DraughtsKing, GrandLegionsPieces.TurkishMan, GrandLegionsPieces.TurkishKing,
                     ],
                     EncirclementRing.Either,
                     2,

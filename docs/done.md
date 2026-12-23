@@ -32,6 +32,22 @@ only in part, what is left is in the backlog, and its history here. The playtest
 - **Old-edition tests** (the user: "I'm still concerned how much tests of old editions break tests"). *Done*: the
   tests this change had added or widened for editions 35 to 38 are gone; the Checkers King's strong tier in those
   editions is a lookup, so coverage needs no test of it.
+- **Fewer editions** (the user: "I'm really doubtful we need to be maintaining this many editions ... I leave it to
+  your best judgement"). *Done*: an edition is bumped only when a change would make a game kept replay otherwise; a
+  change that only adds legal options, or changes prices, tiers, the UI or the bots, needs none.
+- **Checkers encirclement on either ring** (the user: "checkers ... are always stuck on one color so a player could
+  have hundreds on dark and none left on light"; "do build the "either ring" version"; then "maybe we should count
+  other pieces if at least 2 are checker pieces?"). *Done*: an enemy is hemmed in when all four diagonal neighbours,
+  or all four orthogonal ones, never a mix, are off the board or hold pieces of the team, two Checkers pieces among
+  them at least, which alone execute ([pieces.md](grand/pieces.md#jumping-and-custody)). No edition, as it only adds
+  executions.
+- **Turkish draughts' Man and King** (the user: "Should we allow the checker player to also have checkers from
+  Turkish checkers"; "Please do. I expect Man (Turkish) will be stronger than Man (Draughts) and King (Turkish)
+  indeed seems strong, possibly even rare"). *Done* (edition 40): the Man (Turkish) steps and jumps straight forward
+  or sideways, 7 on the board; the King (Turkish) slides and flies orthogonally, 74; both strong, both reaching
+  either colour; the Turkish Man promotes into the Turkish King alone, the diagonal Men never into it (the user:
+  "like going from janitor to CEO"). *Proposed*: 74, not 80, as the Dragon King (78) takes more
+  freely; measuring them in play is a backlog row.
 
 ## Asked 2026-12-22
 

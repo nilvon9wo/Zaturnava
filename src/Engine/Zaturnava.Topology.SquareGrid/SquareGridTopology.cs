@@ -69,6 +69,7 @@ public sealed class SquareGridTopology(
             "forward-diagonals" => ForwardDiagonals(forward),
             "forward-knight" => ForwardKnight(forward),
             "sideways" => [Left(forward), Right(forward)],
+            "forward-and-sideways" => [forward, Left(forward), Right(forward)],
             _ when LeaperOf(set.Name) is { } leaper => Leaps(leaper.First, leaper.Second),
             _ => throw new UnsupportedDirectionSetException(set, TopologyName),
         };

@@ -21,6 +21,9 @@ public static class DirectionSets
     /// <summary>The two directions square to forward: left and right.</summary>
     public static readonly DirectionSet Sideways = new("sideways");
 
+    /// <summary>Straight forward, left and right: every orthogonal way but back, as a Turkish man goes.</summary>
+    public static readonly DirectionSet ForwardAndSideways = new("forward-and-sideways");
+
     /// <summary>The orthogonal and diagonal directions together: every line a Queen moves along.</summary>
     public static readonly DirectionSet Any = new("any");
 
