@@ -48,25 +48,31 @@ internal sealed class Execution(SquareGridTopology grid, ImmutableList<Encirclem
             );
 
     /// <summary>
-    /// The cells of the friendly pieces of <paramref name="encirclement"/>'s family about <paramref name="target"/>, if
-    /// they hem it in: every neighbour it counts off the board or holding one, enough of them; none, if they do not.
+    /// The cells of the friendly pieces of <paramref name="encirclement"/>'s family about <paramref name="target"/>, on
+    /// each of its rings that hems it in: every neighbour of the ring off the board or holding one, enough of them.
     /// </summary>
-    private ImmutableList<CellId> HemmersOf(
+    private IEnumerable<CellId> HemmersOf(
         Position position,
         CellId target,
         Encirclement encirclement,
         Func<Piece, bool> isFriend
     )
     {
-        ImmutableList<CellId> around =
-        [
-            .. (encirclement.IsDiagonal ? Diagonal : Orthogonal)
-                .Select(way => this._grid.Step(target, way))
-                .OfType<CellId>(),
-        ];
         bool IsHemmer(CellId cell) =>
             position.PieceAt(cell) is { } piece && encirclement.Kinds.Contains(piece.Kind) && isFriend(piece);
-        ImmutableList<CellId> hemmers = [.. around.Where(IsHemmer)];
-        return hemmers.Count >= encirclement.Fewest && hemmers.Count == around.Count ? hemmers : [];
+        return RingsOf(encirclement.Ring)
+            .Select(ring => ring.Select(way => this._grid.Step(target, way)).OfType<CellId>().ToImmutableList())
+            .Select(around => (Around: around, Hemmers: around.Where(IsHemmer).ToImmutableList()))
+            .Where(each => each.Hemmers.Count >= encirclement.Fewest && each.Hemmers.Count == each.Around.Count)
+            .SelectMany(each => each.Hemmers);
     }
+
+    /// <summary>The neighbours, ring by ring, that <paramref name="ring"/> counts.</summary>
+    private static ImmutableList<ImmutableList<Direction>> RingsOf(EncirclementRing ring) =>
+        ring switch
+        {
+            EncirclementRing.Diagonal => [Diagonal],
+            EncirclementRing.Orthogonal => [Orthogonal],
+            _ => [Diagonal, Orthogonal],
+        };
 }

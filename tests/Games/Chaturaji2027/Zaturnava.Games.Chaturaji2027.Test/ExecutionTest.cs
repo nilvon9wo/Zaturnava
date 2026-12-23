@@ -43,8 +43,8 @@ public sealed class ExecutionTest
         {
             Encirclements =
             [
-                new Encirclement("Boat", [Chaturaji2027Pieces.Boat], IsDiagonal: true, 2),
-                new Encirclement("Elephant", [Chaturaji2027Pieces.Elephant], IsDiagonal: false, 1),
+                new Encirclement("Boat", [Chaturaji2027Pieces.Boat], EncirclementRing.Diagonal, 2),
+                new Encirclement("Elephant", [Chaturaji2027Pieces.Elephant], EncirclementRing.Orthogonal, 1),
             ],
         }
     );
@@ -199,6 +199,77 @@ public sealed class ExecutionTest
         Assert.Equal(
             expected,
             string.Join(',', executions.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order())
+        );
+    }
+
+    [Theory]
+    [InlineData("diagonal", "10,11,12,13")]
+    [InlineData("orthogonal", "10,11,12,13")]
+    [InlineData("mixed", "")]
+    public void LegalActions_WhenBoatsHemOnEitherRing_OfferItsExecutionOnlyForAWholeRing(string ring, string expected)
+    {
+        // Arrange - the user, 2026-12-23, of the Checkers pieces, bound to one colour: "allow for encirclement which
+        // is orthogonal as well as diagonal", given here to the Boat. Yellow's Horse on d4 ringed by Black's Boats on
+        // c3, e3, c5 and e5; or on c4, e4, d3 and d5; or on c3, e3, d3 and d5, two of each ring, which hems in nothing
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Encirclements = [new Encirclement("Boat", [Chaturaji2027Pieces.Boat], EncirclementRing.Either, 2)],
+            }
+        );
+        ImmutableList<CellId> around = ring switch
+        {
+            "diagonal" => [Cell(2, 2), Cell(4, 2), Cell(2, 4), Cell(4, 4)],
+            "orthogonal" => [Cell(2, 3), Cell(4, 3), Cell(3, 2), Cell(3, 4)],
+            _ => [Cell(2, 2), Cell(4, 2), Cell(3, 2), Cell(3, 4)],
+        };
+        GameState state = BlackToMove(
+            BoatDie,
+            [(Cell(3, 3), Horse), .. around.Select((cell, index) => (cell, Boat(10 + index)))]
+        ) with
+        {
+            Edition = Edition,
+        };
+
+        // Act
+        IEnumerable<ExecuteAction> executions = rules.LegalActions(state).OfType<ExecuteAction>();
+
+        // Assert
+        Assert.Equal(
+            expected,
+            string.Join(',', executions.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order())
+        );
+    }
+
+    [Fact]
+    public void GuideOf_WhenTheKindHemsOnEitherRing_TellsBothRingsAndAnExampleOfEach()
+    {
+        // Arrange - the Boat hemming in on either ring, two at least
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Encirclements = [new Encirclement("Boat", [Chaturaji2027Pieces.Boat], EncirclementRing.Either, 2)],
+            }
+        );
+
+        // Act
+        string told = rules.GuideOf(Chaturaji2027Pieces.Boat).SpecialPowers
+            .Single(power => power.StartsWith("Execution: ", StringComparison.Ordinal));
+
+        // Assert
+        Assert.Equal(
+            ("Execution: an enemy whose every diagonal neighbour, or every orthogonal one, is off the board or holds a "
+                + "Boat piece of your team, 2 of them at least,", true),
+            (
+                told[..told.IndexOf(" is hemmed in.", StringComparison.Ordinal)],
+                told.EndsWith("and so is one on a1 with your pieces on a2 and b1.", StringComparison.Ordinal)
+            )
         );
     }
 

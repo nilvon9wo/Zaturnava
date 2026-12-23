@@ -1101,14 +1101,28 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>How a piece of <paramref name="ring"/>'s family executes, for people (<see cref="Execution"/>).
     /// </summary>
     private static string Executes(Encirclement ring) =>
-        $"Execution: an enemy whose every {(ring.IsDiagonal ? "diagonal" : "orthogonal")} neighbour is off the board "
+        $"Execution: an enemy whose every {Neighbours(ring.Ring)} is off the board "
         + $"or holds a {ring.Family} piece of your team"
         + (ring.Fewest > 1 ? $", {ring.Fewest} of them at least," : ",")
         + " is hemmed in. As its move, one of those next to it, of an army you command, may take it where it stands; "
         + "nothing moves, and it need not be able to move. Each piece executes once a turn at most. "
-        + (ring.IsDiagonal
-            ? "For example, an enemy on b1 with your pieces on a2 and c2 is hemmed in; one in a corner never is."
-            : "For example, an enemy on a1 with your pieces on a2 and b1 is hemmed in.");
+        + ring.Ring switch
+        {
+            EncirclementRing.Diagonal =>
+                "For example, an enemy on b1 with your pieces on a2 and c2 is hemmed in; one in a corner never is.",
+            EncirclementRing.Orthogonal => "For example, an enemy on a1 with your pieces on a2 and b1 is hemmed in.",
+            _ => "For example, an enemy on b1 with your pieces on a2 and c2 is hemmed in, and so is one on a1 with "
+                + "your pieces on a2 and b1.",
+        };
+
+    /// <summary>The neighbours <paramref name="ring"/> counts, for people.</summary>
+    private static string Neighbours(EncirclementRing ring) =>
+        ring switch
+        {
+            EncirclementRing.Diagonal => "diagonal neighbour",
+            EncirclementRing.Orthogonal => "orthogonal neighbour",
+            _ => "diagonal neighbour, or every orthogonal one,",
+        };
 
     /// <summary>The powers these rules give <paramref name="kind"/> alone among its sort, for people.</summary>
     private IEnumerable<string> SpecialPowersOf(PieceKindId kind)

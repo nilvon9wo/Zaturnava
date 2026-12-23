@@ -727,7 +727,7 @@ public sealed class GameViewsTest
             PawnPromotion.OtherArmies,
             variant: Chaturaji2027Variant.Standard with
             {
-                Encirclements = [new Encirclement("Boat", [Chaturaji2027Pieces.Boat], IsDiagonal: true, 2)],
+                Encirclements = [new Encirclement("Boat", [Chaturaji2027Pieces.Boat], EncirclementRing.Diagonal, 2)],
             }
         );
         SeatId black = new(0);
