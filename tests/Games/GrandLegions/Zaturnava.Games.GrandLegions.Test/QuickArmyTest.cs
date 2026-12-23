@@ -150,14 +150,17 @@ public sealed class QuickArmyTest
     [Theory]
     [InlineData(8, "1,1,1,1,4")]
     [InlineData(21, "1,3,3,3,11")]
-    [InlineData(30, "2,4,4,5,15")]
-    public void TargetOf_ACount_IsALeaderPerTwentyHalfInfantryAndAThirdOfTheRestEachToHeaviesAndCavalry(
+    [InlineData(30, "2,5,4,4,15")]
+    [InlineData(29, "1,5,4,4,15")]
+    [InlineData(6, "1,1,1,0,3")]
+    public void TargetOf_ACount_IsALeaderPerTwentyHalfInfantryAndTheRestEvenTheHeaviesFirst(
         int count,
         string expected
     )
     {
-        // Arrange - the user's formula (issue 668): leaders a twentieth, rounded, at least one; infantry half; of the
-        // rest a third heavies and a third cavalry, the artillery what remains
+        // Arrange - the user's formula (issue 668): leaders a twentieth, rounded, at least one; infantry half; the rest
+        // a third each to heavies, cavalry and artillery, what does not divide to the heavies first, then the cavalry
+        // (the user, 2026-12-23, #781: "err on the side of heavy being the most common of the 3")
 
         // Act
         ImmutableDictionary<PieceClass, int> target = QuickArmy.TargetOf(count);

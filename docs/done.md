@@ -8,6 +8,24 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **Heavies the commonest of the three** (the user's report aeb69ea7, #781: "Every time I play as black, I only get
+  two heavies where most of the other armies get three or four"). The seat played no part. A mixed army's aim gave
+  the remainder of the heavies, cavalry and artillery to artillery, and drew the heavies in a random order, so a
+  tight budget squeezed them: dealt 400 times on the large board, 2.5 heavies to 3.0 artillery. The user's rule
+  (Stated): "Dividing evenly between heavies, cavalry, and artillary should mean that heavies come up as often as
+  cavalry or artillary. Okay if _sometimes_ there is more artillary, but that should only happen 33% of the time. To
+  the extent they aren't actually equal, err on the side of heavy being the most common of the 3"; and for the fill,
+  "aim first to fill 80% and then if there is leftover budget, use it to fill the other 20% ... first fill this 20%
+  with heavies, cavalry, and artillary and then only more infantry if those can't be afforded (also remembering the
+  minimum of 1 leader per 20 pieces)". *Done*: what does not divide by three goes to the heavies first, the next to
+  the cavalry or the artillery alike (an army draws which once); the three are drawn a round at a time, the heavy
+  first. Past the 80%, the fill adds a leader if one is due, else the class of the three the army has fewest of
+  (heavies on a tie), then infantry, and one of the three it has more of only when nothing else fits. Measured, 400
+  mixed armies each: large 3.00 heavies, 3.00 cavalry, 2.78 artillery, artillery over heavies in 0%, cavalry over
+  heavies in 4%; medium 1.00 / 0.98 / 0.97; small 1.00 / 0.53 / 0.46. Fairy armies on the large board, whose heavies
+  are dear and whose budget is set aside, still get 2.2 heavies to 3.0 cavalry. The custom board's recommended
+  budget falls from 179 to 171, its purists' aim needing less. Tests: `BalancedDealTest` (on the real catalogue,
+  300 armies a board), `QuickArmyTest`, `WeightedDealTest`, `QuickDraftTest`.
 - **Quick game simpler, and Just watch in Custom** (the user's report f448e6b9, #776: quick "doesn't need to offer
   custom board sizes or toggling the use of unconfirmed bots. If a player cares about such minute details he/she
   should go to custom. Keep 'Just watch...' here ... add 'Just watch...' to custom"). *Done*: Quick lists the

@@ -60,9 +60,10 @@ public sealed class WeightedDealTest
             Of(QuickArmy.TargetOf(15, noArtillery))
         );
 
-        // Assert - leaders a twentieth, at least one; infantry half; a third heavies, a third cavalry, the rest
-        // artillery; a class the army's game lacks shared among the others
-        Assert.Equal((15, "1 2 2 2 8", "1 0 1 0 3", "2 4 5 4 15", "1 3 0 3 8"), found);
+        // Assert - leaders a twentieth, at least one; infantry half; the rest a third each to heavies, artillery and
+        // cavalry, what does not divide to the heavies first, then the cavalry (the user, 2026-12-23, #781); a class
+        // the army's game lacks shared among the others
+        Assert.Equal((15, "1 2 2 2 8", "1 1 0 0 3", "2 5 4 4 15", "1 3 0 3 8"), found);
     }
 
     [Fact]
@@ -630,7 +631,8 @@ public sealed class WeightedDealTest
             string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
 
         // Assert
-        Assert.Equal("102/129 115/137 173/211 143/179", budgets);
+        // (the custom board's purists, their aim's odd trio piece a heavy since #781, need less than before)
+        Assert.Equal("102/129 115/137 173/211 143/171", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>

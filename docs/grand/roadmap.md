@@ -211,7 +211,13 @@ What the program does so far (2026-11-04), and the gaps against the above:
   whole army or finishing a draft (the user's rules of 2026-12-04, Stated): first on pieces, then on lifts; at least
   one leader per 20 pieces, a floor and not a ceiling, but no more leaders than an "equally insane" budget needs;
   half infantry; the rest even among heavies, cavalry and artillery, the surplus spread the same way; at least 80% of
-  the kingdom filled; and what is still left goes to dearer pieces even if the classes skew, kept as balanced as can
+  the kingdom filled. Where the three do not divide evenly, heavies are never the fewest: what does not divide by
+  three goes to the heavies first, then to the cavalry or the artillery alike, and in at most a third of armies does
+  either outnumber the heavies (the user, 2026-12-23, #781, Stated: "To the extent they aren't actually equal, err on
+  the side of heavy being the most common of the 3"). Past the 80%, while squares are free and the budget allows, the
+  rest of the kingdom goes first to the heavies, cavalry or artillery, whichever the army has fewest of, then to
+  infantry if none of those can be afforded, a leader for each 20 pieces always (the user, 2026-12-23, Stated); one
+  of the three the army has more of only when nothing else fits. And what is still left goes to dearer pieces even if the classes skew, kept as balanced as can
   be without leaving it unspent. The core and outliers describe what predominates at the recommended budget; above
   it, a piece rises to its class's dearer outliers as readily as to its core (the user, 2026-12-04). In order:
   rises within each class, spread evenly; past a few points (10; the user: "10 is still suspect, but sounds

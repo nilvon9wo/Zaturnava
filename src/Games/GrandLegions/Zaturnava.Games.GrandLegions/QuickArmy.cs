@@ -180,9 +180,9 @@ public static class QuickArmy
     /// How many of each class an army of <paramref name="count"/> pieces aims at (<see cref="Proportioned"/>). For an
     /// army of a family's pieces, which may lack whole classes (<see cref="OfFamily"/>), only the classes
     /// <paramref name="present"/>: what the others would have had shared evenly among the classes present but the
-    /// leaders, in the order of <see cref="Classes"/>; among the leaders, if it has nothing else, as an Othello army of
-    /// Evangelists (Proposed, 2026-11-20: so that its army fills its kingdom as another would, the budget allowing; a
-    /// Checkers army, its Kings and a host of Men).
+    /// leaders, the heavies first, then the cavalry, the artillery and the infantry (#781); among the leaders, if it
+    /// has nothing else, as an Othello army of Evangelists (Proposed, 2026-11-20: so that its army fills its kingdom as
+    /// another would, the budget allowing; a Checkers army, its Kings and a host of Men).
     /// </summary>
     public static ImmutableDictionary<PieceClass, int> TargetOf(
         int count,
@@ -199,7 +199,11 @@ public static class QuickArmy
         ImmutableHashSet<PieceClass> present
     )
     {
-        ImmutableList<PieceClass> others = [.. Classes.Where(each => each != Leader && present.Contains(each))];
+        // in the trio's order, the heavies first (#781), then the infantry
+        ImmutableList<PieceClass> others =
+        [
+            .. Trio.Append(Infantry).Where(present.Contains),
+        ];
         ImmutableList<PieceClass> takers = others.IsEmpty ? [Leader] : others;
         int spare = target.Where(each => !present.Contains(each.Key)).Sum(each => each.Value);
         return target.ToImmutableDictionary(
@@ -215,20 +219,22 @@ public static class QuickArmy
 
     /// <summary>
     /// How many of each class an army of <paramref name="count"/> pieces aims at, by the user's formula (issue 668):
-    /// leaders, a twentieth, rounded, but at least one; infantry, half, rounded; of the rest, a third heavies and a
-    /// third cavalry, each rounded, the artillery what remains. Halves round up.
+    /// leaders, a twentieth, rounded, but at least one; infantry, half, rounded; of the rest, a third each to heavies,
+    /// cavalry and artillery, what does not divide by three to the heavies first, then the cavalry, so that the heavies
+    /// are never fewer than either (the user, 2026-12-23, #781: "Dividing evenly between heavies, cavalry, and
+    /// artillary should mean that heavies come up as often as cavalry or artillary ... To the extent they aren't
+    /// actually equal, err on the side of heavy being the most common of the 3"). Halves round up.
     /// </summary>
     private static ImmutableDictionary<PieceClass, int> Proportioned(int count)
     {
         int leaders = Math.Max(1, Rounded(count / (double)PiecesPerLeader));
         int infantry = Rounded(count / 2.0);
         int rest = Math.Max(0, count - leaders - infantry);
-        int third = Rounded(rest / 3.0);
         return ImmutableDictionary.CreateRange([
             KeyValuePair.Create(Leader, leaders),
-            KeyValuePair.Create(Heavy, third),
-            KeyValuePair.Create(Artillery, rest - third - third),
-            KeyValuePair.Create(Cavalry, third),
+            KeyValuePair.Create(Heavy, (rest + 2) / Trio.Count),
+            KeyValuePair.Create(Artillery, rest / Trio.Count),
+            KeyValuePair.Create(Cavalry, (rest + 1) / Trio.Count),
             KeyValuePair.Create(Infantry, infantry),
         ]);
     }
@@ -504,12 +510,12 @@ public static class QuickArmy
 
     /// <summary>
     /// An army dealt by weight (the user's issue 668). First its aim
-    /// (<see cref="TargetOf"/> of <see cref="AimOf"/>): its leaders, its heavies, cavalry and artillery in a random
-    /// order, then its infantry, each piece drawn by <see cref="Weighted"/> for no more than the budget leaves once
-    /// the pieces still to come are paid for at their classes' cheapest; a leader, if none fits, its class's cheapest.
-    /// Then, while its kingdom has a square free, a piece of a class short of its share of one more piece, the class
-    /// furthest short first; till none fits. What is left goes to lifts, which a purist's army never buys; only if its
-    /// kingdom is full, what they cannot take, to dearer pieces (<see cref="Upgraded"/>, which keeps the army's
+    /// (<see cref="TargetOf"/> of <see cref="AimOf"/>): its leaders, its heavies, cavalry and artillery a round of the
+    /// three at a time, the heavy first, then its infantry, each piece drawn by <see cref="Weighted"/> for no more than
+    /// the budget leaves once the pieces still to come are paid for at their classes' cheapest; a leader, if none
+    /// fits, its class's cheapest. Then, while its kingdom has a square free, a piece of the class
+    /// <see cref="Added"/> says; till none fits. What is left goes to lifts, which a purist's army never buys; only if
+    /// its kingdom is full, what they cannot take, to dearer pieces (<see cref="Upgraded"/>, which keeps the army's
     /// balance), no class below the least the army was dealt; <paramref name="kept"/> kept from both, to start as its
     /// score. A family's army has some of its slots set aside for pieces of its own (<see cref="Pinned"/>), each dealt
     /// that piece if it fits, the slots before keeping its price for it, and its pieces drawn evenly, none of its
@@ -527,13 +533,23 @@ public static class QuickArmy
         ImmutableList<GrandPiece> ofFamily = Led(DealableOf(game, family), Dealable(game));
         ImmutableHashSet<PieceClass>? present = family is null ? null : [.. ofFamily.Select(piece => piece.Class)];
         ImmutableDictionary<PieceClass, int> aim = TargetOf(AimOf(game), present);
-        // the heavies', cavalry's and artillery's counts shared among those classes at random, so that what does not
-        // divide by three falls to each as often (issue 668: "divided approximately equally"), in a random order
-        PieceClass[] trio = [.. Trio.Where(each => ofFamily.Any(piece => piece.Class == each))];
-        int[] counts = [.. trio.Select(each => aim[each])];
-        random.Shuffle(counts);
-        PieceClass[] others = [.. trio.SelectMany((each, at) => Enumerable.Repeat(each, counts[at]))];
-        random.Shuffle(others);
+        // the heavies, cavalry and artillery as the aim has them, what does not divide by three to the heavies first
+        // (the user, 2026-12-23, #781: "err on the side of heavy being the most common of the 3"); drawn a round of the
+        // three at a time, the heavy first, so that a tight budget squeezes the cheaper classes, not the heavies (a
+        // mixed army, its heavies drawn in a random order, had 2.5 heavies to 3 artillery on the large board)
+        // and the one left once each has its third and the heavies theirs, to the cavalry or the artillery alike ("Okay
+        // if _sometimes_ there is more artillary"), so that a small army's artillery is not always none
+        bool isArtilleryAhead = ofFamily.Any(piece => piece.Class == Artillery) && random.Next(2) == 0;
+        aim = AheadOf(aim, isArtilleryAhead);
+
+        PieceClass[] others =
+        [
+            .. Trio.Where(each => ofFamily.Any(piece => piece.Class == each))
+                .SelectMany(each => Enumerable.Range(0, aim[each]).Select(round => (Class: each, Round: round)))
+                .OrderBy(each => each.Round)
+                .ThenBy(each => Trio.IndexOf(each.Class))
+                .Select(each => each.Class),
+        ];
         // the infantry last, where any squeeze on what is left falls on the class whose core prices differ least (4 or
         // 5), not on the heavies' (14 to 22)
         ImmutableList<PieceClass> classes =
@@ -565,7 +581,8 @@ public static class QuickArmy
             army = drawn is null ? army : army.Add(drawn);
         }
 
-        while (army.Count < game.Cells && Added(game, ofFamily, army, room, present, random) is { } added)
+        while (army.Count < game.Cells
+               && Added(game, ofFamily, army, room, present, random, isArtilleryAhead) is { } added)
         {
             army = army.Add(added);
         }
@@ -678,11 +695,42 @@ public static class QuickArmy
     }
 
     /// <summary>
-    /// The piece added to <paramref name="army"/> while its kingdom has a square free: of the classes it has fewer of
-    /// than its share of one more piece (<see cref="TargetOf"/>), the furthest short first, any tie at random, the
-    /// first of which a piece fits what the budget leaves (<see cref="Weighted"/>), of any group; then any other class
-    /// that fits; none, if none does. The shares are the least of each class, not the most (the user, 2026-12-17:
-    /// "For the other 20%, armies can have more of any class to fill the excess space and spend down the budget").
+    /// Where a class comes in what an army past its aim adds (<see cref="Added"/>): a leader it is short of first; the
+    /// heavies, cavalry or artillery it has fewest of next; then the infantry; then one of those three it has more of,
+    /// <paramref name="isAhead"/>, which tips them only when nothing else fits (the user, 2026-12-17: "For the other
+    /// 20%, armies can have more of any class to fill the excess space and spend down the budget"); a leader more last.
+    /// </summary>
+    private static int PastAimRank(PieceClass pieceClass, int shortBy, bool isAhead) =>
+        pieceClass == Leader && shortBy > 0 ? 0
+        : pieceClass == Leader ? 4
+        : pieceClass == Infantry ? 2
+        : isAhead ? 3
+        : 1;
+
+    /// <summary>
+    /// <paramref name="aim"/>, but with the one piece the cavalry has over the artillery, where it has one, the
+    /// artillery's instead, if <paramref name="isArtilleryAhead"/>: so that, the heavies having the first of what does
+    /// not divide by three, the next falls to the cavalry or the artillery alike, an army drawing which once for all
+    /// its pieces (the user, 2026-12-23, #781: "Okay if _sometimes_ there is more artillary").
+    /// </summary>
+    private static ImmutableDictionary<PieceClass, int> AheadOf(
+        ImmutableDictionary<PieceClass, int> aim,
+        bool isArtilleryAhead
+    ) =>
+        isArtilleryAhead && aim[Cavalry] > aim[Artillery]
+            ? aim.SetItem(Cavalry, aim[Artillery]).SetItem(Artillery, aim[Cavalry])
+            : aim;
+
+    /// <summary>
+    /// The piece added to <paramref name="army"/> while its kingdom has a square free, the first class of which a piece
+    /// fits what the budget leaves (<see cref="Weighted"/>), of any group; none, if none does. Short of its aim
+    /// (<see cref="AimOf"/>), of the classes it has fewer of than its share of one more piece (<see cref="TargetOf"/>),
+    /// the furthest short first, any tie at random; then any other. Past it, into the rest of its kingdom (the user,
+    /// 2026-12-23, #781: "Fill-up should aim first to fill 80% and then if there is leftover budget, use it to fill
+    /// the other 20% ... first fill this 20% with heavies, cavalry, and artillary and then only more infantry if those
+    /// can't be afforded (also remembering the minimum of 1 leader per 20 pieces)"): a leader, if one more piece needs
+    /// one; else the heavies, cavalry or artillery it has fewest of, a tie to the heavies, then to the one of the two
+    /// that <paramref name="isArtilleryAhead"/> says; then infantry (<see cref="PastAimRank"/>).
     /// </summary>
     private static GrandPiece? Added(
         QuickGame game,
@@ -690,20 +738,29 @@ public static class QuickArmy
         ImmutableList<GrandPiece> army,
         int room,
         ImmutableHashSet<PieceClass>? present,
-        Random random
+        Random random,
+        bool isArtilleryAhead
     )
     {
-        ImmutableDictionary<PieceClass, int> next = TargetOf(army.Count + 1, present);
+        ImmutableDictionary<PieceClass, int> next = AheadOf(TargetOf(army.Count + 1, present), isArtilleryAhead);
         ImmutableList<GrandPiece> fitting = Fitting(ofFamily, army, room);
         int left = game.Budget - army.Sum(piece => piece.Value);
         PieceClass[] shuffled = [.. Classes];
         random.Shuffle(shuffled);
+        bool isPastAim = army.Count >= AimOf(game);
+        PieceClass second = isArtilleryAhead ? Artillery : Cavalry;
+        int fewest = Trio.Where(each => ofFamily.Any(piece => piece.Class == each))
+            .Select(each => army.Count(piece => piece.Class == each))
+            .DefaultIfEmpty()
+            .Min();
         return shuffled
             .Select(pieceClass => (
                 Class: pieceClass,
-                Short: next[pieceClass] - army.Count(piece => piece.Class == pieceClass)
+                Short: next[pieceClass] - army.Count(piece => piece.Class == pieceClass),
+                Has: army.Count(piece => piece.Class == pieceClass)
             ))
-            .OrderByDescending(each => each.Short)
+            .OrderBy(each => !isPastAim ? -each.Short : PastAimRank(each.Class, each.Short, each.Has > fewest))
+            .ThenBy(each => !isPastAim ? 0 : each.Class == Heavy ? 0 : each.Class == second ? 1 : 2)
             .Select(each => Weighted(
                 fitting,
                 ofFamily,
