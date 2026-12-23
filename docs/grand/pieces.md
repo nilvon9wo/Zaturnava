@@ -390,7 +390,16 @@ counts is off the board or holds a piece of the family of the player's team:
 | Family | Pieces | Neighbours that count | Pieces needed |
 |---|---|---|---|
 | Tafl | Tafl King, Swede | the four orthogonal | one at least (a corner leaves two) |
-| Checkers | the Men and Kings of Checkers and Draughts | the four diagonal | two at least, so never one in a corner |
+| Checkers | the Men and Kings of Checkers and Draughts | the four diagonal, or the four orthogonal | two at least of the ring; the rest of it any pieces of the team |
+
+A Checkers piece keeps to one colour, and a cell's diagonal neighbours are of its colour, its orthogonal ones of the
+other; on the diagonal ring alone, an army of one colour could never hem in an enemy on the other (*Stated*, the
+user, 2026-12-23: "a player could have hundreds on dark and none left on light and then just be completely
+destroyed"; "allow for encirclement which is orthogonal as well as diagonal"). So either ring, whole, hems in; a mix
+of the two does not, nor does a ring at a distance, whose gaps the enemy could step into (*Proposed*). And four
+Checkers pieces about one enemy would be rare, so any pieces of the team close the ring, so long as two of it are
+Checkers pieces, and only those execute (*Stated*: "maybe we should count other pieces if at least 2 are checker
+pieces"). Neither needs an edition of its own, as both only add executions: a game kept replays as played.
 
 Only pieces of that family count; a ring of mixed families hems in nothing. As its move, one of the ring, of an
 army the player commands, may take the enemy where it stands: nothing moves, and the piece need not be able to move

@@ -1514,9 +1514,11 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
-    public void GuideOf_WhenTheMan_TellsItExecutesDiagonallyWithAnotherAtLeast()
+    public void GuideOf_WhenTheMan_TellsItExecutesOnEitherRingWithAnotherAtLeast()
     {
-        // Arrange - the user's issue #742: "At least TWO friendly checker pieces must participate"
+        // Arrange - the user's issue #742: "At least TWO friendly checker pieces must participate"; and, 2026-12-23,
+        // "allow for encirclement which is orthogonal as well as diagonal", "maybe we should count other pieces if at
+        // least 2 are checker pieces"
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
@@ -1526,8 +1528,13 @@ public sealed class GrandLegionsRulesTest
         Assert.Contains(
             guide.SpecialPowers,
             power => power.StartsWith(
-                "Execution: an enemy whose every diagonal neighbour is off the board or holds a Checkers piece of "
-                + "your team, 2 of them at least,",
+                "Execution: an enemy whose every diagonal neighbour, or every orthogonal one, is off the board or "
+                + "holds a piece of your team, 2 Checkers pieces at least,",
+                StringComparison.Ordinal
+            )
+            && power.EndsWith(
+                "For example, an enemy on b1 with your pieces on a2 and c2 is hemmed in, and so is one on a1 with "
+                + "your pieces on a2 and b1.",
                 StringComparison.Ordinal
             )
         );
@@ -1537,7 +1544,7 @@ public sealed class GrandLegionsRulesTest
     [InlineData("man")]
     [InlineData("draughts-man")]
     [InlineData("draughts-king")]
-    public void GuideOf_WhenACheckersPiece_TellsItExecutesDiagonallyAsTheManDoes(string kind)
+    public void GuideOf_WhenACheckersPiece_TellsItExecutesAsTheManDoes(string kind)
     {
         // Arrange - the Draughts pieces (edition 39) are Checkers pieces, so they hem in and execute as the Man does
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);

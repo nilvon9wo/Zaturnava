@@ -285,18 +285,28 @@ public static class GrandLegionsRules
             Fleers = [GrandLegionsPieces.TaflKing],
             // the user's issues #741 (Tafl: "all four orthogonally adjacent positions are occupied by either: Friendly
             // Tafl pieces; or The board boundary") and #742 (Checkers: "all of its available diagonal escape positions
-            // are blocked", "At least TWO friendly checker pieces must participate")
+            // are blocked", "At least TWO friendly checker pieces must participate"); the Checkers pieces, bound to one
+            // colour, hem in on either ring, as on the diagonal one alone they could never hem in an enemy on the other
+            // colour (the user, 2026-12-23: "allow for encirclement which is orthogonal as well as diagonal"); and the
+            // ring closed by any friendly pieces, two Checkers pieces among them ("maybe we should count other pieces
+            // if at least 2 are checker pieces")
             Encirclements =
             [
-                new Encirclement("Tafl", [GrandLegionsPieces.TaflKing, GrandLegionsPieces.Swede], false, Fewest: 1),
+                new Encirclement(
+                    "Tafl",
+                    [GrandLegionsPieces.TaflKing, GrandLegionsPieces.Swede],
+                    EncirclementRing.Orthogonal,
+                    Fewest: 1
+                ),
                 new Encirclement(
                     "Checkers",
                     [
                         GrandLegionsPieces.Man, GrandLegionsPieces.CheckersKing, GrandLegionsPieces.DraughtsMan,
                         GrandLegionsPieces.DraughtsKing,
                     ],
-                    true,
-                    2
+                    EncirclementRing.Either,
+                    2,
+                    IsClosedByAnyFriend: true
                 ),
             ],
             Mercenaries =
