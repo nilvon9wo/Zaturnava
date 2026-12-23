@@ -80,28 +80,47 @@ public sealed record GameSnapshot(
     /// <summary>
     /// The game <paramref name="after"/> describes, carried on from <paramref name="before"/>, the same game at fewer
     /// actions: only the actions since applied to its state, the game never replayed from its start for a move (the
-    /// user, 2026-12-23: "Why can't the system just pick up the game's last state from a cache and move?"). Replayed
-    /// from its start (<see cref="Of"/>) only where carrying on cannot be trusted: its actions do not go on from
-    /// <paramref name="before"/>'s, or it pauses for face-offs, whose opening is worked out over every action.
+    /// user, 2026-12-23: "Why can't the system just pick up the game's last state from a cache and move?"); the
+    /// face-off a person may call carried on the same way, from the board before and after each new action (the user:
+    /// "You just need to check the current state of the board"). Replayed from its start (<see cref="Of"/>) only if
+    /// its actions do not go on from <paramref name="before"/>'s, as a game saved by another host might not.
     /// </summary>
     public static GameSnapshot Continued([Required] GameSnapshot before, [Required] GameRecord after)
     {
         ImmutableList<ActionDescriptor> earlier = before.Record.Actions;
-        if (ScenarioStart.FaceOffPauseOf(after.Actions) is not null
-            || after.Actions.Count < earlier.Count
+        if (after.Actions.Count < earlier.Count
             || earlier.Where((action, index) => !ReferenceEquals(action, after.Actions[index])).Any())
         {
             return Of(after, before.Rules);
         }
 
-        Transition carried = Enumerable.Range(earlier.Count, after.Actions.Count - earlier.Count)
+        bool isPausing = ScenarioStart.FaceOffPauseOf(after.Actions) is not null;
+        (Transition carried, FaceOffOpening? opening) = Enumerable
+            .Range(earlier.Count, after.Actions.Count - earlier.Count)
             .Where(index => ScenarioStart.IsReplayed(after.Actions, index))
             .Aggregate(
-                new Transition(before.State, before.Events),
-                (sofar, index) => Replayed(before.Rules, sofar, after.Actions[index])
+                (Transition: new Transition(before.State, before.Events), Opening: before.FaceOffOpening),
+                (sofar, index) =>
+                {
+                    Transition next = Replayed(before.Rules, sofar.Transition, after.Actions[index]);
+                    FaceOffOpening? opened = isPausing
+                        ? FaceOffOpening.Next(
+                            before.Rules,
+                            after.Controllers,
+                            sofar.Opening,
+                            sofar.Transition.State,
+                            next.State,
+                            index
+                        )
+                        : null;
+                    return (next, opened);
+                }
             );
         ImmutableList<GameAction> legal = after.IsWaiting ? [] : before.Rules.LegalActions(carried.State);
-        return new GameSnapshot(after, before.Rules, carried.State, carried.Events, legal);
+        return new GameSnapshot(after, before.Rules, carried.State, carried.Events, legal)
+        {
+            FaceOffOpening = opening,
+        };
     }
 
     /// <summary>

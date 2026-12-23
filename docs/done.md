@@ -19,8 +19,9 @@ only in part, what is left is in the backlog, and its history here. The playtest
   each game is kept in memory (`ReplayedGames`, at most 256 games), good while the game's saved version is the one
   kept. A move carries the game on from it, its new actions alone applied (`GameSnapshot.Continued`; the user: "Why
   can't the system just pick up the game's last state from a cache and move?"), so a game is replayed from its start
-  only the first time this host reads it after starting, and in a game that pauses for face-offs, whose opening is
-  worked out over every action. Tests:
+  only the first time this host reads it after starting. The face-off a person may call in a game that pauses for
+  them is carried on the same way, from the board before and after each new action (the user: "You just need to
+  check the current state of the board"). Tests:
   `GameServiceTest` (`Awaiting_WhenAGameWaitsForThePlayer_ListsItAsSavedWithoutReplayingIt`,
   `Get_WhenTheGameIsReadAgainAtTheVersionSaved_GivesTheReplayKeptWithTheRecordRead`), `ReplayedGamesTest`,
   `GameSnapshotTest.Continued_FromTheGameAsItStoodBefore_StandsAsTheGameReplayedFromItsStart`.
