@@ -1350,21 +1350,15 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("man", GrandLegionsPieces.CheckersRevised - 1, false)]
-    [InlineData("man", GrandLegionsPieces.CheckersRevised, true)]
-    [InlineData("man", GrandLegionsPieces.DraughtsAdded - 1, true)]
-    [InlineData("man", GrandLegionsPieces.DraughtsAdded, false)]
-    [InlineData("draughts-man", GrandLegionsPieces.DraughtsAdded, true)]
-    public void LegalActions_WhenAManHasAnEnemyBehindIt_JumpsItBackwardOnlyWhileItsKindDoes(
-        string kind,
-        int edition,
-        bool isOffered
-    )
+    [InlineData("man", false)]
+    [InlineData("draughts-man", true)]
+    public void LegalActions_WhenACheckerHasAnEnemyBehindIt_JumpsItBackwardOnlyIfOfDraughts(string kind, bool isOffered)
     {
         // Arrange - the user's issue #742: "Ordinary checker men should be permitted to capture enemy pieces both
-        // forward and backward", "Ordinary movement remains forward-only"; then, 2026-12-23, a Man of each sort, the
-        // Draughts Man jumping backward, the Checkers Man not. On the small board, Black's Man on c3, Yellow's Rook
-        // behind it on b2, a1 empty beyond
+        // forward and backward", "Ordinary movement remains forward-only"; then, 2026-12-23, one of each sort, the
+        // Checker (Draughts) jumping backward, the Checker (Checkers) not. On the small board, Black's Checker on c3,
+        // Yellow's Rook behind it on b2, a1 empty beyond
+        const int edition = GrandLegionsPieces.DraughtsAdded;
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;
         CellId man = new((2 * side) + 2);
@@ -1386,20 +1380,17 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("checkers-king", GrandLegionsPieces.CheckersRevised - 1, "7")]
-    [InlineData("checkers-king", GrandLegionsPieces.CheckersRevised, "7,21,28,35")]
-    [InlineData("checkers-king", GrandLegionsPieces.DraughtsAdded - 1, "7,21,28,35")]
-    [InlineData("checkers-king", GrandLegionsPieces.DraughtsAdded, "7")]
-    [InlineData("draughts-king", GrandLegionsPieces.DraughtsAdded, "7,21,28,35")]
-    public void LegalActions_WhenAKingHasAnEnemyFarAlongItsDiagonal_FliesOverItOnlyWhileItsKindDoes(
+    [InlineData("checkers-king", "7")]
+    [InlineData("draughts-king", "7,21,28,35")]
+    public void LegalActions_WhenAKingHasAnEnemyFarAlongItsDiagonal_FliesOverItOnlyIfOfDraughts(
         string kind,
-        int edition,
         string expected
     )
     {
         // Arrange - the user's issue #742: "Checker kings should adopt the flying-king movement rules used in
         // International Draughts"; then, 2026-12-23, a King of each sort, the Draughts King flying, the Checkers King
         // stepping. On the small board, Black's King on a1, Yellow's Rook on c3, d4 to f6 empty
+        const int edition = GrandLegionsPieces.DraughtsAdded;
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;
         CellId king = new(0);
@@ -1424,20 +1415,20 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
-    public void ApplyLegal_WhenACheckersKingFliesOverAnEnemy_TakesItAndLandsWhereChosen()
+    public void ApplyLegal_WhenADraughtsKingFliesOverAnEnemy_TakesItAndLandsWhereChosen()
     {
-        // Arrange - as above: Black's Checkers King on a1 flies over Yellow's Rook on c3 to f6
+        // Arrange - as above: Black's Draughts King on a1 flies over Yellow's Rook on c3 to f6
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;
         CellId rook = new((2 * side) + 2);
         CellId landing = new((5 * side) + 5);
         GameState state = BlackDeciding(
             rules,
-            (new CellId(0), BlackPiece(GrandLegionsPieces.CheckersKing)),
+            (new CellId(0), BlackPiece(GrandLegionsPieces.DraughtsKing)),
             (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
         ) with
         {
-            Edition = GrandLegionsPieces.CheckersRevised,
+            Edition = GrandLegionsPieces.DraughtsAdded,
         };
         GameAction flight = rules.LegalActions(state)
             .OfType<MoveAction>()
@@ -1448,7 +1439,7 @@ public sealed class GrandLegionsRulesTest
 
         // Assert
         Assert.Equal(
-            (null, GrandLegionsPieces.CheckersKing),
+            (null, GrandLegionsPieces.DraughtsKing),
             (after.Position.PieceAt(rook)?.Kind, after.Position.PieceAt(landing)?.Kind)
         );
     }

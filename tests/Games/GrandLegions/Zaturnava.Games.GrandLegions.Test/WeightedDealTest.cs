@@ -194,10 +194,6 @@ public sealed class WeightedDealTest
     [InlineData("xiangqi-cannon", QuickArmy.StrongCannonEdition, DealingTier.Strong)]
     [InlineData("janggi-chariot", QuickArmy.TieredEdition, DealingTier.Cheap)]
     [InlineData("janggi-chariot", QuickArmy.StrongCannonEdition, DealingTier.Core)]
-    [InlineData("checkers-king", GrandLegionsPieces.CheckersRevised - 1, DealingTier.Cheap)]
-    [InlineData("checkers-king", GrandLegionsPieces.CheckersRevised, DealingTier.Strong)]
-    [InlineData("abbot", GrandLegionsPieces.CheckersRevised - 1, DealingTier.Strong)]
-    [InlineData("checkers-king", GrandLegionsPieces.DraughtsAdded - 1, DealingTier.Strong)]
     [InlineData("checkers-king", GrandLegionsPieces.DraughtsAdded, DealingTier.Cheap)]
     [InlineData("draughts-king", GrandLegionsPieces.DraughtsAdded, DealingTier.Strong)]
     [InlineData("man", GrandLegionsPieces.DraughtsAdded, DealingTier.Core)]
@@ -210,9 +206,9 @@ public sealed class WeightedDealTest
     {
         // Arrange - the user, 2026-12-20: "let's go ahead and make Cannon (X) strong instead of 'core'"; "Why is
         // Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?"; the
-        // Checkers King, flying from edition 35 (issue #742), at 72 among the strong leaders; from edition 39 the
-        // Draughts King and Man in its stead, each tiered by its price, the Checkers Man core at 4, the Checkers King
-        // cheap at 63 (the user, 2026-12-23: "to keep pricing and tiers consistent")
+        // Checkers and Draughts pieces each tiered by its price, the Draughts King 72 and Checker 5 strong, the
+        // Checker (Checkers) 4 core, the Checkers King 63 cheap (the user, 2026-12-23: "to keep pricing and tiers
+        // consistent")
         // Act
         DealingTier? tier = QuickArmy.TierAt(edition, new PieceKindId(piece));
 

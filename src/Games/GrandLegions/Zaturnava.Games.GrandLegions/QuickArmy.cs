@@ -318,16 +318,24 @@ public static class QuickArmy
         };
 
     /// <summary>
+    /// The Checkers King, by each edition it flew in (<see cref="GrandLegionsPieces.CheckersRevised"/> till
+    /// <see cref="GrandLegionsPieces.DraughtsAdded"/>), strong in it: a lookup, for reported games' replays alone.
+    /// </summary>
+    private static readonly ImmutableDictionary<int, ImmutableHashSet<PieceKindId>> StrongWhileFlying =
+        Enumerable.Range(
+                GrandLegionsPieces.CheckersRevised,
+                GrandLegionsPieces.DraughtsAdded - GrandLegionsPieces.CheckersRevised
+            )
+            .ToImmutableDictionary(edition => edition, _ => ImmutableHashSet.Create(GrandLegionsPieces.CheckersKing));
+
+    /// <summary>
     /// The piece's tier in a game of <paramref name="edition"/>; none before it was tiered. The Checkers King is strong
-    /// while it flew (<see cref="GrandLegionsPieces.CheckersRevised"/> till
-    /// <see cref="GrandLegionsPieces.DraughtsAdded"/>).
+    /// while it flew (<see cref="StrongWhileFlying"/>).
     /// </summary>
     public static DealingTier? TierAt(int edition, PieceKindId piece) =>
         edition < TieredEdition ? null
         : CoreAt(edition).Contains(piece) ? DealingTier.Core
-        : Strong.Contains(piece) || (piece == GrandLegionsPieces.CheckersKing
-            && edition is >= GrandLegionsPieces.CheckersRevised and < GrandLegionsPieces.DraughtsAdded)
-            ? DealingTier.Strong
+        : Strong.Union(StrongWhileFlying.GetValueOrDefault(edition, [])).Contains(piece) ? DealingTier.Strong
         : Rare.Contains(piece) ? DealingTier.Rare
         : Weak.Contains(piece) ? DealingTier.Weak
         : DealingTier.Cheap;
