@@ -927,6 +927,46 @@ public sealed class ReportedBlundersTest
         Assert.Equal(new MoveAction(Yellow, new CellId(14), new CellId(3)), action);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Sage_WhenSeizingThronesAndTheGuardBesideAnEmptyEnemyThroneStandsAlone_TakesIt(int seed)
+    {
+        // Arrange - the user's report daa39fd7, 2026-12-23, #772 (game 072e46e1, Grand Legions large): Black's throne
+        // on 4 empty, Black's Janggi Guard beside it on 5 unguarded; Red, Oberon, could take it with its Chancellor
+        // (11) or its Fairy General (30) at each turn, and rolled instead ("with the rook there and enough pieces
+        // cleared out, the throne could have been taken by the fairy general and held")
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "072e46e1-daa39fd7.json",
+            (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "3"
+        );
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        Hunting seizing = Hunting.OfLeaders with { ThronesByStake = true, SeizesThrones = true };
+        SageBot bot = new(
+            new Random(seed),
+            SageWeights.Default with { Hunting = seizing },
+            SageWeights.Learned.ToImmutableDictionary(
+                learned => learned.Key,
+                learned => learned.Value with { Hunting = seizing }
+            )
+        );
+
+        // Act
+        GameAction action = await bot.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Contains(
+            action,
+            new GameAction[]
+            {
+                new MoveAction(red, new CellId(11), new CellId(5)),
+                new MoveAction(red, new CellId(30), new CellId(5)),
+            }
+        );
+    }
+
     /// <summary>
     /// Report ceaf381a's game, Yellow's Draughts man just stepped from 14 to Black's back row, 3, where it may promote.
     /// </summary>

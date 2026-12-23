@@ -66,6 +66,46 @@ public sealed class HuntingTest
     }
 
     [Fact]
+    public void ValueOf_WhenSeizingThrones_JudgesTheBotsLeaderBesideAnEnemyThroneNothingAttacksBetter()
+    {
+        // Arrange - the enemy's empty throne on 7, the bot's Raja beside it on 6, the enemy's Boat far off on 1 (report
+        // daa39fd7, #772: "the throne could have been taken by the fairy general and held")
+        DecisionRequest request = EnemysThrone();
+        SageWeights blind = SageWeights.Default with { Hunting = Hunting.OfLeaders with { ThronesByStake = true } };
+        SageWeights seizing = blind with { Hunting = blind.Hunting with { SeizesThrones = true } };
+
+        // Act
+        double unseen = Appraisal.ValueOf(request, request.State, blind);
+        double seen = Appraisal.ValueOf(request, request.State, seizing);
+
+        // Assert
+        Assert.Equal(
+            SageWeights.Default.Thrones.Own
+                * Careful.SeizeShare
+                * (1 + (request.Rules.WorthOf(LineRules.Boat) / (double)Hunting.StakeUnit)),
+            seen - unseen,
+            6
+        );
+    }
+
+    [Fact]
+    public void ValueOf_WhenSeizingThrones_CountsNothingForAThroneAnEnemyPieceAttacks()
+    {
+        // Arrange - as above, but the enemy's Horse on 5, leaping two cells each way, strikes the throne: the Raja
+        // stepping on would be taken off it, a march alone into the enemy's reach
+        DecisionRequest request = EnemysThrone((5, LineRules.Horse, LineRules.Enemy));
+        SageWeights blind = SageWeights.Default with { Hunting = Hunting.OfLeaders with { ThronesByStake = true } };
+        SageWeights seizing = blind with { Hunting = blind.Hunting with { SeizesThrones = true } };
+
+        // Act
+        double unseen = Appraisal.ValueOf(request, request.State, blind);
+        double seen = Appraisal.ValueOf(request, request.State, seizing);
+
+        // Assert
+        Assert.Equal(unseen, seen, 6);
+    }
+
+    [Fact]
     public void ValueOf_WhenForksAreForeseen_JudgesAPositionAnEnemyCouldForkWorse()
     {
         // Arrange - our Elephants on 2 and 3, which the enemy's long-reaching Horse on 7 could fork from 5
@@ -210,6 +250,26 @@ public sealed class HuntingTest
 
         // Assert
         Assert.Equal(Hunting.OfHeavies, changed.Hunting);
+    }
+
+    /// <summary>
+    /// The enemy's empty throne on 7, the bot's Raja beside it on 6, the enemy's Boat on 1; and any
+    /// <paramref name="more"/>, a Horse among them leaping two cells each way.
+    /// </summary>
+    private static DecisionRequest EnemysThrone(params (int Cell, PieceKindId Kind, SeatId Owner)[] more)
+    {
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(LineRules.Seat)],
+            [(6, LineRules.Raja, LineRules.Seat), (1, LineRules.Boat, LineRules.Enemy), .. more]
+        );
+        return request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Thrones = ImmutableDictionary<SeatId, CellId>.Empty.Add(LineRules.Enemy, new CellId(7)),
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 2),
+            },
+        };
     }
 
     /// <summary>The ally's throne on 6 and its Boat on 1, and the enemy's Raja on <paramref name="raja"/>.</summary>
