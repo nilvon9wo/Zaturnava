@@ -588,13 +588,12 @@ public static class QuickArmy
         // or starts as score, rather than turn the cheaper core pieces into the dearer ("Do not automatically replace
         // inexpensive pieces ... simply because money remains")
         int lifts = family is null ? LiftsOf([.. army]) : 0;
-        // no class raised away below the least this army was dealt (the user, 2026-12-17: "The main thing to be sure of
-        // with high budgets is that the army fills the minimimum amount of space and has the suggested minimum number
-        // of pieces for each class")
-        ImmutableDictionary<PieceClass, int> least = trio.Zip(counts)
-            .ToImmutableDictionary(each => each.First, each => each.Second)
-            .SetItem(Leader, aim[Leader])
-            .SetItem(Infantry, aim[Infantry]);
+        // no class raised away below what the filled army has of it, its surplus past the aim shared among the classes
+        // as the aim is (the user, 2026-12-04: the rest even among heavies, cavalry and artillery, "the surplus is
+        // divided the same way"; 2026-12-12, balance wins over spending; 2026-12-23: "The dealing needs to be balanced
+        // in terms of class pieces, tiers, and individual pieces"): a purist dealt 5 Chariots, 2 Cannons, a Horse and
+        // an Elephant, its third cavalry and ninth infantry raised into Chariots, had been held only to its aim's 2-2-2
+        ImmutableDictionary<PieceClass, int> least = CountsOf(army);
         return army.Count < game.Cells ? army : Upgraded(
             game.Budget - lifts - kept,
             ofFamily,
