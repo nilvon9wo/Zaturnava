@@ -11,4 +11,4 @@ written.
 
 Each question says what it asks, the choices, what is done until it is answered, and what answer is wanted.
 
-None waiting (2026-12-23).
+There are none open now.

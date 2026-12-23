@@ -355,6 +355,91 @@ public sealed class QuickDraftTest
     }
 
     [Fact]
+    public void Filled_FromNothingOnTwiceTheBudget_SpendsAllButAFewPointsTwoPiecesAtATimeIfNeedBe()
+    {
+        // Arrange - the small game on twice its budget: once the kingdom is full and no one piece can rise by what is
+        // left, two are swapped at once (the user, 2026-12-04: "STRIVE TO EXHAUST THE ENTIRE BUDGET")
+        QuickGame game = QuickGame.Small;
+        int budget = QuickArmy.BudgetOf(game) * 2;
+
+        // Act
+        ImmutableList<ArmyFilled> filled =
+        [
+            .. Seeds.Select(seed => QuickDraft.Filled(game, new ArmyFill(0, budget, [], game.Kingdom[0], new(seed)))),
+        ];
+
+        // Assert
+        Assert.All(
+            filled,
+            army => Assert.InRange(
+                budget - army.Added.Sum(piece => BoardPrices.On()[piece.Kind]),
+                0,
+                QuickArmy.FewLeft
+            )
+        );
+    }
+
+    [Fact]
+    public void Filled_FromNothingOnHalfTheBudget_StillGivesTheLargeGameItsLeastOfEachClass()
+    {
+        // Arrange - the large game on half its budget: a class whose group drawn has nothing the share pays for takes
+        // its cheapest that what is left pays for, or one of the other group, or, while the army has fewer than the
+        // game's least of it, its cheapest whatever it costs
+        QuickGame game = QuickGame.Large;
+        int budget = QuickArmy.BudgetOf(game) / 2;
+
+        // Act
+        ImmutableList<ArmyFilled> filled =
+        [
+            .. Enumerable.Range(0, 30)
+                .Select(seed => QuickDraft.Filled(game, new ArmyFill(0, budget, [], game.Kingdom[0], new(seed)))),
+        ];
+
+        // Assert
+        Assert.All(
+            filled,
+            army => Assert.All(
+                game.Minimums,
+                least => Assert.True(
+                    army.Added.Count(piece => ById[piece.Kind].Class == least.Key) >= least.Value,
+                    $"{least.Key} below {least.Value}"
+                )
+            )
+        );
+    }
+
+    [Fact]
+    public void Filled_FromNothingWithPalacesOnTwiceTheBudget_FillsTheKingdomLeavingTheLiftsTheirShare()
+    {
+        // Arrange - the large game with palaces on twice its budget: once no piece can rise but by what the lifts
+        // would take, the rest is left to them
+        QuickGame game = QuickGame.Large with { HasPalacePieces = true, HasEdgePalaces = true };
+        int budget = QuickArmy.BudgetOf(game) * 2;
+
+        // Act
+        ImmutableList<ArmyFilled> filled =
+        [
+            .. Enumerable.Range(0, 30).Select(seed => QuickDraft.Filled(
+                game,
+                new ArmyFill(0, budget, [], game.Kingdom[0], new(seed))
+                {
+                    HasPalacePieces = true,
+                    HasEdgePalaces = true,
+                }
+            )),
+        ];
+
+        // Assert
+        Assert.All(
+            filled,
+            army => Assert.Equal(
+                (game.Cells, true),
+                (army.Added.Count, army.Added.Sum(piece => BoardPrices.On()[piece.Kind]) <= budget)
+            )
+        );
+    }
+
+    [Fact]
     public void Filled_WhenItsThroneHoldsAnotherPieceAndEveryOtherClassHasItsShare_StillFillsTheSquareFree()
     {
         // Arrange - Morpheus's army in the report (#435): a Courtier on its throne, so no leader may join it, its
