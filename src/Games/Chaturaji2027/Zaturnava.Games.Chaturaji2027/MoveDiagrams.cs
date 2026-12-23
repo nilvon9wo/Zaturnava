@@ -62,7 +62,7 @@ internal sealed class MoveDiagrams(
     private readonly MoveGenerator _moves = new(Grid, kinds);
     private readonly ConcurrentDictionary<PieceKindId, MoveDiagram> _drawn = new();
     private readonly ConcurrentDictionary<PieceKindId, MoveDiagram> _open = new();
-    private readonly PalaceSlides _slides = new(Grid, palaceSliders, palaceHoppers, [], 0);
+    private readonly PalaceSlides _slides = new(Grid, palaceSliders, palaceHoppers, []);
 
     public MoveDiagram Of(PieceKindId kind) => this._drawn.GetOrAdd(kind, this.DrawWithTerrain);
 

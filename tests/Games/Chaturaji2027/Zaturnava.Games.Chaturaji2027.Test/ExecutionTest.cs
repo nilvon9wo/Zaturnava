@@ -51,7 +51,6 @@ public sealed class ExecutionTest
 
     [Theory]
     [InlineData("ringed", Edition, BoatDie, "10,11,12,13")]
-    [InlineData("ringed", Edition - 1, BoatDie, "")]
     [InlineData("ringed", Edition, ElephantDie, "")]
     [InlineData("ringed", Edition, NoDie, "10,11,12,13")]
     [InlineData("gap", Edition, BoatDie, "")]

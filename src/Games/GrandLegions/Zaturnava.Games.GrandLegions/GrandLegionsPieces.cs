@@ -88,141 +88,6 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId TurkishMan = new("turkish-man");
     public static readonly PieceKindId TurkishKing = new("turkish-king");
 
-    /// <summary>The edition of the catalogue the Checkers and Tafl pieces came with (2026-11-13).</summary>
-    private const int CheckersAndTafl = 1;
-
-    /// <summary>
-    /// The edition of the catalogue the Berolina Pawn, the Manchu Chariot and the Courier came with (2026-11-13),
-    /// after the even spread of quick armies' budgets (<see cref="QuickArmy.EvenSpreadEdition"/>).
-    /// </summary>
-    public const int BerolinaManchuAndCourier = 4;
-
-    /// <summary>
-    /// The edition from which the pieces that may take several pieces in one move are priced for it (2026-11-13;
-    /// pieces.md, What taking several is worth): the Tafl King and the Swede, by custody, before it 71 and 11; the
-    /// Checkers King and the Man, by a chain of jumps, before it 64 and 54.
-    /// </summary>
-    public const int MultipleCapturesRepriced = 5;
-
-    /// <summary>
-    /// The edition from which the Guard (Janggi) is priced as the Minister is, 6, its palace lines worth nothing more
-    /// than freedom to leave the palace (Proposed 2026-11-13: of 80 games between Sage bots, on the medium board with
-    /// palaces at the edge, armies with Guards against armies with Ministers, the Guards won 39, the Ministers 41;
-    /// pieces.md, The Guard's palace lines); before it, 7.
-    /// </summary>
-    public const int GuardRepriced = 7;
-
-    /// <summary>The edition of the catalogue the Evangelist came with (2026-11-19).</summary>
-    public const int EvangelistAdded = 11;
-
-    /// <summary>The edition the Evangelist became Othello's alone, no Fairy piece (2026-12-11).</summary>
-    public const int EvangelistOthellos = 18;
-
-    /// <summary>
-    /// The edition the pieces of chess variants became Fairy pieces, as the Chancellor, of Capablanca chess, is: the
-    /// Berolina Pawn, of Berolina chess, and the Courier, of Courier chess, Western pieces before it; the Manchu
-    /// Chariot, of Manchu chess, a Xiangqi piece before it (the user, 2026-12-12, report fe5753b8: "The only infantry a
-    /// western purist should have is the Pawn (Western)"; purists "should only have pieces from the EXACT game which
-    /// inspire them").
-    /// </summary>
-    public const int VariantsFairy = 19;
-
-    /// <summary>
-    /// The edition of the catalogue the Evangelist's kin came with, converting leaders that move otherwise: the
-    /// Missionary, the Abbot, the Apostle and the Prophet (the user, 2026-12-17: "variations on the Evangelist ...
-    /// Everything the same as Evangelist except movement", for Desdemona's mobility).
-    /// </summary>
-    public const int ConvertersAdded = 24;
-
-    /// <summary>
-    /// The edition the Man became infantry, as its move is a Pawn's, artillery before it, as its capture hops a
-    /// piece (the user, 2026-12-18: "Maybe they should be infantry, as per their normal movement instead of
-    /// cavalry/artillary as per their abnormal capture movement ... Let's make it infantry"): so it moves on the
-    /// infantry's die, stands with the infantry, and may promote at the far edge into a piece taken, as all infantry
-    /// may.
-    /// </summary>
-    public const int ManInfantry = 26;
-
-    /// <summary>
-    /// The edition the Tafl and Checkers pieces were repriced by what they earned (the user, 2026-12-18: "prioritizing
-    /// checking the values for both the Tafl and checker pieces"; pieces.md, The Tafl and Checkers prices): in 200
-    /// mixed medium games, a Swede took what a Noble or a Zebra takes, an eighth of a Rook's; the Tafl King about what
-    /// the Western King takes, and was lost more often; the Checkers King less than a Silver General; the Man what a
-    /// Makruk Pawn takes. Before it: the Swede 14, the Tafl King 74, the Checkers King 67, the Man 4 before its
-    /// premium.
-    /// </summary>
-    public const int TaflAndCheckersRepriced = 26;
-
-    /// <summary>
-    /// The edition Shogi gained a King, a Rook and a Bishop of its own, mercenaries as all its pieces are, the Western
-    /// King, Rook and Bishop no longer counted as Shogi's (the user, 2026-12-19, report 2e56492e: "If shogi should
-    /// have a rook-like piece and a bishop-like piece, we need to create additional pieces for this because all shogi
-    /// pieces should be mercenaries but the ones we have should not be mercenaries"; of its King: "If we need to be
-    /// able to deal the piece, then it needs its own since it needs to start as a mercenary and be valued
-    /// accordingly").
-    /// </summary>
-    public const int ShogiSliders = 28;
-
-    /// <summary>
-    /// The edition the Shogi Rook and Bishop promote in an enemy kingdom, as the Makruk Pawn does, not in the far three
-    /// rows, and a piece that has stood where it may promote by its own promotion keeps it wherever it goes, from the
-    /// move that took it there or away on (the user, 2026-12-19, open question Q1: "(b) an enemy kingdom, as the Makruk
-    /// Pawn"; a move leaving the zone "(b) as Shogi"; Q2, a promotion never lost: "I'm okay with that, as long as we
-    /// are consistent").
-    /// </summary>
-    public const int ShogiZones = 29;
-
-    /// <summary>
-    /// The edition Janggi gained its Chariot, the Rook no longer counted as Janggi's, and the Chariot and the Janggi
-    /// Cannon follow a palace's lines (the user, 2026-12-20, open question Q3: "The Janggi Chariot needs its own
-    /// piece... Please add the piece"; "We should have Janggi variants who can correctly follow the lines -- regardless
-    /// of where the throne is in the palace"): a slide along one line, either way, on past the throne only onto a line
-    /// that runs straight on; two cells side by side on a line pass only if both are empty; the Cannon hops along the
-    /// same lines, over exactly one piece, never a Cannon, as on its files.
-    /// </summary>
-    public const int JanggiChariots = 30;
-
-    /// <summary>
-    /// The edition from which the Janggi Cannon's hops along a palace's lines (<see cref="JanggiChariots"/>) are
-    /// priced, as the Chariot's slides along them were when it came, at 1: 9, 8 before it, the Grasshopper's price,
-    /// though it does more (the user, 2026-12-20: "we added capability to the Cannon (J) -- specifically moving on the
-    /// diagonals -- but we didn't adjust its price which is still equal to grasshopper").
-    /// </summary>
-    public const int PalaceLinesPriced = QuickArmy.StrongCannonEdition;
-
-    /// <summary>
-    /// The edition the Witness came with: an Othello-inspired infantry piece, stepping as the King does, never taking,
-    /// converting one enemy piece held between it and another of its player's in each direction (the user's issue
-    /// #740, 2026-12-22: "some weak 'Othello' pieces, only able to convert one piece at a time").
-    /// </summary>
-    public const int WitnessAdded = 34;
-
-    /// <summary>
-    /// The edition the Checkers pieces gained their new moves (the user's issue #742, 2026-12-22, "Improve Checker
-    /// Piece Mobility"): the Man jumps backward as well as forward, still stepping only forward; the King flies, as an
-    /// International Draughts king does, sliding any distance diagonally, and jumping a piece however far along its
-    /// line, landing on any empty cell beyond it.
-    /// </summary>
-    public const int CheckersRevised = 35;
-
-    /// <summary>
-    /// The edition the Checkers pieces were kept beside their stronger kin, not replaced by them (the user, 2026-12-23:
-    /// "rather than complete replacing the old checker pieces with more power pieces (as you just did), we actually
-    /// want to suppliment them, so we have two infantry ... and two leaders"): the Man and the Checkers King move again
-    /// as before <see cref="CheckersRevised"/>, at their prices then, the Man cheap; the Draughts Man, core, jumps
-    /// backward as well, and the Draughts King, strong, flies, as International Draughts has them, and as the Man and
-    /// the Checkers King did from <see cref="CheckersRevised"/>. Either Man promotes into either King.
-    /// </summary>
-    public const int DraughtsAdded = 39;
-
-    /// <summary>
-    /// The edition Turkish draughts' man and king joined the Checkers pieces (the user, 2026-12-23: "Should we allow
-    /// the checker player to also have checkers from Turkish checkers which I understand move orthogonally?"; "Please
-    /// do"): moving orthogonally, they reach both colours, as no other Checkers piece does. Every Man promotes into
-    /// every King.
-    /// </summary>
-    public const int TurkishAdded = 40;
-
     /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
     /// (<c>Values/grand-legions.json</c>), which can be changed apart from the code.
@@ -245,12 +110,10 @@ public static class GrandLegionsPieces
         // The pieces other games play too, under their own names (Proposed, 2026-11-20, as moving alike; the user's
         // word: such pieces, left out as redundant, count as those games' own): Makruk's Khun the Western King;
         // Makruk's Met the Courtier; Makruk's Ma the Knight; Makruk's Ruea and Xiangqi's Chariot the Rook, and
-        // Janggi's till JanggiChariots, its own since, as it slides along palace lines too; Janggi's Horse Xiangqi's.
-        // Shogi's King, Rook and Bishop were the Western King, Rook and Bishop till ShogiSliders, and are its own
-        // since, as its pieces are mercenaries.
+        // Janggi's Horse Xiangqi's. Janggi's Chariot and Shogi's King, Rook and Bishop are their own, as the Chariot
+        // slides along palace lines too and Shogi's pieces are mercenaries.
         Piece(WesternKing, "King (Western)", Leader, Western, Step(DirectionSets.Any))
-            .Also(Makruk)
-            .AlsoBefore(ShogiSliders, Shogi),
+            .Also(Makruk),
         Piece(XiangqiGeneral, "General (Xiangqi)", Leader, Xiangqi, OrthogonalStep)
             .Restricted(Confined(5)),
         Piece(JanggiGeneral, "General (Janggi)", Leader, Janggi, OrthogonalStep)
@@ -258,11 +121,7 @@ public static class GrandLegionsPieces
         Piece(GoldGeneral, "Gold General (Shogi)", Leader, Shogi, OrthogonalStep, Step(DirectionSets.ForwardDiagonals)),
         Piece(SilverGeneral, "Silver General (Shogi)", Leader, Shogi, DiagonalStep, ForwardStep)
             .Promoting(GoldGeneral),
-        Piece(TaflKing, "King (Tafl)", Leader, Tafl, OrthogonalSlide.MoveOnly())
-            .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 71)
-            .ValuedBefore(TaflAndCheckersRepriced, 74),
-        // It flew from CheckersRevised till DraughtsAdded, as the Draughts King does since.
+        Piece(TaflKing, "King (Tafl)", Leader, Tafl, OrthogonalSlide.MoveOnly()),
         Piece(
                 CheckersKing,
                 "King (Checkers)",
@@ -271,33 +130,20 @@ public static class GrandLegionsPieces
                 DiagonalStep.MoveOnly(),
                 MovementRule.Jump(DirectionSets.Diagonal)
             )
-            .MovedBefore(CheckersRevised, DiagonalStep.MoveOnly(), MovementRule.Jump(DirectionSets.Diagonal))
-            .MovedBefore(DraughtsAdded, DiagonalSlide.MoveOnly(), MovementRule.FlyingJump(DirectionSets.Diagonal))
-            .Restricted(ColourBound(OneColour))
-            .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 64)
-            .ValuedBefore(TaflAndCheckersRepriced, 67)
-            .ValuedBefore(CheckersRevised, 63)
-            .ValuedBefore(DraughtsAdded, 72),
+            .Restricted(ColourBound(OneColour)),
         // Steps as the Western King does, but never takes: after it moves, it converts the enemy lines it brackets
         // against another of its player's pieces, as in Othello (Stated, 2026-11-19, the designer's sheet). Othello's
-        // alone, not a Fairy piece, since 18 (the user, 2026-12-11: "it's quite different from 'traditional' fairy
-        // pieces and is inspired by Othello, not other Fairy Chess games"; Oberon's leader is the Fairy General).
-        Piece(Evangelist, "Evangelist", Leader, Othello, Step(DirectionSets.Any).MoveOnly())
-            .Since(EvangelistAdded)
-            .AlsoBefore(EvangelistOthellos, Fairy),
+        // alone, not a Fairy piece (the user, 2026-12-11: "it's quite different from 'traditional' fairy pieces and is
+        // inspired by Othello, not other Fairy Chess games"; Oberon's leader is the Fairy General).
+        Piece(Evangelist, "Evangelist", Leader, Othello, Step(DirectionSets.Any).MoveOnly()),
         // The Evangelist's kin: each converts as it does, never takes, and leads; only its move differs (the user,
         // 2026-12-17): the Missionary slides as the Rook does, the Abbot as the Bishop does, the Apostle steps as the
         // King does or leaps as the Knight does, the Prophet slides as the Queen does.
-        Piece(Missionary, "Missionary", Leader, Othello, OrthogonalSlide.MoveOnly())
-            .Since(ConvertersAdded),
+        Piece(Missionary, "Missionary", Leader, Othello, OrthogonalSlide.MoveOnly()),
         Piece(Abbot, "Abbot", Leader, Othello, DiagonalSlide.MoveOnly())
-            .Restricted(ColourBound(OneColour))
-            .Since(ConvertersAdded),
-        Piece(Apostle, "Apostle", Leader, Othello, Step(DirectionSets.Any).MoveOnly(), KnightLeap.MoveOnly())
-            .Since(ConvertersAdded),
-        Piece(Prophet, "Prophet", Leader, Othello, MovementRule.Slide(DirectionSets.Any).MoveOnly())
-            .Since(ConvertersAdded),
+            .Restricted(ColourBound(OneColour)),
+        Piece(Apostle, "Apostle", Leader, Othello, Step(DirectionSets.Any).MoveOnly(), KnightLeap.MoveOnly()),
+        Piece(Prophet, "Prophet", Leader, Othello, MovementRule.Slide(DirectionSets.Any).MoveOnly()),
 
         // Infantry
         // Unlike the Western Pawn, it takes the piece directly ahead, as it moves (Stated, 2026-11-12): nothing ahead
@@ -308,8 +154,7 @@ public static class GrandLegionsPieces
             .Restricted(Moves(BlockedAhead, 2))
             .Promoting(Queen, Rook, Bishop, Knight),
         Piece(JanggiGuard, "Guard (Janggi)", Infantry, Janggi, OrthogonalStep)
-            .Restricted(Confined(5))
-            .ValuedBefore(GuardRepriced, 7),
+            .Restricted(Confined(5)),
         Piece(Noble, "Noble (Makruk)", Infantry, Makruk, DiagonalStep, ForwardStep),
         Piece(JanggiSoldier, "Soldier (Janggi)", Infantry, Janggi, ForwardStep, Sideways())
             .Restricted(
@@ -344,13 +189,9 @@ public static class GrandLegionsPieces
             )
             .Restricted(Moves("Blocked diagonally ahead", 2))
             .Promoting(Queen, Rook, Bishop, Knight)
-            .PromotingOnLastRow()
-            .Since(BerolinaManchuAndCourier)
-            .FairySince(VariantsFairy, Western),
+            .PromotingOnLastRow(),
         // Moves exactly as the King does, without a leader's standing (Stated, 2026-11-13).
-        Piece(Courier, "Courier", Infantry, Fairy, Step(DirectionSets.Any))
-            .Since(BerolinaManchuAndCourier)
-            .FairySince(VariantsFairy, Western),
+        Piece(Courier, "Courier", Infantry, Fairy, Step(DirectionSets.Any)),
 
         // Heavy / Slider
         Piece(Lance, "Lance (Shogi)", Heavy, Shogi, MovementRule.Slide(DirectionSets.Forward))
@@ -361,18 +202,11 @@ public static class GrandLegionsPieces
         Piece(Chancellor, "Chancellor", Heavy, Fairy, OrthogonalSlide, KnightLeap),
         Piece(DragonBishop, "Dragon Bishop", Heavy, Fairy, DiagonalSlide, KnightLeap),
         Piece(DragonHorse, "Dragon Horse (Shogi)", Heavy, Shogi, DiagonalSlide, OrthogonalStep),
-        // Shogi's own Rook and Bishop since ShogiSliders, mercenaries as all its pieces are; these Shogi's too before
         Piece(Rook, "Rook (Western)", Heavy, Western, OrthogonalSlide)
-            .Also(Makruk, Xiangqi)
-            .AlsoBefore(ShogiSliders, Shogi)
-            .AlsoBefore(JanggiChariots, Janggi),
+            .Also(Makruk, Xiangqi),
         Piece(Bishop, "Bishop (Western)", Heavy, Western, DiagonalSlide)
-            .Restricted(ColourBound(OneColour))
-            .AlsoBefore(ShogiSliders, Shogi),
-        Piece(Swede, "Swede", Heavy, Tafl, OrthogonalSlide.MoveOnly())
-            .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 11)
-            .ValuedBefore(TaflAndCheckersRepriced, 14),
+            .Restricted(ColourBound(OneColour)),
+        Piece(Swede, "Swede", Heavy, Tafl, OrthogonalSlide.MoveOnly()),
 
         // Cavalry / Leaper
         Piece(Knightrider, "Knightrider", Cavalry, Fairy, MovementRule.Slide(DirectionSets.Knight))
@@ -421,43 +255,24 @@ public static class GrandLegionsPieces
                 Janggi,
                 MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue).Shunning([XiangqiCannon, JanggiCannon])
             )
-            .Restricted(Moves("Must hop exactly one piece, and never a Cannon", 3))
-            // its palace lines (JanggiChariots) priced from PalaceLinesPriced, as the Chariot's are: 1
-            .ValuedBefore(PalaceLinesPriced, 8),
+            .Restricted(Moves("Must hop exactly one piece, and never a Cannon", 3)),
         Piece(Grasshopper, "Grasshopper", Artillery, Fairy, MovementRule.Hop(DirectionSets.Any, 1))
             // lifted, it steps as the King too: eight cells' reach more, and a point, as every lift (2026-11-26)
             .Restricted(Moves("Must hop, landing just beyond", 9)),
-        // Infantry since ManInfantry, artillery before; kept in its place among the artillery, so that the catalogue's
-        // order, and so the armies dealt before, stay as they were. It jumped backward too from CheckersRevised till
-        // DraughtsAdded, as the Draughts Man does since.
+        // Infantry (the user, 2026-12-18: "Maybe they should be infantry, as per their normal movement"), kept in its
+        // place among the artillery, where it came into the catalogue, so that the catalogue's order stays as it was.
         Piece(
                 Man,
-                // the Man till DraughtsAdded, then told from the Man (Draughts) by its game (the user, 2026-12-23:
-                // "Use "Man (Checkers)" and "Man (Draughts)""); its key stays, so that games kept still read
+                // told from the Man (Draughts) by its game (the user, 2026-12-23: "Use "Man (Checkers)" and "Man
+                // (Draughts)""); its key stays, so that games kept still read
                 "Man (Checkers)",
                 Infantry,
                 Checkers,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
                 MovementRule.Jump(DirectionSets.ForwardDiagonals)
             )
-            .MovedBefore(
-                CheckersRevised,
-                Step(DirectionSets.ForwardDiagonals).MoveOnly(),
-                MovementRule.Jump(DirectionSets.ForwardDiagonals)
-            )
-            .MovedBefore(
-                DraughtsAdded,
-                Step(DirectionSets.ForwardDiagonals).MoveOnly(),
-                MovementRule.Jump(DirectionSets.Diagonal)
-            )
             .Restricted(ColourBound(OneColour))
-            .Promoting(CheckersKing, DraughtsKing)
-            .Since(CheckersAndTafl)
-            .ValuedBefore(MultipleCapturesRepriced, 54)
-            .ValuedBefore(TaflAndCheckersRepriced, 4)
-            .ValuedBefore(CheckersRevised, 3)
-            .ValuedBefore(DraughtsAdded, 4)
-            .ClassedBefore(ManInfantry, Artillery),
+            .Promoting(CheckersKing, DraughtsKing),
         // Manchu chess's Chariot (its Banner): the Chariot's slide, a Knight's leap (unblocked, Proposed, as the
         // designer's sheet has it), and the Cannon's capture, hopping one piece. A heavy piece, as the Chariot it
         // grows from is, not artillery (the designer, 2026-11-27); listed here, last, as it came into the catalogue.
@@ -469,36 +284,25 @@ public static class GrandLegionsPieces
                 OrthogonalSlide,
                 KnightLeap,
                 MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue).CaptureOnly()
-            )
-            .Since(BerolinaManchuAndCourier)
-            .FairySince(VariantsFairy, Xiangqi),
-        // Shogi's Hisha and Kaku (ShogiSliders): moving as the Rook and the Bishop do, but Shogi's, so mercenaries;
-        // promoting as in Shogi, the Rook into the Dragon King, the Bishop into the Dragon Horse. Listed last, as they
-        // came into the catalogue, so that the armies dealt before stay as they were.
+            ),
+        // Shogi's Hisha and Kaku: moving as the Rook and the Bishop do, but Shogi's, so mercenaries; promoting as in
+        // Shogi, the Rook into the Dragon King, the Bishop into the Dragon Horse. The pieces from here on are listed as
+        // they came into the catalogue.
         Piece(ShogiRook, "Rook (Shogi)", Heavy, Shogi, OrthogonalSlide)
-            .Promoting(DragonKing)
-            .Since(ShogiSliders),
+            .Promoting(DragonKing),
         Piece(ShogiBishop, "Bishop (Shogi)", Heavy, Shogi, DiagonalSlide)
             .Restricted(ColourBound(OneColour))
-            .Promoting(DragonHorse)
-            .Since(ShogiSliders),
-        // Shogi's Osho, stepping as the Western King does, but Shogi's, so a mercenary (ShogiSliders).
-        Piece(ShogiKing, "King (Shogi)", Leader, Shogi, Step(DirectionSets.Any))
-            .Since(ShogiSliders),
-        // Janggi's Cha (JanggiChariots): the Rook's slide, and along a palace's lines too (GrandLegionsRules, its
-        // PalaceSliders). Listed last, as it came into the catalogue, so that the armies dealt before stay as they
-        // were.
-        Piece(JanggiChariot, "Chariot (Janggi)", Heavy, Janggi, OrthogonalSlide)
-            .Since(JanggiChariots),
-        // The Witness (WitnessAdded): the King's step, never taking; converting as the Evangelist does, but one piece
-        // in each direction, never a line (GrandLegionsRules, its ConverterReaches). Listed last, as it came into the
-        // catalogue, so that the armies dealt before stay as they were.
-        Piece(Witness, "Witness", Infantry, Othello, Step(DirectionSets.Any).MoveOnly())
-            .Since(WitnessAdded),
-        // International Draughts' man and king (DraughtsAdded): the Man's step, jumping backward as well as forward;
-        // the King sliding any distance diagonally, and jumping a piece however far along its line, landing on any
-        // empty cell beyond it. Listed last, as they came into the catalogue, so that the armies dealt before stay as
-        // they were.
+            .Promoting(DragonHorse),
+        // Shogi's Osho, stepping as the Western King does, but Shogi's, so a mercenary.
+        Piece(ShogiKing, "King (Shogi)", Leader, Shogi, Step(DirectionSets.Any)),
+        // Janggi's Cha: the Rook's slide, and along a palace's lines too (GrandLegionsRules, its PalaceSliders).
+        Piece(JanggiChariot, "Chariot (Janggi)", Heavy, Janggi, OrthogonalSlide),
+        // The Witness: the King's step, never taking; converting as the Evangelist does, but one piece in each
+        // direction, never a line (GrandLegionsRules, its ConverterReaches).
+        Piece(Witness, "Witness", Infantry, Othello, Step(DirectionSets.Any).MoveOnly()),
+        // International Draughts' man and king: the Man's step, jumping backward as well as forward; the King sliding
+        // any distance diagonally, and jumping a piece however far along its line, landing on any empty cell beyond
+        // it.
         Piece(
                 DraughtsMan,
                 "Man (Draughts)",
@@ -508,8 +312,7 @@ public static class GrandLegionsPieces
                 MovementRule.Jump(DirectionSets.Diagonal)
             )
             .Restricted(ColourBound(OneColour))
-            .Promoting(CheckersKing, DraughtsKing)
-            .Since(DraughtsAdded),
+            .Promoting(CheckersKing, DraughtsKing),
         Piece(
                 DraughtsKing,
                 "King (Draughts)",
@@ -518,14 +321,12 @@ public static class GrandLegionsPieces
                 DiagonalSlide.MoveOnly(),
                 MovementRule.FlyingJump(DirectionSets.Diagonal)
             )
-            .Restricted(ColourBound(OneColour))
-            .Since(DraughtsAdded),
-        // Turkish draughts' man and king (TurkishAdded): the man stepping and jumping straight forward or sideways,
+            .Restricted(ColourBound(OneColour)),
+        // Turkish draughts' man and king: the man stepping and jumping straight forward or sideways,
         // never back; the king sliding any distance orthogonally, and jumping a piece however far along its line,
         // landing on any empty cell beyond it. Moving orthogonally, both reach either colour. The Turkish Man promotes
         // into the Turkish King alone, and the diagonal Men never into it (the user, 2026-12-23: "somehow the Turkish
-        // variants seem too different... like going from janitor to CEO"). Listed last, as they came into the
-        // catalogue, so that the armies dealt before stay as they were.
+        // variants seem too different... like going from janitor to CEO").
         Piece(
                 TurkishMan,
                 "Man (Turkish)",
@@ -534,8 +335,7 @@ public static class GrandLegionsPieces
                 Step(DirectionSets.ForwardAndSideways).MoveOnly(),
                 MovementRule.Jump(DirectionSets.ForwardAndSideways)
             )
-            .Promoting(TurkishKing)
-            .Since(TurkishAdded),
+            .Promoting(TurkishKing),
         Piece(
                 TurkishKing,
                 "King (Turkish)",
@@ -543,8 +343,7 @@ public static class GrandLegionsPieces
                 Checkers,
                 OrthogonalSlide.MoveOnly(),
                 MovementRule.FlyingJump(DirectionSets.Orthogonal)
-            )
-            .Since(TurkishAdded),
+            ),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>

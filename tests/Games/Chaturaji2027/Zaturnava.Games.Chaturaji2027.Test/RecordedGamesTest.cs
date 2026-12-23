@@ -9,7 +9,9 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027.Test;
 /// <summary>
 /// Games the bots played, kept as their histories, replayed through today's rules: every game a server keeps is
 /// its actions, replayed, so a change to the shared engine (for Grand Legions, say) that plays Chaturaji 2027
-/// differently would lose games and standings already played. These must end as they ended.
+/// differently by accident shows here. These must end as they ended, but for a rule the designer changed on purpose,
+/// whose scores are set here as the rule now has them (shared capture points, open question Q8, answered 2026-12-23:
+/// each team's total as recorded, split otherwise between its partners).
 /// </summary>
 public sealed class RecordedGamesTest
 {

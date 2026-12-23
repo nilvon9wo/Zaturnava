@@ -19,12 +19,6 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 public static class PalaceConfinement
 {
     /// <summary>
-    /// The edition from which an army may be in Desperation (the user's report e1797a9b and comment on #722,
-    /// 2026-12-21; open question Q5, answered 2026-12-23). A game played before replays as it was played.
-    /// </summary>
-    public const int DesperationEdition = 42;
-
-    /// <summary>
     /// How many king's steps from its leader a palace-bound piece of an army in Desperation, near it, must stay
     /// within (the user: "within two king's steps of the leader").
     /// </summary>
@@ -62,18 +56,14 @@ public static class PalaceConfinement
             : MayMove(state, move);
 
     /// <summary>
-    /// Whether <paramref name="seat"/>'s army is in Desperation: from <see cref="DesperationEdition"/> on, once it was
-    /// at a turn's end (<see cref="GameState.Desperate"/>), or now, with pieces a palace holds on the board but none
-    /// that may leave it (the user's comment on #722: "It activates automatically when no surviving pieces have normal
-    /// permission to leave the palace"; "Palace-bound pieces may subsequently leave the palace").
+    /// Whether <paramref name="seat"/>'s army is in Desperation (the user's report e1797a9b and comment on #722,
+    /// 2026-12-21; open question Q5, answered 2026-12-23): once it was at a turn's end
+    /// (<see cref="GameState.Desperate"/>), or now, with pieces a palace holds on the board but none that may leave it
+    /// (the user's comment on #722: "It activates automatically when no surviving pieces have normal permission to
+    /// leave the palace"; "Palace-bound pieces may subsequently leave the palace").
     /// </summary>
     public static bool IsDesperate([Required] GameState state, SeatId seat)
     {
-        if (state.Edition < DesperationEdition)
-        {
-            return false;
-        }
-
         ImmutableList<Piece> army =
             [.. state.Position.Occupants.Select(occupant => occupant.Value).Where(piece => piece.Owner == seat)];
         return state.Desperate.Contains(seat)

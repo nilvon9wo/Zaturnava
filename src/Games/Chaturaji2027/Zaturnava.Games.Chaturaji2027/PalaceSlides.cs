@@ -25,15 +25,13 @@ internal sealed class PalaceSlides(
     SquareGridTopology grid,
     ImmutableHashSet<PieceKindId> sliders,
     ImmutableHashSet<PieceKindId> hoppers,
-    ImmutableHashSet<PieceKindId> unhoppable,
-    int since
+    ImmutableHashSet<PieceKindId> unhoppable
 )
 {
     private readonly SquareGridTopology _grid = grid;
     private readonly ImmutableHashSet<PieceKindId> _sliders = sliders;
     private readonly ImmutableHashSet<PieceKindId> _hoppers = hoppers;
     private readonly ImmutableHashSet<PieceKindId> _unhoppable = unhoppable;
-    private readonly int _since = since;
     private readonly PalaceSteps _lines = new(grid, [], []);
 
     /// <summary>Whether a piece of <paramref name="kind"/> slides or hops along palace lines.</summary>
@@ -50,7 +48,7 @@ internal sealed class PalaceSlides(
         this.ReachFrom(state, cell, piece).Select(target => new Attack(piece, cell, target));
 
     private IEnumerable<CellId> ReachFrom(GameState state, CellId cell, Piece piece) =>
-        this.IsLined(piece.Kind) && state.Edition >= this._since
+        this.IsLined(piece.Kind)
             ? (state.Palaces ?? [])
                 .Where(palace => palace.Value.Contains(cell))
                 .SelectMany(palace => (state.Thrones ?? []).TryGetValue(palace.Key, out CellId throne)

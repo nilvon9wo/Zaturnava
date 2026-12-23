@@ -375,9 +375,10 @@ on, with what follows in place of the Raja-and-dice parts.
   holding one that long is an accomplishment, as the board changes and the enemy attacks, and an
   ally's throne may be a long journey away. Only an enemy's scores the bonus, as only an enemy's
   does for a leader entering it. *(Stated 2026-12-22)* A piece that has stood its turns keeps
-  its promotion off the throne; *(Stated 2026-12-23, edition 41)* and while taken, as an Infantry
-  piece that has stood on the far edge keeps its chance to become a captured piece wherever it
-  goes: the opportunity "reflects the piece's experience".
+  its promotion off the throne; *(Stated 2026-12-23)* and while taken: the opportunity "reflects
+  the piece's experience". An Infantry piece becomes a captured piece only on the last row, never
+  after it steps away or is taken: it keeps only its own promotions ("Promotions to captured
+  pieces should only happen on the last row").
 - **Stated (2026-12-03) — naturalization.** A piece that spends 20 uninterrupted rounds in an
   allied kingdom may petition for naturalization: if both its player and the ally agree, it
   becomes the ally's piece. It may leave the kingdom and stay eligible only on a roll whose first

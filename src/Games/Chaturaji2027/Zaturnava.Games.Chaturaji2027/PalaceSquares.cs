@@ -11,13 +11,6 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// </summary>
 public static class PalaceSquares
 {
-    /// <summary>
-    /// The edition (<see cref="Engine.Rules.GameState.Edition"/>) from which a palace standing partly outside its
-    /// kingdom leaves out the squares another army's could stand on too (<see cref="Contested"/>); a game dealt
-    /// before replays as it was dealt.
-    /// </summary>
-    public const int ApartEdition = 14;
-
     /// <summary>A palace's width, and its depth.</summary>
     private const int Width = 3;
 
@@ -52,8 +45,8 @@ public static class PalaceSquares
 
     /// <summary>
     /// The squares outside <paramref name="kingdom"/> on which both its palace and another army's, each standing
-    /// partly outside its kingdom (<see cref="EdgeCentres(ImmutableList{ArmySquare}, int, int)"/>), could stand: from
-    /// <see cref="ApartEdition"/> on, no palace's, so that no two palaces ever share a square, and none is lost for it
+    /// partly outside its kingdom (<see cref="EdgeCentres(ImmutableList{ArmySquare}, int, int)"/>), could stand: no
+    /// palace's, so that no two palaces ever share a square, and none is lost for it
     /// (the user's words of 2026-11-19: "it should be impossible for palaces to overlap"; and, as a palace removed
     /// leaves nowhere to place a mercenary, "non-square palaces with squares removed from the palace so it can fit").
     /// </summary>

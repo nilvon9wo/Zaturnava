@@ -290,11 +290,11 @@ public sealed class GrandLegionsRulesTest
         GameState initial = rules.CreateInitialState();
 
         // Act
-        GameState dealt = rules.Deal(initial, 9, edition: QuickArmy.PalacesAnywhereEdition, budget: budget);
+        GameState dealt = rules.Deal(initial, 9, edition: int.MaxValue, budget: budget);
 
         // Assert - each army's score what its pieces and lifts left of the budget, unspent, earned by no one
-        int whole = budget ?? QuickArmy.BudgetOf(QuickGame.Large with { Edition = QuickArmy.PalacesAnywhereEdition });
-        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On(QuickArmy.PalacesAnywhereEdition);
+        int whole = budget ?? QuickArmy.BudgetOf(QuickGame.Large);
+        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
         Assert.All(
             dealt.Seats,
             seat =>
@@ -311,10 +311,8 @@ public sealed class GrandLegionsRulesTest
         );
     }
 
-    [Theory]
-    [InlineData(Chaturaji2027Rules.PureEdition - 1, true)]
-    [InlineData(Chaturaji2027Rules.PureEdition, false)]
-    public void Deal_WhenAnArmyIsAPurists_BuysItNoLiftsFromThePureEdition(int edition, bool isLifted)
+    [Fact]
+    public void Deal_WhenAnArmyIsAPurists_BuysItNoLifts()
     {
         // Arrange - report 2629e224 (the user, 2026-12-12, large): "both Sun Tzu and Yi Sun-sin have many pieces with
         // lifts", though purists were agreed to keep what they cannot spend on pieces as score; Sun Tzu plays
@@ -323,16 +321,21 @@ public sealed class GrandLegionsRulesTest
         GameState initial = rules.CreateInitialState();
 
         // Act
-        GameState dealt = rules.Deal(initial, 9, edition: edition, families: [null, "Xiangqi", null, "Janggi"]);
+        GameState dealt = rules.Deal(
+            initial,
+            9,
+            edition: int.MaxValue,
+            families: [null, "Xiangqi", null, "Janggi"]
+        );
 
-        // Assert - the purists' pieces lifted before the edition, none after, what they keep their score
-        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On(edition);
+        // Assert - the purists' pieces unlifted, what they keep their score
+        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
         ImmutableList<SeatId> purists = [dealt.Seats[1].Id, dealt.Seats[3].Id];
         ImmutableList<Piece> pure = [.. dealt.Position.Occupants.Values.Where(piece => purists.Contains(piece.Owner))];
-        Assert.Equal(isLifted, dealt.Lifts.Any(lift => pure.Any(piece => piece.Id == lift.Piece)));
-        int whole = QuickArmy.BudgetOf(QuickGame.Large with { Edition = edition });
+        Assert.DoesNotContain(dealt.Lifts, lift => pure.Any(piece => piece.Id == lift.Piece));
+        int whole = QuickArmy.BudgetOf(QuickGame.Large);
         Assert.All(
-            purists.Where(_ => !isLifted),
+            purists,
             seat => Assert.Equal(
                 whole - pure.Where(piece => piece.Owner == seat).Sum(piece => prices[piece.Kind]),
                 dealt.Scores[seat]
@@ -351,12 +354,12 @@ public sealed class GrandLegionsRulesTest
         ImmutableList<int> kept =
         [
             .. Enumerable.Range(0, 20)
-                .Select(seed => rules.Deal(rules.CreateInitialState(), seed, edition: QuickArmy.PalacesAnywhereEdition))
+                .Select(seed => rules.Deal(rules.CreateInitialState(), seed, edition: int.MaxValue))
                 .SelectMany(dealt => dealt.Unspent.Values),
         ];
 
-        // Assert - never more than a few points: less than any piece made dearer, or any lift, costs more
-        Assert.InRange(kept.Max(), 0, 3);
+        // Assert - never more than a few points (the user, 2026-12-04: "10 is still suspect, but sounds reasonable")
+        Assert.InRange(kept.Max(), 0, QuickArmy.FewLeft);
     }
 
     [Fact]
@@ -505,17 +508,11 @@ public sealed class GrandLegionsRulesTest
         Assert.Contains(new PromoteAction(new SeatId(0), edge, rook.Id), actions);
     }
 
-    [Theory]
-    [InlineData(Chaturaji2027Rules.ExperienceEdition, "rook")]
-    [InlineData(Chaturaji2027Rules.ExperienceEdition - 1, "")]
-    public void Apply_WhenAMinisterStepsBackOffTheFarEdge_KeepsItsPromotionFromTheEditionThatSaysSo(
-        int edition,
-        string expected
-    )
+    [Fact]
+    public void Apply_WhenAMinisterStepsBackOffTheFarEdge_MayNoLongerBecomeACapturedPiece()
     {
-        // Arrange - Black's Minister on the c-file's far end, a Yellow Rook held prisoner (open question Q4, answered
-        // 2026-12-23: "The opportunity for promotion should still be kept if a piece reaches the far end but steps
-        // away")
+        // Arrange - Black's Minister on the c-file's far end, a Yellow Rook held prisoner (open question Q8, answered
+        // 2026-12-23: "Promotions to captured pieces should only happen on the last row")
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = (int)Math.Sqrt(rules.Topology.Cells.Count);
         CellId edge = new(((side - 1) * side) + 2);
@@ -529,7 +526,6 @@ public sealed class GrandLegionsRulesTest
                 .Place(edge, new Piece(new PieceId(1), GrandLegionsPieces.Minister, new SeatId(0)))
                 .Place(new CellId(0), new Piece(new PieceId(3), GrandLegionsPieces.Rook, new SeatId(1))),
             Prisoners = [new Prisoner(rook, new SeatId(0))],
-            Edition = edition,
         };
         MoveAction back = rules.LegalActions(state)
             .OfType<MoveAction>()
@@ -539,7 +535,7 @@ public sealed class GrandLegionsRulesTest
         GameState moved = rules.Apply(state, back).State;
 
         // Assert
-        Assert.Equal(expected, string.Join(',', rules.PromotionsOf(moved, back.To).Select(kind => kind.Value)));
+        Assert.Empty(rules.PromotionsOf(moved, back.To));
     }
 
     [Fact]
@@ -559,7 +555,6 @@ public sealed class GrandLegionsRulesTest
             Position = Position.Empty
                 .Place(edge, new Piece(new PieceId(1), GrandLegionsPieces.ShogiPawn, new SeatId(0))),
             Prisoners = [new Prisoner(queen, new SeatId(0))],
-            Edition = QuickArmy.PalacesAnywhereEdition,
         };
 
         // Act
@@ -783,10 +778,7 @@ public sealed class GrandLegionsRulesTest
         CellId amid = new(
             ((kingdom.Row + (kingdom.Height / 2)) * game.Width) + kingdom.Column + (kingdom.Width / 2)
         );
-        GameState state = BlackDeciding(rules, (amid, BlackPiece(new PieceKindId(kind)))) with
-        {
-            Edition = GrandLegionsPieces.ShogiZones,
-        };
+        GameState state = BlackDeciding(rules, (amid, BlackPiece(new PieceKindId(kind))));
 
         // Act
         int offered = rules.LegalActions(state).OfType<PromoteOwnAction>().Count();
@@ -796,30 +788,7 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
-    public void LegalActions_WhenAShogiRookOfAGameDealtBeforeItsZoneStandsInTheFarThreeRows_OffersItsPromotion()
-    {
-        // Arrange - a game of the edition before ShogiZones replays as it was played
-        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
-        CellId cell = Ahead(rules, 2);
-        GameState state = BlackDeciding(rules, (cell, BlackPiece(GrandLegionsPieces.ShogiRook))) with
-        {
-            Edition = GrandLegionsPieces.ShogiZones - 1,
-        };
-
-        // Act
-        ImmutableList<GameAction> actions = rules.LegalActions(state);
-
-        // Assert
-        Assert.Contains(new PromoteOwnAction(new SeatId(0), cell, GrandLegionsPieces.DragonKing), actions);
-    }
-
-    [Theory]
-    [InlineData(GrandLegionsPieces.ShogiZones - 1, false)]
-    [InlineData(GrandLegionsPieces.ShogiZones, true)]
-    public void Apply_WhenASilverGeneralStepsBackOutOfTheFarThreeRows_OffersItsPromotionOnlyFromShogiZones(
-        int edition,
-        bool isOffered
-    )
+    public void Apply_WhenASilverGeneralStepsBackOutOfTheFarThreeRows_KeepsItsPromotion()
     {
         // Arrange - the user, 2026-12-19, open question Q1: a piece may promote on a move that starts in the zone and
         // leaves it, "(b) as Shogi", and Q2, never after; Black's Silver General steps diagonally back, from the third
@@ -832,47 +801,29 @@ public sealed class GrandLegionsRulesTest
             rules,
             (from, BlackPiece(GrandLegionsPieces.SilverGeneral)),
             (new CellId(0), new Piece(new PieceId(2), GrandLegionsPieces.Minister, new SeatId(0)))
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         GameState moved = rules.Apply(state, new MoveAction(new SeatId(0), from, to)).State;
 
-        // Assert
-        Assert.Equal(
-            isOffered,
-            rules.LegalActions(moved).Contains(new PromoteOwnAction(new SeatId(0), to, GrandLegionsPieces.GoldGeneral))
-        );
+        // Assert - kept, for its player to take up when they choose, the game not waiting on it
+        Assert.Contains(new PieceId(1), moved.PromotionsKept);
     }
 
-    [Theory]
-    [InlineData(GrandLegionsPieces.ShogiZones - 1, false)]
-    [InlineData(GrandLegionsPieces.ShogiZones, true)]
-    public void LegalActions_WhenAMakrukPawnOnceInAnEnemyKingdomStandsOutOfIt_OffersItsCourtierFromShogiZones(
-        int edition,
-        bool isOffered
-    )
+    [Fact]
+    public void LegalActions_WhenAMakrukPawnOnceInAnEnemyKingdomStandsOutOfIt_OffersItsCourtier()
     {
         // Arrange - the user, 2026-12-19, open question Q2, a promotion never lost: "I'm okay with that, as long as we
         // are consistent"; Black's Makruk Pawn in its own kingdom, a piece that has stood in an enemy's
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         Piece pawn = BlackPiece(GrandLegionsPieces.MakrukPawn);
-        GameState state = BlackDeciding(rules, (new CellId(0), pawn)) with
-        {
-            Edition = edition,
-            PromotionsKept = [pawn.Id],
-        };
+        GameState state = BlackDeciding(rules, (new CellId(0), pawn)) with { PromotionsKept = [pawn.Id] };
 
         // Act
         ImmutableList<GameAction> actions = rules.LegalActions(state);
 
         // Assert
-        Assert.Equal(
-            isOffered,
-            actions.Contains(new PromoteOwnAction(new SeatId(0), new CellId(0), GrandLegionsPieces.Courtier))
-        );
+        Assert.Contains(new PromoteOwnAction(new SeatId(0), new CellId(0), GrandLegionsPieces.Courtier), actions);
     }
 
     [Fact]
@@ -1080,14 +1031,8 @@ public sealed class GrandLegionsRulesTest
         Assert.Equal(GrandLegionsPieces.JanggiElephant, moved.Position.PieceAt(i4)?.Kind);
     }
 
-    [Theory]
-    [InlineData(8, 18, true)]
-    [InlineData(7, 18, false)]
-    public void Apply_WhenAPalaceBoundPieceGoesHomeWithItsSquareTaken_StaysInThePalaceWhileItHasRoom(
-        int edition,
-        int expectedCell,
-        bool isPlaced
-    )
+    [Fact]
+    public void Apply_WhenAPalaceBoundPieceGoesHomeWithItsSquareTaken_StaysInThePalaceWhileItHasRoom()
     {
         // Arrange - Black's Advisor started on b1, now taken by a Rook; its palace a1-c3 full but for c3, which is
         // as near b1 as d1, d2 and d3 outside it (playtest 2026-11-15: Advisors escaping a palace not full)
@@ -1104,7 +1049,6 @@ public sealed class GrandLegionsRulesTest
         ];
         GameState state = BlackDeciding(rules, occupied) with
         {
-            Edition = edition,
             Start = Position.Empty.Place(new CellId(1), advisor),
             Prisoners = [new Prisoner(advisor, new SeatId(0))],
             Palaces = ImmutableDictionary<SeatId, ImmutableList<CellId>>.Empty.Add(
@@ -1117,7 +1061,7 @@ public sealed class GrandLegionsRulesTest
         GameState given = rules.Apply(state, new OfferAction(new SeatId(0), new SeatId(0), [advisor.Id], [])).State;
 
         // Assert
-        Assert.Equal(isPlaced, given.Position.PieceAt(new CellId(expectedCell)) == advisor);
+        Assert.Equal(advisor, given.Position.PieceAt(new CellId(18)));
     }
 
     /// <summary>Yellow's palace on the small board, a4-c6 but for c6, kept free as no one's square.</summary>
@@ -1395,7 +1339,6 @@ public sealed class GrandLegionsRulesTest
         // forward and backward", "Ordinary movement remains forward-only"; then, 2026-12-23, one of each sort, the
         // Man (Draughts) jumping backward, the Man (Checkers) not. On the small board, Black's Man on c3,
         // Yellow's Rook behind it on b2, a1 empty beyond
-        const int edition = GrandLegionsPieces.DraughtsAdded;
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;
         CellId man = new((2 * side) + 2);
@@ -1404,10 +1347,7 @@ public sealed class GrandLegionsRulesTest
             rules,
             (man, BlackPiece(new PieceKindId(kind))),
             (new CellId(side + 1), new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         ImmutableList<MoveAction> moves = [.. rules.LegalActions(state).OfType<MoveAction>().Where(m => m.From == man)];
@@ -1427,7 +1367,6 @@ public sealed class GrandLegionsRulesTest
         // Arrange - the user's issue #742: "Checker kings should adopt the flying-king movement rules used in
         // International Draughts"; then, 2026-12-23, a King of each sort, the Draughts King flying, the Checkers King
         // stepping. On the small board, Black's King on a1, Yellow's Rook on c3, d4 to f6 empty
-        const int edition = GrandLegionsPieces.DraughtsAdded;
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;
         CellId king = new(0);
@@ -1435,10 +1374,7 @@ public sealed class GrandLegionsRulesTest
             rules,
             (king, BlackPiece(new PieceKindId(kind))),
             (new CellId((2 * side) + 2), new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         IEnumerable<int> targets = rules.LegalActions(state)
@@ -1463,10 +1399,7 @@ public sealed class GrandLegionsRulesTest
             rules,
             (new CellId(0), BlackPiece(GrandLegionsPieces.DraughtsKing)),
             (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
-        ) with
-        {
-            Edition = GrandLegionsPieces.DraughtsAdded,
-        };
+        );
         GameAction flight = rules.LegalActions(state)
             .OfType<MoveAction>()
             .Single(move => move.From == new CellId(0) && move.To == landing);
@@ -1907,7 +1840,7 @@ public sealed class GrandLegionsRulesTest
         // ruleset's start, every one of them was a mercenary (the user's report of 2026-11-29)
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         GameState drafting = rules.Drafted(
-            rules.Deal(rules.CreateInitialState(), 5, edition: QuickArmy.PalacesAnywhereEdition),
+            rules.Deal(rules.CreateInitialState(), 5),
             5
         );
         KeyValuePair<CellId, Piece> shogi = rules.CreateInitialState().Position.Occupants
@@ -2047,10 +1980,8 @@ public sealed class GrandLegionsRulesTest
         Assert.Equal((9, openPalace), (diagram.Palace.Count, diagram.Elsewhere?.Palace.Count));
     }
 
-    [Theory]
-    [InlineData(QuickArmy.PalacesAnywhereEdition, true)]
-    [InlineData(QuickArmy.PalacesAnywhereEdition - 1, false)]
-    public void Deal_WhenAWideKingdomIsDealtPalaces_PlacesThemAnywhereTheThroneAndHeldPiecesIn(int edition, bool isAway)
+    [Fact]
+    public void Deal_WhenAWideKingdomIsDealtPalaces_PlacesThemAnywhereTheThroneAndHeldPiecesIn()
     {
         // Arrange - kingdoms 18 x 6, Black's along the bottom of a 26 x 26 board (the user's words of 2026-11-19: a
         // palace need not stand against any edge of the board; the palace placed, then the throne in it)
@@ -2065,16 +1996,14 @@ public sealed class GrandLegionsRulesTest
                     rules.CreateInitialState(),
                     seed,
                     dealsPalaces: true,
-                    dealsPalacePieces: true,
-                    edition: edition
+                    dealsPalacePieces: true
                 )
             ),
         ];
 
-        // Assert - some of Black's palaces off the board's edge, then; every throne and piece a palace holds in its
-        // palace, always
+        // Assert - some of Black's palaces off the board's edge; every throne and piece a palace holds in its palace
         Assert.Equal(
-            (isAway, true),
+            (true, true),
             (
                 dealt.Any(state => state.Palaces![black].All(cell => cell.Value / 26 > 0 && cell.Value % 26 > 0)),
                 dealt.All(state => state.Palaces!.All(palace => IsHeldIn(state, palace.Key, palace.Value)))

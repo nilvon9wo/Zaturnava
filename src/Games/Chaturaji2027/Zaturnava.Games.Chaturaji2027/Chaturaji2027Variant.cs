@@ -58,12 +58,6 @@ public sealed record Chaturaji2027Variant(
     public ImmutableDictionary<PieceKindId, ImmutableList<MovementRule>> MovementLifted { get; init; } = [];
 
     /// <summary>
-    /// How a kind moves in a game of an edition, where its moves changed since, in place of its own (the Checkers
-    /// pieces till 35, the user's issue #742); none, if it moves as its kind does now, as every kind does unless set.
-    /// </summary>
-    public Func<PieceKindId, int, ImmutableList<MovementRule>?> EarlierMovementOf { get; init; } = (_, _) => null;
-
-    /// <summary>
     /// The moves a kind gains once its area restriction is bought off, where the board's rules alone do not give them
     /// (the Janggi Soldier's forward diagonals, off its palace lines): none, unless set.
     /// </summary>
@@ -87,21 +81,11 @@ public sealed record Chaturaji2027Variant(
     }
 
     /// <summary>
-    /// What each kind is worth in a game of an edition (<see cref="GameState.Edition"/>), where a kind was repriced
-    /// since, so that a game stored before scores, buys and hires as it did; its <see cref="Points"/>, if unset.
+    /// Whether a chain of jumps is played jump by jump, each picked apart, the piece going on with no die or stopping,
+    /// so that its player picks which pieces it takes where two ways end on one cell (Stated 2026-11-13); else, a
+    /// chain is one move, ending wherever it may stop. Not, if unset.
     /// </summary>
-    public Func<int, ImmutableDictionary<PieceKindId, int>>? PointsAt { get; init; }
-
-    /// <summary>What each kind is worth in a game of <paramref name="edition"/> (<see cref="PointsAt"/>).</summary>
-    public ImmutableDictionary<PieceKindId, int> PointsIn(int edition) => this.PointsAt?.Invoke(edition) ?? this.Points;
-
-    /// <summary>
-    /// The edition (<see cref="GameState.Edition"/>) from which a chain of jumps is played jump by jump, each picked
-    /// apart, the piece going on with no die or stopping, so that its player picks which pieces it takes where two
-    /// ways end on one cell (Stated 2026-11-13); before it, a chain is one move, ending wherever it may stop. Never,
-    /// if unset.
-    /// </summary>
-    public int JumpByJumpEdition { get; init; } = int.MaxValue;
+    public bool IsJumpByJump { get; init; }
 
     /// <summary>
     /// The game this is one size of, if it is played at several; none, for a game of one size, which is its own.
@@ -116,26 +100,6 @@ public sealed record Chaturaji2027Variant(
         get => field ?? this.Pawns;
         init;
     }
-
-    /// <summary>
-    /// The edition from which a kind of the <see cref="Promotables"/> is one, for a kind that became one later (the
-    /// Man, Grand Legions' infantry from 26), so that a game stored before promotes as it did; every other, always.
-    /// </summary>
-    public ImmutableDictionary<PieceKindId, int> PromotableSince { get; init; } = [];
-
-    /// <summary>
-    /// Whether <paramref name="kind"/> is one of the <see cref="Promotables"/> in a game of <paramref name="edition"/>.
-    /// </summary>
-    public bool IsPromotable(PieceKindId kind, int edition) =>
-        this.Promotables.Contains(kind) && edition >= this.PromotableSince.GetValueOrDefault(kind);
-
-    /// <summary>
-    /// The dice as they were in a game of an edition before each key, where a kind moved on other faces then (the Man,
-    /// on Grand Legions' artillery face till 26): so that a game stored before replays as it was played. The earliest
-    /// key above a game's edition rules it; the rules' own dice, past every key. None, for most.
-    /// </summary>
-    public ImmutableSortedDictionary<int, DiceProfile> DiceBefore { get; init; } =
-        ImmutableSortedDictionary<int, DiceProfile>.Empty;
 
     /// <summary>
     /// The kinds that swap back to back with an ally's piece of these kinds directly ahead, facing them (rules.md §3):
@@ -293,12 +257,6 @@ public sealed record Chaturaji2027Variant(
     /// lifted (the Cannons): none, unless set.
     /// </summary>
     public ImmutableHashSet<PieceKindId> PalaceUnhoppable { get; init; } = [];
-
-    /// <summary>
-    /// The edition from which <see cref="PalaceSliders"/> and <see cref="PalaceHoppers"/> follow the palace's lines:
-    /// games dealt before it replay as they were played (none, unless set).
-    /// </summary>
-    public int PalaceSlidesSince { get; init; }
 
     /// <summary>
     /// Where every piece of a game dealt by a seed starts, each game its own armies, as <see cref="ArmyDealing"/>

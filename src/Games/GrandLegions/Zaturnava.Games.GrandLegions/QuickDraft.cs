@@ -17,25 +17,18 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 /// </summary>
 public static class QuickDraft
 {
-    /// <summary>
-    /// The edition (<see cref="ArmyFill.Edition"/>) from which an army filled at random from nothing keeps the palace
-    /// already placed (<see cref="QuickArmy.Layout"/>); a game dealt before replays as it was dealt.
-    /// </summary>
-    public const int PalaceKeptEdition = QuickArmy.ThroneKeptEdition;
-
     public static Drafting Of([Required] QuickGame game) =>
         new(
             game.Budget,
             game.Kingdom,
-            (terrain, edition) =>
-                [.. QuickArmy.Eligible(GameOn(game, terrain) with { Edition = edition }).Select(piece => piece.Id)],
+            terrain => [.. QuickArmy.Eligible(GameOn(game, terrain)).Select(piece => piece.Id)],
             fill => Filled(game, fill)
         )
         {
             Terrains = [.. Enumerable.Range(0, (int)Rivers.Both + 1)],
             PalaceBound = PalaceConfinement.Confined,
-            BudgetAt = edition => QuickArmy.BudgetOf(game with { Edition = edition }),
-            StartingPointsAt = edition => QuickArmy.StartingPointsOf(game with { Edition = edition }),
+            RecommendedBudget = () => QuickArmy.BudgetOf(game),
+            StartingPoints = () => QuickArmy.StartingPointsOf(game),
             LiftPrice = LiftPriceOf,
         };
 
@@ -65,19 +58,17 @@ public static class QuickDraft
             Budget = fill.Left,
             HasPalacePieces = fill.HasPalacePieces,
             HasEdgePalaces = fill.HasEdgePalaces,
-            Edition = fill.Edition,
         };
         if (fill.Throne is not { } throne)
         {
-            ImmutableList<ArmySquare>? placed = fill.Edition >= PalaceKeptEdition ? fill.Palace : null;
             ImmutableList<ArmyPiece> dealt =
-                QuickArmy.Layout(played, QuickArmy.Pick(played, fill.Random), fill.Random, placed);
+                QuickArmy.Layout(played, QuickArmy.Pick(played, fill.Random), fill.Random, fill.Palace);
             ArmyPiece leader = dealt.First(piece => GrandLegionsPieces.ById[piece.Kind].Class == Leader);
             return new ArmyFilled(dealt, new ArmySquare(leader.Column, leader.Row));
         }
 
         ImmutableList<GrandPiece> eligible = QuickArmy.Dealable(played);
-        ImmutableList<ArmyPiece> spent = Spent(played, eligible, Added(played, eligible, fill, throne, []), fill);
+        ImmutableList<ArmyPiece> spent = Spent(eligible, Added(played, eligible, fill, throne, []), fill);
         return new ArmyFilled(SmallBoards.Placed(played, spent, eligible, fill.Left), throne);
     }
 
@@ -89,15 +80,14 @@ public static class QuickDraft
     /// pieces does, the whole army's composition aimed at, what was drafted by hand counted in it.
     /// </summary>
     private static ImmutableList<ArmyPiece> Spent(
-        QuickGame game,
         ImmutableList<GrandPiece> eligible,
         ImmutableList<ArmyPiece> added,
         ArmyFill fill
     )
     {
         ImmutableList<PieceClass> drafted =
-            [.. fill.Army.Select(piece => GrandLegionsPieces.ById[piece.Kind].ClassAt(fill.Edition))];
-        ImmutableDictionary<PieceClass, int> aim = QuickArmy.TargetOf(game, drafted.Count + added.Count)
+            [.. fill.Army.Select(piece => GrandLegionsPieces.ById[piece.Kind].Class)];
+        ImmutableDictionary<PieceClass, int> aim = QuickArmy.TargetOf(drafted.Count + added.Count)
             .ToImmutableDictionary(
                 each => each.Key,
                 each => Math.Max(0, each.Value - drafted.Count(pieceClass => pieceClass == each.Key))
@@ -107,8 +97,7 @@ public static class QuickDraft
             eligible,
             [.. added.Select(piece => eligible.First(each => each.Id == piece.Kind))],
             fill.Random,
-            aim,
-            isBalanced: game.Edition >= QuickArmy.BalancedEdition
+            aim
         );
         return [.. added.Select((piece, index) => piece with { Kind = upgraded[index].Id })];
     }
@@ -117,10 +106,9 @@ public static class QuickDraft
         game with { Rivers = QuickTerrain.RiversOf(terrain) };
 
     /// <summary>
-    /// The pieces added at random, after <paramref name="added"/>, while any fits: from
-    /// <see cref="QuickArmy.CompositionEdition"/> on, each the piece <see cref="QuickArmy.Next"/> gives the army
-    /// toward the composition it aims at, a leader too while the army has none and its throne is free, or once it has
-    /// one; before, any piece it can pay for, a leader first.
+    /// The pieces added at random, after <paramref name="added"/>, while any fits: each the piece
+    /// <see cref="QuickArmy.Next"/> gives the army toward the composition it aims at, a leader too while the army has
+    /// none and its throne is free, or once it has one.
     /// </summary>
     private static ImmutableList<ArmyPiece> Added(
         QuickGame game,
@@ -144,46 +132,31 @@ public static class QuickDraft
         ];
         bool hasLeader = army.Any(piece => GrandLegionsPieces.ById[piece.Kind].Class == Leader);
         int left = fill.Left - added.Sum(piece => eligible.First(each => each.Id == piece.Kind).Value);
-        bool isComposed = fill.Edition >= QuickArmy.CompositionEdition;
         ImmutableList<GrandPiece> placeable =
         [
             .. eligible
-                .Where(piece =>
-                    piece.Class != Leader || (isComposed && hasLeader) || (!hasLeader && !taken.Contains(throne))
-                )
-                .Where(piece => !QuickArmy.IsHeld(piece, fill.Edition, hasLeader) || !palace.IsEmpty),
+                .Where(piece => piece.Class != Leader || hasLeader || !taken.Contains(throne))
+                .Where(piece => !QuickArmy.IsHeld(piece, hasLeader) || !palace.IsEmpty),
         ];
         GrandPiece? piece = free.IsEmpty
             ? null
-            : isComposed
-                ? QuickArmy.Next(
-                    game,
-                    placeable,
-                    [.. army.Select(each => GrandLegionsPieces.ById[each.Kind])],
-                    left,
-                    fill.Random
-                )
-                : LeaderFirst(placeable.Where(each => each.Value <= left), fill.Random);
+            : QuickArmy.Next(
+                game,
+                placeable,
+                [.. army.Select(each => GrandLegionsPieces.ById[each.Kind])],
+                left,
+                fill.Random
+            );
         if (piece is null)
         {
             return added;
         }
 
         ArmySquare square =
-            QuickArmy.IsHeld(piece, fill.Edition, hasLeader)
+            QuickArmy.IsHeld(piece, hasLeader)
                 ? palace[0]
                 : SquareFor(piece, SmallBoards.SafeFor(game, piece, free, throne), throne);
         return Added(game, eligible, fill, throne, added.Add(new ArmyPiece(piece.Id, square.Column, square.Row)));
-    }
-
-    /// <summary>
-    /// A piece among <paramref name="affordable"/>, at random, a leader first, if one is among them; none, if none is.
-    /// </summary>
-    private static GrandPiece? LeaderFirst(IEnumerable<GrandPiece> affordable, Random random)
-    {
-        ImmutableList<GrandPiece> choices = [.. affordable];
-        ImmutableList<GrandPiece> leaders = [.. choices.Where(each => each.Class == Leader)];
-        return choices.IsEmpty ? null : Drawn(leaders.IsEmpty ? choices : leaders, random);
     }
 
     /// <summary>
@@ -202,6 +175,4 @@ public static class QuickDraft
             _ => free.OrderBy(square => square == throne).ThenBy(square => square.Row).ThenBy(square => square.Column)
                 .First(),
         };
-
-    private static T Drawn<T>(ImmutableList<T> choices, Random random) => choices[random.Next(choices.Count)];
 }

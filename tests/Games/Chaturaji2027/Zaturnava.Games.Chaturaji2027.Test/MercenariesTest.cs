@@ -16,12 +16,6 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027.Test;
 /// </summary>
 public sealed class MercenariesTest
 {
-    /// <summary>The edition of the rules a game is dealt from with mercenaries.</summary>
-    private const int MercenaryEdition = 2;
-
-    /// <summary>The edition from which a hired mercenary goes home to where it was placed.</summary>
-    private const int BilletEdition = 17;
-
     private const int HorseDie = 2;
     private const int BoatDie = 1;
 
@@ -51,7 +45,6 @@ public sealed class MercenariesTest
     [InlineData("as its move", true)]
     [InlineData("on a die that moves it", true)]
     [InlineData("on a die that moves it not", false)]
-    [InlineData("in a game dealt before mercenaries", false)]
     [InlineData("short of points", false)]
     [InlineData("held by another", false)]
     [InlineData("a leader", true)]
@@ -82,7 +75,6 @@ public sealed class MercenariesTest
         });
         GameState state = start with
         {
-            Edition = how == "in a game dealt before mercenaries" ? 1 : MercenaryEdition,
             Scores = start.Scores.SetItem(Black, how switch
             {
                 "short of points" => 3,
@@ -194,18 +186,11 @@ public sealed class MercenariesTest
         );
     }
 
-    [Theory]
-    [InlineData(BilletEdition, 3, 1)]
-    [InlineData(BilletEdition - 1, 1, 7)]
-    public void Apply_WhenAHiredMercenaryIsPlaced_PutsItOnTheBoardForItsHirerItsHomeFromThen(
-        int edition,
-        int homeColumn,
-        int homeRow
-    )
+    [Fact]
+    public void Apply_WhenAHiredMercenaryIsPlaced_PutsItOnTheBoardForItsHirerItsHomeFromThen()
     {
-        // Arrange - Yellow's Horse, which started on b8, hired by Black, placed on d2: its home from then on, in a game
-        // dealt from the edition that has it so; else still b8, as the game was played
-        GameState state = Hired(BlackToMove([])) with { Edition = edition };
+        // Arrange - Yellow's Horse, which started on b8, hired by Black, placed on d2: its home from then on
+        GameState state = Hired(BlackToMove([]));
 
         // Act
         Transition transition = this._rules.Apply(state, new DeployAction(Black, YellowHorse.Id, Grid.CellAt(3, 1)));
@@ -213,7 +198,7 @@ public sealed class MercenariesTest
         // Assert
         Piece hired = YellowHorse with { Owner = Black };
         Assert.Equal(
-            (new PieceDeployed(hired, Grid.CellAt(3, 1)), hired, 0, Grid.CellAt(homeColumn, homeRow)),
+            (new PieceDeployed(hired, Grid.CellAt(3, 1)), hired, 0, Grid.CellAt(3, 1)),
             (
                 transition.Events[0],
                 transition.State.Position.PieceAt(Grid.CellAt(3, 1)),
@@ -333,7 +318,6 @@ public sealed class MercenariesTest
             AwaitedDice = null,
             DecidingSeat = Black,
             Dice = [.. dice],
-            Edition = MercenaryEdition,
             Position = Position.Empty.Place(BlackThrone, BlackRaja).Place(Grid.CellAt(0, 7), YellowRaja),
             Start = Position.Empty
                 .Place(BlackThrone, BlackRaja)

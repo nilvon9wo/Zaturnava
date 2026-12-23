@@ -8,6 +8,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **A purist's heavies, cavalry and artillery uneven** (found 2026-12-23, the user's game 534bf3c7 dealt now: Yi
+  Sun-sin, the Janggi purist, on the large board at 211, dealt 5 Chariots, 2 Cannons, a Horse and an Elephant beside 8
+  infantry; the user: "The dealing needs to be balanced in terms of class pieces, tiers, and individual pieces").
+  *Done*: once the kingdom was full, the budget left was spent raising pieces, some into dearer pieces of another
+  class, held only above the 80% aim's counts (2-2-2 and 8 infantry), not the filled army's (3-3-2 and 9): a third
+  Horse and a ninth Soldier rose into Chariots. Each class is now held at what the filled army has, so the surplus
+  rises within its class. BalancedDealTest checks the user's game, and 60 armies of every family and mixed on the large
+  board at the recommended budget: the three classes within one of each other, infantry half or more. Without the fix
+  it failed on the user's game and on Shogi.
 - **King (Turkish) dearer; Pawn (Western) strong** (the user: "74 looks very low considering how fast it can move and
   its ability to capture multiple pieces in a single turn. It certainly should be higher than King (Draughts) which
   can't get to half the board ... probably rare"; "I'm not clear why a Pawn (Western) is expected to be more valuable

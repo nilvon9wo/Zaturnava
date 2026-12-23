@@ -14,20 +14,13 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// guarding no piece from where it lands - and back on again, its player moving nothing else meanwhile. The
 /// points such entries score are farmed, at risk until its player does anything else; were the Raja taken
 /// meanwhile, its player loses them, and its captor scores twice as much. Each entry farms
-/// <paramref name="entryBonus"/>. A Raja attacks as it moves in the game, as <paramref name="earlierMovementOf"/>
-/// says, where its moves changed since.
+/// <paramref name="entryBonus"/>.
 /// </summary>
-internal sealed class Farming(
-    ThroneControl control,
-    MoveGenerator moves,
-    int entryBonus,
-    Func<PieceKindId, int, ImmutableList<MovementRule>?> earlierMovementOf
-)
+internal sealed class Farming(ThroneControl control, MoveGenerator moves, int entryBonus)
 {
     private readonly ThroneControl _control = control;
     private readonly MoveGenerator _moves = moves;
     private readonly int _entryBonus = entryBonus;
-    private readonly Func<PieceKindId, int, ImmutableList<MovementRule>?> _earlierMovementOf = earlierMovementOf;
 
     /// <summary>What a move does to its actor's farming: farms more, steps off idly, or stops farming.</summary>
     public Transition Tallied(GameState before, MoveAction move, Transition moved)
@@ -86,11 +79,6 @@ internal sealed class Farming(
 
     /// <summary>Whether the Raja on <paramref name="cell"/> attacks and guards no piece from there.</summary>
     private bool IsIdle(GameState state, CellId cell, SeatId seat) =>
-        this._moves.AttacksFrom(
-                state.Position,
-                cell,
-                state.SeatOf(seat),
-                this._earlierMovementOf(state.Position.PieceAt(cell)!.Kind, state.Edition)
-            )
+        this._moves.AttacksFrom(state.Position, cell, state.SeatOf(seat))
             .All(attack => state.Position.PieceAt(attack.Target) is null);
 }

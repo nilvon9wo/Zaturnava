@@ -18,9 +18,6 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// </summary>
 internal sealed class Execution(SquareGridTopology grid, ImmutableList<Encirclement> encirclements)
 {
-    /// <summary>The edition from which the Tafl and Checkers pieces execute (#741, #742). None before.</summary>
-    public const int Edition = 38;
-
     private static readonly ImmutableList<Direction> Diagonal = [new(1, 1), new(1, -1), new(-1, 1), new(-1, -1)];
     private static readonly ImmutableList<Direction> Orthogonal = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
 

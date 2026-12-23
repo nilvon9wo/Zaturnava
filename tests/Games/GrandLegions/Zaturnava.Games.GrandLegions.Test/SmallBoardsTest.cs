@@ -38,22 +38,25 @@ public sealed class SmallBoardsTest
         // moved where they may stand (the designer, 2026-12-03: 80% core in each class)
         QuickGame game = GameOf("grand-legions-small");
 
-        // Act
-        ImmutableList<GrandPiece> cavalry =
-        [
-            .. Enumerable.Range(0, 1000)
-                .SelectMany(seed =>
-                {
-                    Random random = new((seed * 104_729) + 12_345);
-                    return QuickArmy.Layout(game, QuickArmy.Pick(game, random), random);
-                })
-                .Select(piece => ById[piece.Kind])
-                .Where(piece => piece.Class == PieceClass.Cavalry),
-        ];
+        // Act - the core cavalry as drawn, and as laid out
+        (int Drawn, int Laid) counts = Enumerable.Range(0, 1000)
+            .Select(seed =>
+            {
+                Random random = new((seed * 104_729) + 12_345);
+                ImmutableList<GrandPiece> drawn = QuickArmy.Pick(game, random);
+                ImmutableList<ArmyPiece> laid = QuickArmy.Layout(game, drawn, random);
+                return (
+                    Drawn: drawn.Count(IsCoreCavalry),
+                    Laid: laid.Select(piece => ById[piece.Kind]).Count(IsCoreCavalry)
+                );
+            })
+            .Aggregate((Drawn: 0, Laid: 0), (sum, each) => (sum.Drawn + each.Drawn, sum.Laid + each.Laid));
 
         // Assert
-        ImmutableHashSet<PieceKindId> core = QuickArmy.CoreAt(game.Edition);
-        Assert.InRange((double)cavalry.Count(piece => core.Contains(piece.Id)) / cavalry.Count, 0.77, 0.85);
+        Assert.InRange((double)counts.Laid / counts.Drawn, 0.95, 1.05);
+
+        static bool IsCoreCavalry(GrandPiece piece) =>
+            piece.Class == PieceClass.Cavalry && QuickArmy.Core.Contains(piece.Id);
     }
 
     [Fact]
@@ -111,7 +114,7 @@ public sealed class SmallBoardsTest
         [
             .. Enumerable.Range(0, 100).SelectMany(seed => QuickDraft.Filled(
                 game,
-                new ArmyFill(0, game.Budget, [], throne, new(seed)) { Edition = game.Edition, HasPalacePieces = true }
+                new ArmyFill(0, game.Budget, [], throne, new(seed)) { HasPalacePieces = true }
             ).Added),
         ];
 
@@ -124,11 +127,7 @@ public sealed class SmallBoardsTest
 
     private static QuickGame GameOf(string id)
     {
-        QuickGame played = QuickGame.All.Single(quick => quick.Id == id) with
-        {
-            Edition = QuickArmy.PalacesAnywhereEdition,
-            HasPalacePieces = true,
-        };
+        QuickGame played = QuickGame.All.Single(quick => quick.Id == id) with { HasPalacePieces = true };
         return played with { Budget = QuickArmy.BudgetOf(played) };
     }
 

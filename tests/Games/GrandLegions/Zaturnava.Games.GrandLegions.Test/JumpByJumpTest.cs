@@ -26,23 +26,10 @@ public sealed class JumpByJumpTest
     private readonly Chaturaji2027Rules _rules = GrandLegionsRules.RulesOf(QuickGame.Medium);
 
     [Fact]
-    public void LegalActions_BeforeJumpByJump_OffersTheWholeChainAsOneMove()
+    public void LegalActions_WhenAChainMayBeJumped_OffersOnlyTheFirstJump()
     {
         // Arrange
-        GameState state = this.Chain(GrandLegionsRules.JumpByJumpEdition - 1);
-
-        // Act
-        ImmutableList<GameAction> actions = this._rules.LegalActions(state);
-
-        // Assert
-        Assert.Contains(new MoveAction(Black, B2, F6), actions);
-    }
-
-    [Fact]
-    public void LegalActions_FromJumpByJump_OffersOnlyTheFirstJump()
-    {
-        // Arrange
-        GameState state = this.Chain(GrandLegionsRules.JumpByJumpEdition);
+        GameState state = this.Chain();
 
         // Act
         ImmutableList<GameAction> actions = this._rules.LegalActions(state);
@@ -56,7 +43,7 @@ public sealed class JumpByJumpTest
     public void Apply_WhenAJumpCanGoOn_TakesTheJumpedAndOffersOnlyToStopOrJumpOnWithTheSameDieLeft()
     {
         // Arrange
-        GameState state = this.Chain(GrandLegionsRules.JumpByJumpEdition);
+        GameState state = this.Chain();
 
         // Act
         GameState jumped = this._rules.Apply(state, new MoveAction(Black, B2, D4)).State;
@@ -74,7 +61,7 @@ public sealed class JumpByJumpTest
     {
         // Arrange
         GameState jumped = this._rules.Apply(
-            this.Chain(GrandLegionsRules.JumpByJumpEdition),
+            this.Chain(),
             new MoveAction(Black, B2, D4)
         ).State;
 
@@ -93,7 +80,7 @@ public sealed class JumpByJumpTest
     {
         // Arrange
         GameState jumped = this._rules.Apply(
-            this.Chain(GrandLegionsRules.JumpByJumpEdition),
+            this.Chain(),
             new MoveAction(Black, B2, D4)
         ).State;
 
@@ -112,7 +99,7 @@ public sealed class JumpByJumpTest
     {
         // Arrange
         GameState jumped = this._rules.Apply(
-            this.Chain(GrandLegionsRules.JumpByJumpEdition),
+            this.Chain(),
             new MoveAction(Black, B2, D4)
         ).State;
 
@@ -127,7 +114,7 @@ public sealed class JumpByJumpTest
     /// Black to move, on two leader's dice, its Checkers King on b2 before the chain; each army's leader standing far
     /// off, and the others far ahead, so that no capture ends the game.
     /// </summary>
-    private GameState Chain(int edition)
+    private GameState Chain()
     {
         GameState initial = this._rules.CreateInitialState();
         return initial with
@@ -136,7 +123,6 @@ public sealed class JumpByJumpTest
             AwaitedDice = null,
             DecidingSeat = Black,
             TurnNumber = 2,
-            Edition = edition,
             Dice = [5, 5],
             Scores = initial.Scores.SetItem(Enemy, 5000).SetItem(new SeatId(2), 5000).SetItem(new SeatId(3), 5000),
             Position = Position.Empty

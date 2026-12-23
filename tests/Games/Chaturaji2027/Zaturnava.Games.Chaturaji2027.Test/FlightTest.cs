@@ -42,7 +42,7 @@ public sealed class FlightTest
     [Theory]
     [InlineData("on its corner", true)]
     [InlineData("elsewhere", false)]
-    [InlineData("on a die that moves it not", false)]
+    [InlineData("on a die that moves it not", true)]
     [InlineData("at the start of the turn", true)]
     [InlineData("retired", false)]
     [InlineData("an enemy's, on its own corner", false)]
@@ -74,9 +74,9 @@ public sealed class FlightTest
     }
 
     [Fact]
-    public void Apply_WhenAPieceFlees_TakesItOffTheBoardForNoOneToHoldUsingItsDie()
+    public void Apply_WhenAPieceFlees_TakesItOffTheBoardForNoOneToHoldUsingNoDie()
     {
-        // Arrange
+        // Arrange - the user's report of 2026-11-19: a piece flees as a piece is promoted, the turn going on
         GameState state = BlackToMove([RajaDie], BlackCorner, Grid.CellAt(0, 7));
 
         // Act
@@ -84,7 +84,7 @@ public sealed class FlightTest
 
         // Assert
         Assert.Equal(
-            (new PieceFled(BlackRaja, BlackCorner, Black), false, BlackRaja, 0, true, false),
+            (new PieceFled(BlackRaja, BlackCorner, Black), false, BlackRaja, 0, false, false),
             (
                 transition.Events[0],
                 transition.State.Position.PieceAt(BlackCorner) is not null,
@@ -153,23 +153,24 @@ public sealed class FlightTest
         );
     }
 
-    [Theory]
-    [InlineData(Chaturaji2027Rules.FleeOnArrivalEdition, "Pass,Flee")]
-    [InlineData(Chaturaji2027Rules.FleeOnArrivalEdition - 1, "")]
-    public void Apply_WhenAPieceThatMayFleeComesToItsFarCorner_LetsItFleeAtOnceOrStay(int edition, string expected)
+    [Fact]
+    public void Apply_WhenAPieceThatMayFleeComesToItsFarCorner_LetsItFleeAtOnceOrStay()
     {
         // Arrange - Black's Raja a step from h8, its last die moving it there (the user's report of 2026-11-19: "It
         // should be possible for King (Tafl) to escape immediately once it reaches the escape square")
-        GameState state = BlackToMove([RajaDie], Grid.CellAt(7, 6), YellowCorner) with { Edition = edition };
+        GameState state = BlackToMove([RajaDie], Grid.CellAt(7, 6), YellowCorner);
         MoveAction move = new(Black, Grid.CellAt(7, 6), BlackCorner);
 
         // Act
         Transition transition = this._rules.Apply(state, move);
 
-        // Assert - before, the turn went on to Yellow
+        // Assert
         GameState after = transition.State;
         IEnumerable<GameAction> choices = after.DecidingSeat == Black ? this._rules.LegalActions(after) : [];
-        Assert.Equal(expected, string.Join(",", choices.Select(choice => choice.GetType().Name.Replace("Action", ""))));
+        Assert.Equal(
+            "Pass,Flee",
+            string.Join(",", choices.Select(choice => choice.GetType().Name.Replace("Action", "")))
+        );
     }
 
     [Theory]
@@ -179,10 +180,7 @@ public sealed class FlightTest
     {
         // Arrange - Black's Raja just come to h8, with no die left
         GameState arrived = this._rules.Apply(
-            BlackToMove([RajaDie], Grid.CellAt(7, 6), YellowCorner) with
-            {
-                Edition = Chaturaji2027Rules.FleeOnArrivalEdition,
-            },
+            BlackToMove([RajaDie], Grid.CellAt(7, 6), YellowCorner),
             new MoveAction(Black, Grid.CellAt(7, 6), BlackCorner)
         ).State;
         GameAction choice = flees ? new FleeAction(Black, BlackCorner) : new PassAction(Black);
@@ -207,10 +205,7 @@ public sealed class FlightTest
     )
     {
         // Arrange - the user's report of 2026-11-19: "Stay on the board should be default"
-        GameState state = BlackToMove(dice, Grid.CellAt(7, 6), YellowCorner) with
-        {
-            Edition = Chaturaji2027Rules.FreeFlightEdition,
-        };
+        GameState state = BlackToMove(dice, Grid.CellAt(7, 6), YellowCorner);
 
         // Act
         GameState after = this._rules.Apply(state, new MoveAction(Black, Grid.CellAt(7, 6), BlackCorner)).State;
@@ -232,10 +227,7 @@ public sealed class FlightTest
     public void Apply_WhenAPieceFleesAsAPieceIsPromoted_UsesNoDieAndLeavesTheTurnAsItWas(int[] dice)
     {
         // Arrange - a die that the Pawn may use after; or the turn not yet rolled
-        GameState state = BlackToMove(dice, BlackCorner, YellowCorner) with
-        {
-            Edition = Chaturaji2027Rules.FreeFlightEdition,
-        };
+        GameState state = BlackToMove(dice, BlackCorner, YellowCorner);
         bool isOffered = this._rules.LegalActions(state).Contains(new FleeAction(Black, BlackCorner));
 
         // Act
@@ -253,10 +245,7 @@ public sealed class FlightTest
     {
         // Arrange - Black's Raja just come to h8, Black deciding whether it flees
         GameState arrived = this._rules.Apply(
-            BlackToMove([RajaDie], Grid.CellAt(7, 6), YellowCorner) with
-            {
-                Edition = Chaturaji2027Rules.FleeOnArrivalEdition,
-            },
+            BlackToMove([RajaDie], Grid.CellAt(7, 6), YellowCorner),
             new MoveAction(Black, Grid.CellAt(7, 6), BlackCorner)
         ).State;
 

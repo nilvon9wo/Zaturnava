@@ -26,7 +26,7 @@ public sealed class ArmyDraftingTest
     private static readonly Drafting Drafting = new(
         6,
         [new ArmySquare(0, 0), new ArmySquare(1, 0)],
-        (_, _) => [Chaturaji2027Pieces.Pawn, Chaturaji2027Pieces.Boat, Chaturaji2027Pieces.Raja],
+        _ => [Chaturaji2027Pieces.Pawn, Chaturaji2027Pieces.Boat, Chaturaji2027Pieces.Raja],
         fill => new ArmyFilled([new ArmyPiece(Chaturaji2027Pieces.Pawn, 1, 0)], fill.Throne ?? new ArmySquare(0, 0))
     );
 
@@ -227,9 +227,9 @@ public sealed class ArmyDraftingTest
             PawnPromotion.OtherArmies,
             variant: Chaturaji2027Variant.Standard with
             {
-                Drafting = new Drafting(100, [], (_, _) => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
+                Drafting = new Drafting(100, [], _ => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
                 {
-                    StartingPointsAt = _ => 7,
+                    StartingPoints = () => 7,
                 },
             }
         );
