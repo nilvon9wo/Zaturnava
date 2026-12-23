@@ -15,6 +15,9 @@ public sealed class GameGate
     private readonly Lock _lock = new();
     private readonly Dictionary<GameId, Passage> _last = [];
 
+    /// <summary>The last replay of each game this host has read or saved, kept as long as the gate is.</summary>
+    public ReplayedGames Replayed { get; } = new();
+
     /// <summary>
     /// Waits for every request already let through to change <paramref name="game"/> to be done with it; the game is
     /// then this request's to change, until it disposes of what this returns.
