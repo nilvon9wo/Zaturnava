@@ -82,7 +82,10 @@ public sealed class FailingBotRatingJobTest(FailingRatingServer server) : IClass
     }
 }
 
-/// <summary>The server, its bots playing each other to be rated, in games of a few decisions, one on another.</summary>
+/// <summary>
+/// The server, its bots playing each other to be rated, in games of one decision, one on another (four were too many
+/// for CI's Windows runner, its bots searching: under two games in two minutes, #756, 2026-12-23).
+/// </summary>
 public class RatingServer : ZaturnavaServer
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -91,7 +94,7 @@ public class RatingServer : ZaturnavaServer
         _ = builder
             .UseSetting(ZaturnavaServices.BotRatingOnKey, "true")
             .UseSetting(ZaturnavaServices.BotRatingPauseKey, "0.01")
-            .UseSetting(ZaturnavaServices.BotRatingStepsKey, "4")
+            .UseSetting(ZaturnavaServices.BotRatingStepsKey, "1")
             .UseSetting(ZaturnavaServices.BotRatingGamesKey, "1");
     }
 }
