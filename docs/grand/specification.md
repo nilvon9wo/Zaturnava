@@ -251,7 +251,8 @@ They may be added later. The program keeps their keys apart from the grand piece
   good: whatever comes back to it later, by escape, ransom, hire, conversion, defection or
   promotion, it stays so. Its confined pieces may then leave the palace and go anywhere, but one
   within two king's steps of a leader of its army stays within two of that leader when it moves;
-  a leader further off, or none, holds it to nothing. Desperation scores nothing.
+  a leader further off, or none, holds it to nothing. No leader is held near its pieces: once it
+  is more than two king's steps from one, that piece is free. Desperation scores nothing.
 - **Stated (2026-12-02).** Pieces and diagonals in a palace fall into three cases (the designer's
   sheet); the catalogue has pieces in the first two:
 

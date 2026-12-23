@@ -74,9 +74,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
   Desperation for good, its palace-bound pieces free to leave, those near a leader kept within two king's steps of
   it ([specification](grand/specification.md)). The bots' part is a backlog row.
 - **Q6, Tafl's complete encirclement** (the user: "as Copenhagen Hnefatafl"; the wall "a percentage of the pieces.
-  Maybe 50%?"; "only ... whether pieces are friends or enemies -- with berserkers counting for both"). Answered;
-  a backlog row. The last question, whether an ally's piece inside is taken, falls away: an ally is a friend, so
-  part of the wall, never inside.
+  Maybe 50%?"; "only ... whether pieces are friends or enemies -- with berserkers counting for both"). The last
+  question, whether an ally's piece inside is taken, falls away: an ally is a friend, so part of the wall, never
+  inside. *Done* (edition 43, #741 §4): after a move, and after its custody and shieldwall, each region next to the
+  piece that moved, of empty cells and the mover's enemies, from which no orthogonal route reaches a cell on the
+  edge, is taken whole by the mover's player, if at least half its wall are custodians (`Custody.EnclosedBy`). Any
+  piece of the team may close the wall. *Proposed*: a berserk custodian walls in anyone's enemies, and is taken
+  itself in a region it is enclosed in, friend's or not.
 
 ## Asked 2026-12-22
 

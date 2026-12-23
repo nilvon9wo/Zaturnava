@@ -1178,6 +1178,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "row along an edge, with a piece of its team at each end, or one at one end and the corner at "
                     + "the other, and one just inward of each enemy; it must be one of those pieces. For example, "
                     + "enemies on c1 and d1, your pieces on b1, c2 and d2: moving to e1, it takes both. "
+                    + "A move of its team also takes, at once, every enemy piece it completely encircles, as in "
+                    + "Copenhagen Hnefatafl: a group of enemy pieces and empty cells from which no route, in rows "
+                    + "and columns, through more of them reaches a cell on the board's edge, so long as at least "
+                    + "half the pieces walling it in are Tafl pieces. "
                     + "While an enemy holds its throne, it is berserk: whatever stands between it and a piece "
                     + "beyond is taken, friend or foe, whoever's piece moved into place."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) == 1,
@@ -2820,8 +2824,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     .Where(cell => !convertedCells.Contains(cell) && custodial.All(each => each.Cell != cell)),
             ]
             : [];
-        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings =
+        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> held =
             custodial.AddRange(walled.Select(cell => (cell, move.Actor, mover)));
+        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings = held.AddRange(
+            this.EnclosedBy(state, position, move, held.Select(each => each.Cell), converts, IsBerserk, MayTake)
+                .Select(cell => (cell, move.Actor, mover))
+        );
         ImmutableList<CellId> taken = [.. takings.Select(each => each.Cell)];
         PieceMoved went = new(mover, move.From, move.To, move.Actor);
         ImmutableList<GameEvent> events = castled is { } rookMove
@@ -2874,6 +2882,42 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             State = all.State with { EnemyKingdomStay = all.State.EnemyKingdomStay.RemoveRange(takers) },
         };
         return this.EnteredThrone(counted, mover, move.To);
+    }
+
+    /// <summary>
+    /// The cells of the pieces <paramref name="move"/> takes by complete encirclement, from
+    /// <see cref="Custody.EnclosureEdition"/> (<see cref="Custody.EnclosedBy"/>): resolved after the custody and the
+    /// shieldwall, on the board as they leave it, <paramref name="held"/> taken and <paramref name="converts"/>
+    /// converted (the user's issue #741, §5); walled by the mover's team, a custodian whose throne an enemy holds
+    /// counting for both sides (<paramref name="isBerserk"/>). None, unless a custodian of the team is on the board.
+    /// </summary>
+    private ImmutableList<CellId> EnclosedBy(
+        GameState state,
+        Position position,
+        MoveAction move,
+        IEnumerable<CellId> held,
+        ImmutableList<(CellId Cell, SeatId To)> converts,
+        Func<Piece, bool> isBerserk,
+        Func<Piece, bool> mayTake
+    )
+    {
+        if (state.Edition < Custody.EnclosureEdition)
+        {
+            return [];
+        }
+
+        Position cleared = new(position.Occupants.RemoveRange(held));
+        Position board = converts
+            .Where(each => cleared.PieceAt(each.Cell) is not null)
+            .Aggregate(
+                cleared,
+                (sofar, each) => sofar.Place(each.Cell, sofar.PieceAt(each.Cell)! with { Owner = each.To })
+            );
+        bool IsEnemy(Piece piece) => !state.Teams.AreAllied(piece.Owner, move.Actor);
+        bool IsBerserk(Piece piece) => this._variant.Custodians.Contains(piece.Kind) && isBerserk(piece);
+        return board.Occupants.Values.Any(piece => this._variant.Custodians.Contains(piece.Kind) && !IsEnemy(piece))
+            ? this._custody.EnclosedBy(board, move.To, IsEnemy, IsBerserk, mayTake)
+            : [];
     }
 
     /// <summary>
