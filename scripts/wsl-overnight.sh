@@ -41,6 +41,8 @@
 #     queue      stop the tournament or Athena's rounds going (they go on where they stopped, later) and play the
 #                arenas queued now; an arena going is not stopped by it. The file is set to run again
 #     run        (or no file) go on
+# Before each step and each arena it also restarts by itself if anything under src/ (but the ratings it ships) changed
+# since the bot runner was built, so that nothing is ever played by rules, pieces or prices older than the checkout's.
 # (the user, 2026-12-18: Claude "should have control over how the training job priorities what it runs... that should
 # also include the ability to cancel or replace obsolete runs".)
 # To change this script under a run: pause, wait for "paused" (the loop it is in was read whole before it began, so
@@ -146,8 +148,27 @@ watched() {
     return "$status"
 }
 
-# Does what the control file says before a step starts: waits while paused; restarts if asked.
+# Marks when the code was last built from, to see when it changes after.
+stamp="artifacts/overnight/.built"
+
+# The first file under src/ changed since the bot runner was built (none if it is up to date), leaving out the ratings
+# this run ships itself and any build output.
+changed() {
+    find src \( -name obj -o -name bin -o -path src/Bots/Zaturnava.Bots/Ratings \) -prune -o -type f \
+        -newer "$stamp" -print -quit 2>/dev/null
+}
+
+# Does what the control file says before a step starts: waits while paused; restarts if asked, or if the code changed
+# since the runner was built (the user, 2026-12-23: every arena from 2026-12-14 to 2026-12-23 played edition 30, the
+# rules the runner was built with, though main had moved on to 43; "it should be restarted automatically if it is even
+# off-by-one").
 obey() {
+    local edited
+    edited="$(changed)"
+    if [ -n "$edited" ] && [ "$(wanted)" != pause ] && [ "$(wanted)" != stop ]; then
+        say "the code changed since the bot runner was built ($edited, among others maybe): restarting to rebuild it"
+        echo restart > "$control"
+    fi
     case "$(wanted)" in
         pause)
             say "paused: write run into $control to go on"
@@ -255,14 +276,11 @@ if [ -z "$out" ] && [ "$fresh" -eq 0 ]; then
     [ -n "$out" ] && say "going on with $out (--fresh starts a new run)"
 fi
 
-# Marks when the code was last built from, to see when it changes after.
-stamp="artifacts/overnight/.built"
-
 # Waits until anything under src/ changes after the last build (and a little more, for the edits to settle), or the
 # control file says restart; while paused, waits for that too.
 await_change() {
     say "waiting for the code under src/ to change (or for restart in $control)"
-    while [ -z "$(find src -newer "$stamp" -print -quit 2>/dev/null)" ]; do
+    while [ -z "$(changed)" ]; do
         if [ "$(wanted)" = restart ]; then
             echo run > "$control"
             return 0
