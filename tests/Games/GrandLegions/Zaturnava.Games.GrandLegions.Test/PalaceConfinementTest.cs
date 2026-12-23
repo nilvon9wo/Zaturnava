@@ -95,14 +95,12 @@ public sealed class PalaceConfinementTest
     }
 
     [Theory]
-    [InlineData(PalaceConfinement.DesperationEdition, "janggi-guard", false, false, true)]
-    [InlineData(PalaceConfinement.DesperationEdition, "janggi-guard,rook", false, false, false)]
-    [InlineData(PalaceConfinement.DesperationEdition - 1, "janggi-guard", false, false, false)]
-    [InlineData(PalaceConfinement.DesperationEdition, "", false, false, false)]
-    [InlineData(PalaceConfinement.DesperationEdition, "janggi-guard", true, false, false)]
-    [InlineData(PalaceConfinement.DesperationEdition, "janggi-guard,rook", false, true, true)]
-    public void IsDesperate_WhenAnArmysPiecesOnTheBoardAreAllPalaceBound_IsSoFromTheEditionThatSaysSo(
-        int edition,
+    [InlineData("janggi-guard", false, false, true)]
+    [InlineData("janggi-guard,rook", false, false, false)]
+    [InlineData("", false, false, false)]
+    [InlineData("janggi-guard", true, false, false)]
+    [InlineData("janggi-guard,rook", false, true, true)]
+    public void IsDesperate_WhenAnArmysPiecesOnTheBoardAreAllPalaceBound_IsSo(
         string kinds,
         bool isLifted,
         bool wasDesperate,
@@ -123,7 +121,6 @@ public sealed class PalaceConfinementTest
                 .Aggregate(Position.Empty, (board, placed) => board.Place(new CellId(placed.index), placed.piece)),
             Lifts = isLifted ? [new Lift(army[0].Id, army[0].Kind, LiftKind.Area)] : [],
             Desperate = wasDesperate ? [new SeatId(0)] : [],
-            Edition = edition,
         };
 
         // Act
@@ -154,7 +151,6 @@ public sealed class PalaceConfinementTest
         {
             Position = Position.Empty.Place(new CellId(from), guard).Place(new CellId(leader), general),
             Desperate = [new SeatId(0)],
-            Edition = PalaceConfinement.DesperationEdition,
         };
         Move move = new(guard, new CellId(from), new CellId(to), null);
 
@@ -178,7 +174,6 @@ public sealed class PalaceConfinementTest
                 .Place(new CellId(3), new Piece(new PieceId(2), GrandLegionsPieces.JanggiGeneral, new SeatId(0))),
             Lifts = [new Lift(guard.Id, guard.Kind, LiftKind.Area)],
             Desperate = [new SeatId(0)],
-            Edition = PalaceConfinement.DesperationEdition,
         };
 
         // Act
@@ -199,7 +194,6 @@ public sealed class PalaceConfinementTest
             Position = Position.Empty
                 .Place(new CellId(4), guard)
                 .Place(new CellId(40), new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(0))),
-            Edition = PalaceConfinement.DesperationEdition,
         };
 
         // Act

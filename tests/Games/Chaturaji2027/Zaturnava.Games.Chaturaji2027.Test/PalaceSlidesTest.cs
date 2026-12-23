@@ -160,20 +160,6 @@ public sealed class PalaceSlidesTest
         Assert.NotEmpty(why);
     }
 
-    [Fact]
-    public void AttacksOf_WhenTheGameWasDealtBeforeTheSlides_GainsNothing()
-    {
-        // Arrange - the throne b2, the Horse on a1, the slides since edition 1, the game dealt at 0
-        Chaturaji2027Rules since = RulesWith([Chaturaji2027Pieces.Horse], [], since: 1);
-        GameState state = BlackToMove(Cell(1, 1), (Cell(0, 0), BlackHorse));
-
-        // Act
-        string gained = Gained(since, state);
-
-        // Assert
-        Assert.Equal(string.Empty, gained);
-    }
-
     [Theory]
     [InlineData(false, "c3")]
     [InlineData(true, "")]
@@ -382,8 +368,7 @@ public sealed class PalaceSlidesTest
     private static Chaturaji2027Rules RulesWith(
         ImmutableHashSet<PieceKindId> sliders,
         ImmutableHashSet<PieceKindId> hoppers,
-        ImmutableHashSet<PieceKindId>? unhoppable = null,
-        int since = 0
+        ImmutableHashSet<PieceKindId>? unhoppable = null
     ) =>
         new(
             DiceProfile.WeightedSixSided,
@@ -394,7 +379,6 @@ public sealed class PalaceSlidesTest
                 PalaceSliders = sliders,
                 PalaceHoppers = hoppers,
                 PalaceUnhoppable = unhoppable ?? [],
-                PalaceSlidesSince = since,
             }
         );
 

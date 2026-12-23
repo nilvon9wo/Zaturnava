@@ -27,8 +27,8 @@ internal sealed class ArmyDrafting
     private static readonly PieceKindId Square = new("kingdom-square");
 
     private readonly Drafting _drafting;
-    /// <summary>What a kind costs in a game of an edition (<see cref="GameState.Edition"/>).</summary>
-    private readonly Func<int, PieceKindId, int> _priceOf;
+    /// <summary>What a kind costs.</summary>
+    private readonly Func<PieceKindId, int> _priceOf;
     private readonly DiceRequest _rollOff;
     private readonly ImmutableDictionary<SeatId, ImmutableDictionary<CellId, ArmySquare>> _kingdoms;
 
@@ -48,8 +48,8 @@ internal sealed class ArmyDrafting
     private readonly ImmutableList<ArmySquare> _edgeCentres;
 
     /// <summary>
-    /// The squares outside the kingdom that another army's palace could stand on as well as its own: from
-    /// <see cref="PalaceSquares.ApartEdition"/> on, no palace's (<see cref="PalaceSquares.Contested"/>).
+    /// The squares outside the kingdom that another army's palace could stand on as well as its own: no palace's
+    /// (<see cref="PalaceSquares.Contested"/>).
     /// </summary>
     private readonly ImmutableHashSet<ArmySquare> _contested;
 
@@ -58,7 +58,7 @@ internal sealed class ArmyDrafting
         SquareGridTopology grid,
         int width,
         int height,
-        Func<int, PieceKindId, int> priceOf,
+        Func<PieceKindId, int> priceOf,
         DiceRequest rollOff
     )
     {
@@ -68,12 +68,12 @@ internal sealed class ArmyDrafting
         this.Limit = drafting.Kingdom.Count
             * drafting.Terrains
                 .SelectMany(terrain => drafting.Offered(terrain, int.MaxValue))
-                .Select(kind => priceOf(int.MaxValue, kind))
+                .Select(priceOf)
                 .DefaultIfEmpty()
                 .Max();
         this.Cheapest = drafting.Terrains
             .SelectMany(terrain => drafting.Offered(terrain, int.MaxValue))
-            .Select(kind => priceOf(int.MaxValue, kind))
+            .Select(priceOf)
             .DefaultIfEmpty()
             .Min();
         this._kingdoms = Enumerable.Range(0, Pinwheel.SeatCount).ToImmutableDictionary(
@@ -134,38 +134,25 @@ internal sealed class ArmyDrafting
 
     /// <summary>
     /// Each seat's palace about its throne in <paramref name="thrones"/> (<see cref="Around"/>), standing partly
-    /// outside a kingdom too small for one, if <paramref name="atEdge"/>, shaped as a game of
-    /// <paramref name="edition"/> shapes it.
+    /// outside a kingdom too small for one, if <paramref name="atEdge"/>.
     /// </summary>
     public ImmutableDictionary<SeatId, ImmutableList<CellId>> PalacesAround(
         ImmutableDictionary<SeatId, CellId> thrones,
-        bool atEdge,
-        int edition
+        bool atEdge
     ) =>
         thrones.ToImmutableDictionary(
             throne => throne.Key,
-            throne => this.Around(
-                throne.Key,
-                this._kingdoms[throne.Key][throne.Value],
-                this.Centres(atEdge),
-                edition
-            )
+            throne => this.Around(throne.Key, this._kingdoms[throne.Key][throne.Value], this.Centres(atEdge))
         );
 
     /// <summary>
     /// Each seat's palace about its square of <paramref name="centres"/>, in seat order, as the dealer placed them
-    /// (<see cref="Chaturaji2027Variant.PalaceDealer"/>), shaped as a game of <paramref name="edition"/> shapes it.
+    /// (<see cref="Chaturaji2027Variant.PalaceDealer"/>).
     /// </summary>
-    public ImmutableDictionary<SeatId, ImmutableList<CellId>> PalacesAbout(
-        ImmutableList<ArmySquare> centres,
-        int edition
-    ) =>
+    public ImmutableDictionary<SeatId, ImmutableList<CellId>> PalacesAbout(ImmutableList<ArmySquare> centres) =>
         centres
             .Select((centre, seat) => (Seat: new SeatId(seat), Centre: centre))
-            .ToImmutableDictionary(
-                placed => placed.Seat,
-                placed => this.PalaceOf(placed.Seat, placed.Centre, edition)
-            );
+            .ToImmutableDictionary(placed => placed.Seat, placed => this.PalaceOf(placed.Seat, placed.Centre));
 
     private ImmutableList<ArmySquare> Centres(bool atEdge) => atEdge ? this._edgeCentres : this._centres;
 
@@ -176,23 +163,16 @@ internal sealed class ArmyDrafting
     /// The seat's palace holding <paramref name="throne"/>, about one of <paramref name="centres"/>, as
     /// <see cref="PalaceSquares"/> finds it.
     /// </summary>
-    private ImmutableList<CellId> Around(
-        SeatId seat,
-        ArmySquare throne,
-        ImmutableList<ArmySquare> centres,
-        int edition
-    ) =>
-        this.PalaceOf(seat, PalaceSquares.CentreAbout(centres, throne), edition);
+    private ImmutableList<CellId> Around(SeatId seat, ArmySquare throne, ImmutableList<ArmySquare> centres) =>
+        this.PalaceOf(seat, PalaceSquares.CentreAbout(centres, throne));
 
     /// <summary>
-    /// The seat's palace about <paramref name="centre"/>: its cells, in order; from
-    /// <see cref="PalaceSquares.ApartEdition"/> on, but those another army's palace could stand on too.
+    /// The seat's palace about <paramref name="centre"/>: its cells, in order, but those another army's palace could
+    /// stand on too.
     /// </summary>
-    private ImmutableList<CellId> PalaceOf(SeatId seat, ArmySquare centre, int edition) =>
+    private ImmutableList<CellId> PalaceOf(SeatId seat, ArmySquare centre) =>
     [
-        .. (edition >= PalaceSquares.ApartEdition
-                ? PalaceSquares.Shape(centre, this._contested)
-                : PalaceSquares.Window(centre))
+        .. PalaceSquares.Shape(centre, this._contested)
             .Select(square => this._cells[seat][square])
             .OrderBy(cell => cell.Value),
     ];
@@ -257,7 +237,7 @@ internal sealed class ArmyDrafting
     /// </summary>
     private ImmutableDictionary<SeatId, ImmutableList<CellId>> SolePalaces(GameState dealt) =>
         this.CentresIn(dealt) is [var sole]
-            ? dealt.Seats.ToImmutableDictionary(seat => seat.Id, seat => this.PalaceOf(seat.Id, sole, dealt.Edition))
+            ? dealt.Seats.ToImmutableDictionary(seat => seat.Id, seat => this.PalaceOf(seat.Id, sole))
             : [];
 
     /// <summary>
@@ -305,7 +285,7 @@ internal sealed class ArmyDrafting
         return
         [
             .. this.Offered(state)
-                .Where(kind => this._priceOf(state.Edition, kind) <= left)
+                .Where(kind => this._priceOf(kind) <= left)
                 .SelectMany(kind => (this._drafting.PalaceBound.Contains(kind) ? freeInPalace : free)
                     .Select(cell => (GameAction)new DraftAction(seat, kind, cell))
                 ),
@@ -366,7 +346,7 @@ internal sealed class ArmyDrafting
                     .Where(centre =>
                     {
                         ImmutableList<CellId> moved =
-                            this.PalaceOf(seat, this._kingdoms[seat][centre], state.Edition);
+                            this.PalaceOf(seat, this._kingdoms[seat][centre]);
                         return !moved.SequenceEqual(palace) && held.All(moved.Contains);
                     })
                     .Select(centre => (GameAction)new PalaceAction(seat, centre)),
@@ -381,7 +361,7 @@ internal sealed class ArmyDrafting
     [
         .. this._drafting.Offered(state.Terrain, state.Edition)
             .Union(state.Palaces is null ? [] : this._drafting.PalaceBound)
-            .OrderByDescending(kind => this._priceOf(state.Edition, kind))
+            .OrderByDescending(kind => this._priceOf(kind))
             .ThenBy(kind => kind.Value, StringComparer.Ordinal),
     ];
 
@@ -406,7 +386,7 @@ internal sealed class ArmyDrafting
                     {
                         Palaces = state.Palaces!.SetItem(
                             seat,
-                            this.PalaceOf(seat, this._kingdoms[seat][palace.Cell], state.Edition)
+                            this.PalaceOf(seat, this._kingdoms[seat][palace.Cell])
                         ),
                     },
                     new PalacePlaced(seat, palace.Cell)
@@ -417,7 +397,7 @@ internal sealed class ArmyDrafting
                 ),
                 DraftAction draft => Told(
                     this.DoneIfSpent(this.Bought(state, seat, draft.Piece, draft.Cell), seat),
-                    new PieceDrafted(seat, draft.Piece, draft.Cell, this._priceOf(state.Edition, draft.Piece))
+                    new PieceDrafted(seat, draft.Piece, draft.Cell, this._priceOf(draft.Piece))
                 ),
                 LiftAction lift => Told(
                     this.DoneIfSpent(this.Lifted(state, seat, lift), seat),
@@ -481,7 +461,7 @@ internal sealed class ArmyDrafting
         Piece piece = state.Position.PieceAt(cell)!;
         PieceKindId kind = piece.Kind;
         ImmutableList<Lift> lifts = [.. state.Lifts.Where(lift => lift.Piece == piece.Id)];
-        int price = this._priceOf(state.Edition, kind)
+        int price = this._priceOf(kind)
             + lifts.Sum(lift => this.LiftPriceOf(lift.Kind, lift.Restriction));
         return Told(
             state with
@@ -522,7 +502,7 @@ internal sealed class ArmyDrafting
             Position = state.Position.Place(cell, new Piece(NextId(state.Position), kind, seat)),
             Draft = state.Draft! with
             {
-                Left = state.Draft.Left.SetItem(seat, state.Draft.Left[seat] - this._priceOf(state.Edition, kind)),
+                Left = state.Draft.Left.SetItem(seat, state.Draft.Left[seat] - this._priceOf(kind)),
             },
         };
 
@@ -562,7 +542,7 @@ internal sealed class ArmyDrafting
         {
             Thrones = state.Thrones.SetItem(seat, cells[filled.Throne]),
             Palaces = state.Palaces is { } palaces && !palaces.ContainsKey(seat)
-                ? palaces.SetItem(seat, this.Around(seat, filled.Throne, this.CentresIn(state), state.Edition))
+                ? palaces.SetItem(seat, this.Around(seat, filled.Throne, this.CentresIn(state)))
                 : state.Palaces,
         };
         return filled.Added.Aggregate(
@@ -629,7 +609,7 @@ internal sealed class ArmyDrafting
             {
                 Thrones = state.Thrones!.SetItem(seat, cells[home.Throne]),
                 Palaces = home.Centre is { } centre
-                    ? state.Palaces!.SetItem(seat, this.PalaceOf(seat, centre, state.Edition))
+                    ? state.Palaces!.SetItem(seat, this.PalaceOf(seat, centre))
                     : state.Palaces,
                 Draft = state.Draft! with { Left = state.Draft.Left.SetItem(seat, left) },
             },

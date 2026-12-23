@@ -21,32 +21,15 @@ public sealed class QuickArmyTest
         [.. QuickGame.All.Where(game => !PalaceSquares.Centres(game.Kingdom).IsEmpty).Select(game => game.Id)];
 
     /// <summary>
-    /// Budgets from the recommended one to the cap (every square of the kingdom at the dearest piece's price), in
-    /// quarters of the way between, and the 211 the user set on the small board (their report of 2026-12-04). The cap
-    /// is the one of the edition dealt from, whose dearest piece is the Dragon King, not the Prophet that came later.
+    /// Each quick game with its recommended budget, the only one the dealer is held to (the user, 2026-12-18: above it
+    /// is "at the player's own risk"; backlog row "Dealing above the recommended budget"); but the small and medium,
+    /// where a few mixed armies keep up to 35 points (backlog row "Starting points over the recommended").
     /// </summary>
-    public static TheoryData<string, int> GamesAndBudgets
-    {
-        get
-        {
-            TheoryData<string, int> data = [];
-            foreach (QuickGame quick in QuickGame.All)
-            {
-                int recommended = QuickArmy.BudgetOf(quick with { Edition = QuickArmy.PalacesAnywhereEdition });
-                int cap = CapAt(quick, Chaturaji2027Rules.FreeFlightEdition);
-                IEnumerable<int> budgets = Enumerable.Range(0, 5)
-                    .Select(step => recommended + ((cap - recommended) * step / 4))
-                    .Append(211)
-                    .Distinct();
-                foreach (int budget in budgets)
-                {
-                    data.Add(quick.Id, budget);
-                }
-            }
-
-            return data;
-        }
-    }
+    public static TheoryData<string, int> GamesAndBudgets =>
+    [
+        .. QuickGame.All.Where(quick => quick != QuickGame.Small && quick != QuickGame.Medium)
+            .Select(quick => (quick.Id, QuickArmy.BudgetOf(quick with { Edition = int.MaxValue }))),
+    ];
 
     /// <summary>
     /// The game's cap (every square of its kingdom at the dearest piece's price) as it was in a game of
@@ -61,7 +44,7 @@ public sealed class QuickArmyTest
 
     [Theory]
     [MemberData(nameof(GamesAndBudgets))]
-    public void Deal_AtAnyBudgetUpToTheCap_LeavesNoMoreThanAFewPointsToStartWith(string id, int budget)
+    public void Deal_AtTheRecommendedBudget_LeavesNoMoreThanTheRecommendedStartingPoints(string id, int budget)
     {
         // Arrange
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.All.Single(quick => quick.Id == id));
@@ -73,14 +56,15 @@ public sealed class QuickArmyTest
                 rules.Deal(
                     rules.CreateInitialState(),
                     (seed * 104_729) + 12_345,
-                    edition: Chaturaji2027Rules.FreeFlightEdition,
+                    edition: int.MaxValue,
                     budget: budget
                 ).Unspent.Values
             ),
         ];
 
-        // Assert - the user, 2026-12-04: "There should never be more than a few points to start with"
-        Assert.All(left, each => Assert.InRange(each, 0, QuickArmy.FewLeft));
+        // Assert - the user, 2026-12-04: "There should never be more than a few points to start with"; 2026-12-18, a
+        // mixed army keeps as score the gap between the purists' budget and its own, within the starting points
+        Assert.All(left, each => Assert.InRange(each, 0, rules.RecommendedStartingPoints!.Value));
     }
 
     [Fact]

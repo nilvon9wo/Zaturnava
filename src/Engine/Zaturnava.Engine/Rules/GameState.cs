@@ -201,14 +201,6 @@ public sealed record GameState(
     public ImmutableHashSet<PieceId> PromotionsKept { get; init; } = [];
 
     /// <summary>
-    /// The pieces that have stood on the far edge, where they may become a captured piece, and so keep that wherever
-    /// they go, taken and back too (the user, 2026-12-23: "The opportunity for promotion should still be kept if a
-    /// piece reaches the far end but steps away"; it "reflects the piece's experience"); none, in a game whose rules
-    /// forget it.
-    /// </summary>
-    public ImmutableHashSet<PieceId> FarEdgesReached { get; init; } = [];
-
-    /// <summary>
     /// The seats in Desperation, for good once they are (the user's comment on #722, 2026-12-21: "Once a player has
     /// reached Desperation, even if other pieces escape, are ransomed, are hired, are converted, defect or are
     /// promoted, he/she remains in Desparation"); none, in a game whose rules know none.

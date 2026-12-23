@@ -300,13 +300,11 @@ public sealed class PalaceTest
     }
 
     [Theory]
-    [InlineData(8, "own", true)]
-    [InlineData(7, "own", false)]
-    [InlineData(8, "full", false)]
-    [InlineData(8, "none", false)]
-    [InlineData(8, "another's", false)]
+    [InlineData("own", true)]
+    [InlineData("full", false)]
+    [InlineData("none", false)]
+    [InlineData("another's", false)]
     public void Apply_WhenAPalaceBoundPieceGoesHomeWithItsSquareTaken_GoesToItsPalaceIfItHasRoom(
-        int edition,
         string palaces,
         bool isPlacedOnC3
     )
@@ -328,7 +326,6 @@ public sealed class PalaceTest
             RollOff = [],
             AwaitedDice = null,
             DecidingSeat = Black,
-            Edition = edition,
             Position = position,
             Start = Position.Empty.Place(new CellId(1), horse),
             Prisoners = [new Prisoner(horse, Black)],
@@ -547,13 +544,7 @@ public sealed class PalaceTest
         Chaturaji2027Rules wide = RulesOf(2, 6);
 
         // Act
-        GameState dealt = wide.Deal(
-            wide.CreateInitialState(),
-            4,
-            dealsPalaces: true,
-            dealsEdgePalaces: true,
-            edition: PalaceSquares.ApartEdition
-        );
+        GameState dealt = wide.Deal(wide.CreateInitialState(), 4, dealsPalaces: true, dealsEdgePalaces: true);
 
         // Assert - every army has a palace of eight squares, and no two share one
         ImmutableList<ImmutableList<CellId>> palaces = [.. dealt.Palaces!.Values];

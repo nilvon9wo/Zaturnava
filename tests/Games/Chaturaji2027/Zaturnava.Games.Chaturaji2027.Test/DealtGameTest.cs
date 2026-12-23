@@ -103,12 +103,10 @@ public sealed class DealtGameTest
     }
 
     [Theory]
-    [InlineData(Chaturaji2027Rules.PureEdition, false, true, false)]
-    [InlineData(Chaturaji2027Rules.PureEdition - 1, false, true, true)]
-    [InlineData(Chaturaji2027Rules.PureEdition, true, true, true)]
-    [InlineData(Chaturaji2027Rules.PureEdition, false, false, true)]
-    public void Deal_WhenAnArmyIsAPurists_BuysItLiftsOnlyBeforeThePureEdition(
-        int edition,
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    public void Deal_WhenAnArmyIsAPurists_BuysItNoLifts(
         bool areAlike,
         bool hasFamilies,
         bool isLifted
@@ -136,7 +134,6 @@ public sealed class DealtGameTest
             rules.CreateInitialState(),
             4,
             areAlike: areAlike,
-            edition: edition,
             families: hasFamilies ? ["Sittuyin", null, null, null] : null
         );
 

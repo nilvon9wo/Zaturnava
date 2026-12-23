@@ -36,59 +36,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public const int DefaultIdleRounds = 3;
 
     /// <summary>
-    /// The edition (<see cref="GameState.Edition"/>) from which a piece just come to its far corner may leave the
-    /// board at once, with no die, without waiting for a turn or a die that moves it (the user's report of 2026-11-19:
-    /// "It should be possible for King (Tafl) to escape immediately once it reaches the escape square"). A game played
-    /// before replays as it was played.
-    /// </summary>
-    public const int FleeOnArrivalEdition = 15;
-
-    /// <summary>
-    /// The edition from which a piece on its far corner may leave the board as a piece is promoted: at any point of
-    /// its own seat's turn, using no die, the turn going on; staying is the rule, and the game waits on the choice only
-    /// if the piece arrives as the turn would end (the user's report of 2026-11-19: "Stay on the board should be
-    /// default"). A game played before replays as it was played.
-    /// </summary>
-    public const int FreeFlightEdition = 16;
-
-    /// <summary>
-    /// The edition from which allies who both take part in a capture share its points: the player who moved, and the
-    /// one whose piece moved, or whose custodian took. Half each; an odd point to the one who moved, so that no point
-    /// is made or lost (the user, 2026-12-18: "when both players are somehow involved in a capture, not only from
-    /// custody but also allies moving each other's pieces, perhaps the points should be somehow divided between the
-    /// players ... no points should be added or lost to rounding"). The team's points are the same.
-    /// </summary>
-    public const int SharedCaptureEdition = 27;
-
-    /// <summary>
-    /// The edition from which an army dealt a family's pieces only (a purist's: a family bot's) buys no lifts with what
-    /// its pieces leave of its budget, but starts with it as score, so that its pieces stay as their game has them
-    /// (agreed with the user, 2026-12-12; report 2629e224: Sun Tzu and Yi Sun-sin dealt many pieces with lifts). Other
-    /// armies buy lifts as before. A game played before replays as it was played.
-    /// </summary>
-    public const int PureEdition = 21;
-
-    /// <summary>
-    /// The edition from which a piece that changed sides - converted, defected, naturalized - is billeted where it
-    /// changed, and any piece going home goes only to a square of its present army's kingdom, its billet or
-    /// its starting square if there, else the free one there nearest it (the user's reports of 2026-12-21 and
-    /// 2026-12-22, 38e3ee80 and 83f9b455: a Lance converted, promoted, taken, escaped back to its old army's starting
-    /// square; "Any piece which ever returns or escapes, should always return or escape to the kingdom it now belongs
-    /// to, even if it has been hired, converted, or defected"); and a piece that has stood its turns on a throne keeps
-    /// its promotion off it (open question Q4, answered 2026-12-22).
-    /// </summary>
-    public const int NewKingdomEdition = 33;
-
-    /// <summary>
-    /// The edition from which a piece that has stood on the far edge keeps its chance to become a captured piece
-    /// wherever it goes, and a piece that has stood its turns on a throne keeps its promotion while taken, back on the
-    /// board after (open question Q4, answered 2026-12-23: "The opportunity for promotion should still be kept if a
-    /// piece reaches the far end but steps away", and, taken, "it makes sense that it would since the opportunity for
-    /// promotion reflects the piece's experience").
-    /// </summary>
-    public const int ExperienceEdition = 41;
-
-    /// <summary>
     /// How many rounds may pass with no piece taken before the game ends on points: fifty, each seat's fifty
     /// turns, as chess counts fifty moves (Stated 2026-11-06).
     /// </summary>
@@ -216,12 +163,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         this._control = new ThroneControl(this.Thrones, this._variant.Leaders);
         this._command = new Command(this._control);
         this._everyPiece = new EveryPiece(this._control, this._variant.Scoring.EveryPieceBonus);
-        this._farming = new Farming(
-            this._control,
-            this._moves,
-            this._variant.Scoring.ThroneEntryBonus,
-            this._variant.EarlierMovementOf
-        );
+        this._farming = new Farming(this._control, this._moves, this._variant.Scoring.ThroneEntryBonus);
         this._kingdoms = this._variant.Drafting is { } kingdoms
             ? ArmyDrafting.KingdomsOf(kingdoms, this._grid, this._variant.Width, this._variant.Height)
             : [];
@@ -267,7 +209,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         this._mercenaries = new Mercenaries(
             this._grid,
             this._variant.Mercenaries,
-            this._variant.PointsIn,
+            this._variant.Points,
             this._variant.InitialPosition(this._grid),
             this._control
         );
@@ -280,8 +222,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             this._grid,
             this._variant.PalaceSliders,
             this._variant.PalaceHoppers,
-            this._variant.PalaceUnhoppable,
-            this._variant.PalaceSlidesSince
+            this._variant.PalaceUnhoppable
         );
         this._faceOff = new FaceOff(this._grid, this._variant.FaceOffCallers, this._variant.Leaders);
         this._drafting = this._variant.Drafting is { } drafting
@@ -290,7 +231,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 this._grid,
                 this._variant.Width,
                 this._variant.Height,
-                (edition, kind) => this._variant.PointsIn(edition)[kind],
+                kind => this._variant.Points[kind],
                 this.RollOffDie
             )
             : null;
@@ -408,10 +349,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableDictionary<SeatId, CellId> thrones = dealt.Thrones(this._grid);
         ImmutableList<ArmySquare> placed = this._variant.PalaceDealer?.Invoke(dealing) ?? [];
         ImmutableDictionary<SeatId, int> left = this._variant.BudgetDealer is { } budgetOf
-            ? this.KeptOf(initial, position, budgetOf(dealing), edition)
+            ? this.KeptOf(initial, position, budgetOf(dealing))
             : [];
-        // from PureEdition on, a purist's army keeps what it has left as score, its pieces unlifted
-        bool isPure = edition >= PureEdition && !areAlike;
+        // a purist's army keeps what it has left as score, its pieces unlifted
+        bool isPure = !areAlike;
         ImmutableHashSet<SeatId> pure =
         [
             .. initial.Seats
@@ -434,8 +375,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             Position = position,
             Thrones = thrones,
             Palaces = palaced is null ? null
-                : placed.IsEmpty ? palaced.PalacesAround(thrones, dealsEdgePalaces, edition)
-                : palaced.PalacesAbout(placed, edition),
+                : placed.IsEmpty ? palaced.PalacesAround(thrones, dealsEdgePalaces)
+                : palaced.PalacesAbout(placed),
             HasPalacePieces = hasPalacePieces,
             HasEdgePalaces = palaced is not null && dealsEdgePalaces,
             Edition = edition,
@@ -445,12 +386,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     }
 
     /// <summary>
-    /// What each seat's army, dealt to <paramref name="position"/>, leaves of <paramref name="budget"/>, at the prices
-    /// of <paramref name="edition"/>; none less than nothing.
+    /// What each seat's army, dealt to <paramref name="position"/>, leaves of <paramref name="budget"/>; none less than
+    /// nothing.
     /// </summary>
-    private ImmutableDictionary<SeatId, int> KeptOf(GameState initial, Position position, int budget, int edition)
+    private ImmutableDictionary<SeatId, int> KeptOf(GameState initial, Position position, int budget)
     {
-        ImmutableDictionary<PieceKindId, int> prices = this._variant.PointsIn(edition);
+        ImmutableDictionary<PieceKindId, int> prices = this._variant.Points;
         return initial.Seats.ToImmutableDictionary(
             seat => seat.Id,
             seat => Math.Max(
@@ -466,8 +407,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// The restrictions each army dealt buys off with what its pieces <paramref name="left"/> of its budget, once its
     /// pieces have spent all they could (the user, 2026-11-28: "Dealing should maximize spend on pieces before buying
     /// lifts"): the dearest lift it can still pay for, then the next, its pieces in the order they stand, till none
-    /// fits; and what each army keeps after. The <paramref name="pure"/> armies, a purist's, buy none
-    /// (<see cref="PureEdition"/>).
+    /// fits; and what each army keeps after. The <paramref name="pure"/> armies, a purist's, buy none (agreed with the
+    /// user, 2026-12-12; report 2629e224), but start with it as score.
     /// </summary>
     private (ImmutableHashSet<Lift> Lifts, ImmutableDictionary<SeatId, int> Kept) LiftsBought(
         Position position,
@@ -837,7 +778,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// far edge, as its army faces; the edge to its right, in a game promoting there, not counted.
     /// </summary>
     public int? StepsToPromotion([Required] GameState state, CellId cell) =>
-        state.Position.PieceAt(cell) is { } piece && this._variant.IsPromotable(piece.Kind, state.Edition)
+        state.Position.PieceAt(cell) is { } piece && this._variant.Promotables.Contains(piece.Kind)
             ? this.RowsAhead(cell, state.SeatOf(piece.Owner).Forward)
             : null;
 
@@ -1067,19 +1008,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// dice of doubles, not either die, so a die that only lets a captured piece escape moves nothing.
     /// </summary>
     public bool MayUseDie([Required] GameState state, int value) =>
-        state.DecidingSeat is not null && this.MayMove(state, this.DiceIn(state).KindsOf(value).Contains);
+        state.DecidingSeat is not null && this.MayMove(state, this._dice.KindsOf(value).Contains);
 
     private DiceRequest RollOffDie => new(RollOffDice, this._dice.Sides);
-
-    /// <summary>
-    /// The dice as a game of <paramref name="state"/>'s edition has them: the variant's earlier dice, where a kind
-    /// moved on other faces then (<see cref="Chaturaji2027Variant.DiceBefore"/>); these rules' own, else.
-    /// </summary>
-    private DiceProfile DiceIn(GameState state) =>
-        this._variant.DiceBefore.Where(earlier => state.Edition < earlier.Key)
-            .Select(earlier => earlier.Value)
-            .Append(this._dice)
-            .First();
 
     /// <summary>
     /// The powers these rules give every piece of the sort a piece of <paramref name="kind"/> is, for people: every
@@ -1238,9 +1169,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             _ => this.TurnPlayChoicesOf(state, seat),
         };
 
-    /// <summary>Whether a chain of jumps is played jump by jump in the game.</summary>
-    private bool IsJumpByJump(GameState state) => state.Edition >= this._variant.JumpByJumpEdition;
-
     /// <summary>The jumps the piece on <paramref name="cell"/> may go on with, each a move of its own.</summary>
     private IEnumerable<MoveAction> JumpsOn(GameState state, CellId cell, SeatId seat) =>
         this.MovesFrom(state, cell, state.Position.PieceAt(cell)!, seat)
@@ -1263,7 +1191,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             [
                 new PassAction(seat),
                 .. this.MovesOf(state, seat, this.RolledKinds(state).Contains),
-                .. this.FleesOf(state, seat, IsFreeFlight(state) ? _ => true : this.RolledKinds(state).Contains),
+                .. this.FleesOf(state, seat, _ => true),
                 .. this.ExecutionsOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.HiringsOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.PromotionsOf(state, seat),
@@ -1296,13 +1224,13 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableHashSet<PieceKindId> kinds = !isOccupier
             && state.Dice.Count == TurnDice
             && state.Dice.Distinct().Count() == 1
-            ? [.. this.DiceIn(state).KindsOf(state.Dice[0])]
+            ? [.. this._dice.KindsOf(state.Dice[0])]
             : [];
         return state.Prisoners
             .Concat(state.Fled.Select(piece => new Prisoner(piece, piece.Owner)))
             .Where(prisoner => armies.Contains(prisoner.Piece.Owner) && kinds.Contains(prisoner.Piece.Kind))
             .DistinctBy(prisoner => (prisoner.Piece.Owner, prisoner.Piece.Kind, prisoner.Holder))
-            .OrderByDescending(prisoner => this._variant.PointsIn(state.Edition)[prisoner.Piece.Kind])
+            .OrderByDescending(prisoner => this._variant.Points[prisoner.Piece.Kind])
             .ThenBy(prisoner => prisoner.Piece.Owner.Value)
             .ThenBy(prisoner => prisoner.Holder.Value)
             .SelectMany(prisoner => this._ransom.EscapesFor(state, prisoner)
@@ -1356,14 +1284,14 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         this._flight.FleesOf(state, seat, this._control.ArmiesOf(state, seat), isMovable);
 
     /// <summary>
-    /// The executions the seat may choose (<see cref="Execution"/>), from <see cref="Execution.Edition"/>: of an enemy
+    /// The executions the seat may choose (<see cref="Execution"/>): of an enemy
     /// it may take, hemmed in by pieces of its team, by one of an army it commands, but a retired seat's, of a kind
     /// <paramref name="isMovable"/>, that has not executed this turn.
     /// </summary>
     private IEnumerable<ExecuteAction> ExecutionsOf(GameState state, SeatId seat, Func<PieceKindId, bool> isMovable)
     {
         ImmutableHashSet<SeatId> armies = this._control.ArmiesOf(state, seat);
-        return state.Edition >= Execution.Edition && !this._variant.Encirclements.IsEmpty
+        return !this._variant.Encirclements.IsEmpty
             ? this._execution.ExecutionsOf(
                 state.Position,
                 seat,
@@ -1430,25 +1358,18 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         return this.GoneOn(this.WithoutDieFor(done, kind));
     }
 
-    /// <summary>Whether a flight uses no die and leaves the turn as it was (<see cref="FreeFlightEdition"/>).</summary>
-    private static bool IsFreeFlight(GameState state) => state.Edition >= FreeFlightEdition;
-
     /// <summary>
-    /// The piece flees, using a die that moves it, if any was rolled, but for one just come there; the turn goes on,
-    /// unless the game is over. From <see cref="FreeFlightEdition"/> on, it uses no die, and the turn stays where it
-    /// was, as after a promotion: not yet rolled, at its start; but one waited on as the turn would end ends it.
+    /// The piece flees, using no die; the turn stays where it was, as after a promotion: not yet rolled, at its start;
+    /// but one waited on as the turn would end ends it, unless the game is over.
     /// </summary>
     private Transition AfterFlight(GameState state, FleeAction flee)
     {
-        PieceKindId kind = state.Position.PieceAt(flee.Cell)!.Kind; // the flight is legal, so a piece stands there
         Transition fled = Flight.Fled(state with { Fleeing = null }, flee);
-        bool isFree = IsFreeFlight(state);
-        Transition used = state.Fleeing is null && !isFree ? this.WithoutDieFor(fled, kind) : fled;
-        return (GameEnd.AfterMove(used, this._variant), isFree && state.Fleeing is null && state.Dice.IsEmpty) switch
+        return (GameEnd.AfterMove(fled, this._variant), state.Fleeing is null && state.Dice.IsEmpty) switch
         {
             ({ } over, _) => over,
-            (_, true) => used,
-            _ => this.GoneOn(used),
+            (_, true) => fled,
+            _ => this.GoneOn(fled),
         };
     }
 
@@ -1498,7 +1419,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     [
         .. state.Prisoners
             .DistinctBy(prisoner => (prisoner.Piece.Owner, prisoner.Piece.Kind, prisoner.Holder))
-            .OrderByDescending(prisoner => this._variant.PointsIn(state.Edition)[prisoner.Piece.Kind])
+            .OrderByDescending(prisoner => this._variant.Points[prisoner.Piece.Kind])
             .ThenBy(prisoner => prisoner.Piece.Owner.Value)
             .ThenBy(prisoner => prisoner.Holder.Value)
             .Select(prisoner => prisoner.Piece),
@@ -1527,7 +1448,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// A piece with a promotion of its own (<see cref="Chaturaji2027Variant.OwnPromotions"/>), standing within its
     /// rows of the far edge, or its zone, may become any kind it names, for its own army, free (specification
     /// §6.2); so may one that has stood there, wherever it is, if its promotion keeps
-    /// (<see cref="OwnPromotion.KeptSince"/>); a retired seat's, which no one moves, may not.
+    /// (<see cref="OwnPromotion.IsKept"/>); a retired seat's, which no one moves, may not.
     /// </summary>
     private IEnumerable<PromoteOwnAction> OwnPromotionsOf(GameState state, SeatId seat, CellId cell, Piece piece) =>
         this._variant.OwnPromotions.TryGetValue(piece.Kind, out OwnPromotion? own)
@@ -1537,7 +1458,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : [];
 
     private static bool IsKept(GameState state, OwnPromotion own, Piece piece) =>
-        state.Edition >= own.KeptSince && state.PromotionsKept.Contains(piece.Id);
+        own.IsKept && state.PromotionsKept.Contains(piece.Id);
 
     /// <summary>
     /// <paramref name="state"/>, the piece just moved counted among those keeping their own promotion
@@ -1546,7 +1467,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// </summary>
     private GameState Kept(GameState state, Piece mover, MoveAction move) =>
         this._variant.OwnPromotions.TryGetValue(mover.Kind, out OwnPromotion? own)
-        && state.Edition >= own.KeptSince
+        && own.IsKept
         && (this.IsWhereOwnPromotes(state, own, move.From, mover)
             || this.IsWhereOwnPromotes(state, own, move.To, mover))
             ? state with { PromotionsKept = state.PromotionsKept.Add(mover.Id) }
@@ -1564,9 +1485,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// highest-scoring first, then by owner, then by holder. In a game whose creator chose so
     /// (<see cref="GameState.PromotesAtSide"/>), on the edge to its right too, as its army faces (Stated 2026-11-13:
     /// "allowing infantry to be promoted when they get to the right side of the board"; Proposed: as at the far
-    /// edge, into a captured piece, its own promotion still at the far edge alone). From
-    /// <see cref="ExperienceEdition"/> on, so may one that has stood there, wherever it is
-    /// (<see cref="GameState.FarEdgesReached"/>).
+    /// edge, into a captured piece, its own promotion still at the far edge alone). Only there: a piece that steps
+    /// away, or is taken and comes back, keeps no chance to become a captured piece (open question Q8, answered
+    /// 2026-12-23: "Promotions to captured pieces should only happen on the last row").
     /// </summary>
     private IEnumerable<PromoteAction> FarEdgePromotionsOf(
         GameState state,
@@ -1575,25 +1496,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         Piece piece,
         ImmutableList<Piece> pool
     ) =>
-        this._variant.IsPromotable(piece.Kind, state.Edition)
-        && (this.IsAtPromotingEdge(state, cell, piece) || HasReachedFarEdge(state, piece))
+        this._variant.Promotables.Contains(piece.Kind) && this.IsAtPromotingEdge(state, cell, piece)
             ? pool.Where(into => this.MayBecome(piece, into)).Select(into => new PromoteAction(seat, cell, into.Id))
             : [];
-
-    private static bool HasReachedFarEdge(GameState state, Piece piece) =>
-        state.Edition >= ExperienceEdition && state.FarEdgesReached.Contains(piece.Id);
-
-    /// <summary>
-    /// <paramref name="state"/>, the piece just moved counted among those that have reached the far edge
-    /// (<see cref="GameState.FarEdgesReached"/>) if its move started or ended where it may become a captured piece,
-    /// from <see cref="ExperienceEdition"/> on.
-    /// </summary>
-    private GameState Reached(GameState state, Piece mover, MoveAction move) =>
-        state.Edition >= ExperienceEdition
-        && this._variant.IsPromotable(mover.Kind, state.Edition)
-        && (this.IsAtPromotingEdge(state, move.From, mover) || this.IsAtPromotingEdge(state, move.To, mover))
-            ? state with { FarEdgesReached = state.FarEdgesReached.Add(mover.Id) }
-            : state;
 
     /// <summary>
     /// Whether the piece has nowhere forward left to go; or, in a game promoting at the side, nowhere to its right.
@@ -1625,7 +1530,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         && !state.Teams.AreAllied(state.Position.PieceAt(promotion.Cell)!.Owner, promotion.Actor);
 
     private ImmutableHashSet<PieceKindId> RolledKinds(GameState state) =>
-        [.. state.Dice.SelectMany(this.DiceIn(state).KindsOf)];
+        [.. state.Dice.SelectMany(this._dice.KindsOf)];
 
     /// <summary>
     /// The moves of the armies the seat commands, but a retired Raja's: no one moves it (§10); and, on its own turn,
@@ -1654,8 +1559,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>
     /// How <paramref name="piece"/> moves, where a restriction of its is bought off (specification §7): with its
     /// movement restriction lifted, as the variant says it then moves; with its area restriction lifted, with the
-    /// moves that adds too; in a game of an edition before its moves changed, as it moved then
-    /// (<see cref="Chaturaji2027Variant.EarlierMovementOf"/>); else none, its kind's own.
+    /// moves that adds too; else none, its kind's own.
     /// </summary>
     private ImmutableList<MovementRule>? MovementOf(GameState state, Piece piece)
     {
@@ -1665,11 +1569,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableList<MovementRule>? added = state.IsLifted(piece, LiftKind.Area)
             ? this._variant.AreaLiftAdds.GetValueOrDefault(piece.Kind)
             : null;
-        ImmutableList<MovementRule>? earlier = this._variant.EarlierMovementOf(piece.Kind, state.Edition);
-        return (freed, added, earlier) switch
+        return (freed, added) switch
         {
-            (null, null, null) => null,
-            _ => [.. freed ?? earlier ?? this._variant.Kinds[piece.Kind].Movement, .. added ?? []],
+            (null, null) => null,
+            _ => [.. freed ?? this._variant.Kinds[piece.Kind].Movement, .. added ?? []],
         };
     }
 
@@ -1681,7 +1584,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private IEnumerable<Move> MovesFrom(GameState state, CellId cell, Piece piece, SeatId mover)
     {
         bool MayTake(Piece target) => this.IsCapturable(state, target, mover);
-        bool isJumpByJump = this.IsJumpByJump(state);
+        bool isJumpByJump = this._variant.IsJumpByJump;
         return this._moves.MovesFrom(
                 state.Position,
                 cell,
@@ -1978,7 +1881,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             Position = state.Position.Place(promote.Cell, becoming.Into),
             PromotionDue = null,
             PromotionsKept = becoming.State.PromotionsKept.Remove(pawn.Id),
-            FarEdgesReached = becoming.State.FarEdgesReached.Remove(pawn.Id),
         };
         Transition transition = this.Triumphed(
             new Transition(promoted, [new PiecePromoted(pawn, becoming.Into, promote.Cell, promote.Actor)]),
@@ -2084,20 +1986,17 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     }
 
     /// <summary>
-    /// <paramref name="state"/> as though the piece just moved kept no promotion, from <see cref="ExperienceEdition"/>
-    /// on: so that the game waits on a promotion only where the move brought it, never on one the piece merely kept
-    /// (the user, 2026-12-23: "I shouldn't need to actively decline it every time -- I just need a way to see it is
-    /// promotable"; the board rings it, and picking it up offers it). Before, as it is.
+    /// <paramref name="state"/> as though the piece just moved kept no promotion: so that the game waits on a
+    /// promotion only where the move brought it, never on one the piece merely kept (the user, 2026-12-23: "I shouldn't
+    /// need to actively decline it every time -- I just need a way to see it is promotable"; the board rings it, and
+    /// picking it up offers it).
     /// </summary>
     private static GameState Unkept(GameState state, Piece mover) =>
-        state.Edition >= ExperienceEdition
-            ? state with
-            {
-                PromotionsKept = state.PromotionsKept.Remove(mover.Id),
-                FarEdgesReached = state.FarEdgesReached.Remove(mover.Id),
-                ThroneTenure = state.ThroneTenure.Remove(mover.Id),
-            }
-            : state;
+        state with
+        {
+            PromotionsKept = state.PromotionsKept.Remove(mover.Id),
+            ThroneTenure = state.ThroneTenure.Remove(mover.Id),
+        };
 
     private GameState NextToRollOff(GameState state, SeatId seat, ImmutableList<int> rolled) =>
         state with { DecidingSeat = seat, Dice = rolled, AwaitedDice = this.RollOffDie };
@@ -2106,26 +2005,25 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// A deliberate move ends the turn; a rolled one uses up its die. A Pawn come to the far edge, if it
     /// may be promoted, waits on that first (rules.md §8). A piece that has jumped, where a chain is played jump by
     /// jump, may go on jumping, with no die, while it can, or stop; a jump that goes on from one uses no die either.
-    /// A piece just come to where it may leave the board may leave at once, with no die, or stay
-    /// (<see cref="FleeOnArrivalEdition"/>); from <see cref="FreeFlightEdition"/> on, the game waits on that only if
-    /// the turn would end, the piece free to leave at any later point of the turn otherwise. From
-    /// <see cref="ExperienceEdition"/> on, a promotion only kept never waits (<see cref="Unkept"/>).
+    /// A piece just come to where it may leave the board may leave at once, with no die, or stay; the game waits on
+    /// that only if the turn would end, the piece free to leave at any later point of the turn otherwise. A promotion
+    /// only kept never waits (<see cref="Unkept"/>).
     /// </summary>
     private Transition AfterMove(GameState state, MoveAction move)
     {
         Piece mover = state.Position.PieceAt(move.From)!; // the move is legal, so a piece stands there
-        bool hasJumped = this.IsJumpByJump(state)
+        bool hasJumped = this._variant.IsJumpByJump
             && !this.JumpedBy(state, move, mover, target => this.IsCapturable(state, target, move.Actor)).IsEmpty;
         GameState free = state with { Jumping = null };
         Transition moved = this._farming.Tallied(free, move, this.Moved(free, move));
         Transition unkept = state.Jumping is null ? this.WithoutDieFor(moved, mover.Kind) : moved;
-        Transition used = unkept with { State = this.Reached(this.Kept(unkept.State, mover, move), mover, move) };
+        Transition used = unkept with { State = this.Kept(unkept.State, mover, move) };
         GameState due = used.State with { PromotionDue = move.To };
         bool isDue = this.PromotionsOf(Unkept(due, mover), move.Actor).Any(promotion => promotion.Cell == move.To);
         GameState jumping = used.State with { Jumping = move.To };
         bool goesOn = hasJumped && this.JumpsOn(jumping, move.To, move.Actor).Any();
         bool isArrived = this._flight.IsArrived(used.State, move.To)
-            && (!IsFreeFlight(state) || used.State.Dice.IsEmpty || !this.HasUsableDie(used.State));
+            && (used.State.Dice.IsEmpty || !this.HasUsableDie(used.State));
         return (GameEnd.AfterMove(moved, this._variant), isDue, goesOn, isArrived) switch
         {
             ({ } over, _, _, _) => over,
@@ -2143,7 +2041,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private Transition WithoutDieFor(Transition transition, PieceKindId kind)
     {
         GameState state = transition.State;
-        int die = state.Dice.FirstOrDefault(value => this.DiceIn(state).KindsOf(value).Contains(kind));
+        int die = state.Dice.FirstOrDefault(value => this._dice.KindsOf(value).Contains(kind));
         return transition with { State = state with { Dice = state.Dice.Remove(die) } };
     }
 
@@ -2477,10 +2375,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// promote in the field (<see cref="Chaturaji2027Variant.FieldPromotion"/>).
     /// </summary>
     /// <remarks>
-    /// From <see cref="NewKingdomEdition"/> on, a piece that has stood its turns keeps them wherever it goes on
-    /// the board (Stated 2026-12-22, open question Q4: "the promotion option should be kept even if/as/when the piece
-    /// steps off the throne as long as it qualified before it stepped off"); and from <see cref="ExperienceEdition"/>
-    /// on, while taken too, so that it has them still when it is back on the board.
+    /// A piece that has stood its turns keeps them wherever it goes on the board (Stated 2026-12-22, open question Q4:
+    /// "the promotion option should be kept even if/as/when the piece steps off the throne as long as it qualified
+    /// before it stepped off"), and while taken too, so that it has them still when it is back on the board.
     /// </remarks>
     private ImmutableDictionary<PieceId, int> TenureAfterTurn(GameState state, SeatId ended) =>
         this._variant.FieldPromotion is not { } field
@@ -2498,19 +2395,17 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                                 ? 1
                                 : 0)
                     )),
-                .. state.ThroneTenure.Where(tenure => state.Edition >= ExperienceEdition
-                    && tenure.Value >= field.Turns
+                .. state.ThroneTenure.Where(tenure => tenure.Value >= field.Turns
                     && state.Prisoners.Any(prisoner => prisoner.Piece.Id == tenure.Key)
                 ),
             ];
 
     /// <summary>
     /// Whether the piece, not a leader (as what it would become is), has stood its turns on a throne, and so keeps its
-    /// promotion off it, from <see cref="NewKingdomEdition"/> on.
+    /// promotion off it.
     /// </summary>
     private bool HasQualified(GameState state, Piece piece, FieldPromotion field) =>
-        state.Edition >= NewKingdomEdition
-        && !this.IsLeader(piece.Kind)
+        !this.IsLeader(piece.Kind)
         && state.ThroneTenure.GetValueOrDefault(piece.Id) >= field.Turns;
 
     /// <summary>
@@ -2524,8 +2419,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// A piece that has stood on a throne for as many turns as the rules ask may become the leader they name, for its
-    /// own army (<see cref="Chaturaji2027Variant.FieldPromotion"/>), there or, once it has, anywhere it goes from
-    /// <see cref="NewKingdomEdition"/> on; a retired seat's may not.
+    /// own army (<see cref="Chaturaji2027Variant.FieldPromotion"/>), there or, once it has, anywhere it goes; a retired
+    /// seat's may not.
     /// </summary>
     private IEnumerable<PromoteOwnAction> FieldPromotionsOf(GameState state, SeatId seat, CellId cell, Piece piece) =>
         this._variant.FieldPromotion is { } field
@@ -2606,10 +2501,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// <paramref name="state"/>'s billets, the piece that changed sides on <paramref name="cell"/> billeted there, to
-    /// go home to, if in its new army's kingdom, from <see cref="NewKingdomEdition"/> on.
+    /// go home to, if in its new army's kingdom.
     /// </summary>
     private static ImmutableDictionary<PieceId, CellId> BilletedOn(GameState state, PieceId piece, CellId cell) =>
-        state.Edition >= NewKingdomEdition ? state.Billets.SetItem(piece, cell) : state.Billets;
+        state.Billets.SetItem(piece, cell);
 
     /// <summary>
     /// Agreed, the piece becomes the ally's where it stands, and its count ends; refused, it stays its army's, and may
@@ -2696,7 +2591,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : [];
         ImmutableList<CellId> taken =
             [.. square.Where(boat => !state.Teams.AreAllied(state.Position.PieceAt(boat)!.Owner, triumpher))];
-        int points = taken.Sum(boat => this._variant.PointsIn(state.Edition)[state.Position.PieceAt(boat)!.Kind]);
+        int points = taken.Sum(boat => this._variant.Points[state.Position.PieceAt(boat)!.Kind]);
         Transition cleared = moved with
         {
             State = state with
@@ -2777,8 +2672,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         // berserk, a custodian whose throne an enemy holds, moving or standing: whatever stands between it and the
         // piece beyond is taken, whoever's that piece is, "a dangerous trap for everyone" (the user, 2026-12-04:
         // "colour maneuvered into place shouldn't matter and whatever is in between is captured")
-        bool IsBerserk(Piece custodian) => state.Edition >= Custody.AlliedAndBerserkEdition
-            && this._control.OccupierOf(state, custodian.Owner) is not null;
+        bool IsBerserk(Piece custodian) => this._control.OccupierOf(state, custodian.Owner) is not null;
         // conversion before custody: a piece both would take is converted (the user, 2026-12-04: "In the event that
         // one piece is an Evangelist and the teammate is either a King Tafl or a Swede, conversion takes priority over
         // custody")
@@ -2801,8 +2695,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     mover,
                     (custodian, target) => IsBerserk(custodian)
                         || (!state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target)),
-                    (custodian, holder) => IsBerserk(custodian) || this.MayHoldInCustody(state, holder, move.Actor),
-                    state.Edition >= Custody.EdgeEdition
+                    (custodian, holder) => IsBerserk(custodian) || this.MayHoldInCustody(state, holder, move.Actor)
                 )
                 .Where(each => !convertedCells.Contains(each.Cell))
                 .Select(each => (
@@ -2811,19 +2704,17 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     each.Custodian
                 )),
         ];
-        ImmutableList<CellId> walled = state.Edition >= Custody.ShieldwallEdition
-            ?
-            [
-                .. this._custody.ShieldwallTakenBy(
-                        position,
-                        move.To,
-                        mover,
-                        target => !state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target),
-                        friend => this.MayHoldInCustody(state, friend, move.Actor)
-                    )
-                    .Where(cell => !convertedCells.Contains(cell) && custodial.All(each => each.Cell != cell)),
-            ]
-            : [];
+        ImmutableList<CellId> walled =
+        [
+            .. this._custody.ShieldwallTakenBy(
+                    position,
+                    move.To,
+                    mover,
+                    target => !state.Teams.AreAllied(target.Owner, move.Actor) && MayTake(target),
+                    friend => this.MayHoldInCustody(state, friend, move.Actor)
+                )
+                .Where(cell => !convertedCells.Contains(cell) && custodial.All(each => each.Cell != cell)),
+        ];
         ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> held =
             custodial.AddRange(walled.Select(cell => (cell, move.Actor, mover)));
         ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings = held.AddRange(
@@ -2885,8 +2776,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     }
 
     /// <summary>
-    /// The cells of the pieces <paramref name="move"/> takes by complete encirclement, from
-    /// <see cref="Custody.EnclosureEdition"/> (<see cref="Custody.EnclosedBy"/>): resolved after the custody and the
+    /// The cells of the pieces <paramref name="move"/> takes by complete encirclement
+    /// (<see cref="Custody.EnclosedBy"/>): resolved after the custody and the
     /// shieldwall, on the board as they leave it, <paramref name="held"/> taken and <paramref name="converts"/>
     /// converted (the user's issue #741, §5); walled by the mover's team, a custodian whose throne an enemy holds
     /// counting for both sides (<paramref name="isBerserk"/>). None, unless a custodian of the team is on the board.
@@ -2901,11 +2792,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         Func<Piece, bool> mayTake
     )
     {
-        if (state.Edition < Custody.EnclosureEdition)
-        {
-            return [];
-        }
-
         Position cleared = new(position.Occupants.RemoveRange(held));
         Position board = converts
             .Where(each => cleared.PieceAt(each.Cell) is not null)
@@ -2922,23 +2808,20 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// Whether <paramref name="holder"/> holds a piece in custody for <paramref name="mover"/>: a piece of an army the
-    /// mover commands, or, from <see cref="Custody.AlliedAndBerserkEdition"/>, of the mover's team.
+    /// mover commands, or of the mover's team.
     /// </summary>
     private bool MayHoldInCustody(GameState state, Piece holder, SeatId mover) =>
-        this._control.ArmiesOf(state, mover).Contains(holder.Owner)
-        || (state.Edition >= Custody.AlliedAndBerserkEdition && state.Teams.AreAllied(holder.Owner, mover));
+        this._control.ArmiesOf(state, mover).Contains(holder.Owner) || state.Teams.AreAllied(holder.Owner, mover);
 
     /// <summary>The cells of the pieces the move jumps over, and takes, in order; none unless it jumps.</summary>
     private ImmutableList<CellId> JumpedBy(GameState state, MoveAction move, Piece mover, Func<Piece, bool> mayTake) =>
-        (this._variant.EarlierMovementOf(mover.Kind, state.Edition) ?? this._variant.Kinds[mover.Kind].Movement)
-            .Any(rule => rule.IsJumping)
+        this._variant.Kinds[mover.Kind].Movement.Any(rule => rule.IsJumping)
             ? this._moves.MovesFrom(
                     state.Position,
                     move.From,
                     state.SeatOf(mover.Owner),
                     mayTake,
-                    this.IsJumpByJump(state),
-                    this._variant.EarlierMovementOf(mover.Kind, state.Edition)
+                    this._variant.IsJumpByJump
                 )
                 .FirstOrDefault(jump => jump.To == move.To && !jump.Jumped.IsEmpty)?.Jumped ?? []
             : [];
@@ -2957,8 +2840,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>
     /// A capture by <paramref name="captor"/> on <paramref name="cell"/> scores by piece, and by the lifts bought for
     /// it (<see cref="LiftsPaidFor"/>), but taking a piece of one's own team, or a retired seat's Raja, scores no one
-    /// (rules.md §10). An ally who took part, <paramref name="partner"/>, shares the points
-    /// (<see cref="SharedCaptureEdition"/>).
+    /// (rules.md §10). An ally who took part, <paramref name="partner"/>, shares the points.
     /// </summary>
     private Transition Captured(
         Transition moved,
@@ -2971,7 +2853,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         bool isEnemy = !moved.State.Teams.AreAllied(captured.Owner, captor)
             && !moved.State.Retired.Contains(captured.Owner);
         int points = isEnemy
-            ? this._variant.PointsIn(moved.State.Edition)[captured.Kind] + this.LiftsPaidFor(moved.State, captured)
+            ? this._variant.Points[captured.Kind] + this.LiftsPaidFor(moved.State, captured)
             : 0;
         bool isEnemyRaja = isEnemy && this.IsLeader(captured.Kind);
         bool isOnThrone = isEnemyRaja && this._control.IsThroneOf(moved.State, cell, captured.Owner);
@@ -3064,7 +2946,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     }
 
     /// <summary>
-    /// The points of a capture shared with the ally who took part (<see cref="SharedCaptureEdition"/>): half, rounded
+    /// The points of a capture shared with the ally who took part (the user, 2026-12-18, and for Chaturaji 2027 too,
+    /// 2026-12-23): half, rounded
     /// up for the one who moved, down for the other, passing from the captor; none to an enemy, nor to the captor.
     /// </summary>
     private static Transition Shared(
@@ -3078,7 +2961,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         GameState state = scored.State;
         if (partner is not { } other
             || other.Seat == captor
-            || state.Edition < SharedCaptureEdition
             || !state.Teams.AreAllied(other.Seat, captor))
         {
             return scored;

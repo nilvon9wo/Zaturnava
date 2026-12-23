@@ -10,7 +10,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 public sealed class QuickDraftTest
 {
     /// <summary>The edition of the game bug report #435 was sent from.</summary>
-    private const int ReportedEdition = Chaturaji2027Rules.FreeFlightEdition;
+    private const int ReportedEdition = 16;
 
     private static readonly ImmutableList<int> Seeds = [.. Enumerable.Range(0, 20)];
 

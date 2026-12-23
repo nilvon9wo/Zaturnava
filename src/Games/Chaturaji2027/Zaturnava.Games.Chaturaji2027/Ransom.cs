@@ -41,15 +41,6 @@ internal sealed class Ransom(
 {
     private readonly ImmutableDictionary<SeatId, ImmutableHashSet<CellId>> _kingdoms = kingdoms;
 
-    /// <summary>
-    /// The edition from which a palace-bound piece going home stays in its palace while it has room; before it, it
-    /// went to the free squares nearest its own, in the palace or not.
-    /// </summary>
-    public const int PalaceFirstEdition = 8;
-
-    /// <inheritdoc cref="Chaturaji2027Rules.NewKingdomEdition"/>
-    public const int NewKingdomEdition = Chaturaji2027Rules.NewKingdomEdition;
-
     private readonly ImmutableHashSet<PieceKindId> _palaceBound = palaceBound;
     private readonly SquareGridTopology _grid = grid;
     private readonly ImmutableHashSet<PieceKindId> _leaders = leaders;
@@ -208,7 +199,7 @@ internal sealed class Ransom(
     {
         CellId? home = this.HomeOf(state, prisoner.Piece.Id);
         return home is { } own
-            && this.IsAtHome(state, prisoner.Piece.Owner, own)
+            && this.IsAtHome(prisoner.Piece.Owner, own)
             && state.Position.PieceAt(own) is { } there
             && !state.Teams.AreAllied(there.Owner, prisoner.Piece.Owner)
             ? [own]
@@ -294,9 +285,8 @@ internal sealed class Ransom(
         ImmutableList<CellId> free = [.. this._grid.Cells.Where(cell => state.Position.PieceAt(cell) is null)];
         ImmutableList<CellId> kins = isBilleted ? [billet] : homes.KinOf(prisoner.Piece);
         ImmutableList<CellId> kin =
-            [.. kins.Where(free.Contains).Where(cell => this.IsAtHome(state, prisoner.Piece.Owner, cell))];
+            [.. kins.Where(free.Contains).Where(cell => this.IsAtHome(prisoner.Piece.Owner, cell))];
         ImmutableList<CellId> palace = this._palaceBound.Contains(prisoner.Piece.Kind)
-            && state.Edition >= PalaceFirstEdition
                 ? state.Palaces?.GetValueOrDefault(prisoner.Piece.Owner) ?? []
                 : [];
         ImmutableList<CellId> roomInPalace = [.. free.Where(palace.Contains)];
@@ -335,12 +325,10 @@ internal sealed class Ransom(
 
     /// <summary>
     /// Whether <paramref name="cell"/> may be a piece of <paramref name="seat"/>'s home: in its kingdom (its palace
-    /// with it, as a palace stands all within its kingdom), from <see cref="NewKingdomEdition"/> on, in a game of
-    /// kingdoms; anywhere, before it or without them.
+    /// with it, as a palace stands all within its kingdom), in a game of kingdoms; anywhere, without them.
     /// </summary>
-    private bool IsAtHome(GameState state, SeatId seat, CellId cell) =>
-        state.Edition < NewKingdomEdition
-        || !this._kingdoms.TryGetValue(seat, out ImmutableHashSet<CellId>? kingdom)
+    private bool IsAtHome(SeatId seat, CellId cell) =>
+        !this._kingdoms.TryGetValue(seat, out ImmutableHashSet<CellId>? kingdom)
         || kingdom.Contains(cell);
 
     /// <summary>How far forward the cell is, for an army facing <paramref name="forward"/>.</summary>

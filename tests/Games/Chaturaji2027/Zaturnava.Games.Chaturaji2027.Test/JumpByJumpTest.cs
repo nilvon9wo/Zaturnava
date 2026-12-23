@@ -30,7 +30,7 @@ public sealed class JumpByJumpTest
                 Chaturaji2027Pieces.Horse,
                 new PieceKind(Chaturaji2027Pieces.Horse, [MovementRule.Jump(DirectionSets.Diagonal)])
             ),
-            JumpByJumpEdition = 0,
+            IsJumpByJump = true,
         }
     );
 

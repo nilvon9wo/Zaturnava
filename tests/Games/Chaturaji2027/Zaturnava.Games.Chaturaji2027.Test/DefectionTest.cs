@@ -152,35 +152,25 @@ public sealed class DefectionTest
         );
     }
 
-    [Theory]
-    [InlineData(Chaturaji2027Rules.NewKingdomEdition, true)]
-    [InlineData(Chaturaji2027Rules.NewKingdomEdition - 1, false)]
-    public void Apply_WhenADefectionIsTakenIn_BilletsThePieceWhereItDefectedFromTheEditionThatSaysSo(
-        int edition,
-        bool isBilleted
-    )
+    [Fact]
+    public void Apply_WhenADefectionIsTakenIn_BilletsThePieceWhereItDefected()
     {
         // Arrange - the user's report of 2026-12-22, 83f9b455: "If a piece defects, is captured, and then returns or
         // escapes, it should return to the square it was standing on when it defected in its new kingdom"
-        GameState state = this.BlackDeciding(InYellows, Chaturaji2027Pieces.Boat, Yellow, Turns - 1) with
-        {
-            Edition = edition,
-        };
+        GameState state = this.BlackDeciding(InYellows, Chaturaji2027Pieces.Boat, Yellow, Turns - 1);
         GameState waiting = this._rules.Apply(state, new PassAction(Black)).State;
 
         // Act
         GameState after = this._rules.Apply(waiting, new AnswerDefectionAction(Yellow, true)).State;
 
         // Assert
-        Assert.Equal(isBilleted, after.Billets.GetValueOrDefault(Defector) == InYellows);
+        Assert.Equal(InYellows, after.Billets.GetValueOrDefault(Defector));
     }
 
     [Theory]
-    [InlineData(Chaturaji2027Rules.NewKingdomEdition, 28, "48,56")]
-    [InlineData(Chaturaji2027Rules.NewKingdomEdition, 56, "56")]
-    [InlineData(Chaturaji2027Rules.NewKingdomEdition - 1, 28, "28")]
+    [InlineData(28, "48,56")]
+    [InlineData(56, "56")]
     public void LegalActions_WhenAPieceThatChangedSidesMayEscape_LandsItOnlyInItsNewArmysKingdom(
-        int edition,
         int billet,
         string lands
     )
@@ -193,7 +183,6 @@ public sealed class DefectionTest
         GameState start = this.BlackDeciding(new CellId(63), Chaturaji2027Pieces.Pawn, Yellow, 0);
         GameState state = start with
         {
-            Edition = edition,
             DecidingSeat = Yellow,
             Dice = [BoatDie, BoatDie],
             Position = new Position(start.Position.Occupants.Remove(new CellId(63))),

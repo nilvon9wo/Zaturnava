@@ -18,8 +18,8 @@ public sealed record OwnPromotion(ImmutableList<PieceKindId> Into, int Ranks)
     public string? Where { get; init; }
 
     /// <summary>
-    /// The edition from which a piece that has stood where it may be promoted keeps the promotion wherever it goes,
-    /// from the move that took it there or away on (<see cref="GameState.PromotionsKept"/>); never, unless set.
+    /// Whether a piece that has stood where it may be promoted keeps the promotion wherever it goes, from the move
+    /// that took it there or away on (<see cref="GameState.PromotionsKept"/>); not, unless set.
     /// </summary>
-    public int? KeptSince { get; init; }
+    public bool IsKept { get; init; }
 }

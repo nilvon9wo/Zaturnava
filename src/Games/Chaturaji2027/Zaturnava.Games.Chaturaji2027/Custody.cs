@@ -17,35 +17,6 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// </summary>
 internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKindId> custodians)
 {
-    /// <summary>
-    /// The edition from which an ally's piece holds for the custodian as well as any its mover commands, and a
-    /// custodian whose throne an enemy holds is berserk, taking any piece, friend or foe, held between it and any other
-    /// (Stated, playtest 2026-11-15, B7). Before it, only pieces the mover commanded held, and none was berserk.
-    /// </summary>
-    public const int AlliedAndBerserkEdition = 8;
-
-    /// <summary>
-    /// The edition from which a custodian that moves takes a piece against the board's edge, or against an empty
-    /// corner cell, as against a piece beyond it (the user's issue #741, 2026-12-22: "An enemy piece can be captured
-    /// when it is trapped between a moving friendly Tafl piece and ... The board boundary on the opposite side";
-    /// "Corners can also serve as hostile supporting positions"; "The board boundary substitutes for a supporting
-    /// piece; it does not become an independently hostile square"). Before it, only a piece held.
-    /// </summary>
-    public const int EdgeEdition = 36;
-
-    /// <summary>
-    /// The edition from which a custodian that moves takes a shieldwall: two enemy pieces or more in a row along an
-    /// edge, bracketed at both ends by friendly pieces, or by one and the corner, each with a friendly piece just
-    /// inward of it (the user's issue #741, 2026-12-22, inspired by Hnefatafl's shieldwall). None before.
-    /// </summary>
-    public const int ShieldwallEdition = 37;
-
-    /// <summary>
-    /// The edition from which a move takes a group of enemy pieces it completely encircles, as Copenhagen Hnefatafl
-    /// (the user's issue #741, §4, and open question Q6, answered 2026-12-23). None before.
-    /// </summary>
-    public const int EnclosureEdition = 43;
-
     private static readonly ImmutableList<Direction> Orthogonal = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
 
     private readonly SquareGridTopology _grid = grid;
@@ -63,15 +34,14 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
         CellId cell,
         Piece mover,
         Func<Piece, Piece, bool> isTaken,
-        Func<Piece, Piece, bool> isHolding,
-        bool isEdgeHolding = false
+        Func<Piece, Piece, bool> isHolding
     ) =>
     [
         .. Orthogonal
             .Select(way =>
                 this._grid.Step(cell, way) is { } next
                 && position.PieceAt(next) is { } taken
-                && this.HolderOf(position, next, way, mover, isHolding, isEdgeHolding) is { } custodian
+                && this.HolderOf(position, next, way, mover, isHolding) is { } custodian
                 && isTaken(custodian, taken)
                     ? (next, custodian)
                     : ((CellId, Piece)?)null
@@ -81,23 +51,22 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
 
     /// <summary>
     /// The custodian that takes the piece on <paramref name="taken"/>, held from beyond it along
-    /// <paramref name="way"/>: by a piece there, as <paramref name="isHolding"/> allows; or, where
-    /// <paramref name="isEdgeHolding"/>, by the board's edge, or an empty corner cell, if the mover is a custodian
-    /// (<see cref="EdgeEdition"/>); none, if it is not held.
+    /// <paramref name="way"/>: by a piece there, as <paramref name="isHolding"/> allows; or by the board's edge, or an
+    /// empty corner cell, if the mover is a custodian (the user's issue #741, 2026-12-22: "The board boundary
+    /// substitutes for a supporting piece; it does not become an independently hostile square"); none, if it is not
+    /// held.
     /// </summary>
     private Piece? HolderOf(
         Position position,
         CellId taken,
         Direction way,
         Piece mover,
-        Func<Piece, Piece, bool> isHolding,
-        bool isEdgeHolding
+        Func<Piece, Piece, bool> isHolding
     )
     {
         CellId? beyond = this._grid.Step(taken, way);
         Piece? holder = beyond is { } cell ? position.PieceAt(cell) : null;
-        bool isEdge = isEdgeHolding
-            && this._custodians.Contains(mover.Kind)
+        bool isEdge = this._custodians.Contains(mover.Kind)
             && (beyond is not { } edge || this.IsCorner(edge));
         return holder is not null
             ? this.CustodianOf(mover, holder) is { } custodian && isHolding(custodian, holder) ? custodian : null
@@ -108,7 +77,7 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
 
     /// <summary>
     /// The cells of the pieces a custodian <paramref name="mover"/>, just moved to <paramref name="cell"/>, takes by a
-    /// shieldwall (<see cref="ShieldwallEdition"/>): two or more pieces <paramref name="isTaken"/> allows, in a row
+    /// shieldwall: two or more pieces <paramref name="isTaken"/> allows, in a row
     /// along an edge of the board, bracketed at both ends by pieces <paramref name="isFriend"/> allows, or by one such
     /// piece and the board's corner (<see cref="IsCornerAnchor"/>); each with such a piece just inward of it; the mover
     /// one of the brackets, or of the pieces inward.
@@ -132,11 +101,11 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
             : [];
 
     /// <summary>
-    /// The cells of the pieces a move to <paramref name="cell"/> takes by complete encirclement
-    /// (<see cref="EnclosureEdition"/>), as Copenhagen Hnefatafl's: each region next to it, of empty cells and pieces
-    /// <paramref name="isEnemy"/> allows, from which no orthogonal route through such cells reaches a cell on the
-    /// board's edge (so the edge is never part of the wall), walled by the other pieces, friends, at least half of them
-    /// custodians; every piece in it <paramref name="isTaken"/> allows. A piece <paramref name="isBerserk"/> allows
+    /// The cells of the pieces a move to <paramref name="cell"/> takes by complete encirclement (the user's issue
+    /// #741, §4, and open question Q6, answered 2026-12-23), as Copenhagen Hnefatafl's: each region next to it, of
+    /// empty cells and pieces <paramref name="isEnemy"/> allows, from which no orthogonal route through such cells
+    /// reaches a cell on the board's edge (so the edge is never part of the wall), walled by the other pieces, friends,
+    /// at least half of them custodians; every piece in it <paramref name="isTaken"/> allows. A piece <paramref name="isBerserk"/> allows
     /// counts both ways (the user, 2026-12-23: "berserkers counting for both"): it walls in any enemy, and is taken
     /// itself, enclosed in its own region.
     /// </summary>

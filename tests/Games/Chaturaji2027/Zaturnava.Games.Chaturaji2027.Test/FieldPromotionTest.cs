@@ -58,11 +58,9 @@ public sealed class FieldPromotionTest
     }
 
     [Theory]
-    [InlineData(Chaturaji2027Rules.NewKingdomEdition, Turns, true, Turns)]
-    [InlineData(Chaturaji2027Rules.NewKingdomEdition, Turns - 1, false, 0)]
-    [InlineData(Chaturaji2027Rules.NewKingdomEdition - 1, Turns, false, 0)]
-    public void Apply_WhenAPieceThatStoodItsTurnsStepsOffTheThrone_KeepsItsPromotionFromTheEditionThatSaysSo(
-        int edition,
+    [InlineData(Turns, true, Turns)]
+    [InlineData(Turns - 1, false, 0)]
+    public void Apply_WhenAPieceThatStoodItsTurnsStepsOffTheThrone_KeepsItsPromotion(
         int stood,
         bool isOffered,
         int kept
@@ -72,7 +70,7 @@ public sealed class FieldPromotionTest
         // (Stated 2026-12-22, open question Q4: "the promotion option should be kept even if/as/when the piece steps
         // off the throne as long as it qualified before it stepped off"); Black's turn ends
         CellId off = new((3 * 8) + 4);
-        GameState state = this.BlackDeciding(off, Chaturaji2027Pieces.Boat, stood) with { Edition = edition };
+        GameState state = this.BlackDeciding(off, Chaturaji2027Pieces.Boat, stood);
         GameState passed = this._rules.Apply(state, new PassAction(Black)).State;
         GameState again = passed with { DecidingSeat = Black, AwaitedDice = null, Dice = [] };
 
@@ -90,11 +88,9 @@ public sealed class FieldPromotionTest
     }
 
     [Theory]
-    [InlineData(Chaturaji2027Rules.ExperienceEdition, Turns, Turns)]
-    [InlineData(Chaturaji2027Rules.ExperienceEdition, Turns - 1, 0)]
-    [InlineData(Chaturaji2027Rules.ExperienceEdition - 1, Turns, 0)]
-    public void Apply_WhenAPieceThatStoodItsTurnsIsTaken_KeepsThemWhileHeldFromTheEditionThatSaysSo(
-        int edition,
+    [InlineData(Turns, Turns)]
+    [InlineData(Turns - 1, 0)]
+    public void Apply_WhenAPieceThatStoodItsTurnsIsTaken_KeepsThemWhileHeld(
         int stood,
         int kept
     )
@@ -106,7 +102,6 @@ public sealed class FieldPromotionTest
         {
             Prisoners = [new Prisoner(boat, Red)],
             ThroneTenure = [new(boat.Id, stood)],
-            Edition = edition,
         };
 
         // Act
@@ -121,10 +116,7 @@ public sealed class FieldPromotionTest
     {
         // Arrange - a Raja, what the field promotes into, its turns counted, off any throne
         CellId off = new((3 * 8) + 4);
-        GameState state = this.BlackDeciding(off, Chaturaji2027Pieces.Raja, Turns) with
-        {
-            Edition = Chaturaji2027Rules.NewKingdomEdition,
-        };
+        GameState state = this.BlackDeciding(off, Chaturaji2027Pieces.Raja, Turns);
 
         // Act
         GameState passed = this._rules.Apply(state, new PassAction(Black)).State;

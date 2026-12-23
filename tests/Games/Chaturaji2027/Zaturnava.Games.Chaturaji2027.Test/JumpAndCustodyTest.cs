@@ -182,10 +182,8 @@ public sealed class JumpAndCustodyTest
         );
     }
 
-    [Theory]
-    [InlineData(8, "6")]
-    [InlineData(7, "")]
-    public void Apply_WhenACustodianHoldsAnEnemyAgainstAnAlly_TakesItFromEditionEight(int edition, string expected)
+    [Fact]
+    public void Apply_WhenACustodianHoldsAnEnemyAgainstAnAlly_TakesIt()
     {
         // Arrange - the Elephant goes a1 to a3: Yellow's Horse on b3, Green's Pawn, Black's ally, on c3 beyond it;
         // Green's Raja on f8, so that Green is Black's ally, not an army it commands (playtest 2026-11-15, B7: "able
@@ -196,24 +194,19 @@ public sealed class JumpAndCustodyTest
             (Cell(1, 2), FirstHorse),
             (Cell(2, 2), GreenPawn),
             (Cell(5, 7), new Piece(new PieceId(12), Chaturaji2027Pieces.Raja, Green))
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         Transition transition = this._rules.Apply(state, new MoveAction(Black, Cell(0, 0), Cell(0, 2)));
 
         // Assert
-        Assert.Equal(expected, Captured(transition));
+        Assert.Equal("6", Captured(transition));
     }
 
     [Theory]
-    [InlineData(8, true, "6,9")]
-    [InlineData(8, false, "")]
-    [InlineData(7, true, "")]
+    [InlineData(true, "6,9")]
+    [InlineData(false, "")]
     public void Apply_WhenACustodiansThroneIsHeldByAnEnemy_TakesFriendAndFoeAlikeHeldAgainstAnyPiece(
-        int edition,
         bool isThroneHeld,
         string expected
     )
@@ -228,10 +221,7 @@ public sealed class JumpAndCustodyTest
             (Cell(2, 2), SecondHorse),
             (Cell(0, 3), FirstHorse),
             (Cell(0, 4), ThirdHorse)
-        ) with
-        {
-            Edition = edition,
-        };
+        );
         GameState state = isThroneHeld
             ? placed with
             {
@@ -313,7 +303,6 @@ public sealed class JumpAndCustodyTest
         ) with
         {
             DecidingSeat = Green,
-            Edition = Chaturaji2027Rules.SharedCaptureEdition,
         };
 
         // Act
@@ -361,12 +350,11 @@ public sealed class JumpAndCustodyTest
     [Fact]
     public void Apply_WhenNoEnemyNextToTheCustodianHasOneOfItsOwnBeyond_TakesNothing()
     {
-        // Arrange - the Elephant goes b1 to b2: Yellow's Horses on a2, by the edge; on c2, with d2 empty; and on b3,
-        // with another of Yellow's beyond, on b4
+        // Arrange - the Elephant goes b1 to b2: Yellow's Horses on c2, with d2 empty; and on b3, with another of
+        // Yellow's beyond, on b4
         GameState state = BlackToMove(
             ElephantDie,
             (Cell(1, 0), BlackElephant),
-            (Cell(0, 1), FirstHorse),
             (Cell(2, 1), SecondHorse),
             (Cell(1, 2), ThirdHorse),
             (Cell(1, 3), FirstHorse with { Id = new PieceId(11) })
@@ -380,14 +368,12 @@ public sealed class JumpAndCustodyTest
     }
 
     [Theory]
-    [InlineData("edge", 36, "6")]
-    [InlineData("edge", 35, "")]
-    [InlineData("corner", 36, "6")]
-    [InlineData("side", 36, "")]
-    [InlineData("boat", 36, "")]
-    public void Apply_WhenACustodianMovesToHoldAnEnemyAgainstTheEdgeOrACorner_TakesItFromTheEdition(
+    [InlineData("edge", "6")]
+    [InlineData("corner", "6")]
+    [InlineData("side", "")]
+    [InlineData("boat", "")]
+    public void Apply_WhenACustodianMovesToHoldAnEnemyAgainstTheEdgeOrACorner_TakesIt(
         string held,
-        int edition,
         string expected
     )
     {
@@ -407,10 +393,7 @@ public sealed class JumpAndCustodyTest
             held == "boat" ? BoatDie : ElephantDie,
             (from, mover),
             (horse, FirstHorse)
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         Transition transition = this._rules.Apply(state, new MoveAction(Black, from, to));
@@ -420,18 +403,16 @@ public sealed class JumpAndCustodyTest
     }
 
     [Theory]
-    [InlineData("bracketed", 37, "6,7")]
-    [InlineData("bracketed", 36, "")]
-    [InlineData("on the corner", 37, "6,7")]
-    [InlineData("empty corner", 37, "6,7")]
-    [InlineData("inward", 37, "6,7")]
-    [InlineData("one unsupported", 37, "")]
-    [InlineData("no anchor", 37, "")]
-    [InlineData("alone", 37, "6")]
-    [InlineData("boat", 37, "")]
-    public void Apply_WhenACustodianMovesToCloseAShieldwall_TakesTheWholeRowFromTheEdition(
+    [InlineData("bracketed", "6,7")]
+    [InlineData("on the corner", "6,7")]
+    [InlineData("empty corner", "6,7")]
+    [InlineData("inward", "6,7")]
+    [InlineData("one unsupported", "")]
+    [InlineData("no anchor", "")]
+    [InlineData("alone", "6")]
+    [InlineData("boat", "")]
+    public void Apply_WhenACustodianMovesToCloseAShieldwall_TakesTheWholeRow(
         string wall,
-        int edition,
         string expected
     )
     {
@@ -471,10 +452,7 @@ public sealed class JumpAndCustodyTest
         GameState state = BlackToMove(
             wall == "boat" ? BoatDie : ElephantDie,
             [.. horses, .. pawns, (from, wall == "boat" ? BlackBoat : BlackElephant)]
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         Transition transition = this._rules.Apply(state, new MoveAction(Black, from, to));
@@ -484,18 +462,16 @@ public sealed class JumpAndCustodyTest
     }
 
     [Theory]
-    [InlineData("half", 43, "6,7")]
-    [InlineData("half", 42, "")]
-    [InlineData("fewer than half", 43, "")]
-    [InlineData("gap", 43, "")]
-    [InlineData("empty inside", 43, "6")]
-    [InlineData("on the edge", 43, "")]
-    [InlineData("boat", 43, "6,7")]
-    [InlineData("no custodian", 43, "")]
-    [InlineData("mover on the edge", 43, "6,7")]
-    public void Apply_WhenAMoveCompletelyEncirclesAGroup_TakesItFromTheEditionIfHalfTheWallAreCustodians(
+    [InlineData("half", "6,7")]
+    [InlineData("fewer than half", "")]
+    [InlineData("gap", "")]
+    [InlineData("empty inside", "6")]
+    [InlineData("on the edge", "")]
+    [InlineData("boat", "6,7")]
+    [InlineData("no custodian", "")]
+    [InlineData("mover on the edge", "6,7")]
+    public void Apply_WhenAMoveCompletelyEncirclesAGroup_TakesItIfHalfTheWallAreCustodians(
         string wall,
-        int edition,
         string expected
     )
     {
@@ -544,10 +520,7 @@ public sealed class JumpAndCustodyTest
         GameState state = BlackToMove(
             isBoat ? BoatDie : ElephantDie,
             [.. horses, .. elephants, .. pawns, (from, mover)]
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         Transition transition = this._rules.Apply(state, new MoveAction(Black, from, to));

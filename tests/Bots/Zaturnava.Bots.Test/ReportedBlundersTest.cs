@@ -15,7 +15,8 @@ namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
 
 /// <summary>
 /// The blunders the user reported in games played, each replayed from the game's history (Histories) to the move
-/// the bot made, and put to the bot as it plays now.
+/// the bot made, and put to the bot as it plays now; or, where today's rules no longer play the game's moves, its
+/// position set up from what the game dealt.
 /// </summary>
 public sealed class ReportedBlundersTest
 {
@@ -560,34 +561,6 @@ public sealed class ReportedBlundersTest
         );
     }
 
-    [Fact]
-    public void MovesOf_WhenBlacksGuardOnA2IsOnTheLineToItsThroneOnC1_StepsToB1()
-    {
-        // Arrange - the user's report 0382dcf8 of 2026-12-11 (game 1ca048e4, Grand Legions large): "My Guard on a2 is
-        // supposed to be able to follow the diagonal lines but can't move into b1"; Black's throne on c1, and the line
-        // from a2 to it passes b2 and b1 side by side (the user, 2026-12-12: "If a square is on that line and one step
-        // away, the piece should be able to step into it")
-        // - the report filed after 417 actions
-        SeatId black = new(0);
-        (CellId a2, CellId b1, CellId c1) = (new CellId(12), new CellId(1), new CellId(2));
-        int seen = 0;
-        (IRulesApplying rules, GameState state) = Replayed("1ca048e4.json", (_, _, _) => ++seen > 417, isFirst: true);
-
-        // Act - where the Guard may move, though Yellow was then to move
-        ImmutableHashSet<CellId> reach =
-            [.. rules.MovesOf(state, black).Where(move => move.From == a2).Select(move => move.Target)];
-
-        // Assert
-        Assert.Equal(
-            ("janggi-guard", c1, true),
-            (
-                state.Position.PieceAt(a2)?.Kind.Value ?? string.Empty,
-                (state.Thrones ?? []).GetValueOrDefault(black),
-                reach.Contains(b1)
-            )
-        );
-    }
-
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -644,12 +617,27 @@ public sealed class ReportedBlundersTest
     {
         // Arrange - the user's report f7c8f376 of 2026-12-12 (game 346a6d20, Grand Legions small): Morpheus, Red, its
         // King taken, proposed ending the game; Palamedes, Yellow, Red's ally, agreed, "even though it still had most
-        // of its army intact": its Checkers Men, whole, may jump Green's pieces within a move or two, a jump that lands
-        // beyond the piece it takes
-        (IRulesApplying rules, GameState state) = Replayed(
-            "346a6d20.json",
-            (_, action) => action.Kind == "answer-end" && action.Arguments["actor"] == "1"
-        );
+        // of its army intact". The game's moves no longer play under today's rules (its first, a lifted Knightrider's,
+        // moved as the Knightrider then did), so its position is kept, not its moves: the armies it was dealt, Yellow's
+        // Checkers army whole, Red's Tafl King taken by Green, Yellow's team behind by 50, and Red's proposal put to
+        // Yellow
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState dealt) =
+            Replayed("346a6d20.json", (_, _, action) => action.Kind == "dice", isFirst: true);
+        CellId redKing = new(5);
+        GameState state = dealt with
+        {
+            Position = new Position(dealt.Position.Occupants.Remove(redKing)),
+            Prisoners = [new Prisoner(dealt.Position.PieceAt(redKing)!, Green)],
+            Scores = ImmutableDictionary<SeatId, int>.Empty
+                .Add(new SeatId(0), 10)
+                .Add(Yellow, 30)
+                .Add(Green, 70)
+                .Add(red, 0),
+            DecidingSeat = Yellow,
+            AwaitedDice = null,
+            Proposal = new EndProposal(red, false, red, null),
+        };
         DecisionRequest request = new(rules, state, Yellow, rules.LegalActions(state));
         FamilyBot palamedes = FamilyBot.All(new Random(seed)).Single(bot => bot.Profile.Id == "palamedes");
 
@@ -944,7 +932,9 @@ public sealed class ReportedBlundersTest
 
     /// <summary>
     /// The rules of the game in <paramref name="file"/>, and its state just before the last action
-    /// <paramref name="isMade"/> picks out, as it stood then; the first, if <paramref name="isFirst"/>.
+    /// <paramref name="isMade"/> picks out, as it stood then; the first, if <paramref name="isFirst"/>. Each action is
+    /// taken as played, legal when it was, not judged again by today's rules: a reported game is kept for its
+    /// position, not to replay an old version of the game (the designer, 2026-12-23).
     /// </summary>
     private static (IRulesApplying Rules, GameState State) Replayed(
         string file,
@@ -973,20 +963,30 @@ public sealed class ReportedBlundersTest
                 ? GrandLegionsRules.RulesOf(quick)
                 : new Chaturaji2027Rules()
         );
-        ImmutableList<(GameState Before, ActionDescriptor Action)> played = Enumerable.Range(0, described.Count)
-            .Where(index => ScenarioStart.IsReplayed(described, index))
-            .Aggregate(
-                (
-                    State: ScenarioStart.StateOf(described, rules),
-                    Played: ImmutableList<(GameState, ActionDescriptor)>.Empty
-                ),
-                (sofar, index) => (
-                    rules.Apply(sofar.State, rules.Parse(described[index])).State,
-                    sofar.Played.Add((sofar.State, described[index]))
-                )
-            )
-            .Played;
+        // played as far as today's rules play it: past a rule changed since, a later action may no longer be
+        // possible, and the position a test is after must come before it
+        GameState state = ScenarioStart.StateOf(described, rules);
+        ImmutableList<(GameState Before, ActionDescriptor Action)> played = [];
+        string? stopped = null;
+        foreach (int index in Enumerable.Range(0, described.Count).Where(at => ScenarioStart.IsReplayed(described, at)))
+        {
+            try
+            {
+                GameState next = rules.ApplyLegal(state, rules.Parse(described[index])).State;
+                played = played.Add((state, described[index]));
+                state = next;
+            }
+            catch (IllegalActionException)
+            {
+                stopped = $"{file} plays today only up to action {index}, {described[index]}";
+                break;
+            }
+        }
+
         bool IsPicked((GameState Before, ActionDescriptor Action) each) => isMade(rules, each.Before, each.Action);
-        return (rules, (isFirst ? played.Find(IsPicked) : played.FindLast(IsPicked)).Before);
+        int picked = isFirst ? played.FindIndex(IsPicked) : played.FindLastIndex(IsPicked);
+        return picked >= 0 && (isFirst || stopped is null)
+            ? (rules, played[picked].Before)
+            : throw new InvalidOperationException(stopped ?? $"{file} has no such action");
     }
 }

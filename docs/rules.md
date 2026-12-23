@@ -533,12 +533,12 @@ available (via a future capture, by anyone).
   die, or leaves it for later, before the turn goes on. Later, the player
   picks the Pawn up to promote it: its owner (or their team) without a die,
   an enemy holding its throne with one.
-- *(Stated 2026-12-23, from edition 41)* A piece that has stood on the far
-  edge keeps its chance to become a captured piece wherever it goes, and
-  while taken, back on the board after: "The opportunity for promotion should
-  still be kept if a piece reaches the far end but steps away"; "the
-  opportunity for promotion reflects the piece's experience". So does a
-  piece that has stood its turns on a throne keep them while taken. A
+- *(Stated 2026-12-23)* A Pawn becomes a captured piece only on the last
+  row: one that steps away, or is taken and comes back, keeps no such chance
+  ("Promotions to captured pieces should only happen on the last row (as if
+  they infantry was assisting/trading their way out of prison)"). A piece
+  keeps only its own promotions: one that has stood its turns on a throne
+  keeps them off it, and while taken. A
   promotion only kept never stops the turn: the game waits on a promotion
   only where a move has just brought the piece; a kept one waits on the board,
   the piece ringed, until its player picks the piece up and promotes it ("I

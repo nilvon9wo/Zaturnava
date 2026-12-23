@@ -1,10 +1,8 @@
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
-using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
-using Net.NowhereAtAll.Zaturnava.Topology.SquareGrid;
 
 namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 
@@ -20,13 +18,6 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 /// </summary>
 public static class GrandLegionsRules
 {
-    /// <summary>
-    /// The edition from which the Checkers pieces' chains of jumps are played jump by jump, each picked apart (Stated
-    /// 2026-11-13: "The player needs to pick each jump individually"); a game of an edition before plays a chain as
-    /// one move, as it was played.
-    /// </summary>
-    public const int JumpByJumpEdition = 6;
-
     /// <summary>The rows from the far edge a Shogi piece promotes within, as in Shogi.</summary>
     private const int FarRows = 3;
 
@@ -61,9 +52,8 @@ public static class GrandLegionsRules
     /// <summary>
     /// Each piece's own promotion on <paramref name="board"/>, as the catalogue names it (specification §6.2): a
     /// Western or Checkers piece's on the last row; a Shogi piece's in the far three rows; a Makruk Pawn's in an enemy
-    /// kingdom (<see cref="EnemyKingdoms"/>), and so, from <see cref="GrandLegionsPieces.ShogiZones"/>, the Shogi
-    /// Rook's and Bishop's, which before it promoted in the far three rows. From that edition a piece that has stood
-    /// where it may be promoted keeps its promotion wherever it goes, from the move that took it there or away on.
+    /// kingdom (<see cref="EnemyKingdoms"/>), and so the Shogi Rook's and Bishop's. A piece that has stood where it
+    /// may be promoted keeps its promotion wherever it goes, from the move that took it there or away on.
     /// </summary>
     public static ImmutableDictionary<PieceKindId, OwnPromotion> OwnPromotionsOn([Required] GrandBoard board) =>
         GrandLegionsPieces.Catalogue
@@ -79,30 +69,15 @@ public static class GrandLegionsRules
                         : PromotingInKingdoms.Contains(piece.Id)
                             ? new OwnPromotion([.. piece.PromotesTo], FarRows)
                             {
-                                Zone = EnemyKingdomsSince(board, GrandLegionsPieces.ShogiZones),
+                                Zone = EnemyKingdoms.On(board),
                                 Where = EnemyKingdoms.Where,
                             }
                             : new OwnPromotion([.. piece.PromotesTo], piece.PromotesOnLastRow ? 1 : FarRows)
                     ) with
                 {
-                    KeptSince = GrandLegionsPieces.ShogiZones,
+                    IsKept = true,
                 }
             );
-
-    /// <summary>
-    /// An enemy kingdom (<see cref="EnemyKingdoms"/>), in a game of <paramref name="edition"/> or later; before it, the
-    /// far <see cref="FarRows"/> rows of the piece's army's forward.
-    /// </summary>
-    private static PromotionZone EnemyKingdomsSince(GrandBoard board, int edition)
-    {
-        PromotionZone kingdoms = EnemyKingdoms.On(board);
-        return (state, grid, piece, cell) => state.Edition >= edition
-            ? kingdoms(state, grid, piece, cell)
-            : RowsAhead(grid, cell, state.SeatOf(piece.Owner).Forward) < FarRows;
-    }
-
-    private static int RowsAhead(SquareGridTopology grid, CellId cell, Direction forward) =>
-        grid.Step(cell, forward) is { } next ? 1 + RowsAhead(grid, next, forward) : 0;
 
     /// <summary>
     /// How many of its own army's turns a piece must have ended on a throne to promote in the field into a Silver
@@ -252,13 +227,10 @@ public static class GrandLegionsRules
                 : null,
             Lines = (state, _) => QuickTerrain.LinesOf(game, state.Terrain),
             Terrain = state => QuickTerrain.Described(state.Terrain),
-            PointsAt = BoardPrices.On,
-            JumpByJumpEdition = JumpByJumpEdition,
+            IsJumpByJump = true,
             Game = game.Game,
             Heavies = Heavies,
             Promotables = Promotables,
-            PromotableSince = PromotableSince,
-            DiceBefore = DiceBefore(dice),
             Swappers = Swappers,
             MayPromoteAtSide = true,
             OwnPromotions = OwnPromotionsOn(QuickTerrain.BoardOf(game, 0)),
@@ -325,7 +297,6 @@ public static class GrandLegionsRules
             PalaceSliders = [GrandLegionsPieces.JanggiChariot],
             PalaceHoppers = [GrandLegionsPieces.JanggiCannon],
             PalaceUnhoppable = [GrandLegionsPieces.XiangqiCannon, GrandLegionsPieces.JanggiCannon],
-            PalaceSlidesSince = GrandLegionsPieces.JanggiChariots,
             DieNames = dice.Classes.ToImmutableDictionary(face => face.Key, face => NameOf(face.Value)),
             MayMove = MayMoveOn(game),
             IsDesperate = PalaceConfinement.IsDesperate,
@@ -333,7 +304,6 @@ public static class GrandLegionsRules
             SidewaysAcrossRiver = [GrandLegionsPieces.XiangqiSoldier],
             MovementLifted = LiftedMoves.Movement,
             AreaLiftAdds = LiftedMoves.AreaAdds,
-            EarlierMovementOf = (kind, edition) => GrandLegionsPieces.ById[kind].MovementBefore(edition),
         };
 
     /// <summary>
@@ -346,40 +316,18 @@ public static class GrandLegionsRules
         return (state, grid, move) => river(state, grid, move) && PalaceConfinement.MayMove(state, grid, move);
     }
 
-    /// <summary>
-    /// The dice as kinds: each value lets every piece of the classes it names move, each piece of its class in a game
-    /// of <paramref name="edition"/> (<see cref="GrandPiece.ClassAt"/>; as it is now, if none is given).
-    /// </summary>
-    public static DiceProfile DiceOf([Required] ClassDice dice, int edition = int.MaxValue) =>
+    /// <summary>The dice as kinds: each value lets every piece of the classes it names move.</summary>
+    public static DiceProfile DiceOf([Required] ClassDice dice) =>
         new(
             dice.Sides,
             dice.Classes.ToImmutableDictionary(
                 face => face.Key,
                 face => GrandLegionsPieces.Catalogue
-                    .Where(piece => face.Value.Contains(piece.ClassAt(edition)))
+                    .Where(piece => face.Value.Contains(piece.Class))
                     .Select(piece => piece.Id)
                     .ToImmutableHashSet()
             )
         );
-
-    /// <summary>
-    /// The dice before each edition a piece changed class in, as a game of an edition before it has them: the Man on
-    /// the artillery's face till <see cref="GrandLegionsPieces.ManInfantry"/>.
-    /// </summary>
-    private static ImmutableSortedDictionary<int, DiceProfile> DiceBefore(ClassDice dice) =>
-        GrandLegionsPieces.Catalogue
-            .SelectMany(piece => piece.EarlierClasses.Keys)
-            .Distinct()
-            .ToImmutableSortedDictionary(edition => edition, edition => DiceOf(dice, edition - 1));
-
-    /// <summary>
-    /// The edition each piece became infantry in, and so promoted at the far edge, for a piece that was of another
-    /// class before: the Man, from <see cref="GrandLegionsPieces.ManInfantry"/>.
-    /// </summary>
-    private static ImmutableDictionary<PieceKindId, int> PromotableSince =>
-        GrandLegionsPieces.Catalogue
-            .Where(piece => piece is { Class: PieceClass.Infantry, EarlierClasses.Count: > 0 })
-            .ToImmutableDictionary(piece => piece.Id, piece => piece.EarlierClasses.Keys.Max());
 
     /// <summary>"Infantry or Leader".</summary>
     private static string NameOf(ImmutableHashSet<PieceClass> classes) =>

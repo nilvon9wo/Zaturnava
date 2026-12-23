@@ -18,28 +18,18 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// off the board
 /// (<see cref="GameState.Hired"/>), until they place it on a free square of their palace - or, with none, of the 3 × 3
 /// square about their throne (Proposed). Each step is a turn's deliberate action, or uses a die that moves its kind.
-/// Only in a game dealt from <see cref="Edition"/> on, so that a game stored before replays as it was played.
 /// </summary>
 internal sealed class Mercenaries(
     SquareGridTopology grid,
     ImmutableHashSet<PieceKindId> kinds,
-    Func<int, ImmutableDictionary<PieceKindId, int>> points,
+    ImmutableDictionary<PieceKindId, int> points,
     Position initial,
     ThroneControl control
 )
 {
-    /// <summary>The edition of the rules (<see cref="GameState.Edition"/>) a game has mercenaries from.</summary>
-    public const int Edition = 2;
-
-    /// <summary>
-    /// The edition from which a hired mercenary goes home to where it was placed (<see cref="GameState.Billets"/>); a
-    /// game dealt before replays as it was played, its mercenaries going home to where they started.
-    /// </summary>
-    public const int BilletEdition = 17;
-
     private readonly SquareGridTopology _grid = grid;
     private readonly ImmutableHashSet<PieceKindId> _kinds = kinds;
-    private readonly Func<int, ImmutableDictionary<PieceKindId, int>> _points = points;
+    private readonly ImmutableDictionary<PieceKindId, int> _points = points;
     private readonly Position _initial = initial;
     private readonly ThroneControl _control = control;
 
@@ -49,10 +39,9 @@ internal sealed class Mercenaries(
     /// not offered for hire); or it started as one, or was promoted from one.
     /// </summary>
     public bool IsMercenary(GameState state, Piece piece) =>
-        state.Edition >= Edition
-        && (this._kinds.Contains(piece.Kind)
-            || state.MercenaryCosts.ContainsKey(piece.Id)
-            || this.StartedAsOne(state, piece));
+        this._kinds.Contains(piece.Kind)
+        || state.MercenaryCosts.ContainsKey(piece.Id)
+        || this.StartedAsOne(state, piece);
 
     /// <summary>
     /// Whether the piece started as a mercenary kind; none while the armies are drafted, which start as they are
@@ -111,8 +100,7 @@ internal sealed class Mercenaries(
     /// <summary>
     /// The hired mercenary is placed on the board, and that square is its home from then on, to escape to or be sent
     /// back to (<see cref="GameState.Billets"/>; the user's word of 2026-12-11: a Dragon King hired from Yellow, taken,
-    /// escaped to Yellow's throne, where it started, and so gave its hirer Yellow's army), from
-    /// <see cref="BilletEdition"/> on.
+    /// escaped to Yellow's throne, where it started, and so gave its hirer Yellow's army).
     /// </summary>
     public static Transition Deployed(GameState state, DeployAction deploy)
     {
@@ -121,7 +109,7 @@ internal sealed class Mercenaries(
         {
             Hired = state.Hired.Remove(piece),
             Position = state.Position.Place(deploy.Home, piece),
-            Billets = state.Edition >= BilletEdition ? state.Billets.SetItem(piece.Id, deploy.Home) : state.Billets,
+            Billets = state.Billets.SetItem(piece.Id, deploy.Home),
         };
         return new Transition(deployed, [new PieceDeployed(piece, deploy.Home)]);
     }
@@ -140,7 +128,7 @@ internal sealed class Mercenaries(
                     new[]
                     {
                         this.LastCostOf(state, from),
-                        this._points(state.Edition).GetValueOrDefault(into.Kind),
+                        this._points.GetValueOrDefault(into.Kind),
                         this.IsMercenary(state, into) ? this.LastCostOf(state, into) : 0,
                     }.Max()
                 ),
@@ -150,7 +138,7 @@ internal sealed class Mercenaries(
     private int LastCostOf(GameState state, Piece piece) =>
         state.MercenaryCosts.TryGetValue(piece.Id, out int cost)
             ? cost
-            : this._points(state.Edition).GetValueOrDefault(piece.Kind);
+            : this._points.GetValueOrDefault(piece.Kind);
 
     /// <summary>Where the seat's mercenaries are placed: its palace, or the 3 × 3 square about its throne.</summary>
     private IEnumerable<CellId> BarracksOf(GameState state, SeatId seat) =>
