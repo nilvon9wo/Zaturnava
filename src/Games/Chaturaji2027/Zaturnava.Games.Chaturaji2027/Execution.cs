@@ -49,7 +49,8 @@ internal sealed class Execution(SquareGridTopology grid, ImmutableList<Encirclem
 
     /// <summary>
     /// The cells of the friendly pieces of <paramref name="encirclement"/>'s family about <paramref name="target"/>, on
-    /// each of its rings that hems it in: every neighbour of the ring off the board or holding one, enough of them.
+    /// each of its rings that hems it in: every neighbour of the ring off the board or holding one (or any friendly
+    /// piece, if <see cref="Encirclement.IsClosedByAnyFriend"/>), enough of the family.
     /// </summary>
     private IEnumerable<CellId> HemmersOf(
         Position position,
@@ -60,11 +61,14 @@ internal sealed class Execution(SquareGridTopology grid, ImmutableList<Encirclem
     {
         bool IsHemmer(CellId cell) =>
             position.PieceAt(cell) is { } piece && encirclement.Kinds.Contains(piece.Kind) && isFriend(piece);
+        bool IsClosed(CellId cell) =>
+            encirclement.IsClosedByAnyFriend ? position.PieceAt(cell) is { } piece && isFriend(piece) : IsHemmer(cell);
         return RingsOf(encirclement.Ring)
             .Select(ring => ring.Select(way => this._grid.Step(target, way)).OfType<CellId>().ToImmutableList())
-            .Select(around => (Around: around, Hemmers: around.Where(IsHemmer).ToImmutableList()))
-            .Where(each => each.Hemmers.Count >= encirclement.Fewest && each.Hemmers.Count == each.Around.Count)
-            .SelectMany(each => each.Hemmers);
+            .Where(around => around.All(IsClosed))
+            .Select(around => around.Where(IsHemmer).ToImmutableList())
+            .Where(hemmers => hemmers.Count >= encirclement.Fewest)
+            .SelectMany(hemmers => hemmers);
     }
 
     /// <summary>The neighbours, ring by ring, that <paramref name="ring"/> counts.</summary>

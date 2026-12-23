@@ -6,14 +6,15 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// <summary>
 /// How a family of pieces hems an enemy in, to execute it (<see cref="Execution"/>): <paramref name="Kinds"/>, the
 /// family, called <paramref name="Family"/>; on every neighbour of <paramref name="Ring"/> (of either, for
-/// <see cref="EncirclementRing.Either"/>), each off the board or holding a friendly piece of the family,
-/// <paramref name="Fewest"/> of them at least.
+/// <see cref="EncirclementRing.Either"/>), each off the board or holding a friendly piece of the family, or, if
+/// <paramref name="IsClosedByAnyFriend"/>, of any kind, <paramref name="Fewest"/> of the family at least.
 /// </summary>
 public sealed record Encirclement(
     string Family,
     ImmutableHashSet<PieceKindId> Kinds,
     EncirclementRing Ring,
-    int Fewest
+    int Fewest,
+    bool IsClosedByAnyFriend = false
 );
 
 /// <summary>Which neighbours of an enemy hem it in (<see cref="Encirclement"/>).</summary>

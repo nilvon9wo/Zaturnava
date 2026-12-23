@@ -1517,7 +1517,8 @@ public sealed class GrandLegionsRulesTest
     public void GuideOf_WhenTheMan_TellsItExecutesOnEitherRingWithAnotherAtLeast()
     {
         // Arrange - the user's issue #742: "At least TWO friendly checker pieces must participate"; and, 2026-12-23,
-        // "allow for encirclement which is orthogonal as well as diagonal"
+        // "allow for encirclement which is orthogonal as well as diagonal", "maybe we should count other pieces if at
+        // least 2 are checker pieces"
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
@@ -1528,7 +1529,7 @@ public sealed class GrandLegionsRulesTest
             guide.SpecialPowers,
             power => power.StartsWith(
                 "Execution: an enemy whose every diagonal neighbour, or every orthogonal one, is off the board or "
-                + "holds a Checkers piece of your team, 2 of them at least,",
+                + "holds a piece of your team, 2 Checkers pieces at least,",
                 StringComparison.Ordinal
             )
             && power.EndsWith(

@@ -287,7 +287,9 @@ public static class GrandLegionsRules
             // Tafl pieces; or The board boundary") and #742 (Checkers: "all of its available diagonal escape positions
             // are blocked", "At least TWO friendly checker pieces must participate"); the Checkers pieces, bound to one
             // colour, hem in on either ring, as on the diagonal one alone they could never hem in an enemy on the other
-            // colour (the user, 2026-12-23: "allow for encirclement which is orthogonal as well as diagonal")
+            // colour (the user, 2026-12-23: "allow for encirclement which is orthogonal as well as diagonal"); and the
+            // ring closed by any friendly pieces, two Checkers pieces among them ("maybe we should count other pieces
+            // if at least 2 are checker pieces")
             Encirclements =
             [
                 new Encirclement(
@@ -303,7 +305,8 @@ public static class GrandLegionsRules
                         GrandLegionsPieces.DraughtsKing,
                     ],
                     EncirclementRing.Either,
-                    2
+                    2,
+                    IsClosedByAnyFriend: true
                 ),
             ],
             Mercenaries =

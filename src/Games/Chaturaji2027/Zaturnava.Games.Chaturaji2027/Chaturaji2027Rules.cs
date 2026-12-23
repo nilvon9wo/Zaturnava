@@ -1102,9 +1102,13 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// </summary>
     private static string Executes(Encirclement ring) =>
         $"Execution: an enemy whose every {Neighbours(ring.Ring)} is off the board "
-        + $"or holds a {ring.Family} piece of your team"
-        + (ring.Fewest > 1 ? $", {ring.Fewest} of them at least," : ",")
-        + " is hemmed in. As its move, one of those next to it, of an army you command, may take it where it stands; "
+        + (ring.IsClosedByAnyFriend
+            ? $"or holds a piece of your team, {ring.Fewest} {ring.Family} pieces at least,"
+            : $"or holds a {ring.Family} piece of your team"
+                + (ring.Fewest > 1 ? $", {ring.Fewest} of them at least," : ","))
+        + " is hemmed in. As its move, one of "
+        + (ring.IsClosedByAnyFriend ? $"the {ring.Family} pieces" : "those")
+        + " next to it, of an army you command, may take it where it stands; "
         + "nothing moves, and it need not be able to move. Each piece executes once a turn at most. "
         + ring.Ring switch
         {
