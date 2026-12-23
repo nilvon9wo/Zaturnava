@@ -90,6 +90,35 @@ public sealed class LiftedMovementTest
     }
 
     [Fact]
+    public void LiftedDiagramAt_ForASwapperWithALiftBought_DrawsItsSwapToo()
+    {
+        // Arrange - the Horse a swapper too (the user's report 30802921, #773: "why should the 'Swap' button disappear
+        // when the 'With lifts' checkbox is checked?")
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                MovementLifted = ImmutableDictionary<PieceKindId, ImmutableList<MovementRule>>.Empty.Add(
+                    Chaturaji2027Pieces.Horse,
+                    [MovementRule.Step(DirectionSets.Orthogonal)]
+                ),
+                Swappers = [Chaturaji2027Pieces.Horse],
+            }
+        );
+        GameState state = this.Horse() with { Lifts = [new Lift(Mover, Chaturaji2027Pieces.Horse, LiftKind.Movement)] };
+
+        // Act
+        MoveDiagram? diagram = rules.LiftedDiagramAt(state, D4);
+
+        // Assert - an ally's piece ahead, going where the Horse was, as the Horse goes where it was
+        PlayedExample? swap = diagram?.Alternates.Single(other => other.Name == "Swap").Diagram.Example;
+        Assert.Equal((swap?.To, swap?.To), (swap?.PartnerFrom, swap?.To));
+        Assert.NotEqual(swap?.PartnerFrom, swap?.PartnerTo);
+    }
+
+    [Fact]
     public void FacingAt_ForAHorseFreedToStepEveryWay_IsNone()
     {
         // Arrange - the Horse moving as its lift says, a step each way: alike every way round

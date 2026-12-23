@@ -274,7 +274,7 @@ public sealed class ExecutionTest
     [Theory]
     [InlineData(false, "or holds a Boat piece of your team, 2 of them at least, is hemmed in. As its move, one of")]
     [InlineData(true, "or holds a piece of your team, 2 Boat pieces at least, is hemmed in. As its move, one of")]
-    public void GuideOf_WhenTheKindHemsOnEitherRing_TellsBothRingsAndAnExampleOfEach(
+    public void GuideOf_WhenTheKindHemsOnEitherRing_TellsBothRingsWithNoExample(
         bool isClosedByAnyFriend,
         string expected
     )
@@ -310,7 +310,7 @@ public sealed class ExecutionTest
             (expected, true),
             (
                 told[opening.Length..(opening.Length + expected.Length)],
-                told.EndsWith("and so is one on a1 with your pieces on a2 and b1.", StringComparison.Ordinal)
+                told.EndsWith("Each piece executes once a turn at most.", StringComparison.Ordinal)
             )
         );
     }

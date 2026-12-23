@@ -854,7 +854,8 @@ internal static class GameViews
             (PassAction, true, _) => "Done offering",
             (PassAction, _, { }) => "Promote later",
             (MoveAction move, _, _) => SwapOf(snapshot, move),
-            (RetireAction, _, _) => "Retire from the game: taking your Raja will score no one",
+            (RetireAction, _, _) =>
+                $"Retire from the game: taking your {GameLog.LeaderOf(snapshot.Rules)} will score no one",
             (FaceOffAction faceOff, _, _) => FaceOffOf(snapshot, faceOff),
             (FleeAction flee, _, _) => FleeOf(snapshot, flee),
             (ExecuteAction execute, _, _) => ExecutionOf(snapshot, execute),

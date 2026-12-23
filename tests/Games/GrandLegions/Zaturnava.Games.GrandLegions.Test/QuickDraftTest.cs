@@ -381,12 +381,17 @@ public sealed class QuickDraftTest
         Assert.Equal((1, 0), (added.Column, added.Row));
     }
 
-    [Fact]
-    public void Filled_WhenEveryClassHasItsShareOfAFullKingdomAndTheThroneHoldsAnother_FillsTheSquareFreeWithAnyClass()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Filled_WhenEveryClassHasItsShareOfAFullKingdomAndTheThroneHoldsAnother_FillsTheSquareFreeWithAnyClass(
+        bool isRich
+    )
     {
         // Arrange - as Morpheus's army (#435) on a kingdom of 15: an infantry piece on the throne, so no leader may
-        // join, and every other class all it aims at for the kingdom full, one square left free, and what an infantry
-        // piece costs left, no more to raise it with
+        // join, and every other class all it aims at for the kingdom full, one square left free; what an infantry
+        // piece costs left, no more to raise it with, or 500, which had raised the piece added into a leader off the
+        // throne
         QuickGame game = QuickGame.CustomOf(new BoardSize(14, 14, 5, 3))!;
         ImmutableDictionary<PieceClass, int> full = QuickArmy.TargetOf(game.Cells);
         Assert.All(
@@ -405,7 +410,7 @@ public sealed class QuickDraftTest
         ArmySquare throne = kingdom[0];
         ArmyFill fill = new(
             0,
-            ById[kinds[0]].Value,
+            isRich ? 500 : ById[kinds[0]].Value,
             [.. kinds.Select((kind, at) => new ArmyPiece(kind, kingdom[at].Column, kingdom[at].Row))],
             throne,
             new(7)

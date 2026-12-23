@@ -77,7 +77,9 @@ public static class QuickDraft
     /// (<see cref="QuickArmy.Upgraded"/>), each on its square, as an army dealt from nothing is: the user's report of
     /// 2026-11-29 (#435), armies filled at random leaving a quarter of their budget and more unspent; and the user's
     /// rule of 2026-12-04, that the dealer finishing a draft strives to exhaust the whole budget as one dealing all the
-    /// pieces does, the whole army's composition aimed at, what was drafted by hand counted in it.
+    /// pieces does, the whole army's composition aimed at, what was drafted by hand counted in it. No piece rises into
+    /// a leader if the army has none: the fill gave it none, its throne holding another piece, and a leader raised
+    /// would stand off it (#435's position, 500 points left: a piece added became a leader).
     /// </summary>
     private static ImmutableList<ArmyPiece> Spent(
         ImmutableList<GrandPiece> eligible,
@@ -87,6 +89,8 @@ public static class QuickDraft
     {
         ImmutableList<PieceClass> drafted =
             [.. fill.Army.Select(piece => GrandLegionsPieces.ById[piece.Kind].Class)];
+        ImmutableList<GrandPiece> pieces = [.. added.Select(piece => eligible.First(each => each.Id == piece.Kind))];
+        bool hasLeader = drafted.Contains(Leader) || pieces.Any(piece => piece.Class == Leader);
         ImmutableDictionary<PieceClass, int> aim = QuickArmy.TargetOf(drafted.Count + added.Count)
             .ToImmutableDictionary(
                 each => each.Key,
@@ -94,8 +98,8 @@ public static class QuickDraft
             );
         ImmutableList<GrandPiece> upgraded = QuickArmy.Upgraded(
             fill.Left,
-            eligible,
-            [.. added.Select(piece => eligible.First(each => each.Id == piece.Kind))],
+            hasLeader ? eligible : [.. eligible.Where(piece => piece.Class != Leader)],
+            pieces,
             fill.Random,
             aim
         );

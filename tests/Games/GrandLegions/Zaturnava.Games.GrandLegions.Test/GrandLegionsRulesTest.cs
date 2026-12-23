@@ -1305,7 +1305,7 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("witness", "each enemy piece next to it", 1)]
+    [InlineData("witness", "each enemy next to it", 1)]
     [InlineData("evangelist", "every unbroken line of", 2)]
     public void GuideOf_WhenAConverter_TellsAndDrawsHowFarItsConversionReaches(
         string kind,
@@ -1436,15 +1436,15 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("western-king", "Inspired by chess's castling, not chess's own rule: it castles with its own Rook")]
+    [InlineData("western-king", "Castles with its own Rook")]
     [InlineData("xiangqi-general", "Flying general: ")]
     [InlineData("janggi-general", "Face-off: ")]
     [InlineData("tafl-king", "Takes by custody, ")]
-    [InlineData("evangelist", "Converts, ")]
-    [InlineData("missionary", "Converts, ")]
-    [InlineData("abbot", "Converts, ")]
-    [InlineData("apostle", "Converts, ")]
-    [InlineData("prophet", "Converts, ")]
+    [InlineData("evangelist", "Converts instead of taking: ")]
+    [InlineData("missionary", "Converts instead of taking: ")]
+    [InlineData("abbot", "Converts instead of taking: ")]
+    [InlineData("apostle", "Converts instead of taking: ")]
+    [InlineData("prophet", "Converts instead of taking: ")]
     public void GuideOf_WhenALeaderWithAPowerOfItsOwn_TellsItAsSpecialApartFromLeading(string leader, string power)
     {
         // Arrange
@@ -1502,11 +1502,7 @@ public sealed class GrandLegionsRulesTest
                 + "holds a piece of your team, 2 Checkers pieces at least,",
                 StringComparison.Ordinal
             )
-            && power.EndsWith(
-                "For example, an enemy on b1 with your pieces on a2 and c2 is hemmed in, and so is one on a1 with "
-                + "your pieces on a2 and b1.",
-                StringComparison.Ordinal
-            )
+            && power.EndsWith("Each piece executes once a turn at most.", StringComparison.Ordinal)
         );
     }
 

@@ -22,23 +22,29 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
     /// </summary>
     private static int At(int right, int ahead) => ((Middle + ahead) * Side) + Middle + right;
 
-    private readonly ConcurrentDictionary<PieceKindId, MoveDiagram> _drawn = new();
+    private readonly ConcurrentDictionary<(PieceKindId Kind, MoveDiagram Drawn), MoveDiagram> _drawn = new();
 
     /// <summary>
-    /// <paramref name="drawn"/>, with each special power of <paramref name="kind"/> drawn beside it, drawn once.
+    /// <paramref name="drawn"/>, with each special power of <paramref name="kind"/> drawn beside it, drawn once for
+    /// each diagram kept of the kind: as it is, or lifted (the user's report 30802921, #773: the Swap was gone once
+    /// "With lifts" was ticked).
     /// </summary>
     public MoveDiagram Of(PieceKindId kind, MoveDiagram drawn) =>
-        this._drawn.GetOrAdd(
-            kind,
-            _ => drawn with
-            {
-                Alternates =
-                [
-                    .. drawn.Alternates,
-                    .. this.PowersOf(kind, drawn).Where(power => power.Has).Select(power => power.Drawn),
-                ],
-            }
-        );
+        this._drawn.GetOrAdd((kind, drawn), _ => this.With(kind, drawn));
+
+    /// <summary>
+    /// <paramref name="drawn"/>, with each special power of <paramref name="kind"/> drawn beside it, drawn anew: for a
+    /// diagram drawn anew each time, as one in a palace is.
+    /// </summary>
+    public MoveDiagram With(PieceKindId kind, MoveDiagram drawn) =>
+        drawn with
+        {
+            Alternates =
+            [
+                .. drawn.Alternates,
+                .. this.PowersOf(kind, drawn).Where(power => power.Has).Select(power => power.Drawn),
+            ],
+        };
 
     private IEnumerable<(bool Has, NamedDiagram Drawn)> PowersOf(PieceKindId kind, MoveDiagram drawn)
     {
@@ -53,9 +59,8 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
         ));
         yield return (variant.StartRowPowers.Contains(kind), Power(
             "En passant",
-            "Inspired by chess's en passant, not chess's own rule: any enemy piece, not just a pawn, that just "
-                + "went two cells or more past it, it may take as it lands "
-                + "on the first cell passed, even out of turn, until its own turn ends.",
+            "Any enemy piece that just went two cells or more past it, it may take as it lands on the first cell "
+                + "passed, even out of turn, until its own turn ends.",
             new PlayedExample(At(1, 1), [At(1, 0)]) { EnemyFrom = At(1, 2) },
             new CellMark(CellMark.Trail, "where the enemy came from, two cells past it", [At(1, 2)]),
             new CellMark(CellMark.Taken, "any enemy piece, gone past it: taken", [At(1, 0)]),
@@ -138,11 +143,13 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
             new CellMark(CellMark.Trail, "it lands, then jumps on", [At(-2, 2)]),
             new CellMark(CellMark.Lands, "it ends here, or jumps on, if it can", [At(-2, 4)])
         ));
+        // the ally drawn in its own colour, going where the piece was (the user's report 30802921, #773: "It looks like
+        // a black piece capturing another black piece rather than swapping with a green piece")
         yield return (variant.Swappers.Contains(kind), Power(
             "Swap",
             "Swaps places with an ally's piece straight ahead of it that moves only forward too, the two back to back.",
-            new PlayedExample(ahead, []),
-            new CellMark(CellMark.Standing, "an ally's piece straight ahead: the two swap places", [ahead])
+            new PlayedExample(ahead, []) { PartnerFrom = ahead, PartnerTo = At(0, 0) },
+            new CellMark(CellMark.StandingAlly, "an ally's piece straight ahead: the two swap places", [ahead])
         ));
     }
 

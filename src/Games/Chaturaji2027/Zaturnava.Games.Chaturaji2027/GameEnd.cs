@@ -29,6 +29,17 @@ internal static class GameEnd
         "a team has only retired Rajas left, and at least as many points as its enemies: a draw";
 
     public const string RetiredAndBehind = "a team has only retired Rajas left, and fewer points than its enemies";
+
+    /// <summary>
+    /// As <see cref="RetiredAndLevel"/>, in a game of several kinds of leader (the user's report 0a266207, 2026-12-23:
+    /// "there is no 'Raja' in Grand Legions").
+    /// </summary>
+    public const string RetiredLeadersAndLevel =
+        "a team has only retired leaders left, and at least as many points as its enemies: a draw";
+
+    /// <summary>As <see cref="RetiredAndBehind"/>, in a game of several kinds of leader.</summary>
+    public const string RetiredLeadersAndBehind =
+        "a team has only retired leaders left, and fewer points than its enemies";
     public const string TeamGaveUp = "a whole team gave up their turns, so points decide";
     public const string LeadersLeft = "only one team has a leader left";
     public const string NoLeadersLeft = "no team has a leader left: a draw";
@@ -78,7 +89,7 @@ internal static class GameEnd
                 Chaturaji2027Endings.OnlyRajasLeft,
                 variant.Leaders.Count == 1 ? OnlyRajasLeft : OnlyLeadersLeft
             ),
-            (_, _, { } team) => OnlyRetiredLeft(state, team),
+            (_, _, { } team) => OnlyRetiredLeft(state, team, variant.Leaders.Count == 1),
             _ => state.IsLostWithoutLeaders ? LeadersLost(state, variant) : null,
         };
         return outcome is null
@@ -317,14 +328,21 @@ internal static class GameEnd
         };
     }
 
-    /// <summary>A team left only retired Rajas: a draw if it is not behind on points, else its enemies win.</summary>
-    private static GameOutcome OnlyRetiredLeft(GameState state, int team) =>
+    /// <summary>
+    /// A team left only retired leaders: a draw if it is not behind on points, else its enemies win; told as Rajas
+    /// if they are the game's one kind of leader (<paramref name="isRajas"/>).
+    /// </summary>
+    private static GameOutcome OnlyRetiredLeft(GameState state, int team, bool isRajas) =>
         PointsLead(state, team) >= 0
-            ? new GameOutcome([], Chaturaji2027Endings.OnlyRetiredLeft, RetiredAndLevel)
+            ? new GameOutcome(
+                [],
+                Chaturaji2027Endings.OnlyRetiredLeft,
+                isRajas ? RetiredAndLevel : RetiredLeadersAndLevel
+            )
             : new GameOutcome(
                 [.. state.Seats.Select(seat => seat.Id).Where(seat => state.Teams.TeamOf(seat) != team)],
                 Chaturaji2027Endings.OnlyRetiredLeft,
-                RetiredAndBehind
+                isRajas ? RetiredAndBehind : RetiredLeadersAndBehind
             );
 
     private static ImmutableList<SeatId> TeamOf(GameState state, int team) =>
