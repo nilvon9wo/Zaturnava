@@ -2343,6 +2343,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             ThroneTenure = this.TenureAfterTurn(state, current),
             KingdomTenure = this.KingdomTenureAfterTurn(state, current),
             EnemyKingdomStay = this.EnemyKingdomStayAfterTurn(state, current),
+            Desperate = this.DesperateAfterTurn(state),
         };
         SeatId? regent = passed.Resigned.Contains(next)
             ? this._control.RegentsFor(passed, next).Cast<SeatId?>().FirstOrDefault()
@@ -2529,6 +2530,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         && !state.Retired.Contains(piece.Owner)
             ? [new PromoteOwnAction(seat, cell, field.Into)]
             : [];
+
+    /// <summary>
+    /// The seats in Desperation as a turn ends: those that were, and those whose armies are now
+    /// (<see cref="Chaturaji2027Variant.IsDesperate"/>), for good; none, in a game whose rules know none.
+    /// </summary>
+    private ImmutableHashSet<SeatId> DesperateAfterTurn(GameState state) =>
+        this._variant.IsDesperate is { } isDesperate
+            ? state.Desperate.Union(state.Seats.Select(seat => seat.Id).Where(seat => isDesperate(state, seat)))
+            : state.Desperate;
 
     /// <summary>
     /// Each piece, leaders too, in an ally's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there

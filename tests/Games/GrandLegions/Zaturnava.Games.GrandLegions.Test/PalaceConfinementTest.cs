@@ -5,6 +5,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
+using Net.NowhereAtAll.Zaturnava.Topology.SquareGrid;
 
 namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 
@@ -91,6 +92,121 @@ public sealed class PalaceConfinementTest
 
         // Assert
         Assert.True(isAllowed);
+    }
+
+    [Theory]
+    [InlineData(PalaceConfinement.DesperationEdition, "janggi-guard", false, false, true)]
+    [InlineData(PalaceConfinement.DesperationEdition, "janggi-guard,rook", false, false, false)]
+    [InlineData(PalaceConfinement.DesperationEdition - 1, "janggi-guard", false, false, false)]
+    [InlineData(PalaceConfinement.DesperationEdition, "", false, false, false)]
+    [InlineData(PalaceConfinement.DesperationEdition, "janggi-guard", true, false, false)]
+    [InlineData(PalaceConfinement.DesperationEdition, "janggi-guard,rook", false, true, true)]
+    public void IsDesperate_WhenAnArmysPiecesOnTheBoardAreAllPalaceBound_IsSoFromTheEditionThatSaysSo(
+        int edition,
+        string kinds,
+        bool isLifted,
+        bool wasDesperate,
+        bool isDesperate
+    )
+    {
+        // Arrange - seat 0's pieces on cells 0, 1, ...; the first lifted out of its palace, or the seat in Desperation
+        // since a turn's end (the user's comment on #722: "It activates automatically when no surviving pieces have
+        // normal permission to leave the palace"; it stays "even if other pieces escape, are ransomed, are hired")
+        ImmutableList<Piece> army =
+        [
+            .. kinds.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select((kind, index) => new Piece(new PieceId(index + 1), new PieceKindId(kind), new SeatId(0))),
+        ];
+        GameState state = Game(Palaces) with
+        {
+            Position = army.Select((piece, index) => (piece, index))
+                .Aggregate(Position.Empty, (board, placed) => board.Place(new CellId(placed.index), placed.piece)),
+            Lifts = isLifted ? [new Lift(army[0].Id, army[0].Kind, LiftKind.Area)] : [],
+            Desperate = wasDesperate ? [new SeatId(0)] : [],
+            Edition = edition,
+        };
+
+        // Act
+        bool isInDesperation = PalaceConfinement.IsDesperate(state, new SeatId(0));
+
+        // Assert
+        Assert.Equal(isDesperate, isInDesperation);
+    }
+
+    [Theory]
+    [InlineData(4, 13, 3, true)]
+    [InlineData(4, 40, 3, false)]
+    [InlineData(4, 40, 80, true)]
+    [InlineData(4, 5, 3, true)]
+    public void MayMove_WhenTheArmyIsInDesperation_LetsAPalaceBoundPieceOutStayingNearItsLeader(
+        int from,
+        int to,
+        int leader,
+        bool mayMove
+    )
+    {
+        // Arrange - on a 9 × 9 board, seat 0 in Desperation: a Janggi Guard on e1 (4) and its Janggi General near it on
+        // d1 (3), or far off on i9 (80); the Guard out of the palace to e2 (13) or e5 (40), or within it to f1 (5)
+        SquareGridTopology grid = new(9, 9);
+        Piece guard = new(new PieceId(1), GrandLegionsPieces.JanggiGuard, new SeatId(0));
+        Piece general = new(new PieceId(2), GrandLegionsPieces.JanggiGeneral, new SeatId(0));
+        GameState state = Game(Palaces) with
+        {
+            Position = Position.Empty.Place(new CellId(from), guard).Place(new CellId(leader), general),
+            Desperate = [new SeatId(0)],
+            Edition = PalaceConfinement.DesperationEdition,
+        };
+        Move move = new(guard, new CellId(from), new CellId(to), null);
+
+        // Act
+        bool isAllowed = PalaceConfinement.MayMove(state, grid, move);
+
+        // Assert
+        Assert.Equal(mayMove, isAllowed);
+    }
+
+    [Fact]
+    public void MayMove_WhenAPalaceBoundPieceOfAnArmyInDesperationHadItsConfinementBoughtOff_GoesFarFromItsLeader()
+    {
+        // Arrange - seat 0 in Desperation, its Guard on e1 lifted, its General beside it on d1
+        SquareGridTopology grid = new(9, 9);
+        Piece guard = new(new PieceId(1), GrandLegionsPieces.JanggiGuard, new SeatId(0));
+        GameState state = Game(Palaces) with
+        {
+            Position = Position.Empty
+                .Place(new CellId(4), guard)
+                .Place(new CellId(3), new Piece(new PieceId(2), GrandLegionsPieces.JanggiGeneral, new SeatId(0))),
+            Lifts = [new Lift(guard.Id, guard.Kind, LiftKind.Area)],
+            Desperate = [new SeatId(0)],
+            Edition = PalaceConfinement.DesperationEdition,
+        };
+
+        // Act
+        bool isAllowed = PalaceConfinement.MayMove(state, grid, new Move(guard, new CellId(4), new CellId(40), null));
+
+        // Assert - no leash for a piece free of its palace anyway
+        Assert.True(isAllowed);
+    }
+
+    [Fact]
+    public void MayMove_WhenTheArmyIsNotInDesperation_KeepsAPalaceBoundPieceInItsPalace()
+    {
+        // Arrange - a Janggi Guard in seat 0's palace and a Rook of its outside it
+        SquareGridTopology grid = new(9, 9);
+        Piece guard = new(new PieceId(1), GrandLegionsPieces.JanggiGuard, new SeatId(0));
+        GameState state = Game(Palaces) with
+        {
+            Position = Position.Empty
+                .Place(new CellId(4), guard)
+                .Place(new CellId(40), new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(0))),
+            Edition = PalaceConfinement.DesperationEdition,
+        };
+
+        // Act
+        bool isAllowed = PalaceConfinement.MayMove(state, grid, new Move(guard, new CellId(4), new CellId(13), null));
+
+        // Assert
+        Assert.False(isAllowed);
     }
 
     [Fact]

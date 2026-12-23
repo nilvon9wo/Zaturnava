@@ -246,6 +246,12 @@ They may be added later. The program keeps their keys apart from the grand piece
 - **Stated.** A confined piece is confined to the palace it is in. Only one that has left its
   palace (the Xiangqi General, by its flying-general capture) or bought off its confinement can
   ever be in another, and one that bought it off is not confined in any palace.
+- **Stated (2026-12-21, the designer's comment on #722; edition 42) — Desperation.** An army
+  whose pieces on the board are all confined to a palace (none bought off) is in Desperation, for
+  good: whatever comes back to it later, by escape, ransom, hire, conversion, defection or
+  promotion, it stays so. Its confined pieces may then leave the palace and go anywhere, but one
+  within two king's steps of a leader of its army stays within two of that leader when it moves;
+  a leader further off, or none, holds it to nothing. Desperation scores nothing.
 - **Stated (2026-12-02).** Pieces and diagonals in a palace fall into three cases (the designer's
   sheet); the catalogue has pieces in the first two:
 

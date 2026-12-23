@@ -55,7 +55,9 @@ only in part, what is left is in the backlog, and its history here. The playtest
   A kept promotion no longer stops the turn after each move (the user: "I shouldn't need to actively decline it
   every time"): the board already rings a promotable piece, and picking it up offers its promotions.
 - **Q5, Desperation** (the user: "I don't think there should be a cap on how many are dealt"; the spec is the
-  user's comment on #722). Answered: built as that comment says; a backlog row.
+  user's comment on #722). *Done* (edition 42): an army whose pieces on the board are all palace-bound is in
+  Desperation for good, its palace-bound pieces free to leave, those near a leader kept within two king's steps of
+  it ([specification](grand/specification.md)). The bots' part is a backlog row.
 - **Q6, Tafl's complete encirclement** (the user: "as Copenhagen Hnefatafl"; the wall "a percentage of the pieces.
   Maybe 50%?"; "only ... whether pieces are friends or enemies -- with berserkers counting for both"). Answered;
   a backlog row. The last question, whether an ally's piece inside is taken, falls away: an ally is a friend, so
