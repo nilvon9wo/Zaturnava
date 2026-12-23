@@ -19,10 +19,12 @@ interesting/powerful synergies when bots have different pieces or different stra
 set against what its bots' ratings (shipped at the ruleset, or the request's "ratings") expect of it, each team rated
 as its two bots' mean; the difference per game is its synergy, notable only when its 95% interval excludes nought.
 
-Every game is kept as it ends, in --keep (default: the request's name beside it, .games), so that an arena stopped
-mid-way goes on from the games already played; every HEARTBEAT seconds it says how far it has got, and the score so
-far. The result, written to --out, is a list of one, as the arena test writes it: won, lost and drawn, the pairs the
-challenger won, lost or split, and a verdict, clear only when the 95% interval of its share excludes even.
+Games are played in chunks of CHUNK, each kept in --keep (default: the request's name beside it, .games) once all its
+games have ended, so that an arena stopped mid-way goes on from the chunks already played (a chunk cut short is
+played again whole); every HEARTBEAT seconds it says how many games have ended, those in chunks still playing
+included, and the score of those kept. The result, written to --out, is a list of one, as the arena test writes it:
+won, lost and drawn, the pairs the challenger won, lost or split, and a verdict, clear only when the 95% interval of
+its share excludes even.
 
 Usage: arena.py RUNNER REQUEST.json [--out results.json] [--keep folder] [--jobs N] [--self-assembly path.dll]
 """
@@ -139,6 +141,20 @@ def tally(keep, chunks, sizes):
     return won, lost, drawn, pairs_won, pairs_lost, pairs_even
 
 
+def playing(keep, chunks):
+    """The games ended so far in the chunks still playing, and how many chunks those are: each chunk's games are kept
+    only once all have ended, but the runner writes each to the chunk's .part file as it ends (the user, 2026-12-23:
+    a large arena said "0/200 games" for over an hour, its sixteen chunks each still playing its first games)."""
+    games = running = 0
+    for chunk in range(chunks):
+        for half in (0, 1):
+            part = chunk_path(keep, chunk, half) + ".part"
+            if os.path.exists(part):
+                running += 1
+                games += len(read_games(part))
+    return games, running
+
+
 def expected(ratings, team, other):
     """The share the team is expected to score against the other, by Elo, each team rated as its two bots' mean (so
     that a bot paired with itself is rated as it is)."""
@@ -246,8 +262,11 @@ def main():
     def heartbeat():
         while not stopped.wait(HEARTBEAT):
             won, lost, drawn, *_ = tally(keep, chunks, sizes)
-            score = "" if mixed else f": {first} won {won}, lost {lost}, drawn {drawn}"
-            print(f"   ... {time.strftime('%H:%M')}, {won + lost + drawn}/{2 * pairs} games{score}; "
+            kept = sum(len(read_games(chunk_path(keep, chunk, half))) for chunk in range(chunks) for half in (0, 1))
+            ended, running = playing(keep, chunks)
+            score = "" if mixed else f"; of those kept, {first} won {won}, lost {lost}, drawn {drawn}"
+            print(f"   ... {time.strftime('%H:%M')}, {kept + ended}/{2 * pairs} games ended ({kept} kept, "
+                  f"{ended} in the {running} chunks of {CHUNK} still playing){score}; "
                   f"{(time.monotonic() - started) / 60:.0f} min", flush=True)
 
     threading.Thread(target=heartbeat, daemon=True).start()
