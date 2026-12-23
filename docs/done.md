@@ -8,6 +8,23 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **Dormant games stay dormant** (the user's report 989d89de, game 51671a0b: "It says it is my turn to move, but I
+  can't actually do anything"; then the lobby frozen, `api/players/me/awaiting` failing with 500 after 46 seconds,
+  `api/catalog`, `api/signin` and `api/players/me` 19 seconds each). The user (Stated): "The server should not have to
+  play/replay games just to list them"; "IF A GAME IS NOT RECEIVING REQUESTS, I EXPECT IT TO BE DORMANT". Why: the
+  list of games waiting for a player replayed every game they held a seat in, from its first action, at each look
+  (about a dozen long Grand Legions games), and the clean-up of abandoned games did the same; and every read of a
+  game replayed it again, though nothing had changed. *Done*: who decides next, already saved with every game, is
+  what the waiting list and the clean-up read, a game replayed only if saved before that was kept. The last state of
+  each game is kept in memory (`ReplayedGames`, at most 256 games), good while the game's saved version is the one
+  kept. A move carries the game on from it, its new actions alone applied (`GameSnapshot.Continued`; the user: "Why
+  can't the system just pick up the game's last state from a cache and move?"), so a game is replayed from its start
+  only the first time this host reads it after starting. The face-off a person may call in a game that pauses for
+  them is carried on the same way, from the board before and after each new action (the user: "You just need to
+  check the current state of the board"). Tests:
+  `GameServiceTest` (`Awaiting_WhenAGameWaitsForThePlayer_ListsItAsSavedWithoutReplayingIt`,
+  `Get_WhenTheGameIsReadAgainAtTheVersionSaved_GivesTheReplayKeptWithTheRecordRead`), `ReplayedGamesTest`,
+  `GameSnapshotTest.Continued_FromTheGameAsItStoodBefore_StandsAsTheGameReplayedFromItsStart`.
 - **Heavies the commonest of the three** (the user's report aeb69ea7, #781: "Every time I play as black, I only get
   two heavies where most of the other armies get three or four"). The seat played no part. A mixed army's aim gave
   the remainder of the heavies, cavalry and artillery to artillery, and drew the heavies in a random order, so a

@@ -1407,6 +1407,65 @@ public sealed class GameServiceTest
         );
     }
 
+    [Fact]
+    public async Task Awaiting_WhenAGameWaitsForThePlayer_ListsItAsSavedWithoutReplayingIt()
+    {
+        // Arrange - report 989d89de: a game saved as waiting for Ada whose actions no longer replay; listed, it was
+        // read as saved, not replayed (the user: "The server should not have to play/replay games just to list them")
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store);
+        await store.Add(
+            Waiting("unreplayable", "ada", this._time.Now) with { Actions = [new PassAction(Second).Describe()] },
+            this._cancellation
+        );
+        // and one saved before who decides was kept, not yet summarized: replayed, the once
+        await store.Add(
+            Waiting("unsummarized", "ada", this._time.Now + FiveSeconds) with { IsOver = null, Deciding = null },
+            this._cancellation
+        );
+
+        // Act
+        ImmutableList<AwaitedGame> awaited = await service.Awaiting(new PlayerId("ada"), this._cancellation);
+
+        // Assert
+        Assert.Equal("unreplayable,unsummarized", string.Join(",", awaited.Select(game => game.Record.Id.Value)));
+    }
+
+    [Fact]
+    public async Task Claim_WhenTheGamesRulesNoLongerReplayIt_RefusesAsReadingItDoes()
+    {
+        // Arrange - an open seat at a game whose actions its rules no longer replay
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store);
+        await store.Add(
+            Waiting("unreplayable", "ada", this._time.Now) with { Actions = [new PassAction(Second).Describe()] },
+            this._cancellation
+        );
+
+        // Act
+        Task Claimed() => service.Claim(new GameId("unreplayable"), Second, this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<GameUnreplayableException>(Claimed);
+    }
+
+    [Fact]
+    public async Task Get_WhenTheGameIsReadAgainAtTheVersionSaved_GivesTheReplayKeptWithTheRecordRead()
+    {
+        // Arrange - saved, the game's replay is kept; read again, the same replay, its record the one read
+        GameId id = await this.CreateOpen();
+        GameSnapshot first = await this._service.Get(id, this._cancellation);
+
+        // Act
+        GameSnapshot again = await this._service.Get(id, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (true, first.Record.Version),
+            (ReferenceEquals(first.State, again.State), again.Record.Version)
+        );
+    }
+
     [Theory]
     [InlineData(true, TinyRules.RulesetId)]
     [InlineData(false, "retired")]
@@ -1965,7 +2024,8 @@ public sealed class GameServiceTest
             Waiting("unknown", "unknown", longAgo),
             Waiting("guest", "gone", longAgo) with { Controllers = [new HumanSeat("hash"), new OpenSeat()] },
             Waiting("retired", "gone", longAgo) with { RulesetId = "retired" },
-            Waiting("broken", "gone", longAgo) with { Actions = [new PassAction(Second).Describe()] },
+            // saved before who decides was kept, so replayed, and its rules no longer replay it
+            Waiting("broken", "gone", longAgo) with { Actions = [new PassAction(Second).Describe()], IsOver = null },
             Waiting("bot", "gone", longAgo) with { Controllers = [new BotSeat(FirstChoiceBot.BotId), new OpenSeat()] },
             Waiting("recent", "gone", now),
         ];
@@ -3355,7 +3415,7 @@ public sealed class GameServiceTest
             Waiting("person", "ada", longAgo) with { Controllers = [ada, bot], Deciding = First },
             Waiting("stale", "ada", longAgo) with { Controllers = [ada, bot], Deciding = Second },
             Waiting("open", "ada", longAgo) with { Controllers = [bot, new OpenSeat()], Deciding = First },
-            Waiting("unsummarized", "ada", longAgo) with { Controllers = [bot, ada] },
+            Waiting("unsummarized", "ada", longAgo) with { Controllers = [bot, ada], Deciding = null },
             Waiting("retired", "ada", longAgo) with
             {
                 Controllers = [bot, ada],
@@ -3406,6 +3466,7 @@ public sealed class GameServiceTest
         )
         {
             IsOver = false,
+            Deciding = First,
             LastChanged = changed,
         };
 

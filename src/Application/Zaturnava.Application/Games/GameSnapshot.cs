@@ -78,6 +78,52 @@ public sealed record GameSnapshot(
     }
 
     /// <summary>
+    /// The game <paramref name="after"/> describes, carried on from <paramref name="before"/>, the same game at fewer
+    /// actions: only the actions since applied to its state, the game never replayed from its start for a move (the
+    /// user, 2026-12-23: "Why can't the system just pick up the game's last state from a cache and move?"); the
+    /// face-off a person may call carried on the same way, from the board before and after each new action (the user:
+    /// "You just need to check the current state of the board"). Replayed from its start (<see cref="Of"/>) only if
+    /// its actions do not go on from <paramref name="before"/>'s, as a game saved by another host might not.
+    /// </summary>
+    public static GameSnapshot Continued([Required] GameSnapshot before, [Required] GameRecord after)
+    {
+        ImmutableList<ActionDescriptor> earlier = before.Record.Actions;
+        if (after.Actions.Count < earlier.Count
+            || earlier.Where((action, index) => !ReferenceEquals(action, after.Actions[index])).Any())
+        {
+            return Of(after, before.Rules);
+        }
+
+        bool isPausing = ScenarioStart.FaceOffPauseOf(after.Actions) is not null;
+        (Transition carried, FaceOffOpening? opening) = Enumerable
+            .Range(earlier.Count, after.Actions.Count - earlier.Count)
+            .Where(index => ScenarioStart.IsReplayed(after.Actions, index))
+            .Aggregate(
+                (Transition: new Transition(before.State, before.Events), Opening: before.FaceOffOpening),
+                (sofar, index) =>
+                {
+                    Transition next = Replayed(before.Rules, sofar.Transition, after.Actions[index]);
+                    FaceOffOpening? opened = isPausing
+                        ? FaceOffOpening.Next(
+                            before.Rules,
+                            after.Controllers,
+                            sofar.Opening,
+                            sofar.Transition.State,
+                            next.State,
+                            index
+                        )
+                        : null;
+                    return (next, opened);
+                }
+            );
+        ImmutableList<GameAction> legal = after.IsWaiting ? [] : before.Rules.LegalActions(carried.State);
+        return new GameSnapshot(after, before.Rules, carried.State, carried.Events, legal)
+        {
+            FaceOffOpening = opening,
+        };
+    }
+
+    /// <summary>
     /// The game replayed, as <see cref="Of"/> does; none, if its rules no longer replay it: an action no longer legal
     /// or no longer known, or a piece or square its rules no longer have, as when a game's armies change.
     /// </summary>
