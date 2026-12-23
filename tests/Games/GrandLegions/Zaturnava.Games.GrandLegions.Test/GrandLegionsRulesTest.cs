@@ -505,6 +505,43 @@ public sealed class GrandLegionsRulesTest
         Assert.Contains(new PromoteAction(new SeatId(0), edge, rook.Id), actions);
     }
 
+    [Theory]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition, "rook")]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition - 1, "")]
+    public void Apply_WhenAMinisterStepsBackOffTheFarEdge_KeepsItsPromotionFromTheEditionThatSaysSo(
+        int edition,
+        string expected
+    )
+    {
+        // Arrange - Black's Minister on the c-file's far end, a Yellow Rook held prisoner (open question Q4, answered
+        // 2026-12-23: "The opportunity for promotion should still be kept if a piece reaches the far end but steps
+        // away")
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = (int)Math.Sqrt(rules.Topology.Cells.Count);
+        CellId edge = new(((side - 1) * side) + 2);
+        Piece rook = new(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1));
+        GameState state = rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = new SeatId(0),
+            Position = Position.Empty
+                .Place(edge, new Piece(new PieceId(1), GrandLegionsPieces.Minister, new SeatId(0)))
+                .Place(new CellId(0), new Piece(new PieceId(3), GrandLegionsPieces.Rook, new SeatId(1))),
+            Prisoners = [new Prisoner(rook, new SeatId(0))],
+            Edition = edition,
+        };
+        MoveAction back = rules.LegalActions(state)
+            .OfType<MoveAction>()
+            .First(move => move.From == edge && move.To.Value / side == side - 2);
+
+        // Act
+        GameState moved = rules.Apply(state, back).State;
+
+        // Assert
+        Assert.Equal(expected, string.Join(',', rules.PromotionsOf(moved, back.To).Select(kind => kind.Value)));
+    }
+
     [Fact]
     public void Apply_WhenAShogiPawnIsPromotedIntoAHeldQueen_TheQueenIsAMercenary()
     {

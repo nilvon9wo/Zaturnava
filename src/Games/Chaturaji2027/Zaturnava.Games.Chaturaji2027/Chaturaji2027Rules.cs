@@ -80,6 +80,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public const int NewKingdomEdition = 33;
 
     /// <summary>
+    /// The edition from which a piece that has stood on the far edge keeps its chance to become a captured piece
+    /// wherever it goes, and a piece that has stood its turns on a throne keeps its promotion while taken, back on the
+    /// board after (open question Q4, answered 2026-12-23: "The opportunity for promotion should still be kept if a
+    /// piece reaches the far end but steps away", and, taken, "it makes sense that it would since the opportunity for
+    /// promotion reflects the piece's experience").
+    /// </summary>
+    public const int ExperienceEdition = 41;
+
+    /// <summary>
     /// How many rounds may pass with no piece taken before the game ends on points: fifty, each seat's fifty
     /// turns, as chess counts fifty moves (Stated 2026-11-06).
     /// </summary>
@@ -1551,7 +1560,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// highest-scoring first, then by owner, then by holder. In a game whose creator chose so
     /// (<see cref="GameState.PromotesAtSide"/>), on the edge to its right too, as its army faces (Stated 2026-11-13:
     /// "allowing infantry to be promoted when they get to the right side of the board"; Proposed: as at the far
-    /// edge, into a captured piece, its own promotion still at the far edge alone).
+    /// edge, into a captured piece, its own promotion still at the far edge alone). From
+    /// <see cref="ExperienceEdition"/> on, so may one that has stood there, wherever it is
+    /// (<see cref="GameState.FarEdgesReached"/>).
     /// </summary>
     private IEnumerable<PromoteAction> FarEdgePromotionsOf(
         GameState state,
@@ -1560,9 +1571,25 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         Piece piece,
         ImmutableList<Piece> pool
     ) =>
-        this._variant.IsPromotable(piece.Kind, state.Edition) && this.IsAtPromotingEdge(state, cell, piece)
+        this._variant.IsPromotable(piece.Kind, state.Edition)
+        && (this.IsAtPromotingEdge(state, cell, piece) || HasReachedFarEdge(state, piece))
             ? pool.Where(into => this.MayBecome(piece, into)).Select(into => new PromoteAction(seat, cell, into.Id))
             : [];
+
+    private static bool HasReachedFarEdge(GameState state, Piece piece) =>
+        state.Edition >= ExperienceEdition && state.FarEdgesReached.Contains(piece.Id);
+
+    /// <summary>
+    /// <paramref name="state"/>, the piece just moved counted among those that have reached the far edge
+    /// (<see cref="GameState.FarEdgesReached"/>) if its move started or ended where it may become a captured piece,
+    /// from <see cref="ExperienceEdition"/> on.
+    /// </summary>
+    private GameState Reached(GameState state, Piece mover, MoveAction move) =>
+        state.Edition >= ExperienceEdition
+        && this._variant.IsPromotable(mover.Kind, state.Edition)
+        && (this.IsAtPromotingEdge(state, move.From, mover) || this.IsAtPromotingEdge(state, move.To, mover))
+            ? state with { FarEdgesReached = state.FarEdgesReached.Add(mover.Id) }
+            : state;
 
     /// <summary>
     /// Whether the piece has nowhere forward left to go; or, in a game promoting at the side, nowhere to its right.
@@ -1947,6 +1974,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             Position = state.Position.Place(promote.Cell, becoming.Into),
             PromotionDue = null,
             PromotionsKept = becoming.State.PromotionsKept.Remove(pawn.Id),
+            FarEdgesReached = becoming.State.FarEdgesReached.Remove(pawn.Id),
         };
         Transition transition = this.Triumphed(
             new Transition(promoted, [new PiecePromoted(pawn, becoming.Into, promote.Cell, promote.Actor)]),
@@ -2051,6 +2079,22 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : this.EndTurnIfStuck(new Transition(opened, events.Add(new RollOffWon(leaders[0], highest))));
     }
 
+    /// <summary>
+    /// <paramref name="state"/> as though the piece just moved kept no promotion, from <see cref="ExperienceEdition"/>
+    /// on: so that the game waits on a promotion only where the move brought it, never on one the piece merely kept
+    /// (the user, 2026-12-23: "I shouldn't need to actively decline it every time -- I just need a way to see it is
+    /// promotable"; the board rings it, and picking it up offers it). Before, as it is.
+    /// </summary>
+    private static GameState Unkept(GameState state, Piece mover) =>
+        state.Edition >= ExperienceEdition
+            ? state with
+            {
+                PromotionsKept = state.PromotionsKept.Remove(mover.Id),
+                FarEdgesReached = state.FarEdgesReached.Remove(mover.Id),
+                ThroneTenure = state.ThroneTenure.Remove(mover.Id),
+            }
+            : state;
+
     private GameState NextToRollOff(GameState state, SeatId seat, ImmutableList<int> rolled) =>
         state with { DecidingSeat = seat, Dice = rolled, AwaitedDice = this.RollOffDie };
 
@@ -2060,7 +2104,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// jump, may go on jumping, with no die, while it can, or stop; a jump that goes on from one uses no die either.
     /// A piece just come to where it may leave the board may leave at once, with no die, or stay
     /// (<see cref="FleeOnArrivalEdition"/>); from <see cref="FreeFlightEdition"/> on, the game waits on that only if
-    /// the turn would end, the piece free to leave at any later point of the turn otherwise.
+    /// the turn would end, the piece free to leave at any later point of the turn otherwise. From
+    /// <see cref="ExperienceEdition"/> on, a promotion only kept never waits (<see cref="Unkept"/>).
     /// </summary>
     private Transition AfterMove(GameState state, MoveAction move)
     {
@@ -2070,9 +2115,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         GameState free = state with { Jumping = null };
         Transition moved = this._farming.Tallied(free, move, this.Moved(free, move));
         Transition unkept = state.Jumping is null ? this.WithoutDieFor(moved, mover.Kind) : moved;
-        Transition used = unkept with { State = this.Kept(unkept.State, mover, move) };
+        Transition used = unkept with { State = this.Reached(this.Kept(unkept.State, mover, move), mover, move) };
         GameState due = used.State with { PromotionDue = move.To };
-        bool isDue = this.PromotionsOf(due, move.Actor).Any(promotion => promotion.Cell == move.To);
+        bool isDue = this.PromotionsOf(Unkept(due, mover), move.Actor).Any(promotion => promotion.Cell == move.To);
         GameState jumping = used.State with { Jumping = move.To };
         bool goesOn = hasJumped && this.JumpsOn(jumping, move.To, move.Actor).Any();
         bool isArrived = this._flight.IsArrived(used.State, move.To)
@@ -2429,7 +2474,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <remarks>
     /// From <see cref="NewKingdomEdition"/> on, a piece that has stood its turns keeps them wherever it goes on
     /// the board (Stated 2026-12-22, open question Q4: "the promotion option should be kept even if/as/when the piece
-    /// steps off the throne as long as it qualified before it stepped off").
+    /// steps off the throne as long as it qualified before it stepped off"); and from <see cref="ExperienceEdition"/>
+    /// on, while taken too, so that it has them still when it is back on the board.
     /// </remarks>
     private ImmutableDictionary<PieceId, int> TenureAfterTurn(GameState state, SeatId ended) =>
         this._variant.FieldPromotion is not { } field
@@ -2447,6 +2493,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                                 ? 1
                                 : 0)
                     )),
+                .. state.ThroneTenure.Where(tenure => state.Edition >= ExperienceEdition
+                    && tenure.Value >= field.Turns
+                    && state.Prisoners.Any(prisoner => prisoner.Piece.Id == tenure.Key)
+                ),
             ];
 
     /// <summary>
