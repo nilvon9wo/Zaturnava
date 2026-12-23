@@ -89,6 +89,33 @@ public sealed class FieldPromotionTest
         );
     }
 
+    [Theory]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition, Turns, Turns)]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition, Turns - 1, 0)]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition - 1, Turns, 0)]
+    public void Apply_WhenAPieceThatStoodItsTurnsIsTaken_KeepsThemWhileHeldFromTheEditionThatSaysSo(
+        int edition,
+        int stood,
+        int kept
+    )
+    {
+        // Arrange - Black's Boat, having stood its turns on Red's throne, or a turn short, held by Red (open question
+        // Q4, answered 2026-12-23: the opportunity "reflects the piece's experience"); Black's turn ends
+        Piece boat = new(new PieceId(3), Chaturaji2027Pieces.Boat, Black);
+        GameState state = this.BlackDeciding(new CellId(0), Chaturaji2027Pieces.Pawn, 0) with
+        {
+            Prisoners = [new Prisoner(boat, Red)],
+            ThroneTenure = [new(boat.Id, stood)],
+            Edition = edition,
+        };
+
+        // Act
+        GameState passed = this._rules.Apply(state, new PassAction(Black)).State;
+
+        // Assert
+        Assert.Equal(kept, passed.ThroneTenure.GetValueOrDefault(boat.Id));
+    }
+
     [Fact]
     public void Apply_WhenAPiecePromotedInTheFieldStandsAnywhere_IsNotOfferedThePromotionAgain()
     {

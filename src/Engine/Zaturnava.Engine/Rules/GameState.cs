@@ -201,6 +201,14 @@ public sealed record GameState(
     public ImmutableHashSet<PieceId> PromotionsKept { get; init; } = [];
 
     /// <summary>
+    /// The pieces that have stood on the far edge, where they may become a captured piece, and so keep that wherever
+    /// they go, taken and back too (the user, 2026-12-23: "The opportunity for promotion should still be kept if a
+    /// piece reaches the far end but steps away"; it "reflects the piece's experience"); none, in a game whose rules
+    /// forget it.
+    /// </summary>
+    public ImmutableHashSet<PieceId> FarEdgesReached { get; init; } = [];
+
+    /// <summary>
     /// The cell of a piece part-way through a chain of jumps, jump by jump, which the deciding seat may jump on with,
     /// using no die, or stop; null if none.
     /// </summary>

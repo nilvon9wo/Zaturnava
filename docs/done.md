@@ -48,6 +48,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
   either colour; the Turkish Man promotes into the Turkish King alone, the diagonal Men never into it (the user:
   "like going from janitor to CEO"). *Proposed*: 74, not 80, as the Dragon King (78) takes more
   freely; measuring them in play is a backlog row.
+- **Q4, the far edge's promotion kept** (the user: "The opportunity for promotion should still be kept if a piece
+  reaches the far end but steps away"; taken first, "it makes sense that it would since the opportunity for
+  promotion reflects the piece's experience"). *Done* (edition 41): a piece that has stood on the far edge may
+  become a captured piece wherever it goes, taken and back too; a piece's throne turns are kept while it is taken.
+- **Q5, Desperation** (the user: "I don't think there should be a cap on how many are dealt"; the spec is the
+  user's comment on #722). Answered: built as that comment says; a backlog row.
+- **Q6, Tafl's complete encirclement** (the user: "as Copenhagen Hnefatafl"; the wall "a percentage of the pieces.
+  Maybe 50%?"; "only ... whether pieces are friends or enemies -- with berserkers counting for both"). Answered;
+  a backlog row. The last question, whether an ally's piece inside is taken, falls away: an ally is a friend, so
+  part of the wall, never inside.
 
 ## Asked 2026-12-22
 

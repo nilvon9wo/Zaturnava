@@ -2465,6 +2465,93 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Theory]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition, true)]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition - 1, false)]
+    public void Apply_WhenAPawnMovesToTheFarEdge_CountsItAmongThoseThatReachedItFromTheEditionThatSaysSo(
+        int edition,
+        bool isReached
+    )
+    {
+        // Arrange - open question Q4, answered 2026-12-23: the chance kept once the far edge is reached
+        GameState state = this.FarEdgeAhead() with { Edition = edition };
+
+        // Act
+        GameState moved = this._rules.Apply(state, new MoveAction(Black, Grid.CellAt(2, 6), Grid.CellAt(2, 7))).State;
+
+        // Assert
+        Assert.Equal(isReached, moved.FarEdgesReached.Contains(new PieceId(1)));
+    }
+
+    [Theory]
+    [InlineData("pawn", 2, 4, false, false)]
+    [InlineData("elephant", 2, 7, false, false)]
+    [InlineData("pawn", 7, 4, true, true)]
+    public void Apply_WhenAPieceMovesFromOrToAPromotingEdge_CountsItAmongThoseThatReachedItOnlyIfAPawn(
+        string kind,
+        int column,
+        int toRow,
+        bool promotesAtSide,
+        bool isReached
+    )
+    {
+        // Arrange - Black's piece moving a step up its file: a Pawn short of the far edge, an Elephant onto it, or a
+        // Pawn up the edge to its right in a game promoting there
+        GameState state = this.StateWith(
+            (Grid.CellAt(column, toRow - 1), Piece(1, new PieceKindId(kind), Black)),
+            (Grid.CellAt(5, 5), Piece(3, Chaturaji2027Pieces.Raja, Yellow))
+        ) with
+        {
+            Edition = Chaturaji2027Rules.ExperienceEdition,
+            PromotesAtSide = promotesAtSide,
+        };
+
+        // Act
+        GameState moved = this._rules.Apply(
+            state,
+            new MoveAction(Black, Grid.CellAt(column, toRow - 1), Grid.CellAt(column, toRow))
+        ).State;
+
+        // Assert
+        Assert.Equal(isReached, moved.FarEdgesReached.Contains(new PieceId(1)));
+    }
+
+    [Theory]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition, true)]
+    [InlineData(Chaturaji2027Rules.ExperienceEdition - 1, false)]
+    public void PromotionsOf_WhenAPawnOffTheFarEdgeHasReachedIt_IsEachKindCapturedFromTheEditionThatSaysSo(
+        int edition,
+        bool isOffered
+    )
+    {
+        // Arrange - Black's Pawn a step short of the far edge, back on the board after being taken there, say
+        GameState state = this.FarEdgeAhead() with { Edition = edition, FarEdgesReached = [new PieceId(1)] };
+
+        // Act
+        ImmutableList<PieceKindId> kinds = this._rules.PromotionsOf(state, Grid.CellAt(2, 6));
+
+        // Assert
+        Assert.Equal(isOffered, kinds.Contains(Chaturaji2027Pieces.Elephant));
+    }
+
+    [Fact]
+    public void Apply_WhenAPawnThatReachedTheFarEdgeIsPromoted_NoLongerCountsAmongThoseThatReachedIt()
+    {
+        // Arrange
+        GameState state = this.FarEdgeAhead() with
+        {
+            Edition = Chaturaji2027Rules.ExperienceEdition,
+            FarEdgesReached = [new PieceId(1)],
+        };
+
+        // Act
+        GameState promoted = this._rules.Apply(state, new PromoteAction(Black, Grid.CellAt(2, 6), new PieceId(11)))
+            .State;
+
+        // Assert
+        Assert.Empty(promoted.FarEdgesReached);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Apply_WhenAPromotionDueAfterADeliberateMoveIsDecided_ThePawnsTurnPasses(bool isPromoted)
