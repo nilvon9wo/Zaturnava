@@ -864,6 +864,81 @@ public sealed class ReportedBlundersTest
         Assert.Equal((true, false), (request.LegalActions.Contains(shutting), action == shutting));
     }
 
+    [Fact]
+    public void PlayableOf_WhenAHeavyPromotionOnlyForksItWithACheapPieceAnEnemyMovingLaterAttacks_KeepsIt()
+    {
+        // Arrange - the user's report ceaf381a, 2026-12-23, #771 (game 072e46e1, Grand Legions large): Yellow's
+        // Draughts man on Black's back row (3) may become Red's Manchu Chariot (57), worth 24; there Black's
+        // Grasshopper on 29 forks it with Red's Giraffe (25), worth 4, and Red moves before Black. Every promotion that
+        // raised the team's exposure at all counted attacked, and only light ones were left ("Why hasn't yellow moved
+        // its draught man into the promotion zone and promoted to a heavy?")
+        (IRulesApplying rules, GameState state) = PromotingRow();
+        DecisionRequest request = new(rules, state, Yellow, rules.LegalActions(state));
+        PromoteAction chariot = new(Yellow, new CellId(3), new PieceId(57));
+        Assert.True(
+            Careful.Exposure(request, rules.ApplyLegal(state, chariot).State) > Careful.Exposure(request, state)
+        );
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.Contains(chariot, playable);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Sage_WhenItsManMayReachTheBackRowAndBecomeAnAllysHeavy_TakesItThere(int seed)
+    {
+        // Arrange - the same game, Yellow to move before its roll: the man on 14 may step to 3 and promote
+        (IRulesApplying rules, GameState state) = Replayed(
+            "072e46e1.json",
+            (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "1"
+        );
+        DecisionRequest request = new(rules, state, Yellow, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new SageBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(new MoveAction(Yellow, new CellId(14), new CellId(3)), action);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Tactician_WhenItsManMayReachTheBackRowAndBecomeAnAllysHeavy_TakesItThereRatherThanRoll(int seed)
+    {
+        // Arrange - the same position, as Tactician, Yellow, had it: it rolled, threw 4 and 2, and the man could not
+        // move (a sure good move beats a roll: the user, 2026-12-03, on #434)
+        (IRulesApplying rules, GameState state) = Replayed(
+            "072e46e1.json",
+            (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "1"
+        );
+        DecisionRequest request = new(rules, state, Yellow, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new TacticianBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(new MoveAction(Yellow, new CellId(14), new CellId(3)), action);
+    }
+
+    /// <summary>
+    /// Report ceaf381a's game, Yellow's Draughts man just stepped from 14 to Black's back row, 3, where it may promote.
+    /// </summary>
+    private static (IRulesApplying Rules, GameState State) PromotingRow()
+    {
+        (IRulesApplying rules, GameState state) = Replayed(
+            "072e46e1.json",
+            (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "1"
+        );
+        return (rules, rules.ApplyLegal(state, new MoveAction(Yellow, new CellId(14), new CellId(3))).State);
+    }
+
     /// <summary>In report 8f7b5d77's game, the state without Yellow's Pawn on 42.</summary>
     private static GameState WithoutYellowsPawn(GameState state) =>
         state with { Position = new Position(state.Position.Occupants.Remove(new CellId(42))) };

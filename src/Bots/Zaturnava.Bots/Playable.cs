@@ -238,12 +238,18 @@ internal static class Playable
         Piece promoted = after.Position.PieceAt(promotion.Cell)!;
         int moves = turns.GetValueOrDefault(promoted.Owner, int.MaxValue);
         // but a leader by any enemy at all, a leader lost costing its army (the designer's case of 2026-11-25: a Pawn
-        // promoted into an ally's Raja under attack, taken at once); or as the bot counts what an enemy could win
+        // promoted into an ally's Raja under attack, taken at once); or as the bot counts what an enemy could win, if
+        // that is as much as the promotion gains: a heavy forked with a cheap piece, the cheap one lost, is no
+        // promotion won (the user's report ceaf381a, 2026-12-23, #771: Yellow's man would not become Red's Manchu
+        // Chariot, 24, forked by Black's Grasshopper with Red's Giraffe, 4, which Red moves before Black)
+        int risen = Careful.Exposure(request, after) - Careful.Exposure(request, request.State);
+        Piece pawn = request.State.Position.PieceAt(promotion.Cell)!;
         bool isAttacked = Careful.AttacksBy(request, after, isAllied: false)[promotion.Cell]
                 .Any(attack => request.Rules.IsLeader(promoted.Kind)
                     || turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue) < moves
                 )
-            || Careful.Exposure(request, after) > Careful.Exposure(request, request.State);
+            || (risen > 0
+                && risen >= request.Rules.KeepingWorthOf(promoted.Kind) - request.Rules.KeepingWorthOf(pawn.Kind));
         return new(!before.IsSubsetOf(then), then.Count - before.Count, enemies, reach.Count - reached, isAttacked)
         {
             Leaders = LedOf(request, after).Count - LedOf(request, request.State).Count,

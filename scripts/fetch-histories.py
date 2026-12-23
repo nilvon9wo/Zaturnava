@@ -3,7 +3,8 @@
     py -3 scripts/fetch-histories.py [--server https://zaturnava.runasp.net/] [--out artifacts/blunders/histories.json]
                                      [--most N]
     py -3 scripts/fetch-histories.py --game GAME_ID       (one game, finished or not)
-    py -3 scripts/fetch-histories.py --report REPORT_ID   (a bug report, and its game)
+    py -3 scripts/fetch-histories.py --report REPORT_ID [--test-history]
+                                                          (a bug report, and its game; for the bots' tests too)
     py -3 scripts/fetch-histories.py --reports            (every bug report, and each one's game)
 
 Writes every finished game's history as one JSON array: the finished games listed a page at a time (api/games), each
@@ -29,6 +30,8 @@ import urllib.request
 PAGE_SIZE = 100
 # Seconds between requests, so that a long fetch stays well within the server's limits.
 PAUSE = 0.25
+# Where the bots' tests keep reported games (ReportedBlundersTest).
+TEST_HISTORIES = os.path.join("tests", "Bots", "Zaturnava.Bots.Test", "Histories")
 
 
 def fetched(server, path):
@@ -52,8 +55,10 @@ def written(path, value):
     return path
 
 
-def save_report(server, folder, report):
-    """The report, and its game's history cut to the point it was sent at, beside it."""
+def save_report(server, folder, report, for_tests=False):
+    """The report, and its game's history cut to the point it was sent at, beside it; with `for_tests`, that history
+    also as the bots' tests keep a reported game (Histories/GAME8.json, one compact object, or GAME8-REPORT8.json if the
+    game is kept already), to pin the blunder with a test on the real position."""
     written(os.path.join(folder, report["id"] + ".report.json"), report)
     try:
         history = fetched(server, f"api/games/{report['gameId']}/history")
@@ -63,6 +68,14 @@ def save_report(server, folder, report):
     history["actions"] = history["actions"][: report["actions"]]
     path = written(os.path.join(folder, report["id"] + ".game.json"), [history])
     print(f"{report['id'][:8]} {report['description'][:70]!r}: game {report['gameId'][:8]}, to {path}")
+    if for_tests:
+        kept = os.path.join(TEST_HISTORIES, report["gameId"][:8] + ".json")
+        if os.path.exists(kept):
+            # another report of the same game is kept there, cut elsewhere, and tests replay it
+            kept = os.path.join(TEST_HISTORIES, f"{report['gameId'][:8]}-{report['id'][:8]}.json")
+        with open(kept, "w", encoding="utf-8") as out:
+            json.dump(history, out, separators=(",", ":"))
+        print(f"  and for the bots' tests, to {kept}")
 
 
 def main():
@@ -73,6 +86,8 @@ def main():
     parser.add_argument("--report")
     parser.add_argument("--reports", action="store_true")
     parser.add_argument("--most", type=int, help="only the newest so many finished games")
+    parser.add_argument("--test-history", action="store_true",
+                        help="with --report, keep its game for the bots' tests too")
     arguments = parser.parse_args()
     folder = os.path.join("artifacts", "reports")
     if arguments.reports:
@@ -82,7 +97,8 @@ def main():
             save_report(arguments.server, folder, report)
         return
     if arguments.report:
-        save_report(arguments.server, folder, fetched(arguments.server, f"api/bug-reports/{arguments.report}"))
+        save_report(arguments.server, folder, fetched(arguments.server, f"api/bug-reports/{arguments.report}"),
+                    arguments.test_history)
         return
     if arguments.game:
         history = fetched(arguments.server, f"api/games/{arguments.game}/history")

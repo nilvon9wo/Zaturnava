@@ -8,6 +8,17 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **A heavy promotion vetoed by a small fork** (the user's report ceaf381a, #771, game 072e46e1, Grand Legions large:
+  "Why hasn't yellow moved its draught man into the promotion zone and promoted to a heavy?"). At action 387, Yellow's
+  Draughts man (converted from Black) could step 14 to 3, Black's back row, and promote into Red's captured Manchu
+  Chariot, worth 24. Tactician rolled instead, threw 4 and 2, and the man could not move; Sage moved a Courtier. Why:
+  `Use.IsTimely` counted any rise in the team's exposure as the promoted piece attacked; on 3 the Chariot stands
+  forked with Red's Giraffe, worth 4, by Black's Grasshopper, and Red moves before Black, so the exposure rose from 7
+  to 10 and the Chariot was dropped, only light promotions left. *Done*: a rise counts only if it is at least what
+  the promotion gains (the promoted piece's worth less the promoting piece's); a promoted piece an enemy moving first
+  attacks still counts attacked, as before. Sage and Tactician both now step the man to 3 (three seeds each); tests
+  in `ReportedBlundersTest` on the real game (Histories/072e46e1.json, kept with `fetch-histories.py --report ID
+  --test-history`, new).
 - **No Raja in Grand Legions** (the user's report 0a266207, #766: "there is no 'Raja' in Grand Legions"). *Done*: the
   log, the retire button and the retired-team endings name the ruleset's one kind of leader if it has one, the Raja,
   else say "leader"; a throne entered or taken on names the piece itself.
