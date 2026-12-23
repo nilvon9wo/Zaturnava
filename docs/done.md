@@ -52,6 +52,8 @@ only in part, what is left is in the backlog, and its history here. The playtest
   reaches the far end but steps away"; taken first, "it makes sense that it would since the opportunity for
   promotion reflects the piece's experience"). *Done* (edition 41): a piece that has stood on the far edge may
   become a captured piece wherever it goes, taken and back too; a piece's throne turns are kept while it is taken.
+  A kept promotion no longer stops the turn after each move (the user: "I shouldn't need to actively decline it
+  every time"): the board already rings a promotable piece, and picking it up offers its promotions.
 - **Q5, Desperation** (the user: "I don't think there should be a cap on how many are dealt"; the spec is the
   user's comment on #722). Answered: built as that comment says; a backlog row.
 - **Q6, Tafl's complete encirclement** (the user: "as Copenhagen Hnefatafl"; the wall "a percentage of the pieces.

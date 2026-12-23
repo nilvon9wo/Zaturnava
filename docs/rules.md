@@ -538,7 +538,12 @@ available (via a future capture, by anyone).
   while taken, back on the board after: "The opportunity for promotion should
   still be kept if a piece reaches the far end but steps away"; "the
   opportunity for promotion reflects the piece's experience". So does a
-  piece that has stood its turns on a throne keep them while taken.
+  piece that has stood its turns on a throne keep them while taken. A
+  promotion only kept never stops the turn: the game waits on a promotion
+  only where a move has just brought the piece; a kept one waits on the board,
+  the piece ringed, until its player picks the piece up and promotes it ("I
+  shouldn't need to actively decline it every time -- I just need a way to see
+  it is promotable").
 - **[toggle: `promotion.pawns`]** — Default: `otherArmies`. A Pawn may be
   promoted into another army's captured Pawn, which then moves the way its
   own army faces (and may reach another edge, and be promoted again);

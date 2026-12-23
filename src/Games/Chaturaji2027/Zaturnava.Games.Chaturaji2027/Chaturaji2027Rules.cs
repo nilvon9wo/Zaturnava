@@ -2079,6 +2079,22 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             : this.EndTurnIfStuck(new Transition(opened, events.Add(new RollOffWon(leaders[0], highest))));
     }
 
+    /// <summary>
+    /// <paramref name="state"/> as though the piece just moved kept no promotion, from <see cref="ExperienceEdition"/>
+    /// on: so that the game waits on a promotion only where the move brought it, never on one the piece merely kept
+    /// (the user, 2026-12-23: "I shouldn't need to actively decline it every time -- I just need a way to see it is
+    /// promotable"; the board rings it, and picking it up offers it). Before, as it is.
+    /// </summary>
+    private static GameState Unkept(GameState state, Piece mover) =>
+        state.Edition >= ExperienceEdition
+            ? state with
+            {
+                PromotionsKept = state.PromotionsKept.Remove(mover.Id),
+                FarEdgesReached = state.FarEdgesReached.Remove(mover.Id),
+                ThroneTenure = state.ThroneTenure.Remove(mover.Id),
+            }
+            : state;
+
     private GameState NextToRollOff(GameState state, SeatId seat, ImmutableList<int> rolled) =>
         state with { DecidingSeat = seat, Dice = rolled, AwaitedDice = this.RollOffDie };
 
@@ -2088,7 +2104,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// jump, may go on jumping, with no die, while it can, or stop; a jump that goes on from one uses no die either.
     /// A piece just come to where it may leave the board may leave at once, with no die, or stay
     /// (<see cref="FleeOnArrivalEdition"/>); from <see cref="FreeFlightEdition"/> on, the game waits on that only if
-    /// the turn would end, the piece free to leave at any later point of the turn otherwise.
+    /// the turn would end, the piece free to leave at any later point of the turn otherwise. From
+    /// <see cref="ExperienceEdition"/> on, a promotion only kept never waits (<see cref="Unkept"/>).
     /// </summary>
     private Transition AfterMove(GameState state, MoveAction move)
     {
@@ -2100,7 +2117,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         Transition unkept = state.Jumping is null ? this.WithoutDieFor(moved, mover.Kind) : moved;
         Transition used = unkept with { State = this.Reached(this.Kept(unkept.State, mover, move), mover, move) };
         GameState due = used.State with { PromotionDue = move.To };
-        bool isDue = this.PromotionsOf(due, move.Actor).Any(promotion => promotion.Cell == move.To);
+        bool isDue = this.PromotionsOf(Unkept(due, mover), move.Actor).Any(promotion => promotion.Cell == move.To);
         GameState jumping = used.State with { Jumping = move.To };
         bool goesOn = hasJumped && this.JumpsOn(jumping, move.To, move.Actor).Any();
         bool isArrived = this._flight.IsArrived(used.State, move.To)
