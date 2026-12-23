@@ -109,7 +109,7 @@ public sealed class GrandLegionsPiecesTest
 
         // Assert
         Assert.Equal(
-            "bishop:Bishop,cannon:Cannon,checker:Checker,elephant:Elephant,king:King,pawn:Pawn,rook:Rook,"
+            "bishop:Bishop,cannon:Cannon,checker:Man,elephant:Elephant,king:King,pawn:Pawn,rook:Rook,"
                 + "star:Fairy/General/Gold/Silver,sword:Soldier",
             string.Join(
                 ',',

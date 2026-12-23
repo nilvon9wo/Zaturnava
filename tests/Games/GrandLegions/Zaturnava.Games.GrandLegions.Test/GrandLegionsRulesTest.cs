@@ -1356,7 +1356,7 @@ public sealed class GrandLegionsRulesTest
     {
         // Arrange - the user's issue #742: "Ordinary checker men should be permitted to capture enemy pieces both
         // forward and backward", "Ordinary movement remains forward-only"; then, 2026-12-23, one of each sort, the
-        // Checker (Draughts) jumping backward, the Checker (Checkers) not. On the small board, Black's Checker on c3,
+        // Man (Draughts) jumping backward, the Man (Checkers) not. On the small board, Black's Man on c3,
         // Yellow's Rook behind it on b2, a1 empty beyond
         const int edition = GrandLegionsPieces.DraughtsAdded;
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);

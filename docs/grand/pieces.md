@@ -231,8 +231,8 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Advisor (Xiangqi) | One square diagonally | Area: its 3 × 3 palace | — | 2 | — / 5 |
 | Courier | One square in any direction | — | — | 9 | — / — |
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
-| Checker (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward (backward too from edition 35 till 38, as the Checker (Draughts); the Man till 39) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 4 | — / — |
-| Checker (Draughts) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward or backward (from edition 39) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 5 | — / — |
+| Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward (backward too from edition 35 till 38, as the Man (Draughts)) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 4 | — / — |
+| Man (Draughts) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward or backward (from edition 39) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 5 | — / — |
 | Witness | One square in any direction; never takes | — | [Conversion, one piece each way](#the-witness) | 8 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
@@ -325,15 +325,13 @@ Four pieces, rows 41 to 44 of the sheet (added by the designer, 2026-11-13; the 
 by the program's rules, *Proposed*), come from Checkers and Tafl and take in ways no other piece does.
 
 **Two of each** (*Stated*, the user, 2026-12-23: "rather than complete replacing the old checker pieces with more
-power pieces ... we actually want to suppliment them"). From [edition 39](#editions), Checkers has two Checkers and
-two Kings: the Checker (Checkers), core, and King (Checkers), cheap, as English Checkers has them; and the Checker
-(Draughts) and King (Draughts), both strong, as International Draughts has them, which the Checkers pieces were from
-edition 35 till 38. Either Checker promotes into either King, its player choosing; a flying King strikes further, but
-is a dearer piece to lose. Palamedes, the Checkers purist, may be dealt all four. The Checker (Checkers) was the Man
-till edition 39, renamed (*Stated*, the user, 2026-12-23: "a terrible name for the piece, from racist connotations to
-confusion when our players are black, green, yellow, and red"); its key, `man`, stays, so that games kept still read.
+power pieces ... we actually want to suppliment them"). From [edition 39](#editions), Checkers has two Men and two
+Kings: the Man (Checkers), core, and King (Checkers), cheap, as English Checkers has them; and the Man (Draughts) and
+King (Draughts), both strong, as International Draughts has them, which the Checkers pieces were from edition 35 till
+38. Either Man promotes into either King, its player choosing; a flying King strikes further, but is a dearer piece
+to lose. Palamedes, the Checkers purist, may be dealt all four.
 
-**Jumping** (the Kings and the Checkers). The piece takes a piece next to it, diagonally, by jumping over it
+**Jumping** (the Kings and the Men). The piece takes a piece next to it, diagonally, by jumping over it
 to the empty cell just beyond; from there it may jump again, as often as it can. *Proposed*:
 
 - nothing forces a capture (*Stated*, 2026-11-13): the piece may stop after any jump; it need not take all it
@@ -345,9 +343,9 @@ to the empty cell just beyond; from there it may jump again, as often as it can.
 - before edition 6, a chain was one move, ending wherever it may stop: of the chains that end on the same
   cell, the one that takes the most was played (the first found, among those that take as many); a chain may
   not end where it began;
-- the Checker (Draughts) jumps either way diagonally, forward or backward, though it steps only forward (*Stated*,
+- the Man (Draughts) jumps either way diagonally, forward or backward, though it steps only forward (*Stated*,
   the user's issue #742, 2026-12-22: "Ordinary checker men should be permitted to capture enemy pieces both forward
-  and backward", "Ordinary movement remains forward-only"); the Checker (Checkers) only forward, as it steps, but
+  and backward", "Ordinary movement remains forward-only"); the Man (Checkers) only forward, as it steps, but
   from [edition 35](#editions) till 38 either way.
 
 **Flying** (the Draughts King; the Checkers King from edition 35 till 38; *Stated*, issue #742: "Checker kings
@@ -424,15 +422,14 @@ Their values, by the sheet's columns:
 | King (Tafl) | 60 | 14 | 0 | +4 | −10 | 68 |
 | King (Checkers) | 60 | 4 | 0 | +5 | −6 | 63 |
 | King (Draughts) | 60 | 13 | 0 | +5 | −6 | 72 |
-| Checker (Checkers) | 0 | 2 | 1 | +4 | −3 | 4 |
-| Checker (Draughts) | 0 | 2 | 1 | +5 | −3 | 5 |
+| Man (Checkers) | 0 | 2 | 1 | +4 | −3 | 4 |
+| Man (Draughts) | 0 | 2 | 1 | +5 | −3 | 5 |
 | Swede | 0 | 14 | 0 | +4 | −11 | 7 |
 
 The limits are those [measured in play](#the-tafl-and-checkers-prices-measured), from edition 26; the reasoning below
 gave the ones before it. From edition 35 (*Proposed*, issue #742), the flying King reaches as the Bishop does, 13
 cells, not 4: 72, 63 before; the Man jumping backward too, +5 for its powers, not +4: 5, 4 before. From edition 39
-those are the King and Checker (Draughts), and the King and Checker (Checkers), the Man before, are priced as before
-35 again.
+those are the King and Man (Draughts), and the King and Man (Checkers) are priced as before 35 again.
 
 The Draughts King's tier comes from that price, not the other way round (*Proposed*; the user, 2026-12-23: "evaluate
 whether that makes sense if the piece is given a price which represents its abilities -- which we still need to
@@ -441,9 +438,9 @@ colour (−1) and its taking only by jumping (−1). At 72 it is dearer than any
 cheapest of the strong (72 to 78), just below the Abbot (74), which also slides diagonally on one colour, never
 taking but converting. Part of its −6 was measured on the stepping King, not the flying one; until the Draughts King
 is measured in play itself, its price, and so its tier, is a reasoned guess (backlog: Checkers: measure the Draughts
-pieces). Each Checker is tiered by its price too (*Stated*, the user, 2026-12-23: "If we are keeping checks man at
-4, it should stay core. If draughts man is 5, it should be stong ... to keep pricing and tiers consistent"): the
-Checker (Checkers), 4, core, as the other core infantry; the Checker (Draughts), 5, strong, beside the Minister (5).
+pieces). Each Man is tiered by its price too (*Stated*, the user, 2026-12-23: "If we are keeping checks man at 4, it
+should stay core. If draughts man is 5, it should be stong ... to keep pricing and tiers consistent"): the Man
+(Checkers), 4, core, as the other core infantry; the Man (Draughts), 5, strong, beside the Minister (5).
 
 - Reach counts the cells a piece moves to or takes on. A jump takes on the cell next to the jumper, which its
   step reaches already, so a jump adds no reach.
@@ -453,7 +450,7 @@ Checker (Checkers), 4, core, as the other core infantry; the Checker (Draughts),
 - Limits: a Checkers piece keeps to one colour (−1, [Binding](#binding)) and takes only by jumping, which
   needs the cell beyond empty (−1). A custodian captures by custody, which needs a second piece. That costs
   what taking only by hopping costs the Xiangqi Cannon (−4).
-- The Man may promote into the Checkers King (from edition 39 either Checker into either King), a leader, but with no
+- The Man may promote into the Checkers King (from edition 39 either Man into either King), a leader, but with no
   [leader promotion bonus](#leader-promotion-bonus). Its [premium](#promotion-premium) is what the King does
   more (67, less a leader's 60, less its own 4: 3) over 8: none. Before 2026-11-28, the 63 promotion would gain
   (67 less 4), over 7 rows: 9, and a value of 13.
@@ -715,9 +712,8 @@ the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn strong, co
 [roadmap](roadmap.md)); a game of an earlier edition deals core and outliers as it did. From edition 35, the Man
 jumps backward too and the Checkers King flies ([above](#jumping-and-custody)), priced 5 and 72; a game of an earlier
 edition moves and prices them as it did (a piece whose moves changed keeps its old moves for such a game). From
-edition 39, those moves and prices are the Checker's and King's (Draughts), new pieces, both strong; the Man,
-renamed the Checker (Checkers), and the Checkers King move, are priced and are tiered as before 35 again, the Checker
-core, the King cheap, and either Checker
+edition 39, those moves and prices are the Man's and King's (Draughts), new pieces, both strong; the Man and King
+(Checkers) move, are priced and are tiered as before 35 again, the Man core, the King cheap, and either Man
 promotes into either King; a game of editions 35 to 38 moves, prices and deals them as it did.
 
 ### Mercenaries' prices

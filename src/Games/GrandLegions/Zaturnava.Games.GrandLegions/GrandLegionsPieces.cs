@@ -422,10 +422,9 @@ public static class GrandLegionsPieces
         // DraughtsAdded, as the Draughts Man does since.
         Piece(
                 Man,
-                // the Man till DraughtsAdded; renamed, as "Black Man" named a piece of a seat called Black (the
-                // user, 2026-12-23: "a terrible name for the piece, from racist connotations to confusion when our
-                // players are black, green, yellow, and red"); its key stays, so that games kept still read
-                "Checker (Checkers)",
+                // the Man till DraughtsAdded, then told from the Man (Draughts) by its game (the user, 2026-12-23:
+                // "Use "Man (Checkers)" and "Man (Draughts)""); its key stays, so that games kept still read
+                "Man (Checkers)",
                 Infantry,
                 Checkers,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
@@ -492,7 +491,7 @@ public static class GrandLegionsPieces
         // they were.
         Piece(
                 DraughtsMan,
-                "Checker (Draughts)",
+                "Man (Draughts)",
                 Infantry,
                 Checkers,
                 Step(DirectionSets.ForwardDiagonals).MoveOnly(),
@@ -640,7 +639,7 @@ public static class GrandLegionsPieces
             .Add(JanggiCannon, "CJ")
             .Add(Grasshopper, "G")
             .Add(CheckersKing, "KC")
-            .Add(Man, "CC")
+            .Add(Man, "Ma")
             .Add(TaflKing, "KT")
             .Add(Swede, "Sw")
             .Add(BerolinaPawn, "Be")
@@ -656,7 +655,7 @@ public static class GrandLegionsPieces
             .Add(ShogiKing, "KS")
             .Add(JanggiChariot, "ChJ")
             .Add(Witness, "Wi")
-            .Add(DraughtsMan, "CD")
+            .Add(DraughtsMan, "MD")
             .Add(DraughtsKing, "KD");
 
     /// <summary>

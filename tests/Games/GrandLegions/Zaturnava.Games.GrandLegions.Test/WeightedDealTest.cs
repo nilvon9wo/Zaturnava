@@ -206,8 +206,8 @@ public sealed class WeightedDealTest
     {
         // Arrange - the user, 2026-12-20: "let's go ahead and make Cannon (X) strong instead of 'core'"; "Why is
         // Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?"; the
-        // Checkers and Draughts pieces each tiered by its price, the Draughts King 72 and Checker 5 strong, the
-        // Checker (Checkers) 4 core, the Checkers King 63 cheap (the user, 2026-12-23: "to keep pricing and tiers
+        // Checkers and Draughts pieces each tiered by its price, the Draughts King 72 and Man 5 strong, the
+        // Man (Checkers) 4 core, the Checkers King 63 cheap (the user, 2026-12-23: "to keep pricing and tiers
         // consistent")
         // Act
         DealingTier? tier = QuickArmy.TierAt(edition, new PieceKindId(piece));
