@@ -40,6 +40,12 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
     /// </summary>
     public const int ShieldwallEdition = 37;
 
+    /// <summary>
+    /// The edition from which a move takes a group of enemy pieces it completely encircles, as Copenhagen Hnefatafl
+    /// (the user's issue #741, §4, and open question Q6, answered 2026-12-23). None before.
+    /// </summary>
+    public const int EnclosureEdition = 43;
+
     private static readonly ImmutableList<Direction> Orthogonal = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
 
     private readonly SquareGridTopology _grid = grid;
@@ -124,6 +130,97 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
                     .Distinct(),
             ]
             : [];
+
+    /// <summary>
+    /// The cells of the pieces a move to <paramref name="cell"/> takes by complete encirclement
+    /// (<see cref="EnclosureEdition"/>), as Copenhagen Hnefatafl's: each region next to it, of empty cells and pieces
+    /// <paramref name="isEnemy"/> allows, from which no orthogonal route through such cells reaches a cell on the
+    /// board's edge (so the edge is never part of the wall), walled by the other pieces, friends, at least half of them
+    /// custodians; every piece in it <paramref name="isTaken"/> allows. A piece <paramref name="isBerserk"/> allows
+    /// counts both ways (the user, 2026-12-23: "berserkers counting for both"): it walls in any enemy, and is taken
+    /// itself, enclosed in its own region.
+    /// </summary>
+    public ImmutableList<CellId> EnclosedBy(
+        Position position,
+        CellId cell,
+        Func<Piece, bool> isEnemy,
+        Func<Piece, bool> isBerserk,
+        Func<Piece, bool> isTaken
+    )
+    {
+        bool IsOpen(CellId at) =>
+            position.PieceAt(at) is not { } piece || (isEnemy(piece) && !isBerserk(piece));
+        HashSet<CellId> seen = [cell];
+        List<CellId> taken = [];
+        foreach (CellId start in this.NeighboursOf(cell))
+        {
+            Piece? first = position.PieceAt(start);
+            bool isSeed = first is null ? IsOpen(start) : isEnemy(first) || isBerserk(first);
+            if (seen.Contains(start) || !isSeed)
+            {
+                continue;
+            }
+
+            ImmutableList<CellId> region = this.RegionFrom(start, IsOpen);
+            seen.UnionWith(region);
+            if (region.Any(this.IsOnEdge) || !this.IsWalled(position, region))
+            {
+                continue;
+            }
+
+            taken.AddRange(region.Where(each => position.PieceAt(each) is { } piece && isTaken(piece)));
+        }
+
+        return [.. taken.Distinct()];
+    }
+
+    /// <summary>
+    /// The cells reached from <paramref name="start"/> orthogonally through those <paramref name="isOpen"/> allows,
+    /// <paramref name="start"/> among them whatever it holds.
+    /// </summary>
+    private ImmutableList<CellId> RegionFrom(CellId start, Func<CellId, bool> isOpen)
+    {
+        HashSet<CellId> reached = [start];
+        Queue<CellId> next = new([start]);
+        while (next.TryDequeue(out CellId at))
+        {
+            foreach (CellId step in this.NeighboursOf(at))
+            {
+                if (isOpen(step) && reached.Add(step))
+                {
+                    next.Enqueue(step);
+                }
+            }
+        }
+
+        return [.. reached];
+    }
+
+    /// <summary>
+    /// Whether the pieces about <paramref name="region"/>, each a friend or berserk as it does not let the region
+    /// through, wall it in: at least half of them custodians (the user, 2026-12-23: "Maybe 50%?").
+    /// </summary>
+    private bool IsWalled(Position position, ImmutableList<CellId> region)
+    {
+        ImmutableHashSet<CellId> inside = [.. region];
+        ImmutableList<Piece> wall =
+        [
+            .. region
+                .SelectMany(this.NeighboursOf)
+                .Where(each => !inside.Contains(each))
+                .Distinct()
+                .Select(position.PieceAt)
+                .OfType<Piece>(),
+        ];
+        return 2 * wall.Count(piece => this._custodians.Contains(piece.Kind)) >= wall.Count;
+    }
+
+    /// <summary>The cell's orthogonal neighbours on the board.</summary>
+    private ImmutableList<CellId> NeighboursOf(CellId cell) =>
+        [.. Orthogonal.Select(way => this._grid.Step(cell, way)).OfType<CellId>()];
+
+    /// <summary>Whether the cell is on the board's edge: off it on one side at least.</summary>
+    private bool IsOnEdge(CellId cell) => Orthogonal.Any(way => this._grid.Step(cell, way) is null);
 
     /// <summary>
     /// The cells on the edge facing <paramref name="inward"/> from which a wall the piece on <paramref name="cell"/>

@@ -420,6 +420,17 @@ itself. It uses a die that moves its kind, or is the turn's move without dice; e
 most, so two dice may execute twice by two pieces. It is never automatic. A new action, `execute`, names the piece
 acting (`cell`) and the enemy (`target`).
 
+**Complete encirclement**, from edition 43 (*Stated*, issue #741, §4, and open question Q6, 2026-12-23: "as
+Copenhagen Hnefatafl"). After a move, and after what custody and a shieldwall take in it, each region next to the
+piece that moved is looked at: its empty cells and the pieces of the mover's enemies, joined orthogonally. If no
+route through the region reaches a cell on the board's edge, the edge never part of the wall, and at least half the
+pieces walling it in are custodians (the user: "Maybe 50%?"), every enemy piece in it is taken at once, by the
+mover's player, as the move's own capture; no action is spent. The wall is the pieces of the mover's team; only
+friend and enemy count, a berserk custodian "counting for both": it walls in anyone's enemies, and is itself taken
+in a region it is enclosed in (*Proposed*, as the user's "berserkers counting for both"). Any piece of the team may
+close the wall, as any may close on a custodian; it looks only at the regions next to the piece that moved, as only
+that move can have closed one.
+
 **Berserk**, from edition 8 (*Stated*, B7): while an enemy holds the custodian's throne, it captures any piece,
 friend or foe, held so between it and any other piece.
 

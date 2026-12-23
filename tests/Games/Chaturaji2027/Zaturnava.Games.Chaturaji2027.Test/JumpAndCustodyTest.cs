@@ -483,6 +483,111 @@ public sealed class JumpAndCustodyTest
         Assert.Equal(expected, Captured(transition));
     }
 
+    [Theory]
+    [InlineData("half", 43, "6,7")]
+    [InlineData("half", 42, "")]
+    [InlineData("fewer than half", 43, "")]
+    [InlineData("gap", 43, "")]
+    [InlineData("empty inside", 43, "6")]
+    [InlineData("on the edge", 43, "")]
+    [InlineData("boat", 43, "6,7")]
+    [InlineData("no custodian", 43, "")]
+    [InlineData("mover on the edge", 43, "6,7")]
+    public void Apply_WhenAMoveCompletelyEncirclesAGroup_TakesItFromTheEditionIfHalfTheWallAreCustodians(
+        string wall,
+        int edition,
+        string expected
+    )
+    {
+        // Arrange - the user's issue #741, §4, as Copenhagen Hnefatafl (Q6, 2026-12-23): no route through empty cells
+        // and enemies reaches the board's edge, the wall at least half custodians. Yellow's Horses on d4 and d5,
+        // walled by Black's Elephants on d6 and c4, its Pawns on c5, e4 and e5, the Elephant going d1 to d3: three of
+        // six custodians; or d6 a Pawn, two of six; or no Pawn on e5; or d5 empty; or the Horses on a4 and b4, walled
+        // on a3, b3, a5 and b5, the Elephant going c1 to c4, three of five, but a4 on the edge (no shieldwall: a row
+        // across the edge, not along it); or Black's Boat going c2 to d3, an Elephant on c5, or no Elephant at all; or
+        // the Horses on e2 and e3, walled on d2 and e4 by Elephants, on d3, f2 and f3 by Pawns, the Elephant going b1
+        // to e1, on the edge itself
+        (CellId, Piece)[] horses = wall switch
+        {
+            "on the edge" => Horses(Cell(0, 3), Cell(1, 3)),
+            "empty inside" => [(Cell(3, 3), FirstHorse)],
+            "mover on the edge" => Horses(Cell(4, 1), Cell(4, 2)),
+            _ => Horses(Cell(3, 3), Cell(3, 4)),
+        };
+        (CellId, Piece)[] elephants = wall switch
+        {
+            "on the edge" => Elephants(Cell(0, 2), Cell(1, 4)),
+            "fewer than half" => Elephants(Cell(2, 3)),
+            "boat" => Elephants(Cell(3, 5), Cell(2, 3), Cell(2, 4)),
+            "no custodian" => [],
+            "mover on the edge" => Elephants(Cell(3, 1), Cell(4, 3)),
+            _ => Elephants(Cell(3, 5), Cell(2, 3)),
+        };
+        (CellId, Piece)[] pawns = wall switch
+        {
+            "on the edge" => Pawns(Cell(0, 4), Cell(1, 2)),
+            "fewer than half" => Pawns(Cell(3, 5), Cell(2, 4), Cell(4, 3), Cell(4, 4)),
+            "gap" => Pawns(Cell(2, 4), Cell(4, 3)),
+            "boat" => Pawns(Cell(4, 3), Cell(4, 4)),
+            "no custodian" => Pawns(Cell(3, 5), Cell(2, 3), Cell(2, 4), Cell(4, 3), Cell(4, 4)),
+            "mover on the edge" => Pawns(Cell(3, 2), Cell(5, 1), Cell(5, 2)),
+            _ => Pawns(Cell(2, 4), Cell(4, 3), Cell(4, 4)),
+        };
+        bool isBoat = wall is "boat" or "no custodian";
+        (CellId from, CellId to, Piece mover) = wall switch
+        {
+            "on the edge" => (Cell(2, 0), Cell(2, 3), BlackElephant),
+            _ when isBoat => (Cell(2, 1), Cell(3, 2), BlackBoat),
+            "mover on the edge" => (Cell(1, 0), Cell(4, 0), BlackElephant),
+            _ => (Cell(3, 0), Cell(3, 2), BlackElephant),
+        };
+        GameState state = BlackToMove(
+            isBoat ? BoatDie : ElephantDie,
+            [.. horses, .. elephants, .. pawns, (from, mover)]
+        ) with
+        {
+            Edition = edition,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, from, to));
+
+        // Assert
+        Assert.Equal(expected, Captured(transition));
+    }
+
+    [Fact]
+    public void Apply_WhenAMoveEnclosesABerserkCustodianOfTheTeam_TakesItAsAnEnemy()
+    {
+        // Arrange - Yellow's Raja on Green's throne, so Green's Elephant on d4 is berserk: walled in by Black's
+        // Elephants on c4 and e4, its Pawn on d5 and its Boat going c2 to d3, two of four custodians (the user,
+        // 2026-12-23: "berserkers counting for both")
+        CellId greens = Chaturaji2027Setup.Thrones(Grid)[Green];
+        Piece berserk = BlackElephant with { Id = new PieceId(50), Owner = Green };
+        GameState placed = BlackToMove(
+            BoatDie,
+            [
+                (Cell(3, 3), berserk), .. Elephants(Cell(2, 3), Cell(4, 3)), .. Pawns(Cell(3, 4)),
+                (Cell(2, 1), BlackBoat),
+            ]
+        );
+        GameState state = placed with
+        {
+            Position = new Position(placed.Position.Occupants.Remove(Cell(7, 7))).Place(greens, YellowRaja),
+            Edition = 43,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, Cell(2, 1), Cell(3, 2)));
+
+        // Assert
+        Assert.Equal("50", Captured(transition));
+    }
+
+    /// <summary>Black's Elephants, on the cells given, each its own.</summary>
+    private static (CellId, Piece)[] Elephants(params CellId[] cells) =>
+        [.. cells.Select((cell, index) => (cell, BlackElephant with { Id = new PieceId(40 + index) }))];
+
     /// <summary>Yellow's two Horses, on the cells given.</summary>
     private static (CellId, Piece)[] Horses(CellId first, CellId second) =>
         [(first, FirstHorse), (second, SecondHorse)];
