@@ -1429,6 +1429,86 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         await AssertRefused(Refusal.Illegal, submitting);
     }
 
+    [Theory]
+    [InlineData(false, ActionRefusalReasons.NotLegal)]
+    [InlineData(true, ActionRefusalReasons.Stale)]
+    public async Task Submit_WhenRefused_SaysWhyTheVersionNowAndTheActionsTheSeatMayTakeNow(
+        bool isChosenEarlier,
+        string reason
+    )
+    {
+        // Arrange - issue 769: a client told it is out of date, if it says which version it chose in, and what it may
+        // do now, without fetching the game again
+        (string gameId, string token, GameViewDto view) = await this.ClaimedGame();
+        ActionDto leap = new("move", Arguments(("actor", "0"), ("from", "0"), ("to", "63")))
+        {
+            Version = isChosenEarlier ? view.Version - 1 : view.Version,
+        };
+
+        // Act
+        Task<GameViewDto> submitting = this._client.Submit(gameId, token, leap, this._cancellation);
+        GameRequestRefusedException refused = await Assert.ThrowsAsync<GameRequestRefusedException>(() => submitting);
+
+        // Assert
+        Assert.Equal(
+            (Refusal.Illegal, reason, view.Version, string.Join(',', view.LegalActions.Select(action => action.Kind))),
+            (
+                refused.Refusal,
+                refused.Reason,
+                refused.Version,
+                string.Join(',', refused.LegalActions.Select(action => action.Kind))
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Submit_WhenTheTokenHoldsNoSeat_SaysItIsNotItsTurnAndWhatIsLegalAsTheGameShowsAnyone()
+    {
+        // Arrange
+        (string gameId, _, GameViewDto view) = await this.ClaimedGame();
+
+        // Act
+        Task<GameViewDto> submitting = this._client.Submit(gameId, "forged", view.LegalActions[0], this._cancellation);
+        GameRequestRefusedException refused = await Assert.ThrowsAsync<GameRequestRefusedException>(() => submitting);
+
+        // Assert
+        Assert.Equal(
+            (ActionRefusalReasons.NotYourTurn, view.LegalActions.Count),
+            (refused.Reason, refused.LegalActions.Count)
+        );
+    }
+
+    [Fact]
+    public async Task Submit_WhenSentAgainAfterItWasTaken_SaysItWasTakenAlready()
+    {
+        // Arrange - the roll taken, its answer lost; sent again, chosen in the version before it
+        (string gameId, string token, GameViewDto view) = await this.ClaimedGame();
+        ActionDto roll = view.LegalActions[0] with { Version = view.Version };
+        _ = await this._client.Submit(gameId, token, roll, this._cancellation);
+
+        // Act
+        Task<GameViewDto> again = this._client.Submit(gameId, token, roll, this._cancellation);
+        GameRequestRefusedException refused = await Assert.ThrowsAsync<GameRequestRefusedException>(() => again);
+
+        // Assert
+        Assert.Equal((Refusal.Conflict, ActionRefusalReasons.AlreadyTaken), (refused.Refusal, refused.Reason));
+    }
+
+    [Fact]
+    public async Task Submit_WhenTheActionIsMalformed_SaysSo()
+    {
+        // Arrange
+        (string gameId, string token, _) = await this.ClaimedGame();
+        ActionDto nonsense = new("juggle", Arguments(("actor", "0")));
+
+        // Act
+        Task<GameViewDto> submitting = this._client.Submit(gameId, token, nonsense, this._cancellation);
+        GameRequestRefusedException refused = await Assert.ThrowsAsync<GameRequestRefusedException>(() => submitting);
+
+        // Assert
+        Assert.Equal((Refusal.Invalid, ActionRefusalReasons.Malformed), (refused.Refusal, refused.Reason));
+    }
+
     [Fact]
     public async Task RemoveScenarioGames_OnADevelopmentServer_LetsGoOfThemAndListsThemNoMore()
     {

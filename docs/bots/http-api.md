@@ -165,7 +165,9 @@ breaking the rules. Cells and pieces are named by their ids (`cells` and `pieces
 cell's `name` ("e4") is for people. A legal action may carry a `label` for its button; the server
 ignores it on the way back. An escape also carries a `choice`, the same for every square the same prisoner may go
 to ("Escape Black's Boat, held by Yellow"), so that a page offers each prisoner once and then marks its squares,
-by `home`; the server ignores that too.
+by `home`; the server ignores that too. An action may also carry the `version` of the game it was chosen in, optionally:
+it changes nothing about whether the action is taken, which the server always judges by the game as it is now, but if
+the action is refused and the game has moved on since, the refusal says it is `stale` ([Refusals](#refusals)).
 
 | Kind | Arguments (besides `actor`) | What it does |
 |---|---|---|
@@ -429,6 +431,27 @@ A request the server will not do is answered with a [problem](https://www.rfc-ed
 | 422 | `Illegal` | The rules do not allow the action now |
 | 429 | `TooBusy` | Too many requests from the same address of late (600 a minute, 60 new games an hour): wait, and ask again |
 
+An action refused says more, so that a client can choose again without fetching the game: `reason`, why, in a word;
+`version`, the game's version now; and `legalActions`, the actions legal now, as the game's `legalActions` gives them
+to the token.
+
+| `reason` | |
+|---|---|
+| `stale` | The game has moved on since the `version` the action was sent with: choose again |
+| `not-legal` | The rules do not allow the action now |
+| `not-your-turn` | The token does not hold the seat that must decide |
+| `already-taken` | The seat's last action, sent again (its answer lost): it was taken |
+| `paused` | The game waits on another seat's choice, as a leader face-off it may call |
+| `malformed` | The action describes nothing: its kind or arguments are wrong |
+
+```json
+{ "title": "Illegal", "detail": "That move is not allowed now.", "status": 422, "reason": "stale", "version": 9,
+  "legalActions": [{ "kind": "pass", "arguments": { "actor": "0" } }] }
+```
+
+The server logs each action it refuses, for whoever looks into how a bot plays: the game, the seat, the action's
+kind, the reason and the versions, and whether it came by MCP; never a token.
+
 A `5xx` answer is no refusal: the server failed, or could not be reached. Wait a few seconds and ask again, as the
 sample bots do. Keep the seat's token: a program stopped mid-game plays on by it, as the seat is no longer open to
 claim (the samples keep it in the user's local application data, and play on by it when run again for that seat).
@@ -436,4 +459,5 @@ claim (the samples keep it in the user's local application data, and play on by 
 ## From .NET
 
 `Zaturnava.Client`'s `HttpGameClient` makes every one of these calls, with the contracts as types, and
-turns a refusal into a `GameRequestRefusedException`.
+turns a refusal into a `GameRequestRefusedException`: for an action refused, with its `Reason`, `Version` and
+`LegalActions`.

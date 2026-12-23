@@ -932,6 +932,30 @@ public sealed class HttpGameClientTest
         Assert.Equal((Refusal.Conflict, "Seat 2 is taken."), (refused.Refusal, refused.Message));
     }
 
+    [Fact]
+    public async Task Submit_WhenTheActionIsRefused_ThrowsWhyTheVersionNowAndTheActionsTheSeatMayTakeNow()
+    {
+        // Arrange - issue 769: the refusal says why, the game's version now, and what the seat may do now
+        StubServer server = new(
+            (HttpStatusCode)RefusalStatus.Illegal,
+            """
+            {"title":"Illegal","detail":"That move is not allowed now.","reason":"stale","version":9,
+             "legalActions":[{"kind":"pass","arguments":{"actor":"0"}}]}
+            """
+        );
+        ActionDto move = new("move", ImmutableSortedDictionary.CreateRange([KeyValuePair.Create("actor", "0")]));
+
+        // Act
+        Task<GameViewDto> submitting = Client(server).Submit("g", "secret", move, this._cancellation);
+        GameRequestRefusedException refused = await Assert.ThrowsAsync<GameRequestRefusedException>(() => submitting);
+
+        // Assert
+        Assert.Equal(
+            (Refusal.Illegal, ActionRefusalReasons.Stale, 9, "pass"),
+            (refused.Refusal, refused.Reason, refused.Version, refused.LegalActions.Single().Kind)
+        );
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("null")]
@@ -944,10 +968,10 @@ public sealed class HttpGameClientTest
         Task<GameViewDto> getting = Client(server).Get("g", this._cancellation);
         GameRequestRefusedException refused = await Assert.ThrowsAsync<GameRequestRefusedException>(() => getting);
 
-        // Assert
+        // Assert - and nothing of an action refused
         Assert.Equal(
-            (Refusal.NotFound, "The game server refused the request (404)."),
-            (refused.Refusal, refused.Message)
+            (Refusal.NotFound, "The game server refused the request (404).", null, null, 0),
+            (refused.Refusal, refused.Message, refused.Reason, refused.Version, refused.LegalActions.Count)
         );
     }
 

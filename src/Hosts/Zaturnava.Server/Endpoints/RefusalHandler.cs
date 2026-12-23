@@ -29,6 +29,7 @@ internal sealed class RefusalHandler(IProblemDetailsService problems) : IExcepti
     private static Refusal? RefusalOf(Exception exception) =>
         exception switch
         {
+            ActionRefusedException action => RefusalOf(action.Refused),
             GameRequestException refused => FromFailure(refused.Failure),
             IllegalActionException => Refusal.Illegal,
             MalformedActionException or ArgumentException or BadHttpRequestException => Refusal.Invalid,
@@ -49,17 +50,25 @@ internal sealed class RefusalHandler(IProblemDetailsService problems) : IExcepti
     {
         int status = RefusalStatus.CodeOf(refusal);
         httpContext.Response.StatusCode = status;
+        ProblemDetails problem = new()
+        {
+            Status = status,
+            Title = refusal.ToString(),
+            Detail = exception.Message,
+        };
+        if (exception is ActionRefusedException action)
+        {
+            problem.Extensions["reason"] = action.Reason;
+            problem.Extensions["version"] = action.Version;
+            problem.Extensions["legalActions"] = action.LegalActions;
+        }
+
         return this._problems.TryWriteAsync(
             new ProblemDetailsContext
             {
                 HttpContext = httpContext,
                 Exception = exception,
-                ProblemDetails = new ProblemDetails
-                {
-                    Status = status,
-                    Title = refusal.ToString(),
-                    Detail = exception.Message,
-                },
+                ProblemDetails = problem,
             }
         );
     }

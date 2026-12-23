@@ -28,6 +28,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
   bars leaders while the throne holds another piece, but spending what is left raised the piece added into a leader
   off the throne). *Done*: no piece rises into a leader while the army has none (QuickDraft.Spent); the test runs the
   position with 500 points left and with no more than the piece added costs.
+- **Stale actions told as such; refusals logged** (the user's issues #769, "make it straightforward for an automated
+  client to recognize that its view is stale, fetch or use the latest state, and select another action without having
+  to guess what went wrong", and #770, "add structured logging for refused action submissions"). Nothing logged a
+  refused action: the refusal handler answered it, and ASP.NET logs no exception a handler answers. *Done*: an action
+  may carry the version it was chosen in; a refusal of it says why in a word (stale, not-legal, not-your-turn,
+  already-taken, paused, malformed), the game's version now and the actions legal now, over HTTP as the problem's
+  extensions and over MCP in the tool's error; and each is logged once, at Information: the game, the seat, the
+  action's kind, why, both versions, and HTTP or MCP, never a token. Validation is as it was.
 - **A purist's heavies, cavalry and artillery uneven** (found 2026-12-23, the user's game 534bf3c7 dealt now: Yi
   Sun-sin, the Janggi purist, on the large board at 211, dealt 5 Chariots, 2 Cannons, a Horse and an Elephant beside 8
   infantry; the user: "The dealing needs to be balanced in terms of class pieces, tiers, and individual pieces").

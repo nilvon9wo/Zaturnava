@@ -642,13 +642,41 @@ internal static class GameEndpoints
         HttpRequest request,
         GameService games,
         PlayerService players,
+        SelfPass pass,
+        ILoggerFactory logs,
         CancellationToken cancellationToken
     )
     {
         GameId id = new(gameId);
         ActionDescriptor descriptor = new(action.Kind, action.Arguments);
         string token = SeatToken.From(request, id);
-        GameSnapshot snapshot = await games.Submit(id, token, descriptor, action.Faked, cancellationToken);
+        GameSnapshot snapshot;
+        try
+        {
+            snapshot = await games.Submit(id, token, descriptor, action.Faked, cancellationToken);
+        }
+        catch (Exception refused) when (ActionRefusals.IsOfAction(refused))
+        {
+            GameSnapshot current = await games.Get(id, cancellationToken);
+            GameViewDto now = await ViewOf(current, token, games, players, cancellationToken);
+            string reason = ActionRefusals.ReasonOf(refused, action.Version, now.Version)!;
+            ILogger logger = logs.CreateLogger(typeof(ActionRefusals));
+            string? seat = action.Arguments.GetValueOrDefault(ActionArguments.Actor);
+            string via = pass.IsCarriedBy(request) ? ActionRefusals.Mcp : ActionRefusals.Http;
+            ActionRefusals.LogRefused(
+                logger,
+                gameId,
+                seat,
+                action.Kind,
+                reason,
+                now.Version,
+                action.Version,
+                via,
+                refused.Message
+            );
+            throw new ActionRefusedException(refused, reason, now.Version, now.LegalActions);
+        }
+
         return await ViewOf(snapshot, token, games, players, cancellationToken);
     }
 
