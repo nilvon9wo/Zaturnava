@@ -146,7 +146,7 @@
             }
             @if (example.PartnerFrom is { } partnerFrom)
             {
-                <span @key="(this._plays, partnerFrom)" class="example-partner" style="@this.PlacedAt(partnerFrom, example.PartnerTo.GetValueOrDefault(partnerFrom))"></span>
+                <span @key="(this._plays, partnerFrom)" class="@this.PartnerClassOf(partnerFrom)" style="@this.PlacedAt(partnerFrom, example.PartnerTo.GetValueOrDefault(partnerFrom))"></span>
             }
             <span @key="this._plays" class="@PieceClassOf(example)" style="@(this.PlacedAt(this.Centre, example.To) + this.ViaOf(example))">
                 <span class="upright" style="transform: rotate(@(-this.Angle)deg)">
@@ -354,10 +354,20 @@
     /// <summary>
     /// The colours the drawing gives the other pieces (the user's report of 2026-11-19: captures were drawn red
     /// whoever captured): its own side's, its own seat's; an enemy's, a seat of the other team - Yellow for Black
-    /// and Green, Green for Yellow and Red.
+    /// and Green, Green for Yellow and Red; an ally's, its teammate's seat - Green for Black (the user's report
+    /// 30802921, #773: a swap looked like a black piece taking another).
     /// </summary>
     private string Colours =>
-        $"--own: var(--seat-{this.Piece.Owner}); --foe: var(--seat-{(int.IsEvenInteger(this.Piece.Owner) ? 1 : 2)})";
+        $"--own: var(--seat-{this.Piece.Owner}); --foe: var(--seat-{(int.IsEvenInteger(this.Piece.Owner) ? 1 : 2)}); "
+        + $"--ally: var(--seat-{(this.Piece.Owner + 2) % 4})";
+
+    /// <summary>
+    /// The class of the piece the example moves too: an ally's, if its cell is marked so; else its own side's.
+    /// </summary>
+    private string PartnerClassOf(int cell) =>
+        this.Shown.Marks.Any(mark => mark.Cells.Contains(cell) && mark.Mark.Split(' ').Contains("ally"))
+            ? "example-partner ally"
+            : "example-partner";
 
     /// <summary>
     /// The class of a piece taken in an example, on <paramref name="cell"/>: of its own side, or an enemy; and, if it

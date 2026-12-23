@@ -8,6 +8,26 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **No Raja in Grand Legions** (the user's report 0a266207, #766: "there is no 'Raja' in Grand Legions"). *Done*: the
+  log, the retire button and the retired-team endings name the ruleset's one kind of leader if it has one, the Raja,
+  else say "leader"; a throne entered or taken on names the piece itself.
+- **Amber's key changing with "Confirmed only"** (the user's report c899d8ba, #761: "the overly verbose text for
+  unconfirmed scores changes when 'Confirmed only' is checked"). The box leaves out outside bots only; server bots'
+  amber stays. *Done*: the key's amber line is short and always the same, "Unconfirmed: it may change", its full
+  meaning for each kind of bot on hovering it, as on each rating.
+- **The swap drawn as a capture; gone with lifts** (the user's report 30802921, #773: "It looks like a black piece
+  capturing another black piece rather than swapping with a green piece. Also, why should the 'Swap' button disappear
+  when the 'With lifts' checkbox is checked?"). *Done*: the swap's ally is drawn in the ally's colour, going where the
+  piece was as the piece goes where it was; a piece's lifted moves, and its moves in a palace, are drawn with its
+  special powers beside them, as its card's are.
+- **Cards too verbose** (the user's report ed8c0cae, #758: "We don't need history or examples, just description, and
+  then let the illustration provide the example"). *Done*: every special power is told as its rule alone, with no
+  examples and no game it was inspired by (the card's From line says that); berserk is told only as a drawback.
+- **Finishing a draft raises a piece into a leader with the throne taken** (found 2026-12-23, QuickDraftTest, a
+  kingdom of 15, an infantry piece on the throne, every class its share, one square free, 500 points left: the fill
+  bars leaders while the throne holds another piece, but spending what is left raised the piece added into a leader
+  off the throne). *Done*: no piece rises into a leader while the army has none (QuickDraft.Spent); the test runs the
+  position with 500 points left and with no more than the piece added costs.
 - **A purist's heavies, cavalry and artillery uneven** (found 2026-12-23, the user's game 534bf3c7 dealt now: Yi
   Sun-sin, the Janggi purist, on the large board at 211, dealt 5 Chariots, 2 Cannons, a Horse and an Elephant beside 8
   infantry; the user: "The dealing needs to be balanced in terms of class pieces, tiers, and individual pieces").

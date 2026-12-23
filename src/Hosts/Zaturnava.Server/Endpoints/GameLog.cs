@@ -42,6 +42,16 @@ internal static class GameLog
             : told;
     }
 
+    /// <summary>
+    /// What the ruleset's leaders are called, for people: its one kind of leader's name, "Raja"; "leader", if it has
+    /// several or names none (the user's report 0a266207, 2026-12-23: "there is no 'Raja' in Grand Legions").
+    /// </summary>
+    public static string LeaderOf(IRulesApplying rules)
+    {
+        ImmutableList<PieceKindId> leaders = [.. rules.Kinds.Where(rules.IsLeader)];
+        return leaders.Count == 1 ? rules.NameOf(leaders[0]) : "leader";
+    }
+
     /// <summary>"Black", "Black and Green", "Black, Yellow and Green".</summary>
     public static string Listed(IRulesApplying rules, ImmutableList<SeatId> seats)
     {
@@ -68,6 +78,9 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
 
     /// <summary>The piece moved last, which takes whatever the move takes.</summary>
     private Piece? LastMoved { get; init; }
+
+    /// <summary>What the ruleset's leaders are called (<see cref="GameLog.LeaderOf"/>).</summary>
+    private string Leader => GameLog.LeaderOf(this.Rules);
 
     public Teller Tell(GameEvent happened, int number) =>
         happened switch
@@ -135,9 +148,9 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 number,
                 EventDto.Empire,
                 empire.Rulers[0],
-                $"{GameLog.Listed(this.Rules, empire.Rulers)} now rule an empire: no enemy Raja is left on the board, "
-                    + "and one of them commands an ally's army. It scores only as the last enemy Raja is taken, "
-                    + "so no one scores for it now."
+                $"{GameLog.Listed(this.Rules, empire.Rulers)} now rule an empire: no enemy {this.Leader} is left on "
+                    + $"the board, and one of them commands an ally's army. It scores only as the last enemy "
+                    + $"{this.Leader} is taken, so no one scores for it now."
             ),
             EmpireEnded fallen => this.Ended(
                 number,
@@ -228,7 +241,8 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 number,
                 EventDto.Bonus,
                 onThrone.CapturedBy,
-                $"{this.Name(onThrone.CapturedBy)} took that Raja on its own throne (+{Text(onThrone.Points)} more)."
+                $"{this.Name(onThrone.CapturedBy)} took that {this.Rules.NameOf(onThrone.Raja.Kind)} on its own "
+                    + $"throne (+{Text(onThrone.Points)} more)."
             ),
             BoatTriumph triumph => this.Add(
                 number,
@@ -244,14 +258,15 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 number,
                 EventDto.Empire,
                 empire.Creator,
-                $"{this.Name(empire.Creator)} created the empire, with no enemy Raja left on the board "
+                $"{this.Name(empire.Creator)} created the empire, with no enemy {this.Leader} left on the board "
                     + $"(+{Text(empire.Points)})."
             ),
             FarmedPointsLost lost => this.Add(
                 number,
                 EventDto.Bonus,
                 lost.Captor,
-                $"{this.Name(lost.Farmer)}'s Raja was taken while farming a throne: {this.Name(lost.Farmer)} loses "
+                $"{this.Name(lost.Farmer)}'s {this.Leader} was taken while farming a throne: "
+                    + $"{this.Name(lost.Farmer)} loses "
                     + $"the {Text(lost.Lost)} it farmed, and {this.Name(lost.Captor)} scores (+{Text(lost.Gained)})."
             ),
             EveryPieceCommanded commanded => this.Add(
@@ -264,7 +279,8 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 number,
                 EventDto.Bonus,
                 entered.Raja.Owner,
-                $"{this.Name(entered.Raja.Owner)}'s Raja entered {this.Name(entered.Throne)}'s throne "
+                $"{this.Name(entered.Raja.Owner)}'s {this.Rules.NameOf(entered.Raja.Kind)} entered "
+                    + $"{this.Name(entered.Throne)}'s throne "
                     + $"(+{Text(entered.Points)})."
             ),
             EndProposed proposed => this.Add(
@@ -385,7 +401,8 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 number,
                 EventDto.Passed,
                 retired.Seat,
-                $"{this.Name(retired.Seat)} retired from the game: their Raja stays, and taking it scores no one."
+                $"{this.Name(retired.Seat)} retired from the game: their {this.Leader} stays, and taking it scores "
+                    + "no one."
             ),
             TurnHandedBack back => this.Add(
                 number,
@@ -606,12 +623,12 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
         {
             CommandBasis.Regency =>
                 $"{commander} now has complete control of {army}'s army, for the rest of {army}'s turn.",
-            CommandBasis.AllyThrone => $"{partial} with their Raja on {army}'s throne, they move it on their own "
-                + $"turns, and may play {army}'s turns, if {army} lets them.",
-            CommandBasis.EnemyThrone => $"{partial} with their Raja on {army}'s throne, they move it on their own "
-                + $"turns, and make the second move of {army}'s.",
-            _ => $"{partial} as {army} has no Raja, they move it on their own turns, and may play {army}'s turns, "
-                + $"if {army} lets them.",
+            CommandBasis.AllyThrone => $"{partial} with their {this.Leader} on {army}'s throne, they move it on "
+                + $"their own turns, and may play {army}'s turns, if {army} lets them.",
+            CommandBasis.EnemyThrone => $"{partial} with their {this.Leader} on {army}'s throne, they move it on "
+                + $"their own turns, and make the second move of {army}'s.",
+            _ => $"{partial} as {army} has no {this.Leader}, they move it on their own turns, and may play "
+                + $"{army}'s turns, if {army} lets them.",
         };
     }
 

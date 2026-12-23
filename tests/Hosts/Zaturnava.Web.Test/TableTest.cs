@@ -591,9 +591,9 @@ public sealed class TableTest : IDisposable
     }
 
     [Theory]
-    [InlineData(0, "--own: var(--seat-0); --foe: var(--seat-1)")]
-    [InlineData(1, "--own: var(--seat-1); --foe: var(--seat-2)")]
-    public void Click_WhenAPiecesCardIsDrawn_ColoursItsSideAndItsEnemiesBySeat(int owner, string colours)
+    [InlineData(0, "--own: var(--seat-0); --foe: var(--seat-1); --ally: var(--seat-2)")]
+    [InlineData(1, "--own: var(--seat-1); --foe: var(--seat-2); --ally: var(--seat-3)")]
+    public void Click_WhenAPiecesCardIsDrawn_ColoursItsSideItsEnemiesAndItsAllyBySeat(int owner, string colours)
     {
         // Arrange - the user's report of 2026-11-19: captures were drawn red whoever captured; Black and Green take
         // Yellow, Yellow and Red take Green
@@ -864,6 +864,54 @@ public sealed class TableTest : IDisposable
                 table.Find(".move-diagram .example-partner").GetAttribute("style")?.Split("; ", 2)[1],
                 table.Find(".move-diagram [data-cell='2']").ClassList.Contains("left"),
                 table.FindAll(".move-diagram .left").Count
+            )
+        );
+    }
+
+    [Fact]
+    public void Click_WhenAPowerSwapsWithAnAllysPiece_DrawsThatPieceInTheAllysColourGoingWhereItWas()
+    {
+        // Arrange - a swap, on a 3 x 3 diagram: the piece on 4 goes to 1, the ally's piece on 1 coming to 4 (the
+        // user's report 30802921, #773: "It looks like a black piece capturing another black piece rather than
+        // swapping with a green piece")
+        this._page.Server.View = FakeGameServer.SeatZeroToMove with
+        {
+            Kinds =
+            [
+                new PieceKindDto("raja", "Raja", 5)
+                {
+                    Diagram = new MoveDiagramDto(3, [7], [], [])
+                    {
+                        Alternates =
+                        [
+                            new NamedDiagramDto(
+                                "Swap",
+                                new MoveDiagramDto(3, [], [], [])
+                                {
+                                    Told = "Swaps.",
+                                    Marks = [new CellMarkDto("partner ally", "an ally's piece", [1])],
+                                    Example = new PlayedExampleDto(1, []) { PartnerFrom = 1, PartnerTo = 4 },
+                                }
+                            ),
+                        ],
+                    },
+                },
+            ],
+        };
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+        Cell(table, 0).Click();
+        table.Find(".diagram-toggles .show-power").Click();
+
+        // Act
+        table.Find(".play-example").Click();
+
+        // Assert - drawn as an ally's, Black's ally Green's colour given
+        string? colours = table.Find(".diagram-key").GetAttribute("style");
+        Assert.Equal(
+            (true, true),
+            (
+                table.Find(".move-diagram .example-partner").ClassList.Contains("ally"),
+                colours?.Contains("--ally: var(--seat-2)", StringComparison.Ordinal)
             )
         );
     }

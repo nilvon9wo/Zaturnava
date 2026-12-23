@@ -838,13 +838,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public bool IsMercenary([Required] GameState state, [Required] Piece piece) =>
         this._mercenaries.IsMercenary(state, piece);
 
+    /// <summary>
+    /// How the piece on <paramref name="cell"/> moves with its lifts, its special powers drawn beside it as on its card
+    /// (the user's report 30802921, #773: the Swap was gone once "With lifts" was ticked); none, if it has none.
+    /// </summary>
     public MoveDiagram? LiftedDiagramAt([Required] GameState state, CellId cell) =>
         state.Position.PieceAt(cell) is { } piece
-            ? this._lifted.Of(
-                piece.Kind,
-                state.IsLifted(piece, LiftKind.Movement),
-                state.IsLifted(piece, LiftKind.Area)
-            )
+        && this._lifted.Of(piece.Kind, state.IsLifted(piece, LiftKind.Movement), state.IsLifted(piece, LiftKind.Area))
+            is { } lifted
+            ? this._powers.Of(piece.Kind, lifted)
             : null;
 
     public Blockades BlockadesAt([Required] GameState state, CellId cell) =>
@@ -970,10 +972,13 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             ? (state.Palaces ?? [])
                 .Where(palace => palace.Value.Contains(cell))
                 .Where(palace => (state.Thrones ?? []).ContainsKey(palace.Key))
-                .Select(palace => this._diagrams.InPalace(
+                .Select(palace => this._powers.With(
                     piece.Kind,
-                    [.. palace.Value.Select(inside => this.Seen(cell, inside, state.SeatOf(piece.Owner).Forward))],
-                    this.Seen(cell, state.Thrones![palace.Key], state.SeatOf(piece.Owner).Forward)
+                    this._diagrams.InPalace(
+                        piece.Kind,
+                        [.. palace.Value.Select(inside => this.Seen(cell, inside, state.SeatOf(piece.Owner).Forward))],
+                        this.Seen(cell, state.Thrones![palace.Key], state.SeatOf(piece.Owner).Forward)
+                    )
                 ))
                 .FirstOrDefault()
             : null;
@@ -1049,15 +1054,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         + " is hemmed in. As its move, one of "
         + (ring.IsClosedByAnyFriend ? $"the {ring.Family} pieces" : "those")
         + " next to it, of an army you command, may take it where it stands; "
-        + "nothing moves, and it need not be able to move. Each piece executes once a turn at most. "
-        + ring.Ring switch
-        {
-            EncirclementRing.Diagonal =>
-                "For example, an enemy on b1 with your pieces on a2 and c2 is hemmed in; one in a corner never is.",
-            EncirclementRing.Orthogonal => "For example, an enemy on a1 with your pieces on a2 and b1 is hemmed in.",
-            _ => "For example, an enemy on b1 with your pieces on a2 and c2 is hemmed in, and so is one on a1 with "
-                + "your pieces on a2 and b1.",
-        };
+        + "nothing moves, and it need not be able to move. Each piece executes once a turn at most."
+        + (ring.Ring == EncirclementRing.Diagonal ? " A piece in a corner is never hemmed in." : "");
 
     /// <summary>The neighbours <paramref name="ring"/> counts, for people.</summary>
     private static string Neighbours(EncirclementRing ring) =>
@@ -1081,63 +1079,42 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 (this._variant.StartRowPowers.Contains(kind),
                     "From its start rows, its first move may go two cells straight ahead."),
                 (this._variant.StartRowPowers.Contains(kind),
-                    "Inspired by chess's en passant, not chess's own rule: takes en passant any enemy piece, not just "
-                    + "a pawn, that just went two cells or more past it, even out of turn, until its own turn ends."),
+                    "Takes en passant any enemy piece that just went two cells or more past it, even out of turn, "
+                    + "until its own turn ends."),
                 (this._variant.Castlers.Contains(kind),
                     Castling.Told(rooks)),
                 (this._variant.FlyingCapturers.Contains(kind),
-                    "Flying general: when it and an enemy leader stand in the same row or column, with nothing "
-                    + "between them, however far apart, it may fly the whole way and take that leader, as its move. "
-                    + "For example, from e1 it takes a leader on e9 if e2 to e8 are empty."),
+                    "Flying general: as its move, takes an enemy leader in its row or column, however far, with "
+                    + "nothing between them."),
                 (this._variant.FaceOffCallers.Contains(kind),
-                    "Face-off: when it and an enemy leader stand in the same row or column, with nothing between "
-                    + "them, its player may call a face-off, even out of turn, for as long as they so face each "
-                    + "other: both leaders are taken at once, each by the other's side, and both sides score. "
-                    + "Neither piece moves."),
+                    "Face-off: while it and an enemy leader stand in one row or column with nothing between them, "
+                    + "its player may call a face-off, even out of turn: both leaders are taken, each by the other's "
+                    + "side, and both sides score. Neither moves."),
                 (this._variant.Custodians.Contains(kind),
-                    "Takes by custody, with a second piece: never by landing on a piece. When it moves next to an "
-                    + "enemy piece, in the same row or column, and just beyond that enemy, on the same line, stands "
-                    + "any piece of its player's team or of an army they command, that enemy is taken: held between "
-                    + "the two. For example, an enemy on d4 and your Pawn on d5: moving to d3, it takes the enemy. "
-                    + "Every enemy held so on its other sides is taken in the same move, up to three at once. It "
-                    + "need not move itself: any piece of its team that moves to the far side of an enemy next to "
-                    + "it takes that enemy just the same, for its own player. A piece that moves in between two "
-                    + "pieces is not taken. "
-                    + "Moving, it also takes an enemy against the board's edge, or against an empty corner cell, as "
-                    + "if a piece stood there: for example, from b3 to b2, it takes an enemy on b1. "
-                    + "Moving, it also takes a shieldwall, inspired by Hnefatafl's: two enemy pieces or more in a "
-                    + "row along an edge, with a piece of its team at each end, or one at one end and the corner at "
-                    + "the other, and one just inward of each enemy; it must be one of those pieces. For example, "
-                    + "enemies on c1 and d1, your pieces on b1, c2 and d2: moving to e1, it takes both. "
-                    + "A move of its team also takes, at once, every enemy piece it completely encircles, as in "
-                    + "Copenhagen Hnefatafl: a group of enemy pieces and empty cells from which no route, in rows "
-                    + "and columns, through more of them reaches a cell on the board's edge, so long as at least "
-                    + "half the pieces walling it in are Tafl pieces. "
-                    + "While an enemy holds its throne, it is berserk: whatever stands between it and a piece "
-                    + "beyond is taken, friend or foe, whoever's piece moved into place."),
+                    "Takes by custody, never by landing: moving next to an enemy in its row or column, with a piece "
+                    + "of its team, or of an army its player commands, just beyond, it takes that enemy, up to three "
+                    + "at once. Any piece of its team moving to the far side of an enemy next to it takes so too, for "
+                    + "its own player. A piece moving in between two is not taken. "
+                    + "Moving, it also takes against the board's edge or an empty corner cell, as if a piece stood "
+                    + "there; and a shieldwall: two enemies or more in a row along an edge, a piece of its team or "
+                    + "the corner at each end, one of its team just inward of each, it among them. "
+                    + "A move of its team takes every enemy group it encircles, with no way to the edge in rows and "
+                    + "columns, if at least half the pieces walling it in are Tafl pieces."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) == 1,
-                    "Converts, inspired by Othello, though Othello has no such piece: it takes nothing. Instead, "
-                    + "after it moves, each enemy piece next to it, in any of the eight directions, with another of "
-                    + "its player's pieces just beyond, becomes its player's, where it stands: one piece in each "
-                    + "direction, never two or more in a row, though several directions may convert at once. None "
-                    + "of them may be a leader. For example, your Pawn on d6 and an enemy's Rook on d5: moving to d4, "
-                    + "it converts the Rook. It need not move itself: any other piece of its player's that moves to "
-                    + "hold an enemy between them so converts it just the same; an ally's does not. Where a piece "
-                    + "could also be taken by custody, it is converted instead."),
+                    "Converts instead of taking: after it moves, each enemy next to it, in any of the eight "
+                    + "directions, with another of its player's pieces just beyond, becomes its player's where it "
+                    + "stands; one piece a direction, never a line, though several directions at once. Never a "
+                    + "leader. Any other piece of its player's, not an ally's, moving to hold an enemy so converts it "
+                    + "too. Converting comes before custody."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) != 1,
-                    "Converts, inspired by Othello, though Othello has no such piece: it takes nothing. Instead, "
-                    + "after it moves, every unbroken line of "
-                    + "enemy pieces running from next to it, in any of the eight directions, up to another of its "
-                    + "player's pieces becomes its player's, where it stands. A line's pieces must all be one "
-                    + "enemy's, and none of them a leader. For example, your Pawn on d6 and an enemy's Rook and "
-                    + "Knight on d5 and d4: moving to d3, it converts both. It need not move itself: any other "
-                    + "piece of its player's that moves to close such a line on it converts the line just the "
-                    + "same; an ally's does not. Where a piece could also be taken by custody, it is converted "
-                    + "instead."),
+                    "Converts instead of taking: after it moves, every unbroken line of one enemy's pieces running "
+                    + "from next to it, in any of the eight directions, to another of its player's pieces becomes "
+                    + "its player's where it stands. Never a leader. Any other piece of its player's, not an ally's, "
+                    + "moving to close such a line on it converts the line too. Converting comes before custody."),
                 (this._variant.Fleers.Contains(kind),
-                    "Escape: on its own far corner, the board's corner across from its army's, it may leave the board "
-                    + "as its move, where no one can take it; or at once, with no die, on the move it gets there. It "
-                    + "comes back only on doubles that let a captured piece of its kind escape, as one would."),
+                    "Escape: on its own far corner, across from its army's, it may leave the board as its move, or "
+                    + "at once, with no die, on getting there; off the board, no one can take it. It comes back only "
+                    + "on doubles that would let a captured piece of its kind escape."),
                 (encircling is not null,
                     encircling is { } ring ? Executes(ring) : ""),
             }

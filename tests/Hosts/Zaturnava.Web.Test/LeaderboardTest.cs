@@ -589,18 +589,41 @@ public sealed class LeaderboardTest : IDisposable
         _ = this._page.JSInterop.Setup<string?>("zaturnava.load", "zaturnava.leaderboard").SetResult(saved);
         IRenderedComponent<Leaderboard> again = this.Render();
 
-        // Assert - remembered: Blue shown again, the box off; one amber entry, saying both
-        ImmutableList<string> amber =
-            [.. again.FindAll(".rating-key dt.rating-unconfirmed + dd").Select(key => key.TextContent.Trim())];
+        // Assert - remembered: Blue shown again, the box off; one amber entry, saying both on hovering
+        ImmutableList<IElement> amber = [.. again.FindAll(".rating-key dt.rating-unconfirmed + dd")];
         Assert.Equal(
             ("Ada,Blue", false, 1, true),
             (
                 Names(again),
                 again.Find("input.confirmed-only").HasAttribute("checked"),
                 amber.Count,
-                amber[0].Contains("outside bot's", StringComparison.Ordinal)
+                amber[0].GetAttribute("title")?.Contains("outside bot's", StringComparison.Ordinal)
             )
         );
+    }
+
+    [Fact]
+    public void ChooseConfirmedOnly_WhenTickedOnOrOff_KeepsTheKeysAmberLineShortAndTheSame()
+    {
+        // Arrange - the user's report c899d8ba (issue 761): "the overly verbose text for unconfirmed scores changes
+        // when 'Confirmed only' is checked"
+        this._page.Server.Leaderboards = this._page.Server.Leaderboards.Add(
+            "chaturaji-2027",
+            [
+                new StandingDto(1, "Ada", 1700, 30, 4, 1, 0) { PlayerId = "ada" },
+                new StandingDto(2, "Blue", 1600, 9, 3, 1, 0) { PlayerId = "blue", Owner = "Bea", IsConfirmed = false },
+            ]
+        );
+        IRenderedComponent<Leaderboard> board = this.Render();
+        board.Find("select.leaderboard-board").Change("everyone");
+        string ticked = board.Find(".rating-key dt.rating-unconfirmed + dd").TextContent.Trim();
+
+        // Act
+        board.Find("input.confirmed-only").Change(false);
+
+        // Assert
+        string unticked = board.Find(".rating-key dt.rating-unconfirmed + dd").TextContent.Trim();
+        Assert.Equal(("Unconfirmed: it may change", ticked), (ticked, unticked));
     }
 
     /// <summary>

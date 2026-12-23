@@ -7,6 +7,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
+using Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 using Net.NowhereAtAll.Zaturnava.Server.Endpoints;
 
 namespace Net.NowhereAtAll.Zaturnava.Server.Test.Endpoints;
@@ -519,6 +520,38 @@ public sealed class GameLogTest
             log.Select(Told)
         );
         Assert.Equal((Cell("h8").Value, Cell("a7").Value), (log[0].To, log[^1].To));
+    }
+
+    [Fact]
+    public void LatestOf_InAGameOfSeveralKindsOfLeader_SaysLeaderOrTheLeadersOwnNameNeverRaja()
+    {
+        // Arrange - Grand Legions, whose leaders are many kinds (the user's report 0a266207, 2026-12-23: "there is
+        // no 'Raja' in Grand Legions")
+        Chaturaji2027Rules grand = GrandLegionsRules.RulesOf(QuickGame.Small);
+        Piece king = new(new PieceId(27), GrandLegionsPieces.WesternKing, Red);
+        GameRecord record = new(new GameId("g"), grand.Id, [], [], 0);
+        GameSnapshot snapshot = new(
+            record,
+            grand,
+            grand.CreateInitialState(),
+            [new ThroneEntered(king, Yellow, 1), new RajaCapturedOnThrone(king, Black, 2), new RajaRetired(Red)],
+            []
+        );
+
+        // Act
+        ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
+
+        // Assert
+        string red = grand.NameOf(Red);
+        string named = grand.NameOf(GrandLegionsPieces.WesternKing);
+        Assert.Equal(
+            [
+                $"bonus 3: {red}'s {named} entered {grand.NameOf(Yellow)}'s throne (+1).",
+                $"bonus 0: {grand.NameOf(Black)} took that {named} on its own throne (+2 more).",
+                $"passed 3: {red} retired from the game: their leader stays, and taking it scores no one.",
+            ],
+            log.Select(Told)
+        );
     }
 
     [Fact]

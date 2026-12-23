@@ -161,16 +161,15 @@
                it and put a key somewhere"). *@
             @if (this._board is BotsBoard or EveryoneBoard)
             {
+                @* one amber entry, short, the same whatever is shown (the user's report 2b4ade3b, issue 667: two
+                   definitions for amber were confusing; report c899d8ba, issue 761: the text was verbose and changed
+                   with "Confirmed only", which leaves out outside bots only, server bots' amber staying); why a
+                   rating is amber, for each kind of bot, on hovering it or the key *@
                 <dl class="rating-key">
                     <dt class="@Confirmed.Class">1500</dt>
-                    <dd>@ConfirmedKey</dd>
-                    @* one amber entry: on everyone's board, outside bots unconfirmed shown, it says both what a server
-                       bot's and an outside bot's amber mean (the user's report 2b4ade3b, issue 667: two definitions for
-                       amber were confusing); the bots' board has no outside bots *@
+                    <dd title="@ConfirmedKey">@ConfirmedShort</dd>
                     <dt class="@Unconfirmed.Class">1500</dt>
-                    <dd>
-                        @(this._board == EveryoneBoard && !this._confirmedOnly ? EveryUnconfirmedKey : UnconfirmedKey)
-                    </dd>
+                    <dd title="@EveryUnconfirmedKey">@UnconfirmedShort</dd>
                     <dt class="@Unrated.Class"><span class="unknown">?</span></dt>
                     <dd>@UnratedKey</dd>
                 </dl>
@@ -179,7 +178,7 @@
             {
                 <dl class="rating-key">
                     <dt class="@OutsideUnconfirmed.Class">1500</dt>
-                    <dd>@OutsideUnconfirmedKey</dd>
+                    <dd title="@OutsideUnconfirmedKey">@UnconfirmedShort</dd>
                 </dl>
             }
         }
@@ -319,6 +318,12 @@
         + "have drifted more than 200 from it; it may change";
 
     private const string UnratedKey = "Unknown: not yet rated at that size";
+
+    /// <summary>The key's line for green: why, on hovering it (<see cref="ConfirmedKey"/>).</summary>
+    private const string ConfirmedShort = "Confirmed";
+
+    /// <summary>The key's line for amber, for every kind of bot: why, on hovering it.</summary>
+    private const string UnconfirmedShort = "Unconfirmed: it may change";
 
     /// <summary>A bot's rating confirmed, in green (the user, 2026-12-04: "color code it and put a key somewhere").</summary>
     private static readonly Mark Confirmed = new("rating-confirmed", ConfirmedKey);

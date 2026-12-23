@@ -3345,6 +3345,41 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Theory]
+    [InlineData(2, 2, "a team has only retired leaders left, and at least as many points as its enemies: a draw")]
+    [InlineData(1, 2, "a team has only retired leaders left, and fewer points than its enemies")]
+    public void Apply_WhenARetiringLeaderOfSeveralKindsLeavesItsTeamOnlyRetiredLeaders_SaysLeadersNotRajas(
+        int blacksPoints,
+        int yellowsPoints,
+        string reason
+    )
+    {
+        // Arrange - Elephants leaders too, as a Grand Legions game has many kinds (the user's report 0a266207,
+        // 2026-12-23: "there is no 'Raja' in Grand Legions"); Black's Raja is its team's last piece
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Leaders = [Chaturaji2027Pieces.Raja, Chaturaji2027Pieces.Elephant],
+            }
+        );
+        GameState state = this.StateWith(
+            (Grid.CellAt(3, 3), Piece(3, Chaturaji2027Pieces.Raja, Black)),
+            (Grid.CellAt(0, 6), Piece(12, Chaturaji2027Pieces.Pawn, Yellow))
+        ) with
+        {
+            Scores = this.Later().Scores.SetItem(Black, blacksPoints).SetItem(Yellow, yellowsPoints),
+        };
+
+        // Act
+        Transition retired = rules.Apply(state, new RetireAction(Black));
+
+        // Assert
+        Assert.Equal(reason, retired.State.Outcome?.Reason);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Apply_WhenTakingAPieceLeavesItsTeamOnlyARetiredRaja_EndsTheGameByPoints(bool hasRedHorse)
