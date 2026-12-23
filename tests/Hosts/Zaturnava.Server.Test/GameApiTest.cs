@@ -741,7 +741,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     }
 
     [Theory]
-    [InlineData(null, null, "31,31,31,31")]
+    [InlineData(null, null, "30,30,30,30")]
     [InlineData("diverse", 9, "9,9,9,9")]
     [InlineData("stronger", null, "-1,-1,-1,-1")]
     [InlineData("random", null, "?")]
@@ -754,8 +754,9 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     )
     {
         // Arrange - the user's issue 675: diverse by default, the small board's recommended starting points kept back
-        // (2026-12-18: the purists' budget less the mixed army's, and a tenth more: 31 now, as the core's prices
-        // stand); stronger told as -1; the random ones checked only for being dealt
+        // (2026-12-18: the purists' budget less the mixed army's, and a tenth more: 30 now, as the prices and tiers
+        // stand, the Western Pawn strong since 2026-12-23); stronger told as -1; the random ones checked only for being
+        // dealt
         CreateGameRequest request = new("grand-legions-small", [null, "random", "random", "random"])
         {
             Surplus = surplus,

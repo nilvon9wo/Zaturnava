@@ -14,7 +14,8 @@ only in part, what is left is in the backlog, and its history here. The playtest
   than a Man (Turkish); or why Pawn (Wester) is rare but Witness is strong when they are both 8... I would think they
   should both be strong"). *Done*: the King (Turkish) 82 (powers +13: +5 the chains, +8 the whole board a d4 reach
   hides), rare; the Man (Turkish), whose premium follows that King, 8; the Pawn (Western) strong. No edition, as a
-  price or tier changes no game kept.
+  price or tier changes no game kept. A strong pawn drawn more often raises what the mixed army needs, so the small
+  board's recommended starting points fall from 31 to 30.
 - **The pieces sheet, simplified** (the user: "your headers have become insane"; "We can remove unused and redundant
   columns to simplify the spreadsheet"; "reorder them to keep related information together"). *Done*: short headers,
   their meaning on a new Columns sheet; the columns restating the movement (moves orthogonally, diagonally, jumps,
