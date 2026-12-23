@@ -159,7 +159,21 @@
                 </div>
             }
             <div class="choices">
-                @if (mode != SetupMode.Scenarios && sizes.Count > 1)
+                @if (mode == SetupMode.Quick && sizes.Count(size => size.SizableBoard is null) > 1)
+                {
+                    @* the standard sizes alone: a board of one's own is Custom's (the user's report f448e6b9,
+                       2026-12-23, #776: quick "doesn't need to offer custom board sizes") *@
+                    <label class="size">
+                        <span class="choice-name">Size</span>
+                        <select class="size" @bind="this.QuickRulesetId">
+                            @foreach (RulesetDto ruleset in sizes.Where(size => size.SizableBoard is null))
+                            {
+                                <option value="@ruleset.Id">@ruleset.Size</option>
+                            }
+                        </select>
+                    </label>
+                }
+                else if (mode == SetupMode.Custom && sizes.Count > 1)
                 {
                     <label class="size">
                         <span class="choice-name">Size</span>
@@ -171,7 +185,7 @@
                         </select>
                     </label>
                 }
-                @if (mode != SetupMode.Scenarios && this.Ruleset(catalog).SizableBoard is not null)
+                @if (mode == SetupMode.Custom && this.Ruleset(catalog).SizableBoard is not null)
                 {
                     <table class="board-size">
                         <thead>
@@ -234,7 +248,7 @@
                         }
                     </div>
                 }
-                else if (mode != SetupMode.Scenarios && this.Ruleset(catalog).Board is { } fixedBoard)
+                else if (mode != SetupMode.Scenarios && this.Shown(catalog, mode).Board is { } fixedBoard)
                 {
                     @* A size chosen tells its board and kingdoms, as a board set by hand does (the user, 2026-11-20). *@
                     <table class="board-size fixed">
@@ -267,23 +281,14 @@
                    line as them... and then worse, when you check it the text changes and the buttons move") *@
                 <div class="quick-games">
                     <span class="quick-label">Quick game, bots of strength:</span>
+                    @* no board of one's own to get wrong, and bots unconfirmed as medium, as by default: such details
+                       are Custom's (the user's report f448e6b9, #776) *@
                     <button class="quick easy primary"
-                            disabled="@this.IsBoardWrong(catalog)"
                             @onclick="() => this.Quick(catalog, Difficulty.Easy)">Easy</button>
                     <button class="quick medium primary"
-                            disabled="@this.IsBoardWrong(catalog)"
                             @onclick="() => this.Quick(catalog, Difficulty.Medium)">Medium</button>
                     <button class="quick hard primary"
-                            disabled="@this.IsBoardWrong(catalog)"
                             @onclick="() => this.Quick(catalog, Difficulty.Hard)">Hard</button>
-                    <label class="unconfirmed" title="@UnconfirmedTip">
-                        Unconfirmed bots
-                        <select class="unconfirmed" @bind="this.Unconfirmed">
-                            <option value="@UnconfirmedBots.AsMedium">As medium</option>
-                            <option value="@UnconfirmedBots.ByRating">By their rating</option>
-                            <option value="@UnconfirmedBots.LeftOut">Left out</option>
-                        </select>
-                    </label>
                 </div>
                 <label class="just-watch" title="@JustWatchTitle">
                     <input type="checkbox" class="just-watch" @bind="this._isJustWatched" />
@@ -348,13 +353,31 @@
                 <div class="setup-panel" role="tabpanel" hidden="@this.IsTabHidden(catalog, SeatsTab)">
                 <ol class="plans strengths">
                     <li>
-                        <span class="seat-name">You play</span>
+                        <span class="seat-name">@(this._isCustomWatched ? "You watch" : "You play")</span>
                         <select class="colour" @bind="this.Colour">
                             @foreach (int seat in Enumerable.Range(0, this.Ruleset(catalog).SeatCount))
                             {
                                 <option value="@seat">@SeatName(this.Ruleset(catalog).SeatNames, seat)</option>
                             }
                         </select>
+                        @if (this._isCustomWatched)
+                        {
+                            <select class="strength watched"
+                                    aria-label="Who plays the seat you watch"
+                                    @bind="this._watchedLevel">
+                                @foreach (int level in Enumerable.Range(0, this._strengths.Count))
+                                {
+                                    <option value="@level" disabled="@(!this.HasRoom(level, this._colour))">
+                                        @this._strengths[level].Label
+                                    </option>
+                                }
+                            </select>
+                        }
+                        @* as Quick's, so as to watch a game set up any way (the user's report f448e6b9, #776) *@
+                        <label class="just-watch" title="@CustomWatchTitle">
+                            <input type="checkbox" class="just-watch" @bind="this.IsCustomWatched" />
+                            Just watch
+                        </label>
                     </li>
                     @foreach (int seat in OthersOf(this.Ruleset(catalog), this._colour))
                     {
@@ -1160,12 +1183,19 @@
                     (BoardTab, "Rivers and the board's other terrain", !ruleset.TerrainAxes.IsEmpty),
                     (PiecesTab, "The leaders' and the infantry's rules", true),
                     (PlayTab, "Dice, rounds and turn time", true),
-                    (PlayersTab, "Who may take the open seats", this._me is not null),
+                    (PlayersTab, "Who may take the open seats", this._me is not null && this.HasOpenSeats),
                 }
                 .Where(tab => tab.IsShown)
                 .Select(tab => (tab.Name, tab.Tip)),
         ];
     }
+
+    /// <summary>
+    /// Whether a seat besides the player's is left open for another person: only then is there anyone to sign in (the
+    /// user's report 82b9efdc, 2026-12-23, #777: "If a custom game is being created without seats for other players,
+    /// we don't need a tab/dialog to customize whether those other players must be signed in").
+    /// </summary>
+    private bool HasOpenSeats => this._levels.Where((_, seat) => seat != this._colour).Contains(PersonLevel);
 
     /// <summary>The tab shown: the one chosen, while the game has it; else the seats.</summary>
     private string SetupTabOf(CatalogDto catalog) =>
@@ -2699,12 +2729,47 @@
         }
     }
 
-    /// <summary>The strengths of the seats played by bots, but for <paramref name="seat"/> and the player's.</summary>
+    /// <summary>
+    /// The strengths of the seats played by bots, but for <paramref name="seat"/>: the player's too, if a bot plays it
+    /// while they watch.
+    /// </summary>
     private IEnumerable<int> TakenBesides(int seat) =>
-        this._levels.Where((level, other) => other != seat && other != this._colour && level >= 0);
+        this._levels
+            .Select((level, other) => other == this._colour ? this.WatchedLevel : level)
+            .Where((level, other) => other != seat && level >= 0);
+
+    /// <summary>The strength of the bot at the player's seat, while they watch; else none, as for a person.</summary>
+    private int WatchedLevel => this._isCustomWatched ? this._watchedLevel : PersonLevel;
 
     /// <summary>Whether the strength at <paramref name="level"/> has a bot left for <paramref name="seat"/>.</summary>
     private bool HasRoom(int level, int seat) => GameStarter.HasRoom(this._strengths, this.TakenBesides(seat), level);
+
+    /// <summary>
+    /// Whether the player only watches the custom game, a bot at their seat too, of the strength
+    /// <see cref="_watchedLevel"/> names (the user's report f448e6b9, 2026-12-23, #776: "add 'Just watch...' to custom
+    /// so users can watch games with whatever configuration(s) they want"); any seat theirs to take over.
+    /// </summary>
+    private bool _isCustomWatched;
+
+    /// <summary>The strength of the bot at the seat the player watches from: medium, unless they choose.</summary>
+    private int _watchedLevel;
+
+    private const string CustomWatchTitle =
+        "A bot at your seat too, of the strength you choose, for you to watch the game as set up. Take over any seat "
+        + "whenever you like";
+
+    private bool IsCustomWatched
+    {
+        get => this._isCustomWatched;
+        set
+        {
+            this._isCustomWatched = value;
+            this._watchedLevel = Enumerable.Range(0, this._strengths.Count)
+                .Where(level => this.HasRoom(level, this._colour))
+                .OrderBy(level => Math.Abs(level - (this._strengths.Count / 2)))
+                .FirstOrDefault();
+        }
+    }
 
     private async Task Create(CatalogDto catalog)
     {
@@ -2715,11 +2780,11 @@
                 this.Games,
                 this.Ruleset(catalog).Id,
                 GameStarter.ByStrength(choices),
-                this._colour,
+                this._isCustomWatched ? PersonLevel : this._colour,
                 null,
                 await this.Browser.Claimant(),
                 armies: this.ArmiesAsked(catalog),
-                isForPlayers: this._isForPlayers && this._me is not null
+                isForPlayers: this._isForPlayers && this._me is not null && this.HasOpenSeats
             ),
             BotPicks.OfSeats(choices) with { Unconfirmed = this._unconfirmed }
         ));
@@ -2838,16 +2903,23 @@
             ? Math.Clamp(rows, CreateGameRequest.LeastStartRows, CreateGameRequest.MostStartRows)
             : null;
 
-    /// <summary>How each seat set up by strength is played: the player's own, and a person's, by no bot.</summary>
+    /// <summary>
+    /// How each seat set up by strength is played: the player's own, and a person's, by no bot; but the player's by a
+    /// bot of the strength chosen, if they only watch.
+    /// </summary>
     private IEnumerable<SeatChoice> ChoicesOfSeats() =>
         Enumerable.Range(0, this._levels.Count).Select(seat =>
-            seat == this._colour ? new SeatChoice(null)
+            seat == this._colour ? new SeatChoice(this.WatchedStrength)
             : this._levels[seat] == OutsideLevel ? new SeatChoice(
                 null,
                 this._outsidePick[seat] is { Length: > 0 } bot ? $"outside:{bot}" : "outside"
             )
             : new SeatChoice(this.StrengthOf(seat), this._picks[seat].Length == 0 ? null : this._picks[seat])
         );
+
+    /// <summary>The strength of the bot at the seat the player watches from; none, if they play it.</summary>
+    private Strength? WatchedStrength =>
+        this._isCustomWatched ? this._strengths.ElementAtOrDefault(this._watchedLevel) : null;
 
     /// <summary>The strength the seat is played at; none, if by a person or the player's own AI.</summary>
     private Strength? StrengthOf(int seat) =>
@@ -2927,33 +2999,53 @@
         "Bots at every seat, of the strength you click, for you to watch how the game is played. Take over any seat "
         + "whenever you like; the game is no longer rated once you do";
 
+    /// <summary>
+    /// A quick game of the size shown, at one of the standard sizes (<see cref="Shown"/>), its bots whose ratings are
+    /// unknown or unconfirmed offered as medium, as by default (the user's report f448e6b9, 2026-12-23, #776: "If a
+    /// player cares about such minute details he/she should go to custom").
+    /// </summary>
     private async Task Quick(CatalogDto catalog, Difficulty difficulty)
     {
         await this.Remember(catalog);
+        RulesetDto ruleset = this.Shown(catalog, SetupMode.Quick);
         await this.Sit(async () =>
             await this.Picked(
                 this._isJustWatched
                     ? await GameStarter.Watch(
                         this.Games,
                         catalog,
-                        this.Ruleset(catalog),
+                        ruleset,
                         difficulty,
-                        await this.Browser.Claimant(),
-                        this.BoardAsked(catalog),
-                        this._unconfirmed
+                        await this.Browser.Claimant()
                     )
                     : await GameStarter.Quick(
                         this.Games,
                         catalog,
-                        this.Ruleset(catalog),
+                        ruleset,
                         difficulty,
-                        await this.Browser.Claimant(),
-                        this.BoardAsked(catalog),
-                        this._unconfirmed
+                        await this.Browser.Claimant()
                     ),
-                BotPicks.OfQuick(difficulty) with { Unconfirmed = this._unconfirmed }
+                BotPicks.OfQuick(difficulty)
             )
         );
+    }
+
+    /// <summary>
+    /// The game set up as <paramref name="mode"/> shows it: a quick game's at a standard size, a board of one's own
+    /// standing for the size nearest it, as its bots are rated (<see cref="GameStarter.RatedAs"/>); else as chosen.
+    /// </summary>
+    private RulesetDto Shown(CatalogDto catalog, SetupMode mode) =>
+        mode == SetupMode.Quick && this.Ruleset(catalog).SizableBoard is not null
+            ? catalog.Rulesets.First(ruleset =>
+                ruleset.Id == GameStarter.RatedAs(catalog, this._rulesetId, this.BoardAsked(catalog))
+            )
+            : this.Ruleset(catalog);
+
+    /// <summary>The size a quick game is played at (<see cref="Shown"/>); one chosen is chosen for Custom too.</summary>
+    private string QuickRulesetId
+    {
+        get => this.Shown(this._catalog!, SetupMode.Quick).Id;
+        set => this.RulesetId = value;
     }
 
     private Task Join(string gameId, int seat) =>

@@ -8,6 +8,18 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **Quick game simpler, and Just watch in Custom** (the user's report f448e6b9, #776: quick "doesn't need to offer
+  custom board sizes or toggling the use of unconfirmed bots. If a player cares about such minute details he/she
+  should go to custom. Keep 'Just watch...' here ... add 'Just watch...' to custom"). *Done*: Quick lists the
+  standard sizes alone and no board inputs, a board of one's own set under Custom standing there for the standard
+  size nearest it, as its bots are rated (`GameStarter.RatedAs`), and kept for Custom; no unconfirmed-bots choice,
+  quick games offering them as medium, the default. Custom's "You play" row has a Just watch box: a bot of the
+  strength chosen (medium, unless chosen) plays the player's seat too, counted against the other seats' strengths,
+  and the player watches, free to take any seat over.
+- **No sign-in choice without open seats** (the user's report 82b9efdc, #777: "If a custom game is being created
+  without seats for other players, we don't need a tab/dialog to customize whether those other players must be
+  signed in"). *Done*: the Players tab shows only while another seat is left for a person, and "Signed in only"
+  applies only then.
 - **A heavy promotion vetoed by a small fork** (the user's report ceaf381a, #771, game 072e46e1, Grand Legions large:
   "Why hasn't yellow moved its draught man into the promotion zone and promoted to a heavy?"). At action 387, Yellow's
   Draughts man (converted from Black) could step 14 to 3, Black's back row, and promote into Red's captured Manchu

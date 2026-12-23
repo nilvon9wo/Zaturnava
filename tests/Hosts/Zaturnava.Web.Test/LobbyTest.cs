@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -1781,6 +1782,7 @@ public sealed class LobbyTest : IDisposable
         }
 
         IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.FindAll("select.strength")[0].Change(GameStarter.PersonLevel.ToString(CultureInfo.InvariantCulture));
         if (barsGuests)
         {
             lobby.Find("input.players-only").Change(true);
@@ -1793,6 +1795,31 @@ public sealed class LobbyTest : IDisposable
         Assert.Equal(
             (offered, barsGuests),
             (lobby.FindAll("input.players-only").Count, this._page.Server.Created!.IsForPlayers)
+        );
+    }
+
+    [Fact]
+    public void Play_WhenNoSeatIsLeftOpenForAnotherPerson_NeitherOffersNorBarsGuests()
+    {
+        // Arrange - signed in, guests barred while a seat was open, then that seat given back to a bot (the user's
+        // report 82b9efdc, #777: "we don't need a tab/dialog to customize whether those other players must be signed
+        // in")
+        this.SignInAsAdaAtYellow();
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.FindAll("select.strength")[0].Change(GameStarter.PersonLevel.ToString(CultureInfo.InvariantCulture));
+        lobby.Find("input.players-only").Change(true);
+        lobby.FindAll("select.strength")[0].Change("0");
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        Assert.Equal(
+            (false, false),
+            (
+                lobby.FindAll("button.setup-tab").Any(tab => tab.TextContent.Trim() == "Players"),
+                this._page.Server.Created!.IsForPlayers
+            )
         );
     }
 
@@ -2487,22 +2514,74 @@ public sealed class LobbyTest : IDisposable
         Assert.Equal(isOffered, this._page.Server.Created!.PromotesAtSide);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Quick_WhenTheBoardMayBeSet_StartsOneOnTheBoardAsSet(bool isSizable)
+    [Fact]
+    public void Quick_WhenACustomBoardWasSet_OffersNoBoardOfOnesOwnAndPlaysTheNearestStandardSize()
     {
-        // Arrange
-        this._page.Server.SizableBoard = isSizable ? new BoardSizeDto(10, 10, 4, 3) : null;
+        // Arrange - the user's report f448e6b9, 2026-12-23, #776: quick "doesn't need to offer custom board sizes or
+        // toggling the use of unconfirmed bots"; a board of one's own set under Custom, the large size nearest it
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
+        this._page.Server.MoreRulesets =
+        [
+            new RulesetDto("chaturaji-2027-large", "Large", 4)
+            {
+                Game = "chaturaji-2027",
+                Size = "large",
+                Board = new BoardSizeDto(12, 12, 6, 3),
+            },
+        ];
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("table.board-size input.board-width").Change("13");
+        lobby.Find("button.quick-game").Click();
+
+        // Act
+        lobby.Find("button.quick.medium").Click();
+
+        // Assert
+        CreateGameRequest created = this._page.Server.Created!;
+        Assert.Equal(
+            ("chaturaji-2027-large", null, 0, 0, "12"),
+            (
+                created.RulesetId,
+                created.Board,
+                lobby.FindAll("table.board-size input").Count,
+                lobby.FindAll("select.unconfirmed").Count,
+                lobby.Find("table.board-size.fixed td.board-width").TextContent
+            )
+        );
+    }
+
+    [Fact]
+    public void Quick_WhenTheGameHasNoStandardSize_PlaysItsOwnBoard()
+    {
+        // Arrange - a game whose only size is a board of one's own
+        this._page.Server.SizableBoard = new BoardSizeDto(10, 10, 4, 3);
         IRenderedComponent<Lobby> lobby = this.Render();
 
         // Act
         lobby.Find("button.quick.medium").Click();
 
         // Assert
+        Assert.Equal(("chaturaji-2027", null), (this._page.Server.Created!.RulesetId, this._page.Server.Created.Board));
+    }
+
+    [Fact]
+    public void Create_WhenJustWatched_SeatsABotOfTheStrengthChosenAtThePlayersSeatAndSitsThemAtNone()
+    {
+        // Arrange - the user's report f448e6b9, #776: "add 'Just watch...' to custom so users can watch games with
+        // whatever configuration(s) they want"
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+
+        // Act
+        lobby.Find("li input.just-watch").Change(true);
+        lobby.Find("button.create").Click();
+
+        // Assert - a bot at every seat, the player's too, and the label says they watch
         Assert.Equal(
-            (isSizable ? new BoardSizeDto(10, 10, 4, 3) : null, isSizable ? 1 : 0),
-            (this._page.Server.Created!.Board, lobby.FindAll("table.board-size input.board-height").Count)
+            (true, "You watch"),
+            (
+                this._page.Server.Created!.Bots.All(bot => bot is not null),
+                lobby.Find("ol.plans li .seat-name").TextContent.Trim()
+            )
         );
     }
 
@@ -3054,7 +3133,7 @@ public sealed class LobbyTest : IDisposable
         Assert.False(
             int.Parse(
                 lobby.FindAll("select.strength")[1].GetAttribute("value")!,
-                System.Globalization.CultureInfo.InvariantCulture
+                CultureInfo.InvariantCulture
             ) < 0
         );
     }
