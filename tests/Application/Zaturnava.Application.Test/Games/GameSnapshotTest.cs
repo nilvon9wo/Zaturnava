@@ -11,6 +11,35 @@ public sealed class GameSnapshotTest
         new(GameId.New(), TinyRules.RulesetId, [], [new PassAction(new SeatId(0)).Describe()], 1);
 
     [Theory]
+    [InlineData("on from it")]
+    [InlineData("fewer")]
+    [InlineData("others")]
+    public void Continued_FromTheGameAsItStoodBefore_StandsAsTheGameReplayedFromItsStart(string after)
+    {
+        // Arrange - the game carried on by the actions since, or, if they do not go on from before's, replayed
+        TinyRules rules = new(6);
+        GameSnapshot before = GameSnapshot.Of(Passed, rules);
+        ActionDescriptor next = before.LegalActions[0].Describe();
+        GameRecord record = after switch
+        {
+            "on from it" => Passed.Next() with { Actions = Passed.Actions.Add(next) },
+            "fewer" => Passed.Next() with { Actions = [] },
+            _ => Passed.Next() with { Actions = [new PassAction(new SeatId(0)).Describe(), next] },
+        };
+        GameSnapshot replayed = GameSnapshot.Of(record, rules);
+
+        // Act
+        GameSnapshot continued = GameSnapshot.Continued(before, record);
+
+        // Assert
+        Assert.Equal(
+            (replayed.State.TurnNumber, replayed.State.DecidingSeat, replayed.Events.Count),
+            (continued.State.TurnNumber, continued.State.DecidingSeat, continued.Events.Count)
+        );
+        Assert.Equal(replayed.LegalActions.Count, continued.LegalActions.Count);
+    }
+
+    [Theory]
     [InlineData("illegal")]
     [InlineData("malformed")]
     [InlineData("unknown")]

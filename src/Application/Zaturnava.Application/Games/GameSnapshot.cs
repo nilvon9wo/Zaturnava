@@ -78,6 +78,33 @@ public sealed record GameSnapshot(
     }
 
     /// <summary>
+    /// The game <paramref name="after"/> describes, carried on from <paramref name="before"/>, the same game at fewer
+    /// actions: only the actions since applied to its state, the game never replayed from its start for a move (the
+    /// user, 2026-12-23: "Why can't the system just pick up the game's last state from a cache and move?"). Replayed
+    /// from its start (<see cref="Of"/>) only where carrying on cannot be trusted: its actions do not go on from
+    /// <paramref name="before"/>'s, or it pauses for face-offs, whose opening is worked out over every action.
+    /// </summary>
+    public static GameSnapshot Continued([Required] GameSnapshot before, [Required] GameRecord after)
+    {
+        ImmutableList<ActionDescriptor> earlier = before.Record.Actions;
+        if (ScenarioStart.FaceOffPauseOf(after.Actions) is not null
+            || after.Actions.Count < earlier.Count
+            || earlier.Where((action, index) => !ReferenceEquals(action, after.Actions[index])).Any())
+        {
+            return Of(after, before.Rules);
+        }
+
+        Transition carried = Enumerable.Range(earlier.Count, after.Actions.Count - earlier.Count)
+            .Where(index => ScenarioStart.IsReplayed(after.Actions, index))
+            .Aggregate(
+                new Transition(before.State, before.Events),
+                (sofar, index) => Replayed(before.Rules, sofar, after.Actions[index])
+            );
+        ImmutableList<GameAction> legal = after.IsWaiting ? [] : before.Rules.LegalActions(carried.State);
+        return new GameSnapshot(after, before.Rules, carried.State, carried.Events, legal);
+    }
+
+    /// <summary>
     /// The game replayed, as <see cref="Of"/> does; none, if its rules no longer replay it: an action no longer legal
     /// or no longer known, or a piece or square its rules no longer have, as when a game's armies change.
     /// </summary>

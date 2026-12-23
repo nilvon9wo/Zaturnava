@@ -15,11 +15,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
   list of games waiting for a player replayed every game they held a seat in, from its first action, at each look
   (about a dozen long Grand Legions games), and the clean-up of abandoned games did the same; and every read of a
   game replayed it again, though nothing had changed. *Done*: who decides next, already saved with every game, is
-  what the waiting list and the clean-up read, a game replayed only if saved before that was kept. The last replay of
+  what the waiting list and the clean-up read, a game replayed only if saved before that was kept. The last state of
   each game is kept in memory (`ReplayedGames`, at most 256 games), good while the game's saved version is the one
-  replayed, so a game is replayed once for each change, not for each request; each save keeps its own. Tests:
+  kept. A move carries the game on from it, its new actions alone applied (`GameSnapshot.Continued`; the user: "Why
+  can't the system just pick up the game's last state from a cache and move?"), so a game is replayed from its start
+  only the first time this host reads it after starting, and in a game that pauses for face-offs, whose opening is
+  worked out over every action. Tests:
   `GameServiceTest` (`Awaiting_WhenAGameWaitsForThePlayer_ListsItAsSavedWithoutReplayingIt`,
-  `Get_WhenTheGameIsReadAgainAtTheVersionSaved_GivesTheReplayKeptWithTheRecordRead`), `ReplayedGamesTest`.
+  `Get_WhenTheGameIsReadAgainAtTheVersionSaved_GivesTheReplayKeptWithTheRecordRead`), `ReplayedGamesTest`,
+  `GameSnapshotTest.Continued_FromTheGameAsItStoodBefore_StandsAsTheGameReplayedFromItsStart`.
 - **Heavies the commonest of the three** (the user's report aeb69ea7, #781: "Every time I play as black, I only get
   two heavies where most of the other armies get three or four"). The seat played no part. A mixed army's aim gave
   the remainder of the heavies, cavalry and artillery to artillery, and drew the heavies in a random order, so a

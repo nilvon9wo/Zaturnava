@@ -1432,6 +1432,24 @@ public sealed class GameServiceTest
     }
 
     [Fact]
+    public async Task Claim_WhenTheGamesRulesNoLongerReplayIt_RefusesAsReadingItDoes()
+    {
+        // Arrange - an open seat at a game whose actions its rules no longer replay
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store);
+        await store.Add(
+            Waiting("unreplayable", "ada", this._time.Now) with { Actions = [new PassAction(Second).Describe()] },
+            this._cancellation
+        );
+
+        // Act
+        Task Claimed() => service.Claim(new GameId("unreplayable"), Second, this._cancellation);
+
+        // Assert
+        _ = await Assert.ThrowsAsync<GameUnreplayableException>(Claimed);
+    }
+
+    [Fact]
     public async Task Get_WhenTheGameIsReadAgainAtTheVersionSaved_GivesTheReplayKeptWithTheRecordRead()
     {
         // Arrange - saved, the game's replay is kept; read again, the same replay, its record the one read
