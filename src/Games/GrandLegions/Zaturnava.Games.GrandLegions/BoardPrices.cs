@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
@@ -29,14 +28,12 @@ public static class BoardPrices
     private static readonly ImmutableDictionary<PieceKindId, int> Premiums =
         PieceValues.Of(typeof(BoardPrices).Assembly, QuickGame.GameId + "-premiums");
 
-    private static readonly ConcurrentDictionary<int, ImmutableDictionary<PieceKindId, int>> Priced = new();
-
     /// <summary>
-    /// The mercenaries moving as a loyal piece does, each with that piece: from <see cref="MercenariesDiscounted"/>
-    /// on, each costs at least 1 less than its loyal twin, whatever its own promotion adds (Proposed, as the user
-    /// asked, 2026-12-19: "Even though there is some extra possibility to promote the shogi rook and bishop to
-    /// general, it still doesn't make great sense that these pieces should have identical prices to their western
-    /// loyal counterparts. Perhaps their pieces should each drop by 1?").
+    /// The mercenaries moving as a loyal piece does, each with that piece: each costs at least 1 less than its loyal
+    /// twin, whatever its own promotion adds (Proposed, as the user asked, 2026-12-19: "Even though there is some extra
+    /// possibility to promote the shogi rook and bishop to general, it still doesn't make great sense that these pieces
+    /// should have identical prices to their western loyal counterparts. Perhaps their pieces should each drop by
+    /// 1?").
     /// </summary>
     private static readonly ImmutableDictionary<PieceKindId, PieceKindId> LoyalTwins =
         ImmutableDictionary<PieceKindId, PieceKindId>.Empty
@@ -44,61 +41,42 @@ public static class BoardPrices
             .Add(GrandLegionsPieces.ShogiRook, GrandLegionsPieces.Rook)
             .Add(GrandLegionsPieces.ShogiBishop, GrandLegionsPieces.Bishop);
 
-    /// <summary>
-    /// Each piece's price, on every board, as it is valued in a game of <paramref name="edition"/>
-    /// (<see cref="GrandPiece.ValueAt"/>; as it is now, if none is given).
-    /// </summary>
-    public static ImmutableDictionary<PieceKindId, int> On(int edition = int.MaxValue) =>
-        Priced.GetOrAdd(edition, PricesIn);
+    private static readonly ImmutableDictionary<PieceKindId, int> Priced = PricesIn();
 
-    /// <summary>
-    /// The catalogue, each piece at its price and of its class, in a game of <paramref name="edition"/>.
-    /// </summary>
-    public static ImmutableList<GrandPiece> Catalogue(int edition = int.MaxValue)
-    {
-        ImmutableDictionary<PieceKindId, int> prices = On(edition);
-        return
-        [
-            .. GrandLegionsPieces.Catalogue.Select(piece =>
-                piece with
-                {
-                    Value = prices[piece.Id],
-                    Class = piece.ClassAt(edition),
-                    IsCore = QuickArmy.CoreAt(edition).Contains(piece.Id),
-                    Tier = QuickArmy.TierAt(edition, piece.Id),
-                }
-            ),
-        ];
-    }
+    private static readonly Lazy<ImmutableList<GrandPiece>> PricedCatalogue = new(() =>
+    [
+        .. GrandLegionsPieces.Catalogue.Select(piece =>
+            piece with
+            {
+                Value = Priced[piece.Id],
+                IsCore = QuickArmy.Core.Contains(piece.Id),
+                Tier = QuickArmy.TierOf(piece.Id),
+            }
+        ),
+    ]);
 
-    private static ImmutableDictionary<PieceKindId, int> PricesIn(int edition)
+    /// <summary>Each piece's price, on every board.</summary>
+    public static ImmutableDictionary<PieceKindId, int> On() => Priced;
+
+    /// <summary>The catalogue, each piece at its price, with its standing in dealing.</summary>
+    public static ImmutableList<GrandPiece> Catalogue() => PricedCatalogue.Value;
+
+    private static ImmutableDictionary<PieceKindId, int> PricesIn()
     {
         ImmutableDictionary<PieceKindId, int> hired = GrandLegionsPieces.Catalogue.ToImmutableDictionary(
             piece => piece.Id,
             piece => Hired(
                 piece,
-                edition,
-                Math.Max(
-                    MinimumPrice,
-                    piece.ValueAt(edition) + PremiumOf(piece, edition) - Premiums.GetValueOrDefault(piece.Id)
-                )
+                Math.Max(MinimumPrice, piece.Value + PremiumOf(piece) - Premiums.GetValueOrDefault(piece.Id))
             )
         );
-        return edition < MercenariesDiscounted
-            ? hired
-            : hired.SetItems(
-                LoyalTwins.Select(twins => KeyValuePair.Create(
-                    twins.Key,
-                    Math.Max(MinimumPrice, Math.Min(hired[twins.Key], hired[twins.Value] - 1))
-                ))
-            );
+        return hired.SetItems(
+            LoyalTwins.Select(twins => KeyValuePair.Create(
+                twins.Key,
+                Math.Max(MinimumPrice, Math.Min(hired[twins.Key], hired[twins.Value] - 1))
+            ))
+        );
     }
-
-    /// <summary>
-    /// The edition from which a mercenary costs less than a loyal piece (<see cref="MercenaryShare"/>), as Shogi gained
-    /// its own King, Rook and Bishop (<see cref="GrandLegionsPieces.ShogiSliders"/>).
-    /// </summary>
-    public const int MercenariesDiscounted = GrandLegionsPieces.ShogiSliders;
 
     /// <summary>
     /// How much of its price a mercenary is let off, as whoever takes it may hire it to fight for them (Proposed; the
@@ -110,11 +88,11 @@ public static class BoardPrices
     public const double MercenaryShare = 0.05;
 
     /// <summary>
-    /// The price of a mercenary, from <see cref="MercenariesDiscounted"/> on, less its share
-    /// (<see cref="MercenaryShare"/>), never below <see cref="MinimumPrice"/>; of any other piece, as it is.
+    /// The price of a mercenary, less its share (<see cref="MercenaryShare"/>), never below
+    /// <see cref="MinimumPrice"/>; of any other piece, as it is.
     /// </summary>
-    private static int Hired(GrandPiece piece, int edition, int price) =>
-        piece.IsMercenary && edition >= MercenariesDiscounted
+    private static int Hired(GrandPiece piece, int price) =>
+        piece.IsMercenary
             ? Math.Max(
                 MinimumPrice,
                 price - Math.Max(1, (int)Math.Round(price * MercenaryShare, MidpointRounding.AwayFromZero))
@@ -127,19 +105,16 @@ public static class BoardPrices
     /// does more (a leader's worth as a target aside: <see cref="LeaderWorth"/>), over the 8 × 8 board's length; and
     /// never above <see cref="MostPremium"/> (the user, 2026-11-28: "promotion seems relatively rare so I don't think
     /// it should weigh much into the price ... I don't think promotion potential should ever cost more than 5 points
-    /// ... probably 1 or 2 points is much more balanced and reasonable"). Only the pieces the game's edition has count,
-    /// so that the Draughts King, come with <see cref="GrandLegionsPieces.DraughtsAdded"/>, reprices no earlier Man.
+    /// ... probably 1 or 2 points is much more balanced and reasonable").
     /// </summary>
-    private static int PremiumOf(GrandPiece piece, int edition)
+    private static int PremiumOf(GrandPiece piece)
     {
-        int DoesOf(PieceKindId kind) =>
-            GrandLegionsPieces.ById[kind].ValueAt(edition)
+        static int DoesOf(PieceKindId kind) =>
+            GrandLegionsPieces.ById[kind].Value
             - (GrandLegionsPieces.ById[kind].Class == PieceClass.Leader ? LeaderWorth : 0);
-        int unpromoted = piece.ValueAt(edition) - Premiums.GetValueOrDefault(piece.Id);
-        ImmutableList<PieceKindId> into =
-            [.. piece.PromotesTo.Where(kind => GrandLegionsPieces.ById[kind].Edition <= edition)];
-        int own = into.IsEmpty ? 0 : Scaled(into.Max(DoesOf) - unpromoted);
-        int farEdge = piece.ClassAt(edition) == PieceClass.Infantry
+        int unpromoted = piece.Value - Premiums.GetValueOrDefault(piece.Id);
+        int own = piece.PromotesTo.Count == 0 ? 0 : Scaled(piece.PromotesTo.Max(DoesOf) - unpromoted);
+        int farEdge = piece.Class == PieceClass.Infantry
                       && !piece.Restrictions.Any(limit => limit.IsConfining)
             ? Scaled(DoesOf(GrandLegionsPieces.Rook) - unpromoted)
             : 0;

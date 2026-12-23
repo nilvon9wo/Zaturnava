@@ -1,7 +1,7 @@
 namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 
 /// <summary>
-/// How often a piece is dealt among its class's pieces, from <see cref="QuickArmy.TieredEdition"/> on (the user,
+/// How often a piece is dealt among its class's pieces (the user,
 /// 2026-12-20): <see cref="Core"/> most, <see cref="Strong"/> and <see cref="Cheap"/> less but not rarely,
 /// <see cref="Rare"/> and <see cref="Weak"/> seldom.
 /// </summary>

@@ -317,10 +317,8 @@ public sealed class GrandLegionsPiecesTest
         );
     }
 
-    [Theory]
-    [InlineData(GrandLegionsPieces.ShogiSliders - 1, "western-king,rook,bishop")]
-    [InlineData(GrandLegionsPieces.ShogiSliders, "shogi-rook,shogi-bishop,shogi-king")]
-    public void IsOf_WhenShogisOwnPiecesAreAsked_AreItsOwnSinceTheyCameWesternOnesBefore(int edition, string expected)
+    [Fact]
+    public void IsOf_WhenShogisOwnPiecesAreAsked_AreItsOwnNotTheWesternOnes()
     {
         // Arrange - report 2e56492e: Musashi was dealt the Western Rook and Bishop, which are no mercenaries
         ImmutableList<PieceKindId> sliders =
@@ -332,13 +330,11 @@ public sealed class GrandLegionsPiecesTest
         // Act
         ImmutableList<PieceKindId> shogis =
         [
-            .. sliders.Where(kind => GrandLegionsPieces.ById[kind].IsOf("Shogi", edition)
-                && GrandLegionsPieces.ById[kind].Edition <= edition
-            ),
+            .. sliders.Where(kind => GrandLegionsPieces.ById[kind].IsOf("Shogi")),
         ];
 
         // Assert
-        Assert.Equal(expected, string.Join(',', shogis.Select(kind => kind.Value)));
+        Assert.Equal("shogi-rook,shogi-bishop,shogi-king", string.Join(',', shogis.Select(kind => kind.Value)));
     }
 
     [Fact]
@@ -394,38 +390,8 @@ public sealed class GrandLegionsPiecesTest
         );
     }
 
-    [Theory]
-    [InlineData("tafl-king", 71, 74, 68, 68)]
-    [InlineData("swede", 11, 14, 7, 7)]
-    [InlineData("checkers-king", 64, 67, 63, 63)]
-    [InlineData("man", 54, 4, 3, 3)]
-    [InlineData("rook", 14, 14, 14, 14)]
-    public void ValueAt_WhenThePieceWasRepricedOrNot_IsItsEarlierValueInAnEarlierGame(
-        string kind,
-        int before,
-        int since,
-        int unrevised,
-        int now
-    )
-    {
-        // Arrange - the pieces that take several in one move, repriced in edition 5, and again by what they earned in
-        // edition 26 (the Man's 3 before its premium); the Rook, never
-        GrandPiece piece = GrandLegionsPieces.ById[new PieceKindId(kind)];
-
-        // Act
-        (int Before, int Since, int Unrevised, int Later) values = (
-            piece.ValueAt(GrandLegionsPieces.MultipleCapturesRepriced - 1),
-            piece.ValueAt(GrandLegionsPieces.MultipleCapturesRepriced),
-            piece.ValueAt(GrandLegionsPieces.CheckersRevised - 1),
-            piece.ValueAt(int.MaxValue)
-        );
-
-        // Assert
-        Assert.Equal((before, since, unrevised, now), values);
-    }
-
     [Fact]
-    public void ValueAt_WhenTheGuardIsPricedInAGameBeforeEditionSevenOrSince_IsSevenThenBelowTheMinister()
+    public void Value_WhenTheGuardIsPriced_IsBelowTheMinister()
     {
         // Arrange - its reach counted inside its palace (pieces.md, The Guard's palace lines): below the Minister,
         // which may roam the board and promote
@@ -433,14 +399,10 @@ public sealed class GrandLegionsPiecesTest
         GrandPiece minister = GrandLegionsPieces.ById[GrandLegionsPieces.Minister];
 
         // Act
-        (int Before, int Since, int Minister) values = (
-            guard.ValueAt(GrandLegionsPieces.GuardRepriced - 1),
-            guard.ValueAt(GrandLegionsPieces.GuardRepriced),
-            minister.Value
-        );
+        (int Guard, int Minister) values = (guard.Value, minister.Value);
 
         // Assert
-        Assert.Equal((7, 4, 5), values);
+        Assert.Equal((4, 5), values);
     }
 
     /// <summary>The cells the piece on d4 could move or capture on, each once.</summary>

@@ -27,7 +27,7 @@ public sealed class NaturalizationTest
     private static readonly Drafting Kingdoms = new(
         6,
         [new ArmySquare(0, 0), new ArmySquare(1, 0)],
-        (_, _) => [Chaturaji2027Pieces.Pawn, Chaturaji2027Pieces.Boat],
+        _ => [Chaturaji2027Pieces.Pawn, Chaturaji2027Pieces.Boat],
         fill => new ArmyFilled([], fill.Throne ?? new ArmySquare(0, 0))
     );
 

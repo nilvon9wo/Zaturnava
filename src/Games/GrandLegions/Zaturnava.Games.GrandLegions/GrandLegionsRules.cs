@@ -169,12 +169,7 @@ public static class GrandLegionsRules
             nets.RepeatRounds
         );
 
-    /// <summary>
-    /// The quick game as the rules play it: its board, and its rivers and armies as the program deals them, each game
-    /// its own (<see cref="QuickTerrain"/>, <see cref="QuickArmy"/>); a game begun before games were dealt starts as
-    /// the first seed deals it, one begun before rivers were, with none.
-    /// </summary>
-    /// <summary>The quick game as <paramref name="dealing"/> deals it: its rivers, palaces and edition.</summary>
+    /// <summary>The quick game as <paramref name="dealing"/> deals it: its rivers and palaces.</summary>
     private static QuickGame DealtAs(QuickGame game, ArmyDealing dealing) =>
         game with
         {
@@ -182,7 +177,6 @@ public static class GrandLegionsRules
             HasPalacePieces = dealing.HasPalacePieces,
             HasEdgePalaces = dealing.HasEdgePalaces,
             HasPalaces = dealing.HasPalaces,
-            Edition = dealing.Edition,
         };
 
     public static Chaturaji2027Variant VariantOf([Required] QuickGame game, [Required] ClassDice dice) =>
@@ -212,7 +206,6 @@ public static class GrandLegionsRules
                 {
                     HasPalaces = dealing.HasPalaces,
                     HasEdgePalaces = dealing.HasEdgePalaces,
-                    Edition = dealing.Edition,
                 },
                 dealing.Seed,
                 dealing.AreAlike

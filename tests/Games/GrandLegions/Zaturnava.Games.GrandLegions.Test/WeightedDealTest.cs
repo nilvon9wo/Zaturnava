@@ -8,31 +8,16 @@ using static Net.NowhereAtAll.Zaturnava.Games.GrandLegions.GrandLegionsPieces;
 namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 
 /// <summary>
-/// Dealing by weight (<see cref="QuickArmy.WeightedEdition"/>), on the user's issue 668 (2026-12-16): the dealer raised
-/// pieces to their class's dearest, the cheap ones all but gone, armies alike.
+/// Dealing by weight, on the user's issue 668 (2026-12-16): the dealer had raised pieces to their class's dearest, the
+/// cheap ones all but gone, armies alike.
 /// </summary>
 public sealed class WeightedDealTest
 {
-    private const int Edition = QuickArmy.WeightedEdition;
+    /// <summary>The edition a game dealt now records, for its bug reports only.</summary>
+    private const int Edition = int.MaxValue;
 
     private static readonly PieceClass[] Order =
         [PieceClass.Leader, PieceClass.Heavy, PieceClass.Artillery, PieceClass.Cavalry, PieceClass.Infantry];
-
-    [Theory]
-    [InlineData("grand-legions-small", 105)]
-    [InlineData("grand-legions-medium", 118)]
-    [InlineData("grand-legions-large", 176)]
-    public void BudgetOf_FromTheWeightedEdition_PaysForTheAimAtCorePricesAndNoMore(string id, int budget)
-    {
-        // Arrange
-        QuickGame game = QuickGame.All.Single(each => each.Id == id) with { Edition = Edition };
-
-        // Act
-        int recommended = QuickArmy.BudgetOf(game);
-
-        // Assert
-        Assert.Equal(budget, recommended);
-    }
 
     [Theory]
     [InlineData("grand-legions-small")]
@@ -41,12 +26,11 @@ public sealed class WeightedDealTest
     public void Pick_AtTheMostBudgetAllowedForStrongerPieces_NeverDealsAnArmyOfLeadersAlone(string id)
     {
         // Arrange - report 95261b38 (2026-12-05): an insane budget dealt every piece a leader, the game drawn at once
-        // ("only leaders are left"); from BalancedEdition on, an army keeps its infantry as its pieces rise across
-        // classes, so even the most allowed (every square of the kingdom at the dearest piece's price) is safe, which
-        // every army dealt before it at that budget failed; measured 2026-12-20, the most leaders an army is dealt, a
-        // third of the small board's, a quarter of the medium's
+        // ("only leaders are left"); an army keeps its infantry as its pieces rise across classes, so even the most
+        // allowed (every square of the kingdom at the dearest piece's price) is safe; measured 2026-12-20, the most
+        // leaders an army is dealt, a third of the small board's, a quarter of the medium's
         QuickGame plain = QuickGame.All.Single(each => each.Id == id);
-        QuickGame game = plain with { Edition = QuickArmy.TieredEdition, HasPalacePieces = true };
+        QuickGame game = plain with { HasPalacePieces = true };
         game = game with { Budget = game.Cells * QuickArmy.Eligible(game).Max(piece => piece.Value) };
 
         // Act
@@ -60,36 +44,33 @@ public sealed class WeightedDealTest
     }
 
     [Fact]
-    public void TargetOf_FromTheWeightedEdition_FollowsTheUsersFormulaWithoutTheOldMinimums()
+    public void TargetOf_TheLargeGame_FollowsTheUsersFormulaWithoutTheOldMinimums()
     {
         // Arrange
-        QuickGame large = QuickGame.Large with { Edition = Edition };
+        QuickGame large = QuickGame.Large;
         ImmutableHashSet<PieceClass> noArtillery =
             [PieceClass.Leader, PieceClass.Heavy, PieceClass.Cavalry, PieceClass.Infantry];
 
         // Act
-        (int, int, string, string, string, string) found = (
+        (int, string, string, string, string) found = (
             QuickArmy.AimOf(large),
-            QuickArmy.AimOf(large with { Edition = Edition - 1 }),
-            Of(QuickArmy.TargetOf(large, 15)),
-            Of(QuickArmy.TargetOf(large, 5)),
-            Of(QuickArmy.TargetOf(large, 30)),
-            Of(QuickArmy.TargetOf(large, 15, noArtillery))
+            Of(QuickArmy.TargetOf(15)),
+            Of(QuickArmy.TargetOf(5)),
+            Of(QuickArmy.TargetOf(30)),
+            Of(QuickArmy.TargetOf(15, noArtillery))
         );
 
         // Assert - leaders a twentieth, at least one; infantry half; a third heavies, a third cavalry, the rest
         // artillery; a class the army's game lacks shared among the others
-        Assert.Equal((15, 16, "1 2 2 2 8", "1 0 1 0 3", "2 4 5 4 15", "1 3 0 3 8"), found);
+        Assert.Equal((15, "1 2 2 2 8", "1 0 1 0 3", "2 4 5 4 15", "1 3 0 3 8"), found);
     }
 
     [Fact]
-    public void Catalogue_FromTheTieredEdition_SetsEachPieceInTheTierTheUserNamed()
+    public void Catalogue_ForEachPiece_SetsItInTheTierTheUserNamed()
     {
         // Arrange - the user, 2026-12-20, class by class
         ImmutableDictionary<PieceKindId, GrandPiece> tiered =
-            BoardPrices.Catalogue(QuickArmy.TieredEdition).ToImmutableDictionary(piece => piece.Id);
-        ImmutableDictionary<PieceKindId, GrandPiece> before =
-            BoardPrices.Catalogue(QuickArmy.TieredEdition - 1).ToImmutableDictionary(piece => piece.Id);
+            BoardPrices.Catalogue().ToImmutableDictionary(piece => piece.Id);
 
         // Act
         string tiers = string.Join(
@@ -103,35 +84,24 @@ public sealed class WeightedDealTest
             select $"{tiered[id].Tier}"
         );
 
-        // Assert - before, none, and the Chancellor, Dragon Bishop, Zebra, Knight, Minister and Berolina Pawn core
+        // Assert
         Assert.Equal(
-            (
-                "Rare Strong Core Cheap Rare Strong Strong Strong Core Cheap "
-                    + "Rare Strong Strong Core Rare Strong Strong Strong Strong Core "
-                    + "Weak Weak Weak Weak Weak",
-                true,
-                true
-            ),
-            (
-                tiers,
-                before.Values.All(piece => piece.Tier is null),
-                ((PieceKindId[])[Chancellor, DragonBishop, Zebra, Knight, Minister, BerolinaPawn]).All(id =>
-                    before[id].IsCore == true && tiered[id].IsCore == false
-                )
-            )
+            "Rare Strong Core Cheap Rare Strong Strong Strong Core Core "
+                + "Rare Strong Strong Core Rare Strong Strong Strong Strong Core "
+                + "Weak Weak Weak Weak Weak",
+            tiers
         );
     }
 
     [Theory]
     [InlineData("grand-legions-medium")]
     [InlineData("grand-legions-large")]
-    public void Pick_ManyArmiesFromTheTieredEdition_DealsEachTierItsShareNoOutlierAboveTheCore(string id)
+    public void Pick_ManyArmies_DealsEachTierItsShareNoOutlierAboveTheCore(string id)
     {
         // Arrange - the user, 2026-12-20: "let's make that 45 / 25 / 25 / 5", core, strong, cheap and rare; no outlier
         // dealt more often than a core piece of its class (Proposed, agreed)
         QuickGame sized = QuickGame.All.Single(each => each.Id == id) with
         {
-            Edition = QuickArmy.TieredEdition,
             HasPalacePieces = true, // as every game is dealt now
         };
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
@@ -190,20 +160,17 @@ public sealed class WeightedDealTest
     }
 
     [Theory]
-    [InlineData("xiangqi-cannon", QuickArmy.TieredEdition, DealingTier.Core)]
-    [InlineData("xiangqi-cannon", QuickArmy.StrongCannonEdition, DealingTier.Strong)]
-    [InlineData("janggi-chariot", QuickArmy.TieredEdition, DealingTier.Cheap)]
-    [InlineData("janggi-chariot", QuickArmy.StrongCannonEdition, DealingTier.Core)]
-    [InlineData("checkers-king", GrandLegionsPieces.DraughtsAdded, DealingTier.Cheap)]
-    [InlineData("draughts-king", GrandLegionsPieces.DraughtsAdded, DealingTier.Strong)]
-    [InlineData("man", GrandLegionsPieces.DraughtsAdded, DealingTier.Core)]
-    [InlineData("draughts-man", GrandLegionsPieces.DraughtsAdded, DealingTier.Strong)]
-    [InlineData("turkish-man", GrandLegionsPieces.TurkishAdded, DealingTier.Strong)]
-    [InlineData("turkish-king", GrandLegionsPieces.TurkishAdded, DealingTier.Rare)]
-    [InlineData("western-pawn", QuickArmy.TieredEdition, DealingTier.Strong)]
-    public void TierAt_TheXiangqiCannonJanggiChariotAndCheckersKing_AreStrongAndCoreFromTheirEdition(
+    [InlineData("xiangqi-cannon", DealingTier.Strong)]
+    [InlineData("janggi-chariot", DealingTier.Core)]
+    [InlineData("checkers-king", DealingTier.Cheap)]
+    [InlineData("draughts-king", DealingTier.Strong)]
+    [InlineData("man", DealingTier.Core)]
+    [InlineData("draughts-man", DealingTier.Strong)]
+    [InlineData("turkish-man", DealingTier.Strong)]
+    [InlineData("turkish-king", DealingTier.Rare)]
+    [InlineData("western-pawn", DealingTier.Strong)]
+    public void TierOf_TheXiangqiCannonJanggiChariotAndCheckersPieces_IsTheTierTheUserNamed(
         string piece,
-        int edition,
         DealingTier expected
     )
     {
@@ -213,7 +180,7 @@ public sealed class WeightedDealTest
         // Man (Checkers) 4 core, the Checkers King 63 cheap (the user, 2026-12-23: "to keep pricing and tiers
         // consistent")
         // Act
-        DealingTier? tier = QuickArmy.TierAt(edition, new PieceKindId(piece));
+        DealingTier? tier = QuickArmy.TierOf(new PieceKindId(piece));
 
         // Assert
         Assert.Equal(expected, tier);
@@ -226,11 +193,7 @@ public sealed class WeightedDealTest
     {
         // Arrange - the user, 2026-12-20: "if a tier has 5 members, each should show up 20% of the time"; measured
         // that day over 10,000 armies a board, each piece within about a point of its share of its class
-        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with
-        {
-            Edition = QuickArmy.StrongCannonEdition,
-            HasPalacePieces = true,
-        };
+        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { HasPalacePieces = true };
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
         int kept = QuickArmy.StartingPointsOf(game);
         Random random = new(20);
@@ -254,56 +217,8 @@ public sealed class WeightedDealTest
         Assert.Empty(uneven);
     }
 
-    [Theory]
-    [InlineData("grand-legions-medium")]
-    [InlineData("grand-legions-large")]
-    public void Pick_ManyArmies_DealsTheCore80PercentTheDearest5AndEachCorePieceAlike(string id)
-    {
-        // Arrange - from the weighted edition, the core as it then was
-        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { Edition = Edition };
-        QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
-        ImmutableList<GrandPiece> dealable = QuickArmy.Dealable(game);
-        ImmutableHashSet<PieceKindId> coreSet = QuickArmy.CoreAt(Edition);
-        Random random = new(668);
-
-        // Act
-        ImmutableList<ImmutableList<GrandPiece>> armies =
-            [.. Enumerable.Range(0, 1000).Select(_ => QuickArmy.Pick(game, random))];
-
-        // Assert
-        GrandPiece[] pieces = [.. armies.SelectMany(army => army)];
-        double core = Share(pieces, piece => coreSet.Contains(piece.Id));
-        double dear = Share(pieces, piece => !coreSet.Contains(piece.Id) && IsDear(dealable, coreSet, piece));
-        double cheap = 1 - core - dear;
-        double infantry = Share(pieces, piece => piece.Class == PieceClass.Infantry);
-        ImmutableList<int> coreCounts =
-        [
-            .. dealable
-                .Where(piece => coreSet.Contains(piece.Id))
-                .GroupBy(piece => piece.Class)
-                .Select(ofClass => (
-                    Least: ofClass.Min(piece => pieces.Count(dealt => dealt.Id == piece.Id)),
-                    Most: ofClass.Max(piece => pieces.Count(dealt => dealt.Id == piece.Id))
-                ))
-                .Select(range => range.Most - (3 * range.Least)),
-        ];
-        Assert.Equal(
-            (true, true, true, true, true, true),
-            (
-                core is > 0.74 and < 0.86,
-                dear is > 0.02 and < 0.08,
-                cheap is > 0.08 and < 0.24,
-                infantry is > 0.45 and < 0.6,
-                armies.All(army =>
-                    army.Count >= QuickArmy.AimOf(game) && army.Sum(piece => piece.Value) <= game.Budget
-                ),
-                coreCounts.All(gap => gap <= 0) // no core piece dealt three times as often as another of its class
-            )
-        );
-    }
-
     [Fact]
-    public void Deal_PuristsFromTheWeightedEdition_GetOnlyTheirGamesPiecesAndNoLifts()
+    public void Deal_Purists_GetOnlyTheirGamesPiecesAndNoLifts()
     {
         // Arrange - a budget above the recommended, so that the kingdom fills and lifts are bought
         Chaturaji2027Rules rules = GrandLegionsRules.Quick.Single(quick => quick.Id == "grand-legions-large");
@@ -330,7 +245,7 @@ public sealed class WeightedDealTest
         // Assert
         bool isPure = dealt.All(state => state.Position.Occupants.Values
             .Where(piece => piece.Owner.Value > 0)
-            .All(piece => GrandLegionsPieces.ById[piece.Kind].IsOf(families[piece.Owner.Value]!, Edition))
+            .All(piece => GrandLegionsPieces.ById[piece.Kind].IsOf(families[piece.Owner.Value]!))
         );
         bool isUnlifted = dealt.All(state => state.Lifts.All(lift => state.Position.Occupants.Values
             .Single(piece => piece.Id == lift.Piece)
@@ -364,7 +279,8 @@ public sealed class WeightedDealTest
         ];
 
         // Assert - a diverse seat keeps about its reserve, now and then a point or so less where its lifts cost more
-        // than its dealer reckoned, as they come first; a stronger one as before; the diverse armies worth less
+        // than its dealer reckoned, as they come first; a stronger one as before; the diverse armies' pieces worth no
+        // more (a reserve may come from lifts not bought rather than dearer pieces)
         ImmutableList<int> diverse =
         [
             .. dealt.SelectMany(each =>
@@ -379,7 +295,7 @@ public sealed class WeightedDealTest
                 diverse.All(kept => kept >= 50),
                 diverse.Average() >= 60,
                 isFirstAsBefore,
-                dealt.Sum(each => WorthOf(each.Diverse, 1)) < dealt.Sum(each => WorthOf(each.Stronger, 1))
+                dealt.Sum(each => WorthOf(each.Diverse, 1)) <= dealt.Sum(each => WorthOf(each.Stronger, 1))
             )
         );
 
@@ -406,29 +322,22 @@ public sealed class WeightedDealTest
     }
 
     [Theory]
-    [InlineData("grand-legions-small", QuickArmy.FilledEdition, 0)]
-    [InlineData("grand-legions-medium", QuickArmy.FilledEdition, 0)]
-    [InlineData("grand-legions-large", QuickArmy.FilledEdition, 0)]
-    [InlineData("grand-legions-large", QuickArmy.WeightedEdition, 1)]
-    [InlineData("grand-legions-small", QuickArmy.WeightedEdition, 1)]
-    [InlineData("grand-legions-small", QuickArmy.FilledEdition, 0, 2)]
-    [InlineData("grand-legions-large", QuickArmy.FilledEdition, 0, 2)]
-    public void Pick_FromTheFilledEdition_FillsTheKingdomWhileAnyPieceFitsAndKeepsEachClassAtItsLeast(
-        string id,
-        int edition,
-        int leftUnfilled,
-        int times = 1
-    )
+    [InlineData("grand-legions-small", 1)]
+    [InlineData("grand-legions-medium", 1)]
+    [InlineData("grand-legions-large", 1)]
+    [InlineData("grand-legions-small", 2)]
+    [InlineData("grand-legions-large", 2)]
+    public void Pick_AtABudget_FillsTheKingdomWhileAnyPieceFitsAndKeepsEachClassAtItsLeast(string id, int times)
     {
         // Arrange - the user, 2026-12-17: the classes' shares are "for the minimum numbers of pieces of each class
         // filling the 80%. For the other 20%, armies can have more of any class to fill the excess space and spend
         // down the budget"; before, an army was left squares free with the points for its cheapest piece; on a budget
         // the recommended, or some times that ("The main thing to be sure of with high budgets is that the army fills
         // the minimimum amount of space and has the suggested minimum number of pieces for each class")
-        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { Edition = edition };
+        QuickGame sized = QuickGame.All.Single(each => each.Id == id);
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) * times };
         int cheapest = QuickArmy.Dealable(game).Min(piece => piece.Value);
-        ImmutableDictionary<PieceClass, int> least = QuickArmy.TargetOf(game, QuickArmy.AimOf(game));
+        ImmutableDictionary<PieceClass, int> least = QuickArmy.TargetOf(QuickArmy.AimOf(game));
         Random random = new(675);
 
         // Act
@@ -439,10 +348,7 @@ public sealed class WeightedDealTest
         int unfilled = armies.Count(army =>
             army.Count < game.Cells && game.Budget - army.Sum(piece => piece.Value) >= cheapest
         );
-        Assert.Equal(
-            (leftUnfilled == 0, true),
-            (unfilled == 0, armies.All(army => HasItsLeast(army, least)))
-        );
+        Assert.Equal((0, true), (unfilled, armies.All(army => HasItsLeast(army, least))));
 
         // the leaders and infantry at least their shares; heavies, cavalry and artillery at least their shares
         // together, each at least a third of them, what does not divide by three falling to any (issue 668)
@@ -501,12 +407,10 @@ public sealed class WeightedDealTest
     [Theory]
     [InlineData("grand-legions-small")]
     [InlineData("grand-legions-medium")]
-    public void Layout_OnASmallBoardFromTheWeightedEdition_StartsNoPieceALeapFromAnEnemyKingdomNorSpendsWhatIsFreed(
-        string id
-    )
+    public void Layout_OnASmallBoard_StartsNoPieceALeapFromAnEnemyKingdomAndKeepsWithinTheBudget(string id)
     {
         // Arrange
-        QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { Edition = Edition };
+        QuickGame sized = QuickGame.All.Single(each => each.Id == id);
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
 
         // Act
@@ -520,8 +424,8 @@ public sealed class WeightedDealTest
             }),
         ];
 
-        // Assert - an exchanged piece costs no more than the one it replaced, and nothing freed is spent on another;
-        // each priced as the game's edition prices it (the Janggi Cannon 8 before StrongCannonEdition, 9 since)
+        // Assert - an exchanged piece costs no more than the one it replaced and what the budget still leaves
+        // (SmallBoards.Placed), so the army stays within its budget; each priced as the game prices it
         ImmutableDictionary<PieceKindId, int> prices =
             QuickArmy.Dealable(game).ToImmutableDictionary(piece => piece.Id, piece => piece.Value);
         Assert.Equal(
@@ -535,7 +439,7 @@ public sealed class WeightedDealTest
                     army.Laid.Sum(piece =>
                         prices.GetValueOrDefault(piece.Kind, GrandLegionsPieces.ById[piece.Kind].Value)
                     )
-                    <= army.Picked.Sum(piece => piece.Value)
+                    <= game.Budget
                 )
             )
         );
@@ -546,7 +450,7 @@ public sealed class WeightedDealTest
     {
         // Arrange - a kingdom of 40, which aims at two leaders
         QuickGame game =
-            QuickGame.CustomOf(new BoardSize(26, 26, 10, 4))! with { Edition = Edition, Budget = 10 };
+            QuickGame.CustomOf(new BoardSize(26, 26, 10, 4))! with { Budget = 10 };
         int cheapest =
             QuickArmy.Dealable(game).Where(piece => piece.Class == PieceClass.Leader).Min(piece => piece.Value);
 
@@ -556,19 +460,17 @@ public sealed class WeightedDealTest
         // Assert
         Assert.Equal(
             (2, 1, cheapest),
-            (QuickArmy.TargetOf(game, QuickArmy.AimOf(game))[PieceClass.Leader], army.Count, army[0].Value)
+            (QuickArmy.TargetOf(QuickArmy.AimOf(game))[PieceClass.Leader], army.Count, army[0].Value)
         );
     }
 
-    [Theory]
-    [InlineData(QuickArmy.FamilyEvenEdition - 1, false)]
-    [InlineData(QuickArmy.FamilyEvenEdition, true)]
-    public void Pick_WesternArmiesOnTheLargeBoard_DealsEachHeavyAlikeFromTheFamilyEvenEdition(int edition, bool isEven)
+    [Fact]
+    public void Pick_WesternArmiesOnTheLargeBoard_DealsEachHeavyAlike()
     {
         // Arrange - report 3b02ce43, 2026-12-18: Philidor, a Western purist, dealt Rooks for all three heavies ("Where
         // the fuck are the bishops and queens?"); the large board at the report's budget, 211 (at the recommended 176,
         // the King's 70 and the Pawns leave too little for a Queen of 27)
-        QuickGame game = QuickGame.Large with { Edition = edition, Budget = 211 };
+        QuickGame game = QuickGame.Large with { Budget = 211 };
         Random random = new(3);
 
         // Act
@@ -579,9 +481,8 @@ public sealed class WeightedDealTest
                 .Where(piece => piece.Class == PieceClass.Heavy),
         ];
 
-        // Assert - Queen, Rook and Bishop each a fifth of the heavies or more; before, the Rook four in five
-        Assert.Equal(
-            isEven,
+        // Assert - Queen, Rook and Bishop each a fifth of the heavies or more, not the Rook four in five
+        Assert.True(
             new[] { GrandLegionsPieces.Queen, GrandLegionsPieces.Rook, GrandLegionsPieces.Bishop }
                 .All(kind => Share(heavies, piece => piece.Id == kind) >= 0.2)
         );
@@ -600,7 +501,7 @@ public sealed class WeightedDealTest
         // Arrange - the user, 2026-12-18: "For all family-bots, they should be able to start with at least one of each
         // of their pieces, except the leaders, in the large game"; at the budget recommended, as the server deals by
         // default, keeping its starting points recommended; palace pieces too
-        QuickGame sized = QuickGame.Large with { Edition = QuickArmy.OneOfEachEdition, HasPalacePieces = true };
+        QuickGame sized = QuickGame.Large with { HasPalacePieces = true };
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
         ImmutableList<PieceKindId> kinds =
             [.. QuickArmy.DealableOf(game, family).Where(piece => piece.Class != PieceClass.Leader).Select(p => p.Id)];
@@ -622,7 +523,7 @@ public sealed class WeightedDealTest
     {
         // Arrange - the user, 2026-12-18: "It always need to have at least one heavy and all of these should be
         // possible!"; a Western army on the small board had a Knight, never a Queen, Rook or Bishop
-        QuickGame sized = QuickGame.Small with { Edition = QuickArmy.OneOfEachEdition };
+        QuickGame sized = QuickGame.Small;
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
         Random random = new(13);
 
@@ -653,7 +554,7 @@ public sealed class WeightedDealTest
         // Arrange - the user, 2026-12-18: "Never upgrade away the last piece of a kind", "except for games configured
         // for more powerful pieces instead of more diverse armies"; Western armies on the large board at twice the
         // budget, keeping nothing back
-        QuickGame sized = QuickGame.Large with { Edition = QuickArmy.OneOfEachEdition };
+        QuickGame sized = QuickGame.Large;
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) * 2 };
         ImmutableList<PieceKindId> kinds =
         [
@@ -680,7 +581,7 @@ public sealed class WeightedDealTest
         ImmutableList<QuickGame> games =
         [
             .. QuickGame.All
-                .Select(quick => quick with { Edition = QuickArmy.OneOfEachEdition, HasPalacePieces = true })
+                .Select(quick => quick with { HasPalacePieces = true })
                 .Select(sized => sized with { Budget = QuickArmy.BudgetOf(sized) }),
         ];
         Random random = new(19);
@@ -716,39 +617,20 @@ public sealed class WeightedDealTest
     }
 
     [Fact]
-    public void BudgetOf_TheQuickBoards_PaysForThePuristsArmies()
+    public void BudgetOf_TheQuickBoards_PaysForWhatAClassDrawsOnAverageOrThePuristsArmiesIfMore()
     {
-        // Arrange - the user, 2026-12-18: the budget for any board the larger of the mixed army's and "the cheapest
-        // reasonable army of the dearest-needing purist", filling 80% of its kingdom; Western's, its Queen, Rook and
-        // Bishop; Tafl's set aside ("It should probably be set aside"), which would have made the large board's 270,
-        // and Fairy's ("As long as the army is diverse ... it is enough"), which had made small's 148, medium's 154
-        ImmutableList<QuickGame> games =
-            [.. QuickGame.All.Select(quick => quick with { Edition = QuickArmy.OneOfEachEdition })];
+        // Arrange - a class's piece priced at what one drawn of it costs on average, each tier at its share; the user,
+        // 2026-12-18: the budget for any board the larger of the mixed army's and "the cheapest reasonable army of the
+        // dearest-needing purist", filling 80% of its kingdom; Western's, its Queen, Rook and Bishop; Tafl's set aside
+        // ("It should probably be set aside"), and Fairy's ("As long as the army is diverse ... it is enough")
+        ImmutableList<QuickGame> games = QuickGame.All;
 
         // Act
         string budgets =
             string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
 
         // Assert
-        Assert.Equal("105/129 118/137 176/211 147/179", budgets);
-    }
-
-    [Fact]
-    public void BudgetOf_TheQuickBoardsFromTheTieredEdition_PaysForWhatAClassDrawsOnAverage()
-    {
-        // Arrange - from the tiered edition, a class's piece priced at what one drawn of it costs on average, each
-        // tier at its share, not at the core's price, which is under half the draws: a little less, the cheap a
-        // fifth; the purists' budgets, the larger, as they were (a point or two more since 2026-12-23, the Western Pawn
-        // drawn as a strong piece, not a rare one)
-        ImmutableList<QuickGame> games =
-            [.. QuickGame.All.Select(quick => quick with { Edition = QuickArmy.TieredEdition })];
-
-        // Act
-        string budgets =
-            string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
-
-        // Assert
-        Assert.Equal("101/129 115/137 172/211 143/179", budgets);
+        Assert.Equal("102/129 115/137 173/211 143/179", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>
@@ -756,14 +638,4 @@ public sealed class WeightedDealTest
 
     private static double Share(GrandPiece[] pieces, Func<GrandPiece, bool> isOf) =>
         pieces.Count(isOf) / (double)pieces.Length;
-
-    /// <summary>Whether the outlier costs more than its class's <paramref name="core"/> pieces do on average.</summary>
-    private static bool IsDear(
-        ImmutableList<GrandPiece> dealable,
-        ImmutableHashSet<PieceKindId> core,
-        GrandPiece piece
-    ) =>
-        piece.Value > dealable
-            .Where(each => each.Class == piece.Class && core.Contains(each.Id))
-            .Average(each => each.Value);
 }

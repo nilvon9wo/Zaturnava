@@ -748,39 +748,10 @@ games kept are never a reason: a game of an older edition need not replay at all
 - no test preserves an old version of the game, "only functionality we want to preserve": a regression test built
   from a reported game is rebuilt on the current rules, or dropped.
 
-Every piece carries the edition it came in (0 for the catalogue as it was, 1 for
-the four Checkers and Tafl pieces, 4 for the Berolina Pawn, the Manchu Chariot and the Courier, 11 for the
-Evangelist, 24 for the Missionary, the Abbot, the Apostle and the Prophet, 28 for Shogi's King, Rook and Bishop, 30 for Janggi's
-Chariot, 34 for the Witness), and every
-game records the edition it was started in. A game deals and offers only the pieces of
-its edition or before; a game started before editions were recorded is of edition 0. New games are of the
-latest edition.
-
-A piece repriced since keeps its old value for a game of an earlier edition, in the draft, in a quick army's
-budget and in what capturing it scores. Edition 5 repriced the four pieces that take several at once
-([above](#jumping-and-custody)). From it, a quick army's budget is the designer's formula
-([roadmap](roadmap.md)). From edition 6, a chain of jumps is played jump by jump. Edition 7 repriced the Guard
-([below](#the-guards-palace-lines)). From edition 26, the Man is infantry, artillery before
-([above](#infantry)): a piece whose class changed keeps its old class for a game of an earlier edition, in the dice,
-the deal and its price. From edition 28, a mercenary costs less ([below](#mercenaries-prices)), and the Western King, Rook and Bishop
-are no longer Shogi's, which has its own
-([above](#heavy--slider)): a game of an earlier edition deals them to a Shogi army as it did. From edition 29, the
-Shogi Rook and Bishop promote in an enemy kingdom, and a piece that has stood where it may promote keeps that; a game
-of edition 28 promotes them in the far three ranks, only standing there. From edition 30, the Western Rook is no
-longer Janggi's, which has its own Chariot, and the Chariot and the Janggi Cannon slide and hop along a palace's lines;
-a game of an earlier edition deals the Rook to a Janggi army, and its Cannons keep to their files. From edition 31, a
-class's pieces are dealt in five tiers, core 45%, strong 25%, cheap 20%, rare 5% and weak 5%, the Zebra, the Knight,
-the Chancellor, the Dragon Bishop, the Minister and the Berolina Pawn strong, core before (the sheet's column U, Tier;
-[roadmap](roadmap.md)); a game of an earlier edition deals core and outliers as it did. From edition 35, the Man
-jumps backward too and the Checkers King flies ([above](#jumping-and-custody)), priced 5 and 72; a game of an earlier
-edition moves and prices them as it did (a piece whose moves changed keeps its old moves for such a game). From
-edition 39, those moves and prices are the Man's and King's (Draughts), new pieces, both strong; the Man and King
-(Checkers) move, are priced and are tiered as before 35 again, the Man core, the King cheap, and either Man
-promotes into either King; a game of editions 35 to 38 moves, prices and deals them as it did. From edition 40, the
-Man and King (Turkish) may be dealt, both strong, the one promoting into the other alone; a game of an earlier
-edition deals as it did. On 2026-12-23, with no edition (a price or tier changes no game kept), the King (Turkish)
-became 82 and rare, the Man (Turkish) 8 on the board, and the Pawn (Western) strong, not rare, beside the Witness and
-the Man (Turkish), all at 8 (the user: "I would think they should both be strong").
+Every game records the edition it was started in (0 for one started before editions were recorded), so that a
+report of it can be read against the history of editions (`ScenarioStart.Edition`). Since edition 44 (2026-12-23)
+no gate is left: every game, of any edition, is dealt, priced and played by the catalogue and the rules as they are
+now, and a piece carries no edition, nor an older price, class, tier or family.
 
 ### Mercenaries' prices
 

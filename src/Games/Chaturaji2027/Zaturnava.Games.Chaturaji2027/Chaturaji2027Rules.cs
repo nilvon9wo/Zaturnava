@@ -302,11 +302,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// home; on its own terrain too, if <paramref name="dealsTerrain"/> and the variant deals terrain; each army with
     /// its palace about its throne, if <paramref name="dealsPalaces"/> and its kingdom has room for one
     /// (<see cref="ArmyDrafting.HasPalaces"/>), or, if <paramref name="dealsEdgePalaces"/>, room for one standing
-    /// partly outside it; and the pieces a palace holds in it, if <paramref name="dealsPalacePieces"/> too; from the
-    /// pieces as they were at <paramref name="edition"/>, each army spending <paramref name="budget"/>, if set; else as
-    /// it is; each seat's of the family of pieces <paramref name="families"/> names for it, if any; each keeping back
-    /// from dearer pieces what <paramref name="reserves"/> says, for its dealer to leave as score once its lifts are
-    /// bought (issue 675), never from the lifts.
+    /// partly outside it; and the pieces a palace holds in it, if <paramref name="dealsPalacePieces"/> too; recorded as
+    /// of <paramref name="edition"/> (<see cref="GameState.Edition"/>, so that a reported game can be understood); each
+    /// army spending <paramref name="budget"/>, if set; else as it is; each seat's of the family of pieces
+    /// <paramref name="families"/> names for it, if any; each keeping back from dearer pieces what
+    /// <paramref name="reserves"/> says, for its dealer to leave as score once its lifts are bought (issue 675), never
+    /// from the lifts.
     /// </summary>
     public GameState Deal(
         [Required] GameState initial,
@@ -339,7 +340,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         {
             HasEdgePalaces = palaced is not null && dealsEdgePalaces,
             HasPalaces = palaced is not null,
-            Edition = edition,
             Budget = budget,
             Families = families,
             Reserves = reserves,
@@ -484,17 +484,17 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             TurnNumber = OpeningTurn,
         };
 
-    public int? DraftBudget => this._variant.Drafting?.BudgetIn(int.MaxValue);
+    public int? DraftBudget => this._variant.Drafting?.BudgetToSpend;
 
     public int? DraftBudgetLimit => this._drafting?.Limit;
 
     /// <summary>
-    /// <see cref="Drafting.StartingPointsAt"/>, if the variant sets it; else one less than the cheapest piece on offer,
+    /// <see cref="Drafting.StartingPoints"/>, if the variant sets it; else one less than the cheapest piece on offer,
     /// none below nothing (report a5338989, 2026-12-18: "The recommended starting points should be something less than
     /// the least expensive piece").
     /// </summary>
     public int? RecommendedStartingPoints =>
-        this._variant.Drafting?.StartingPointsAt?.Invoke(int.MaxValue)
+        this._variant.Drafting?.StartingPoints?.Invoke()
         ?? (this._drafting is { } drafting ? Math.Max(0, drafting.Cheapest - 1) : null);
 
     /// <summary>

@@ -35,7 +35,7 @@ public sealed class LiftedMovementTest
                 Chaturaji2027Pieces.Horse,
                 [MovementRule.Step(DirectionSets.Diagonal)]
             ),
-            Drafting = new Drafting(6, [], (_, _) => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
+            Drafting = new Drafting(6, [], _ => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
             {
                 LiftPrice = (kind, restriction) =>
                     kind != Chaturaji2027Pieces.Horse ? null

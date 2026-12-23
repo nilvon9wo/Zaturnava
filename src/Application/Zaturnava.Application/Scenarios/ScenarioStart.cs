@@ -108,10 +108,11 @@ public static class ScenarioStart
     /// keeps its chance to become a captured piece once it has stood on the far edge, and its throne turns while taken
     /// (2026-12-23, open question Q4); 42, since an army whose pieces on the board are all bound to a palace is in
     /// Desperation, and may take them out (2026-12-23, #722); 43, since a move takes a group of enemies it completely
-    /// encircles, as in Copenhagen Hnefatafl, at least half its wall Tafl pieces (2026-12-23, #741). A game dealt
-    /// before says none, and is 0.
+    /// encircles, as in Copenhagen Hnefatafl, at least half its wall Tafl pieces (2026-12-23, #741); 44, since every
+    /// game, of any edition, is dealt and played by the rules and prices as they are now, the edition kept only so that
+    /// a report can be understood (2026-12-23, the user's word). A game dealt before says none, and is 0.
     /// </summary>
-    public const int Edition = 43;
+    public const int Edition = 44;
 
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";

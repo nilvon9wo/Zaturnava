@@ -122,7 +122,7 @@ public sealed class DealtGameTest
             {
                 Dealer = _ => Swapped,
                 BudgetDealer = _ => 100,
-                Drafting = new Drafting(100, [], (_, _) => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
+                Drafting = new Drafting(100, [], _ => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
                 {
                     LiftPrice = (_, _) => 1,
                 },
@@ -163,7 +163,7 @@ public sealed class DealtGameTest
             {
                 Dealer = _ => Swapped,
                 BudgetDealer = _ => 100,
-                Drafting = new Drafting(100, [], (_, _) => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
+                Drafting = new Drafting(100, [], _ => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
                 {
                     LiftPrice = (_, _) => 1,
                 },

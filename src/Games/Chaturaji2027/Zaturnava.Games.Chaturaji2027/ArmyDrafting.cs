@@ -67,12 +67,12 @@ internal sealed class ArmyDrafting
         this._rollOff = rollOff;
         this.Limit = drafting.Kingdom.Count
             * drafting.Terrains
-                .SelectMany(terrain => drafting.Offered(terrain, int.MaxValue))
+                .SelectMany(drafting.Offered)
                 .Select(priceOf)
                 .DefaultIfEmpty()
                 .Max();
         this.Cheapest = drafting.Terrains
-            .SelectMany(terrain => drafting.Offered(terrain, int.MaxValue))
+            .SelectMany(drafting.Offered)
             .Select(priceOf)
             .DefaultIfEmpty()
             .Min();
@@ -216,7 +216,7 @@ internal sealed class ArmyDrafting
                 seed,
                 dealt.Seats.ToImmutableDictionary(
                     seat => seat.Id,
-                    _ => Math.Min(settings.Budget ?? this._drafting.BudgetIn(dealt.Edition), this.Limit)
+                    _ => Math.Min(settings.Budget ?? this._drafting.BudgetToSpend, this.Limit)
                 ),
                 settings.Drafter is { } drafter
                     ? [.. dealt.Seats.Select(seat => seat.Id).Where(seat => seat != drafter)]
@@ -359,7 +359,7 @@ internal sealed class ArmyDrafting
     /// </summary>
     public ImmutableList<PieceKindId> Offered(GameState state) =>
     [
-        .. this._drafting.Offered(state.Terrain, state.Edition)
+        .. this._drafting.Offered(state.Terrain)
             .Union(state.Palaces is null ? [] : this._drafting.PalaceBound)
             .OrderByDescending(kind => this._priceOf(kind))
             .ThenBy(kind => kind.Value, StringComparer.Ordinal),
@@ -535,7 +535,6 @@ internal sealed class ArmyDrafting
                 Palace = placed is { } own ? [.. own.Where(kingdom.ContainsKey).Select(cell => kingdom[cell])] : null,
                 HasPalacePieces = state.HasPalacePieces,
                 HasEdgePalaces = state.HasEdgePalaces,
-                Edition = state.Edition,
             }
         );
         GameState thrones = state with

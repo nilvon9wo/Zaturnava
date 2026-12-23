@@ -6,15 +6,14 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// <summary>
 /// How a game's players may draft their own armies before play (specification §3; Proposed: in turn, in view of each
 /// other, a palace first where the kingdom has room for one): each with <paramref name="Budget"/> to spend, at each
-/// kind's worth, on the kinds <paramref name="Offered"/> on the game's terrain, from the edition of the pieces it is
-/// played with (<see cref="Engine.Rules.GameState.Edition"/>; every edition, for <see cref="int.MaxValue"/>), placed on
-/// the squares of its <paramref name="Kingdom"/> (as seat 0's, from the bottom-left corner); and how the rest of an
-/// army is drafted at random (<paramref name="Fill"/>).
+/// kind's worth, on the kinds <paramref name="Offered"/> on the game's terrain, placed on the squares of its
+/// <paramref name="Kingdom"/> (as seat 0's, from the bottom-left corner); and how the rest of an army is drafted at
+/// random (<paramref name="Fill"/>).
 /// </summary>
 public sealed record Drafting(
     int Budget,
     ImmutableList<ArmySquare> Kingdom,
-    Func<int, int, ImmutableHashSet<PieceKindId>> Offered,
+    Func<int, ImmutableHashSet<PieceKindId>> Offered,
     Func<ArmyFill, ArmyFilled> Fill
 )
 {
@@ -27,11 +26,8 @@ public sealed record Drafting(
     /// </summary>
     public ImmutableHashSet<PieceKindId> PalaceBound { get; init; } = [];
 
-    /// <summary>
-    /// What each army may spend in a game of an edition (<see cref="Engine.Rules.GameState.Edition"/>), where that
-    /// changed since, so that a game stored before is drafted as it was; <see cref="Budget"/>, if unset.
-    /// </summary>
-    public Func<int, int>? BudgetAt { get; init; }
+    /// <summary>What each army may spend, as recommended; <see cref="Budget"/>, if unset.</summary>
+    public Func<int>? RecommendedBudget { get; init; }
 
     /// <summary>
     /// What buying off a kind's restriction costs while drafting (specification §7); null where it has none to buy, or
@@ -39,12 +35,12 @@ public sealed record Drafting(
     /// </summary>
     public Func<PieceKindId, LiftKind, int?> LiftPrice { get; init; } = (_, _) => null;
 
-    /// <summary>What each army may spend in a game of <paramref name="edition"/> (<see cref="BudgetAt"/>).</summary>
-    public int BudgetIn(int edition) => this.BudgetAt?.Invoke(edition) ?? this.Budget;
+    /// <summary>What each army may spend (<see cref="RecommendedBudget"/>).</summary>
+    public int BudgetToSpend => this.RecommendedBudget?.Invoke() ?? this.Budget;
 
     /// <summary>
     /// The most starting points recommended for an army dealt for diversity, at the budget recommended
-    /// (<see cref="BudgetAt"/>), in a game of an edition; none, if unset, the ruleset's own rule then applying.
+    /// (<see cref="RecommendedBudget"/>); none, if unset, the ruleset's own rule then applying.
     /// </summary>
-    public Func<int, int>? StartingPointsAt { get; init; }
+    public Func<int>? StartingPoints { get; init; }
 }

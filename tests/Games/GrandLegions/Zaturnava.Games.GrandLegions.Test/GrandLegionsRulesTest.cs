@@ -293,7 +293,7 @@ public sealed class GrandLegionsRulesTest
         GameState dealt = rules.Deal(initial, 9, edition: int.MaxValue, budget: budget);
 
         // Assert - each army's score what its pieces and lifts left of the budget, unspent, earned by no one
-        int whole = budget ?? QuickArmy.BudgetOf(QuickGame.Large with { Edition = int.MaxValue });
+        int whole = budget ?? QuickArmy.BudgetOf(QuickGame.Large);
         ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
         Assert.All(
             dealt.Seats,
@@ -333,7 +333,7 @@ public sealed class GrandLegionsRulesTest
         ImmutableList<SeatId> purists = [dealt.Seats[1].Id, dealt.Seats[3].Id];
         ImmutableList<Piece> pure = [.. dealt.Position.Occupants.Values.Where(piece => purists.Contains(piece.Owner))];
         Assert.DoesNotContain(dealt.Lifts, lift => pure.Any(piece => piece.Id == lift.Piece));
-        int whole = QuickArmy.BudgetOf(QuickGame.Large with { Edition = int.MaxValue });
+        int whole = QuickArmy.BudgetOf(QuickGame.Large);
         Assert.All(
             purists,
             seat => Assert.Equal(
@@ -555,7 +555,6 @@ public sealed class GrandLegionsRulesTest
             Position = Position.Empty
                 .Place(edge, new Piece(new PieceId(1), GrandLegionsPieces.ShogiPawn, new SeatId(0))),
             Prisoners = [new Prisoner(queen, new SeatId(0))],
-            Edition = QuickArmy.PalacesAnywhereEdition,
         };
 
         // Act
@@ -779,10 +778,7 @@ public sealed class GrandLegionsRulesTest
         CellId amid = new(
             ((kingdom.Row + (kingdom.Height / 2)) * game.Width) + kingdom.Column + (kingdom.Width / 2)
         );
-        GameState state = BlackDeciding(rules, (amid, BlackPiece(new PieceKindId(kind)))) with
-        {
-            Edition = GrandLegionsPieces.ShogiZones,
-        };
+        GameState state = BlackDeciding(rules, (amid, BlackPiece(new PieceKindId(kind))));
 
         // Act
         int offered = rules.LegalActions(state).OfType<PromoteOwnAction>().Count();
@@ -1343,7 +1339,6 @@ public sealed class GrandLegionsRulesTest
         // forward and backward", "Ordinary movement remains forward-only"; then, 2026-12-23, one of each sort, the
         // Man (Draughts) jumping backward, the Man (Checkers) not. On the small board, Black's Man on c3,
         // Yellow's Rook behind it on b2, a1 empty beyond
-        const int edition = GrandLegionsPieces.DraughtsAdded;
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;
         CellId man = new((2 * side) + 2);
@@ -1352,10 +1347,7 @@ public sealed class GrandLegionsRulesTest
             rules,
             (man, BlackPiece(new PieceKindId(kind))),
             (new CellId(side + 1), new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         ImmutableList<MoveAction> moves = [.. rules.LegalActions(state).OfType<MoveAction>().Where(m => m.From == man)];
@@ -1375,7 +1367,6 @@ public sealed class GrandLegionsRulesTest
         // Arrange - the user's issue #742: "Checker kings should adopt the flying-king movement rules used in
         // International Draughts"; then, 2026-12-23, a King of each sort, the Draughts King flying, the Checkers King
         // stepping. On the small board, Black's King on a1, Yellow's Rook on c3, d4 to f6 empty
-        const int edition = GrandLegionsPieces.DraughtsAdded;
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;
         CellId king = new(0);
@@ -1383,10 +1374,7 @@ public sealed class GrandLegionsRulesTest
             rules,
             (king, BlackPiece(new PieceKindId(kind))),
             (new CellId((2 * side) + 2), new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
-        ) with
-        {
-            Edition = edition,
-        };
+        );
 
         // Act
         IEnumerable<int> targets = rules.LegalActions(state)
@@ -1411,10 +1399,7 @@ public sealed class GrandLegionsRulesTest
             rules,
             (new CellId(0), BlackPiece(GrandLegionsPieces.DraughtsKing)),
             (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1)))
-        ) with
-        {
-            Edition = GrandLegionsPieces.DraughtsAdded,
-        };
+        );
         GameAction flight = rules.LegalActions(state)
             .OfType<MoveAction>()
             .Single(move => move.From == new CellId(0) && move.To == landing);
@@ -1855,7 +1840,7 @@ public sealed class GrandLegionsRulesTest
         // ruleset's start, every one of them was a mercenary (the user's report of 2026-11-29)
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         GameState drafting = rules.Drafted(
-            rules.Deal(rules.CreateInitialState(), 5, edition: QuickArmy.PalacesAnywhereEdition),
+            rules.Deal(rules.CreateInitialState(), 5),
             5
         );
         KeyValuePair<CellId, Piece> shogi = rules.CreateInitialState().Position.Occupants
@@ -1995,10 +1980,8 @@ public sealed class GrandLegionsRulesTest
         Assert.Equal((9, openPalace), (diagram.Palace.Count, diagram.Elsewhere?.Palace.Count));
     }
 
-    [Theory]
-    [InlineData(QuickArmy.PalacesAnywhereEdition, true)]
-    [InlineData(QuickArmy.PalacesAnywhereEdition - 1, false)]
-    public void Deal_WhenAWideKingdomIsDealtPalaces_PlacesThemAnywhereTheThroneAndHeldPiecesIn(int edition, bool isAway)
+    [Fact]
+    public void Deal_WhenAWideKingdomIsDealtPalaces_PlacesThemAnywhereTheThroneAndHeldPiecesIn()
     {
         // Arrange - kingdoms 18 x 6, Black's along the bottom of a 26 x 26 board (the user's words of 2026-11-19: a
         // palace need not stand against any edge of the board; the palace placed, then the throne in it)
@@ -2013,16 +1996,14 @@ public sealed class GrandLegionsRulesTest
                     rules.CreateInitialState(),
                     seed,
                     dealsPalaces: true,
-                    dealsPalacePieces: true,
-                    edition: edition
+                    dealsPalacePieces: true
                 )
             ),
         ];
 
-        // Assert - some of Black's palaces off the board's edge, then; every throne and piece a palace holds in its
-        // palace, always
+        // Assert - some of Black's palaces off the board's edge; every throne and piece a palace holds in its palace
         Assert.Equal(
-            (isAway, true),
+            (true, true),
             (
                 dealt.Any(state => state.Palaces![black].All(cell => cell.Value / 26 > 0 && cell.Value % 26 > 0)),
                 dealt.All(state => state.Palaces!.All(palace => IsHeldIn(state, palace.Key, palace.Value)))

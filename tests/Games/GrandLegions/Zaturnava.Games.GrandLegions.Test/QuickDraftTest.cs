@@ -9,9 +9,6 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 
 public sealed class QuickDraftTest
 {
-    /// <summary>The edition of the game bug report #435 was sent from.</summary>
-    private const int ReportedEdition = 16;
-
     private static readonly ImmutableList<int> Seeds = [.. Enumerable.Range(0, 20)];
 
     [Theory]
@@ -66,7 +63,7 @@ public sealed class QuickDraftTest
         Drafting drafting = QuickDraft.Of(QuickGame.Medium);
 
         // Act
-        ImmutableHashSet<PieceKindId> offered = drafting.Offered(terrain, 0);
+        ImmutableHashSet<PieceKindId> offered = drafting.Offered(terrain);
 
         // Assert
         Assert.Equal((true, true), (offered.Contains(XiangqiElephant), offered.Contains(Rook)));
@@ -112,7 +109,6 @@ public sealed class QuickDraftTest
                 {
                     Palace = palace,
                     HasPalacePieces = true,
-                    Edition = QuickDraft.PalaceKeptEdition,
                 }
             )),
         ];
@@ -136,27 +132,6 @@ public sealed class QuickDraftTest
                 );
             }
         );
-    }
-
-    [Fact]
-    public void Filled_FromNothingWithItsPalacePlacedInAnEarlierEdition_DealsAsItWasDealt()
-    {
-        // Arrange - a game dealt before an army kept its palace
-        QuickGame game = QuickGame.Large;
-        ArmyFill fill = new(0, game.Budget, [], null, new(5))
-        {
-            HasPalacePieces = true,
-            Edition = QuickDraft.PalaceKeptEdition - 1,
-        };
-
-        // Act
-        ArmyFilled placed =
-            QuickDraft.Filled(game, fill with { Palace = PalaceSquares.Window(new ArmySquare(4, 1)), Random = new(5) });
-        ArmyFilled unplaced = QuickDraft.Filled(game, fill);
-
-        // Assert
-        Assert.Equal(unplaced.Throne, placed.Throne);
-        Assert.Equal(unplaced.Added, placed.Added);
     }
 
     [Fact]
@@ -279,20 +254,20 @@ public sealed class QuickDraftTest
     }
 
     [Fact]
-    public void Filled_FromTheCompositionEditionWithAThrone_FillsFourFifthsOfTheKingdomInTheCompositionAimedAt()
+    public void Filled_WithAThrone_FillsFourFifthsOfTheKingdomInTheCompositionAimedAt()
     {
         // Arrange - the small game; a throne on b1, nothing bought yet, the whole budget left (playtest 2026-11-15, E1)
-        QuickGame game = QuickGame.Small with { Edition = QuickArmy.CompositionEdition };
+        QuickGame game = QuickGame.Small;
         int budget = QuickArmy.BudgetOf(game);
         ArmySquare throne = new(1, 0);
-        ImmutableDictionary<PieceClass, int> target = QuickArmy.TargetOf(game, QuickArmy.AimOf(game));
+        ImmutableDictionary<PieceClass, int> target = QuickArmy.TargetOf(QuickArmy.AimOf(game));
 
         // Act
         ImmutableList<ArmyFilled> filled =
         [
             .. Seeds.Select(seed => QuickDraft.Filled(
                 game,
-                new ArmyFill(0, budget, [], throne, new(seed)) { Edition = QuickArmy.CompositionEdition }
+                new ArmyFill(0, budget, [], throne, new(seed))
             )),
         ];
 
@@ -314,23 +289,17 @@ public sealed class QuickDraftTest
     }
 
     [Fact]
-    public void Filled_FromTheCompositionEditionWhenAPieceStandsOnTheThrone_PutsALeaderElsewhere()
+    public void Filled_WhenAPieceStandsOnTheThrone_PutsALeaderElsewhere()
     {
         // Arrange - a custom game of kingdoms 8 × 4, wanting two leaders; a King on b2, a Rook on its throne b1
-        QuickGame game = QuickGame.CustomOf(new BoardSize(20, 20, 8, 4))! with
-        {
-            Edition = QuickArmy.CompositionEdition,
-        };
+        QuickGame game = QuickGame.CustomOf(new BoardSize(20, 20, 8, 4))!;
         ArmyFill fill = new(
             0,
             QuickArmy.BudgetOf(game),
             [new ArmyPiece(WesternKing, 1, 1), new ArmyPiece(Rook, 1, 0)],
             new ArmySquare(1, 0),
             new(5)
-        )
-        {
-            Edition = QuickArmy.CompositionEdition,
-        };
+        );
 
         // Act
         ArmyFilled filled = QuickDraft.Filled(game, fill);
@@ -351,7 +320,6 @@ public sealed class QuickDraftTest
         {
             HasPalacePieces = true,
             HasEdgePalaces = true,
-            Edition = ReportedEdition,
         };
         ArmySquare throne = new(column, row);
         int budget = QuickArmy.BudgetOf(game);
@@ -363,7 +331,6 @@ public sealed class QuickDraftTest
                 game,
                 new ArmyFill(0, budget, [], throne, new(seed))
                 {
-                    Edition = game.Edition,
                     HasPalacePieces = true,
                     HasEdgePalaces = true,
                 }
@@ -377,12 +344,11 @@ public sealed class QuickDraftTest
             {
                 Assert.Contains(army.Added, piece => IsLeaderOn(piece, throne));
                 Assert.Equal(game.Cells, army.Added.Count);
-                // a few: what no step to a dearer core piece fits, left for lifts (the designer, 2026-12-03: 80% core);
-                // or, as the budget of so old an edition is now reckoned at today's prices, a few over
+                // a few: what no step to a dearer core piece fits, left for lifts (the designer, 2026-12-03: 80% core)
                 Assert.InRange(
-                    budget - army.Added.Sum(piece => BoardPrices.On(game.Edition)[piece.Kind]),
-                    -QuickArmy.LeftOverPercent,
-                    QuickArmy.LeftOverPercent
+                    budget - army.Added.Sum(piece => BoardPrices.On()[piece.Kind]),
+                    0,
+                    QuickArmy.FewLeft
                 );
             }
         );
@@ -405,10 +371,7 @@ public sealed class QuickDraftTest
             ],
             new ArmySquare(1, 1),
             new(7)
-        )
-        {
-            Edition = ReportedEdition,
-        };
+        );
 
         // Act
         ArmyFilled filled = QuickDraft.Filled(QuickGame.Small, fill);
@@ -424,9 +387,9 @@ public sealed class QuickDraftTest
         // Arrange - the designer (2026-12-03): dealing what a drafting player leaves weighs what was drafted, striving
         // for comparable balances, but "whatever the player chose already is gospel"; here a King and all the heavies
         // the small army aims at, Rooks
-        QuickGame game = QuickGame.Small with { Edition = ReportedEdition };
+        QuickGame game = QuickGame.Small;
         ArmySquare throne = game.Kingdom[1];
-        int heavies = QuickArmy.TargetOf(game, QuickArmy.AimOf(game))[Heavy];
+        int heavies = QuickArmy.TargetOf(QuickArmy.AimOf(game))[Heavy];
         ImmutableList<ArmyPiece> drafted =
         [
             new(WesternKing, throne.Column, throne.Row),
@@ -436,14 +399,14 @@ public sealed class QuickDraftTest
                 .Select(square => new ArmyPiece(Rook, square.Column, square.Row)),
         ];
         int left = QuickArmy.BudgetOf(game) - drafted.Sum(piece => ById[piece.Kind].Value);
-        int most = QuickArmy.TargetOf(game, game.Cells)[Heavy] - heavies;
+        int most = QuickArmy.TargetOf(game.Cells)[Heavy] - heavies;
 
         // Act
         ImmutableList<ArmyFilled> filled =
         [
             .. Seeds.Select(seed => QuickDraft.Filled(
                 game,
-                new ArmyFill(0, left, drafted, throne, new(seed)) { Edition = game.Edition }
+                new ArmyFill(0, left, drafted, throne, new(seed))
             )),
         ];
 
@@ -464,16 +427,20 @@ public sealed class QuickDraftTest
     }
 
     [Fact]
-    public void Filled_WhenNothingIsLeftToSpend_AddsNothing()
+    public void Filled_WhenNothingIsLeftToSpend_AddsNothingPastTheGamesLeastOfEachClass()
     {
-        // Arrange
+        // Arrange - a King, nothing left; the small game asks at least a heavy, a cavalry and three infantry, which an
+        // army dealt on too small a budget may be given whatever they cost, but nothing past them
         ArmyFill fill = new(0, 0, [new ArmyPiece(WesternKing, 0, 0)], new ArmySquare(0, 0), new(3));
 
         // Act
         ArmyFilled filled = QuickDraft.Filled(QuickGame.Small, fill);
 
         // Assert
-        Assert.Empty(filled.Added);
+        Assert.All(
+            filled.Added.GroupBy(piece => GrandLegionsPieces.ById[piece.Kind].Class),
+            ofClass => Assert.InRange(ofClass.Count(), 1, QuickGame.Small.Minimums.GetValueOrDefault(ofClass.Key))
+        );
     }
 
     [Fact]

@@ -215,7 +215,7 @@ public sealed class OwnPromotionTest
             PawnPromotion.OtherArmies,
             variant: Promoting with
             {
-                Drafting = new Drafting(6, [], (_, _) => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
+                Drafting = new Drafting(6, [], _ => [], _ => new ArmyFilled([], new ArmySquare(0, 0)))
                 {
                     LiftPrice = (kind, restriction) =>
                         restriction == LiftKind.Area && kind != Chaturaji2027Pieces.Elephant ? 1 : null,

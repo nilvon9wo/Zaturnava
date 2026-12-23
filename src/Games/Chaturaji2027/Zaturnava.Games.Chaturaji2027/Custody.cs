@@ -105,9 +105,9 @@ internal sealed class Custody(SquareGridTopology grid, ImmutableHashSet<PieceKin
     /// #741, §4, and open question Q6, answered 2026-12-23), as Copenhagen Hnefatafl's: each region next to it, of
     /// empty cells and pieces <paramref name="isEnemy"/> allows, from which no orthogonal route through such cells
     /// reaches a cell on the board's edge (so the edge is never part of the wall), walled by the other pieces, friends,
-    /// at least half of them custodians; every piece in it <paramref name="isTaken"/> allows. A piece <paramref name="isBerserk"/> allows
-    /// counts both ways (the user, 2026-12-23: "berserkers counting for both"): it walls in any enemy, and is taken
-    /// itself, enclosed in its own region.
+    /// at least half of them custodians; every piece in it <paramref name="isTaken"/> allows. A piece
+    /// <paramref name="isBerserk"/> allows counts both ways (the user, 2026-12-23: "berserkers counting for both"): it
+    /// walls in any enemy, and is taken itself, enclosed in its own region.
     /// </summary>
     public ImmutableList<CellId> EnclosedBy(
         Position position,

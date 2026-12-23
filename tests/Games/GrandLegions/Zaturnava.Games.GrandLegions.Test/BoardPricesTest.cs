@@ -59,32 +59,23 @@ public sealed class BoardPricesTest
     }
 
     [Theory]
-    [InlineData(BoardPrices.MercenariesDiscounted - 1, "66,78,3,70,14")]
-    [InlineData(BoardPrices.MercenariesDiscounted, "63,74,2,70,14")]
-    public void On_WhenAPieceIsAMercenary_PricesItATwentiethLessSinceMercenariesWereDiscounted(
-        int edition,
-        string expected
-    )
+    [InlineData("gold-general")]
+    [InlineData("dragon-king")]
+    public void On_WhenAPieceIsAMercenary_PricesItATwentiethLess(string kind)
     {
         // Arrange - the user, 2026-12-19: "Why would someone ever choose the mercenary which is not guaranteed loyalty
-        // then?", and of a tenth: "a bit too cheap"; the Gold General, the Dragon King, the Shogi Pawn (a twentieth of
-        // 3 rounds to none, but at least 1), and the Western King and Rook, loyal, as they were
+        // then?", and of a tenth: "a bit too cheap"; pieces with no promotion, so no premium, to price
+        GrandPiece piece = GrandLegionsPieces.ById[new PieceKindId(kind)];
+        int share = Math.Max(
+            1,
+            (int)Math.Round(piece.Value * BoardPrices.MercenaryShare, MidpointRounding.AwayFromZero)
+        );
 
         // Act
-        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On(edition);
+        ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
 
         // Assert
-        Assert.Equal(
-            expected,
-            string.Join(
-                ',',
-                new[]
-                {
-                    GrandLegionsPieces.GoldGeneral, GrandLegionsPieces.DragonKing, GrandLegionsPieces.ShogiPawn,
-                    GrandLegionsPieces.WesternKing, GrandLegionsPieces.Rook,
-                }.Select(kind => prices[kind])
-            )
-        );
+        Assert.Equal(piece.Value - share, prices[piece.Id]);
     }
 
     [Fact]

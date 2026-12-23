@@ -79,113 +79,19 @@ public static class SmallBoards
     /// its square swapped with another that may stand there, if one stands where the first may; else exchanged for a
     /// piece of its class among <paramref name="dealable"/> that does not, costing no more than it and what
     /// <paramref name="budget"/> still leaves, a core piece if any, the nearest its price (the designer: such pieces
-    /// are never dealt "from their starting position"). Then what the budget leaves is spent as before
-    /// (<see cref="Respent"/>), before <see cref="QuickArmy.WeightedEdition"/>. Leaders, on the throne, and the pieces
-    /// a palace holds stay put.
+    /// are never dealt "from their starting position"). What the exchanges free goes to lifts, or starts as score, as
+    /// any other points left (issue 668: pieces are not raised "simply because money remains"). Leaders, on the
+    /// throne, and the pieces a palace holds stay put.
     /// </summary>
     public static ImmutableList<ArmyPiece> Placed(
         [Required] QuickGame game,
         [Required] ImmutableList<ArmyPiece> army,
         [Required] ImmutableList<GrandPiece> dealable,
         int budget
-    )
-    {
-        if (!IsSmall(game) || !army.Any(piece => !IsFixed(piece) && ReachesFrom(game, piece)))
-        {
-            return army;
-        }
-
-        ImmutableList<ArmyPiece> placed = Enumerable.Range(0, army.Count)
-            .Aggregate(army, (laid, at) => Moved(game, laid, at, dealable, budget));
-        // from WeightedEdition on, what the exchanges free goes to lifts, or starts as score, as any other points left
-        // (issue 668: pieces are not raised "simply because money remains")
-        return game.Edition >= QuickArmy.WeightedEdition ? placed : Respent(game, placed, dealable, budget);
-    }
-
-    /// <summary>
-    /// <paramref name="army"/>, while <paramref name="budget"/> leaves enough, a piece raised a step to the next dearer
-    /// of its class that may stand where it does, a core piece only to a core piece; leaders and the pieces a palace
-    /// holds as they are.
-    /// </summary>
-    private static ImmutableList<ArmyPiece> Respent(
-        QuickGame game,
-        ImmutableList<ArmyPiece> army,
-        ImmutableList<GrandPiece> dealable,
-        int budget
-    )
-    {
-        int left = budget - army.Sum(piece => PieceOf(piece).Value);
-        bool isAbove = QuickArmy.IsAboveRecommended(game with { Budget = budget });
-        // a core piece to a core piece, an outlier to an outlier (as QuickArmy.Upgraded), unless the budget is above
-        // the recommended one, when either rises to either; across, and then to another
-        // class but a leader's, only past a few points, rather than leave them unspent (the user, 2026-12-04: "STRIVE
-        // TO EXHAUST THE ENTIRE BUDGET")
-        (int At, GrandPiece Piece)? step = army
-            .Select((piece, at) => (At: at, Held: PieceOf(piece), Piece: piece))
-            .Where(each => !IsFixed(each.Piece))
-            .SelectMany(each => dealable
-                .Where(other =>
-                    other.Value > each.Held.Value
-                    && other.Value - each.Held.Value <= left
-                    && !PalaceConfinement.Confined.Contains(other.Id)
-                    && !Reaches(game, other, SquareOf(each.Piece))
-                )
-                .Select(other => (
-                    each.At,
-                    Piece: other,
-                    Step: other.Value - each.Held.Value,
-                    Stage: (
-                            other.Class == each.Held.Class,
-                            isAbove || QuickArmy.IsWithin(CoreMarked(game, each.Held), other),
-                            other.Class
-                        ) switch
-                    {
-                        (true, true, _) => 0,
-                        (true, false, _) => 1,
-                        (_, _, PieceClass.Leader) => 3,
-                        _ => 2,
-                    }
-                ))
-            )
-            .Where(each => each.Stage == 0 || left > QuickArmy.FewLeft)
-            .OrderBy(each => each.Stage)
-            .ThenBy(each => each.Step)
-            .ThenBy(each => each.At)
-            .Select(each => ((int, GrandPiece)?)(each.At, each.Piece))
-            .FirstOrDefault();
-        if (step is { } found)
-        {
-            return Respent(
-                game,
-                army.SetItem(found.At, army[found.At] with { Kind = found.Piece.Id }),
-                dealable,
-                budget
-            );
-        }
-
-        // no one piece can rise by so little: two at once, each where it may stand
-        ImmutableList<GrandPiece> pieces = [.. army.Select(PieceOf)];
-        ImmutableList<GrandPiece>? paired = left > QuickArmy.FewLeft
-            ? QuickArmy.Paired(
-                dealable,
-                pieces,
-                left,
-                QuickArmy.TargetOf(game, army.Count),
-                new Random(left),
-                (at, piece) => !IsFixed(army[at])
-                    && !PalaceConfinement.Confined.Contains(piece.Id)
-                    && !Reaches(game, piece, SquareOf(army[at]))
-            )
-            : null;
-        return paired is null
+    ) =>
+        !IsSmall(game) || !army.Any(piece => !IsFixed(piece) && ReachesFrom(game, piece))
             ? army
-            : Respent(
-                game,
-                [.. army.Select((piece, at) => piece with { Kind = paired[at].Id })],
-                dealable,
-                budget
-            );
-    }
+            : Enumerable.Range(0, army.Count).Aggregate(army, (laid, at) => Moved(game, laid, at, dealable, budget));
 
     /// <summary>
     /// Those of <paramref name="squares"/> the piece may start on: on a small board, those it does not
@@ -215,16 +121,14 @@ public static class SmallBoards
     private static GrandPiece PieceOf(ArmyPiece piece) => GrandLegionsPieces.ById[piece.Kind];
 
     /// <summary>
-    /// <paramref name="piece"/>, core or not and of its tier as <paramref name="game"/>'s edition has it
-    /// (<see cref="QuickArmy.CoreAt"/>, <see cref="QuickArmy.TierAt"/>): a piece of the bare catalogue says neither,
-    /// and would be taken as core as the core is now, so that a game of an earlier edition would be dealt otherwise
-    /// once the core changed (<see cref="QuickArmy.TieredEdition"/>).
+    /// <paramref name="piece"/>, core or not and of its tier (<see cref="QuickArmy.Core"/>,
+    /// <see cref="QuickArmy.TierOf"/>): a piece of the bare catalogue says neither.
     /// </summary>
-    private static GrandPiece CoreMarked(QuickGame game, GrandPiece piece) =>
+    private static GrandPiece CoreMarked(GrandPiece piece) =>
         piece with
         {
-            IsCore = QuickArmy.CoreAt(game.Edition).Contains(piece.Id),
-            Tier = QuickArmy.TierAt(game.Edition, piece.Id),
+            IsCore = QuickArmy.Core.Contains(piece.Id),
+            Tier = QuickArmy.TierOf(piece.Id),
         };
 
     private static ImmutableList<ArmyPiece> Moved(
@@ -280,7 +184,7 @@ public static class SmallBoards
                 .Where(place => !Reaches(game, each, SquareOf(army[place])))
                 .Select(place => (Piece: each, Place: place))
             )
-            .OrderByDescending(each => QuickArmy.IsWithin(CoreMarked(game, held), each.Piece))
+            .OrderByDescending(each => QuickArmy.IsWithin(CoreMarked(held), each.Piece))
             .ThenBy(each => Math.Abs(each.Piece.Value - held.Value))
             .ThenBy(each => each.Place != at)
             .DefaultIfEmpty((held, at))
