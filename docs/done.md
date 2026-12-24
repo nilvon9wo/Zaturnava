@@ -8,6 +8,21 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **One leader to a team** (the user's reports 291081f4 and 0a86cef7, #787 and #790, game 6db8d9d9: Yi Sun-sin,
+  Green, made its Guard a Silver General while the user's Black had its leader, and later, regent of Black, Black's
+  Knight a Gold General: "Green is still prematuraly promoting guards to silver generals, breaking coordination
+  between pieces"). The user (Stated): "Intelligent bots _really_ need to take advantage of the improved
+  coordination and tempo which comes with having only one leader on the team"; and "it isn't ALWAYS bad for a player
+  to have multiple leaders, it's just a rule of thumb". Why: a promotion was timely if it gave an army of the team
+  back its leader, though that army was its ally's to command. *Done*: a thoughtful bot no longer promotes a piece
+  or lets one escape so that a leaderless army of a team led already gets a leader of its own
+  (`Playable.SplitsCommand`), unless nothing else is left; and giving an army its leader back is no longer reason
+  enough to promote. *Proposed*, from the user's exceptions: it still does so when every leader the team has is
+  attacked ("good to have a replacement ready"), when the new leader then attacks an enemy piece and is attacked by
+  none ("you can attack and hopefully capture"), or when the army has two other pieces or fewer to share. A team with
+  no leader still makes one. Tests: `ReportedBlundersTest`
+  (`Of_WhenAPromotionWouldGiveATeamLedAlreadyASecondLeader_WaitsWithIt`, on both reported positions;
+  `SplitsCommand_WhenASecondLeaderWouldBeOfUse_DoesNotHoldThePromotionBack`, on each exception).
 - **Dormant games stay dormant** (the user's report 989d89de, game 51671a0b: "It says it is my turn to move, but I
   can't actually do anything"; then the lobby frozen, `api/players/me/awaiting` failing with 500 after 46 seconds,
   `api/catalog`, `api/signin` and `api/players/me` 19 seconds each). The user (Stated): "The server should not have to
