@@ -272,8 +272,8 @@ public sealed class ExecutionTest
     }
 
     [Theory]
-    [InlineData(false, "or holds a Boat piece of your team, 2 of them at least, is hemmed in. As its move, one of")]
-    [InlineData(true, "or holds a piece of your team, 2 Boat pieces at least, is hemmed in. As its move, one of")]
+    [InlineData(false, "a Boat piece of your team, at least 2 of them. One of those Boat pieces")]
+    [InlineData(true, "a piece of your team, at least 2 of them Boat pieces. One of those Boat pieces")]
     public void GuideOf_WhenTheKindHemsOnEitherRing_TellsBothRingsWithNoExample(
         bool isClosedByAnyFriend,
         string expected
@@ -298,8 +298,8 @@ public sealed class ExecutionTest
                 ],
             }
         );
-        const string opening =
-            "Execution: an enemy whose every diagonal neighbour, or every orthogonal one, is off the board ";
+        const string opening = "Execution: takes a surrounded enemy without moving. Surrounded: every diagonal "
+            + "neighbour, or every orthogonal one, is the board's edge or ";
 
         // Act
         string told = rules.GuideOf(Chaturaji2027Pieces.Boat).SpecialPowers
@@ -413,14 +413,14 @@ public sealed class ExecutionTest
     }
 
     [Theory]
-    [InlineData("boat", "diagonal neighbour is off the board or holds a Boat piece of your team, 2 of them at least,")]
-    [InlineData("elephant", "orthogonal neighbour is off the board or holds a Elephant piece of your team,")]
+    [InlineData("boat", "diagonal neighbour is the board's edge or a Boat piece of your team, at least 2 of them.")]
+    [InlineData("elephant", "orthogonal neighbour is the board's edge or an Elephant piece of your team.")]
     [InlineData("horse", "")]
     public void GuideOf_WhenTheKindExecutes_TellsHowItsFamilyHemsAnEnemyIn(string kind, string expected)
     {
         // Arrange - the Boat hems in diagonally, two at least; the Elephant orthogonally; the Horse not at all
-        const string opening = "Execution: an enemy whose every ";
-        const string closing = " is hemmed in.";
+        const string opening = "Execution: takes a surrounded enemy without moving. Surrounded: every ";
+        const string closing = " One of those ";
 
         // Act
         string told = this._rules.GuideOf(new PieceKindId(kind)).SpecialPowers
