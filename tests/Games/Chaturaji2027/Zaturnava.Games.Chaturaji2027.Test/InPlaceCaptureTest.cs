@@ -272,6 +272,60 @@ public sealed class InPlaceCaptureTest
     }
 
     [Theory]
+    [InlineData("a Horse", "10,11")]
+    [InlineData("a Raja beside empty squares", "")]
+    [InlineData("a Raja, every square beside it held", "10,11")]
+    public void LegalActions_WhenARingIsClosed_OfferTheCaptureOnlyOfAnEnemyWithNoStepOut(
+        string enemy,
+        string expected
+    )
+    {
+        // Arrange - the user's report 6387f69a, 2026-12-25: a Rook on the edge, its two diagonals inside the board held
+        // by Checkers pieces, "was not hemmed in"; and the user's answer: "the checker pieces shouldn't be able to
+        // somehow trap everyone". Given here to the Boat. Yellow's piece on d1, Black's Boats on c2 and e2; the Horse,
+        // a leaper, never moves next to itself; the Raja may step to c1, e1 or d2, unless Black's Pawns hold them
+        Chaturaji2027Rules rules = this._rules;
+        Piece target = enemy == "a Horse" ? Horse : YellowRaja with { Id = new PieceId(8) };
+        ImmutableList<(CellId, Piece)> held = enemy == "a Raja, every square beside it held"
+            ? [(Cell(2, 0), Pawn(20)), (Cell(4, 0), Pawn(21)), (Cell(3, 1), Pawn(22))]
+            : [];
+        GameState state = BlackToMove(
+            BoatDie,
+            [(Cell(3, 0), target), (Cell(2, 1), Boat(10)), (Cell(4, 1), Boat(11)), .. held]
+        ) with
+        {
+            Edition = Edition,
+        };
+
+        // Act
+        IEnumerable<CaptureAction> captures = rules.LegalActions(state).OfType<CaptureAction>();
+
+        // Assert
+        Assert.Equal(
+            (enemy, expected),
+            (enemy, string.Join(',', captures.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order()))
+        );
+    }
+
+    [Fact]
+    public void GuideOf_WhenTheKindCapturesInPlace_TellsAnEnemyThatCouldStepOutIsNotCaptured()
+    {
+        // Arrange - the Boat hemming in diagonally, two at least
+
+        // Act
+        string told = this._rules.GuideOf(Chaturaji2027Pieces.Boat).SpecialPowers
+            .Single(power => power.StartsWith("Capture in place: ", StringComparison.Ordinal));
+
+        // Assert
+        Assert.EndsWith(
+            "Each piece captures so once a turn at most. Not an enemy that could move to an empty square next to it. "
+            + "A piece in a corner is never surrounded.",
+            told,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Theory]
     [InlineData(false, "a Boat piece of your team, at least 2 of them. One of those Boat pieces")]
     [InlineData(true, "a piece of your team, at least 2 of them Boat pieces. One of those Boat pieces")]
     public void GuideOf_WhenTheKindHemsOnEitherRing_TellsBothRingsWithNoExample(
@@ -310,7 +364,11 @@ public sealed class InPlaceCaptureTest
             (expected, true),
             (
                 told[opening.Length..(opening.Length + expected.Length)],
-                told.EndsWith("Each piece captures so once a turn at most.", StringComparison.Ordinal)
+                told.EndsWith(
+                    "Each piece captures so once a turn at most. Not an enemy that could move to an empty square next "
+                    + "to it.",
+                    StringComparison.Ordinal
+                )
             )
         );
     }
@@ -342,13 +400,18 @@ public sealed class InPlaceCaptureTest
     [Fact]
     public void Apply_WhenACaptureInPlaceTakesTheEnemyTeamsLastRaja_EndsTheGame()
     {
-        // Arrange - Yellow's Raja, its team's last, on d4, ringed by Black's Boats
+        // Arrange - Yellow's Raja, its team's last, on d4, ringed by Black's Boats, Black's Pawns on d3, d5, c4 and e4
+        // holding every step out
         GameState placed = BlackToMove(
             BoatDie,
             (Cell(2, 2), Boat(10)),
             (Cell(4, 2), Boat(11)),
             (Cell(2, 4), Boat(12)),
-            (Cell(4, 4), Boat(13))
+            (Cell(4, 4), Boat(13)),
+            (Cell(3, 2), Pawn(20)),
+            (Cell(3, 4), Pawn(21)),
+            (Cell(2, 3), Pawn(22)),
+            (Cell(4, 3), Pawn(23))
         );
         GameState state = placed with
         {

@@ -418,6 +418,17 @@ Checkers pieces about one enemy would be rare, so any pieces of the team close t
 Checkers pieces, and only those capture (*Stated*: "maybe we should count other pieces if at least 2 are checker
 pieces"). Neither needs an edition of its own, as both only add captures in place: a game kept replays as played.
 
+**Trapped.** Every take without moving, a capture in place, Tafl's or Checkers', or a conversion without moving
+([Othello](#converting-by-the-edge-converting-leaders-and-converting-without-moving)), is only of an enemy that is
+trapped: one with no move of its own to an empty cell next to it (*Stated*, the user, 2026-12-25, on report 6387f69a,
+where two Men on the inner diagonals of a Rook on the board's edge captured it though the cell beside it was empty:
+"the checker pieces shouldn't be able to somehow trap everyone; they should normally need to capture and work together
+to keep pieces safe. If they create or allow a hallway by which a rook can come in and take a King and haven't opened
+anywhere for the king to escape, I'm not sure we should create a rule to compensate for that"; and "we need comparable
+rules for Tafl and Othello pieces which can do moveless captures and conversions"). So a leaper, which never moves next
+to itself, is caught by a whole ring; a Rook, a Bishop or a leader beside an empty cell it could move to steps out,
+unless that cell too is held. A conversion by a move is unchanged.
+
 The Turkish Man and King keep to no colour, but they too take only by jumping, so they capture in place as the other
 Checkers pieces do (*Stated*, the user, 2026-12-24, #786: if "they capture by jumping... they should still be able
 to capture by surrounding like we allowed the other checker pieces"; were they to take as a Soldier does, it would
@@ -761,7 +772,9 @@ also needs to be able perform to perform conversions when a piece is against an 
   edge on the other; a leader, one more adjacent) may be converted without anything moving, as Tafl and Checkers
   pieces [capture in place](#jumping-and-custody): never automatically, but as one of the player's actions on one of
   those Othello pieces, with a die that moves its kind or the turn's move without dice. So a piece that stepped in is
-  safe until the Othello player's next turn.
+  safe until the Othello player's next turn. From 2026-12-25, only an enemy that is
+  [trapped](#jumping-and-custody), with no move of its own to an empty cell next to it (*Stated*: "we need comparable
+  rules for Tafl and Othello pieces which can do moveless captures and conversions").
 - **No cap:** each action is one piece's, a move or a conversion without moving, and either may convert several
   pieces. A player with two actions may spend both on one piece, converting without moving and then moving on to
   convert more where it arrives: whatever is legal is allowed, and the enemy must watch for it.

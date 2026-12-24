@@ -15,7 +15,10 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// captives, not killing them"): an enemy whose every neighbour, as one of <paramref name="encirclements"/> counts
 /// them, is off the board or holds a friendly piece of its family, enough of them, may be taken where it stands by one
 /// of those next to it, of an army the seat commands, as a move of that piece; nothing moves. Each piece captures so
-/// once a turn at most.
+/// once a turn at most. An enemy that could move to an empty cell next to it is not hemmed in, though its ring be
+/// closed (the user's report 6387f69a, 2026-12-25: a Rook on the edge, its two diagonals inside the board held, "was
+/// not hemmed in"; and, of every moveless take, "we need comparable rules for Tafl and Othello pieces"); the rules say
+/// which could, as they know its moves.
 /// </summary>
 internal sealed class InPlaceCapture(SquareGridTopology grid, ImmutableList<Encirclement> encirclements)
 {
@@ -28,21 +31,25 @@ internal sealed class InPlaceCapture(SquareGridTopology grid, ImmutableList<Enci
     /// <summary>
     /// The captures in place <paramref name="seat"/> may choose in <paramref name="position"/>: of each piece
     /// <paramref name="isTarget"/> allows, hemmed in by pieces <paramref name="isFriend"/> allows, by each of those
-    /// that <paramref name="mayAct"/> allows.
+    /// that <paramref name="mayAct"/> allows; only of a piece on a cell <paramref name="isTrapped"/> says has no way
+    /// out.
     /// </summary>
     public IEnumerable<CaptureAction> CapturesOf(
         Position position,
         SeatId seat,
         Func<Piece, bool> isTarget,
         Func<Piece, bool> isFriend,
-        Func<Piece, bool> mayAct
+        Func<Piece, bool> mayAct,
+        Func<CellId, bool> isTrapped
     ) =>
         position.Occupants
             .Where(occupant => isTarget(occupant.Value))
             .SelectMany(occupant => this._encirclements
                 .SelectMany(encirclement => this.HemmersOf(position, occupant.Key, encirclement, isFriend))
                 .Where(hemmer => mayAct(position.PieceAt(hemmer)!))
-                .Select(hemmer => new CaptureAction(seat, hemmer, occupant.Key))
+                .ToImmutableList() is { IsEmpty: false } hemmers && isTrapped(occupant.Key)
+                    ? hemmers.Select(hemmer => new CaptureAction(seat, hemmer, occupant.Key))
+                    : []
             );
 
     /// <summary>
@@ -68,6 +75,10 @@ internal sealed class InPlaceCapture(SquareGridTopology grid, ImmutableList<Enci
             .Where(hemmers => hemmers.Count >= encirclement.Fewest)
             .SelectMany(hemmers => hemmers);
     }
+
+    /// <summary>The cells next to <paramref name="cell"/>, all eight, but those off the board.</summary>
+    public ImmutableHashSet<CellId> NeighboursOf(CellId cell) =>
+        [.. Diagonal.Concat(Orthogonal).Select(way => this._grid.Step(cell, way)).OfType<CellId>()];
 
     /// <summary>The neighbours, ring by ring, that <paramref name="ring"/> counts.</summary>
     private static ImmutableList<ImmutableList<Direction>> RingsOf(EncirclementRing ring) =>

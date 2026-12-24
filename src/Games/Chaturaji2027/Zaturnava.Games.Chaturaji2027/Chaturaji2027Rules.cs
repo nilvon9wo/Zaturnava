@@ -756,6 +756,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 converter => converter.Owner == army,
                 (target, owner) => !state.Teams.AreAllied(target, owner)
             )
+            .Where(each => this.IsTrapped(state, each.Target))
             .Select(each =>
                 new Converting(state.Position.PieceAt(each.Converter)!, each.Converter, each.Target, [each.Target])
             );
@@ -1122,6 +1123,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 + (ring.Fewest > 1 ? $", at least {ring.Fewest} of them." : "."))
         + $" One of those {ring.Family} pieces, of an army you command, takes it as its move and stays where it is."
         + " Each piece captures so once a turn at most."
+        + " Not an enemy that could move to an empty square next to it."
         + (ring.Ring == EncirclementRing.Diagonal ? " A piece in a corner is never surrounded." : "");
 
     /// <summary>Whether a word starting with <paramref name="letter"/> takes "an".</summary>
@@ -1179,7 +1181,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "one more beside it; or two beside it, each edge at it standing for one. Against the edge, a "
                     + "piece in its own kingdom needs one more Othello piece beside it. Any other piece of its "
                     + "player's, not an ally's, moving into place converts it too. Standing, it may convert an enemy "
-                    + "held so as its move. Converting comes before custody."),
+                    + "held so as its move, unless that enemy could move to an empty square next to it. Converting "
+                    + "comes before custody."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) != 1,
                     "Converts instead of taking: after it moves, every unbroken line of one enemy's pieces running "
                     + "from next to it, in any of the eight directions, to another of its player's pieces becomes "
@@ -1190,7 +1193,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "edge, a line in its own "
                     + "kingdom needs one more beside it. Any other piece of its player's, not an ally's, moving into "
                     + "place converts the line too. Standing, it may convert a single enemy held so as its move, a "
-                    + "leader with one more beside it. A leader converted on a throne scores as if taken there. "
+                    + "leader with one more beside it, unless that enemy could move to an empty square next to it. "
+                    + "A leader converted on a throne scores as if taken there. "
                     + "Converting comes before custody."),
                 (this._variant.Fleers.Contains(kind),
                     "Escape: on its own far corner, across from its army's, it may leave the board as its move, or "
@@ -1364,9 +1368,26 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 hemmer => armies.Contains(hemmer.Owner)
                     && !state.Retired.Contains(hemmer.Owner)
                     && isMovable(hemmer.Kind)
-                    && !state.InPlaceCaptors.Contains(hemmer.Id)
+                    && !state.InPlaceCaptors.Contains(hemmer.Id),
+                cell => this.IsTrapped(state, cell)
             )
             : [];
+    }
+
+    /// <summary>
+    /// Whether the piece on <paramref name="cell"/> has no move of its own to an empty cell next to it, so that a take
+    /// without moving may be made of it: a capture in place, or a conversion without moving (Stated, the user,
+    /// 2026-12-25, on report 6387f69a: "the checker pieces shouldn't be able to somehow trap everyone; they should
+    /// normally need to capture and work together"; "we need comparable rules for Tafl and Othello pieces which can do
+    /// moveless captures and conversions"). A leaper, which never moves next to itself, or a piece whose way out is
+    /// held, is trapped; a Rook beside an empty cell it could move to is not.
+    /// </summary>
+    private bool IsTrapped(GameState state, CellId cell)
+    {
+        Piece piece = state.Position.PieceAt(cell)!; // a take without moving is only ever of a piece standing there
+        ImmutableHashSet<CellId> around = this._inPlaceCapture.NeighboursOf(cell);
+        return !this.MovesFrom(state, cell, piece, piece.Owner)
+            .Any(move => around.Contains(move.To) && state.Position.PieceAt(move.To) is null);
     }
 
     /// <summary>
@@ -1409,6 +1430,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     && isMovable(converter.Kind),
                 (target, owner) => !state.Teams.AreAllied(target, owner)
             )
+            .Where(each => this.IsTrapped(state, each.Target))
             .Select(each => new ConvertAction(seat, each.Converter, each.Target));
     }
 

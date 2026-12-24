@@ -263,7 +263,8 @@ public static class GrandLegionsRules
             // colour, hem in on either ring, as on the diagonal one alone they could never hem in an enemy on the other
             // colour (the user, 2026-12-23: "allow for encirclement which is orthogonal as well as diagonal"); and the
             // ring closed by any friendly pieces, two Checkers pieces among them ("maybe we should count other pieces
-            // if at least 2 are checker pieces")
+            // if at least 2 are checker pieces"); either ring only about an enemy with no way out to an empty cell next
+            // to it (Chaturaji2027Rules.IsTrapped)
             Encirclements =
             [
                 new Encirclement(
