@@ -35,6 +35,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
   the team guards its cell (`Playable.Use.IsGuarded`: the user of Naresuan's, 2026-12-04, "a good move since his
   piece is well protected", still offered). Left, in the backlog: which leader, a throne within its reach, promotion
   to escape a hire, and reach lost by promoting.
+- **A leader made under attack: risk against reward** (the user, 2026-12-24: "How is the leader being guarded?";
+  "If a leader can be taken by cheap infantry, that's a different consideration then if the leader will be taken by
+  an expensive heavy"; "How large is the point spread and how urgent is it to close that gap?"; "A player might
+  still attack even if he/she shouldn't"). *Done*: a guard on the cell is no longer enough. The bot counts what the
+  team would lose at worst, the enemy taking whether it pays or not: the leader's worth, less its cheapest taker's
+  if taken back, with no guard counted on an enemy throne (`Playable.RiskedOn`). It makes the leader only at no
+  loss, or, trailing by a clear lead, for less than the armies it wins command of are worth
+  (`Playable.Use.IsWorthTheRisk`). Tests: `PlayableTest.RiskedOn_...`, `PlayableTest.IsTimely_...`,
+  `ReportedBlundersTest.Of_WhenAPromotionWinningCommandLeavesTheLeaderAttackedAndUnguarded_WeighsTheRisk`. Left,
+  in the backlog: a throne or regency lost with it, and bait made on purpose.
 - **A leader attacked: the sure move, not the dice** (the user's report 8632ffcb, #763, game 1ef493d9: "While it
   might seem great that green rolled and captured the red king, it left its green king where it will be captured
   with temp on my black king!"). Tactician, Green, its Raja on 43 attacked by Yellow's Elephant on 41 (Black's Raja on

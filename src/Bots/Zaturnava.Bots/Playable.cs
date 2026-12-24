@@ -444,8 +444,40 @@ internal static class Playable
         return new(!before.IsSubsetOf(then), then.Count - before.Count, enemies, reach.Count - reached, isAttacked)
         {
             Leaders = LedOf(request, after).Count - LedOf(request, request.State).Count,
-            IsGuarded = Careful.AttacksBy(request, after, isAllied: true)[promotion.Cell].Any(),
+            Risked = RiskedOn(request, after, promotion.Cell),
+            Commanded = after.Position.Occupants.Values
+                .Where(piece => then.Except(before).Contains(piece.Owner))
+                .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind)),
+            IsTrailing = after.Scores.Sum(score =>
+                    (after.Teams.AreAllied(score.Key, request.Seat) ? 1 : -1) * score.Value
+                ) <= -request.Rules.ClearLead,
         };
+    }
+
+    /// <summary>
+    /// What the team would lose, at worst, were the piece on <paramref name="cell"/> taken: its worth, less that of
+    /// the cheapest enemy attacking it, should a piece of the team take that one back. Whether the taking would pay
+    /// the enemy does not count, as an enemy may take though it should not (the user, 2026-12-24: "It's a different
+    /// thing for a player to consider whether the other player ... will come to the same conclusion about the value
+    /// of making the attack. A player might still attack even if he/she shouldn't"); but its taker's worth does, a
+    /// leader lost to cheap infantry dearer than one lost to a heavy taken back ("If a leader can be taken by cheap
+    /// infantry, that's a different consideration then if the leader will be taken by an expensive heavy"). On an
+    /// enemy's throne no guard counts, as taking back does not give the throne back (the user, 2026-12-18: "just
+    /// being able to take back is not an effective guard").
+    /// </summary>
+    internal static int RiskedOn(DecisionRequest request, GameState after, CellId cell)
+    {
+        bool isOnEnemyThrone = request.Rules.ThronesOf(after)
+            .Any(throne => throne.Value == cell && !after.Teams.AreAllied(throne.Key, request.Seat));
+        bool isGuarded = !isOnEnemyThrone
+            && Careful.AttacksBy(request, after, isAllied: true)[cell].Any(guard => guard.From != cell);
+        int cheapest = Careful.WorthsOf(request, Careful.AttacksBy(request, after, isAllied: false)[cell])
+            .DefaultIfEmpty(0)
+            .First();
+        return Math.Max(
+            0,
+            request.Rules.KeepingWorthOf(after.Position.PieceAt(cell)!.Kind) - (isGuarded ? cheapest : 0)
+        );
     }
 
     /// <summary>
@@ -481,7 +513,7 @@ internal static class Playable
     ];
 
     /// <summary>What a promotion would do, from <see cref="UseOf"/>.</summary>
-    private sealed record Use(bool LosesCommand, int Won, int Enemies, int Further, bool IsAttacked)
+    internal sealed record Use(bool LosesCommand, int Won, int Enemies, int Further, bool IsAttacked)
     {
         /// <summary>
         /// How many of the team's armies the promotion gives back a leader (the designer's case of 2026-11-25: an
@@ -493,31 +525,44 @@ internal static class Playable
         /// Whether the promotion is worth making now, for what the piece would do, not what it would be worth: never
         /// if it costs the bot an army it may move now (a leader made for an ally whose army the bot commands while
         /// it has none, rules.md §6.1b), nor while an enemy would attack it, no dearer target, unless, winning
-        /// command, it is guarded (<see cref="IsGuarded"/>): a leader made only to be taken gives the enemy its points
-        /// (the user, 2026-12-24: a team with no leader making one "really also needs to depend on whether the piece
-        /// is likely to survive capture, otherwise you are just giving the other team points"); then if it wins the
-        /// bot command of another army, as regency over a leaderless ally; or if it then attacks an enemy piece, a
-        /// weapon, or reaches further, as a piece that may then leave its palace. An army's leader given back is no
-        /// reason by itself: it splits a team led already (<see cref="SplitsCommand"/>, dropped before), and a team's
-        /// first wins command. Otherwise the bot waits for the right time, if it ever comes (the user's report of
-        /// 2026-12-04: Naresuan, commanding the user's leaderless army, promoted the user's guard on its exposed
-        /// throne to Silver General, which "immediately broke N's ability to coordinate our pieces": "A piece is not
-        /// worth more just by existing - we don't get points for existence. It's only worth more as a target or as a
-        /// weapon"; "there could be valid reasons to promote even when it won't attack right away. The attack might be
-        /// several moves in the future. Or, I may want a piece that can leave the palace ... I might have wanted to
-        /// promote it so I could have taken regency").
+        /// command, it is worth the risk (<see cref="IsWorthTheRisk"/>): a leader made only to be taken gives the
+        /// enemy its points (the user, 2026-12-24: a team with no leader making one "really also needs to depend on
+        /// whether the piece is likely to survive capture, otherwise you are just giving the other team points"); then
+        /// if it wins the bot command of another army, as regency over a leaderless ally; or if it then attacks an
+        /// enemy piece, a weapon, or reaches further, as a piece that may then leave its palace. An army's leader given
+        /// back is no reason by itself: it splits a team led already (<see cref="SplitsCommand"/>, dropped before),
+        /// and a team's first wins command. Otherwise the bot waits for the right time, if it ever comes (the user's
+        /// report of 2026-12-04: Naresuan, commanding the user's leaderless army, promoted the user's guard on its
+        /// exposed throne to Silver General, which "immediately broke N's ability to coordinate our pieces": "A piece
+        /// is not worth more just by existing - we don't get points for existence. It's only worth more as a target or
+        /// as a weapon"; "there could be valid reasons to promote even when it won't attack right away. The attack
+        /// might be several moves in the future. Or, I may want a piece that can leave the palace ... I might have
+        /// wanted to promote it so I could have taken regency").
         /// </summary>
         public bool IsTimely =>
             !this.LosesCommand
-            && ((this.Won > 0 && (!this.IsAttacked || this.IsGuarded))
+            && ((this.Won > 0 && (!this.IsAttacked || this.IsWorthTheRisk))
                 || (!this.IsAttacked && this.Enemies + this.Further > 0));
 
         /// <summary>
-        /// Whether a piece of the bot's team would take back on the promoted piece's cell: a leader made to win command
-        /// though attacked, so guarded, is no gift (the user of Naresuan's, 2026-12-04: "a good move since his piece
-        /// is well protected").
+        /// Whether a piece made to win command, though attacked, is worth the risk, risk weighed against reward (the
+        /// user, 2026-12-24: "If a leader can be taken by cheap infantry, that's a different consideration then if
+        /// the leader will be taken by an expensive heavy"; "How large is the point spread and how urgent is it to
+        /// close that gap?"), Proposed: the team would lose nothing, at worst, were it taken (<see cref="Risked"/>), as
+        /// when each enemy that could take it is as dear and would be taken back; or, the team trailing by a clear
+        /// lead, it risks less than the armies it wins command of are worth (<see cref="Commanded"/>).
         /// </summary>
-        public bool IsGuarded { get; init; }
+        private bool IsWorthTheRisk =>
+            this.Risked == 0 || (this.IsTrailing && this.Risked < this.Commanded);
+
+        /// <summary>What the team would lose at worst were the promoted piece taken (<see cref="RiskedOn"/>).</summary>
+        public int Risked { get; init; }
+
+        /// <summary>What the pieces of the armies the promotion wins the bot command of are worth to keep.</summary>
+        public int Commanded { get; init; }
+
+        /// <summary>Whether the bot's team trails on points by the ruleset's clear lead or more.</summary>
+        public bool IsTrailing { get; init; }
 
         /// <summary>
         /// How the promotion ranks among a piece's others, most use first: keeping command, then winning it, then not

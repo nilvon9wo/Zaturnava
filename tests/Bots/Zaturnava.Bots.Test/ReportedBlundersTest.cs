@@ -122,12 +122,21 @@ public sealed class ReportedBlundersTest
         Assert.Contains(playable, action => action is PromoteOwnAction { Cell.Value: 128 });
     }
 
-    [Fact]
-    public void Of_WhenAPromotionWinningCommandLeavesTheLeaderAttackedAndUnguarded_WaitsWithIt()
+    [Theory]
+    [InlineData("level", false)]
+    [InlineData("trailing", true)]
+    [InlineData("trailing, winning command of little", false)]
+    public void Of_WhenAPromotionWinningCommandLeavesTheLeaderAttackedAndUnguarded_WeighsTheRisk(
+        string standing,
+        bool isOffered
+    )
     {
         // Arrange - the same position, Naresuan's guards of 128 gone, so the Silver General would stand attacked with
         // no one to take back (the user, 2026-12-24: a team with no leader making one "really also needs to depend on
-        // whether the piece is likely to survive capture, otherwise you are just giving the other team points")
+        // whether the piece is likely to survive capture, otherwise you are just giving the other team points"; "How
+        // large is the point spread and how urgent is it to close that gap?"): the scores level, or the team far
+        // behind, and then with its ally's army, which the Silver General would win command of, down to its cheapest
+        // piece
         SeatId green = new(2);
         (IRulesApplying rules, GameState state) = Replayed(
             "670d48b8.json",
@@ -151,14 +160,37 @@ public sealed class ReportedBlundersTest
         {
             Position = new Position(state.Position.Occupants.RemoveRange(guards)),
         };
-        DecisionRequest request = new(rules, unguarded, green, rules.LegalActions(unguarded));
+        SeatId ally = unguarded.Seats.First(seat => seat.Id != green && unguarded.Teams.AreAllied(seat.Id, green)).Id;
+        ImmutableList<CellId> allied =
+        [
+            .. unguarded.Position.Occupants
+                .Where(occupant => occupant.Value.Owner == ally)
+                .OrderBy(occupant => rules.KeepingWorthOf(occupant.Value.Kind))
+                .Skip(1)
+                .Select(occupant => occupant.Key),
+        ];
+        ImmutableDictionary<SeatId, int> behind = unguarded.Seats.ToImmutableDictionary(
+            seat => seat.Id,
+            seat => unguarded.Teams.AreAllied(seat.Id, green) ? 0 : 1000
+        );
+        GameState changed = standing switch
+        {
+            "level" => unguarded with { Scores = unguarded.Seats.ToImmutableDictionary(seat => seat.Id, _ => 0) },
+            "trailing" => unguarded with { Scores = behind },
+            _ => unguarded with
+            {
+                Scores = behind,
+                Position = new Position(unguarded.Position.Occupants.RemoveRange(allied)),
+            },
+        };
+        DecisionRequest request = new(rules, changed, green, rules.LegalActions(changed));
 
         // Act
         ImmutableList<GameAction> playable = Playable.Of(request);
 
-        // Assert - guarded before, attacked still, and now not offered, something else left
+        // Assert - guarded before, attacked still, and offered only when the risk is worth it, something else left
         Assert.Equal(
-            (true, true, false, true),
+            (true, true, isOffered, true),
             (
                 !guards.IsEmpty,
                 request.LegalActions.Any(action => action is PromoteOwnAction { Cell.Value: 128 }),
