@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -36,13 +37,19 @@ public sealed class OthelloConversionTest
         fill => new ArmyFilled([], fill.Throne ?? new ArmySquare(0, 0))
     );
 
-    private static readonly Chaturaji2027Variant Othello = Chaturaji2027Variant.Standard with
+    /// <summary>
+    /// Rules that exist only in these tests, so that conversion can be checked among Chaturaji 2027's pieces: no real
+    /// ruleset lets a Raja or a Horse convert, and no Othello Horse is to be had. The real converters are Grand
+    /// Legions' Othello-inspired pieces, tried on its own boards there; the bots' tests use those (the user,
+    /// 2026-12-24: "it should make enhancement and maintenance less confusing and the results more meaningful").
+    /// </summary>
+    private static readonly Chaturaji2027Variant TestOnlyConverters = Chaturaji2027Variant.Standard with
     {
         Converters = [Chaturaji2027Pieces.Raja, Chaturaji2027Pieces.Horse],
         ConverterReaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(Chaturaji2027Pieces.Horse, 1),
     };
 
-    private readonly Chaturaji2027Rules _rules = RulesOf(Othello);
+    private readonly Chaturaji2027Rules _rules = RulesOf(TestOnlyConverters);
 
     [Theory]
     [InlineData(false, "0")]
@@ -108,7 +115,9 @@ public sealed class OthelloConversionTest
         // Arrange - under rules where the Horse converts lines of any length, but is no leader, or one piece a
         // direction: Black's Horse leaping from d4 to c2, Yellow's Pawn on b2 and Pawn or Raja on a2, and Black's Horse
         // on b3 beside them ("Several, no leader, from an Othello leader"; a Witness converts a leader alone)
-        Chaturaji2027Rules rules = isOnePieceReach ? this._rules : RulesOf(Othello with { ConverterReaches = [] });
+        Chaturaji2027Rules rules = isOnePieceReach
+            ? this._rules
+            : RulesOf(TestOnlyConverters with { ConverterReaches = [] });
         GameState state = BlackToMove(
             HorseDie,
             (Cell(3, 3), Horse(10, Black)),
@@ -312,7 +321,7 @@ public sealed class OthelloConversionTest
         // Arrange - Yellow's Pawn on a8, in Yellow's kingdom, or on a6, in none, against the edge; Black's Horse
         // leaping from c6 to b8, or from c4 to b6, next to it; Black's Horse on b7 beside it, if said (the user,
         // 2026-12-24: "a piece in its own kingdom needs one more adjacent Othello piece")
-        Chaturaji2027Rules rules = RulesOf(Othello with { Drafting = Kingdoms });
+        Chaturaji2027Rules rules = RulesOf(TestOnlyConverters with { Drafting = Kingdoms });
         int row = where.StartsWith("a8", StringComparison.Ordinal) ? 7 : 5;
         GameState state = BlackToMove(
             HorseDie,
@@ -523,6 +532,51 @@ public sealed class OthelloConversionTest
 
         // Assert
         Assert.Equal(Chaturaji2027Endings.OneTeamLeft, transition.State.Outcome?.Ending);
+    }
+
+    [Theory]
+    [InlineData("by moving", true)]
+    [InlineData("without moving", true)]
+    [InlineData("retired", false)]
+    [InlineData("with no Othello pieces", false)]
+    public void ConvertingOf_WhenAnArmyCouldConvertAnEnemyAgainstTheEdge_TellsHowAndWhichPiece(
+        string how,
+        bool isTold
+    )
+    {
+        // Arrange - Yellow's Pawn on a1, against the edge; Black's Horse on c3, a leap from b1, or on b2, beside it
+        // (the user, 2026-12-24: bots should "fear this more than capture because converts can't escape", so the
+        // rules tell them where a conversion threatens)
+        bool isStanding = how == "without moving";
+        CellId horse = isStanding ? Cell(1, 1) : Cell(2, 2);
+        CellId target = isStanding ? Cell(0, 0) : Cell(1, 0);
+        GameState state = BlackToMove(
+            HorseDie,
+            (horse, Horse(10, Black)),
+            (Cell(0, 0), Pawn(11, Yellow)),
+            (Cell(0, 3), Pawn(12, Black)), // a leap the Horse may not make, onto its own
+            (Cell(4, 3), Pawn(13, Yellow)) // and one it may, taking, which converts nothing
+        ) with
+        {
+            Retired = how == "retired" ? [Black] : [],
+        };
+        Chaturaji2027Rules rules = how == "with no Othello pieces"
+            ? RulesOf(Chaturaji2027Variant.Standard)
+            : this._rules;
+
+        // Act
+        ImmutableList<Converting> converting = rules.ConvertingOf(state, Black);
+
+        // Assert
+        Assert.Equal(
+            (isTold, isTold),
+            (
+                converting.Any(each => each.Mover == Horse(10, Black) && each.From == horse && each.Target == target
+                    && each.Converted.SetEquals([Cell(0, 0)])
+                ),
+                !converting.IsEmpty
+            )
+        );
     }
 
     private static Chaturaji2027Rules RulesOf(Chaturaji2027Variant variant) =>

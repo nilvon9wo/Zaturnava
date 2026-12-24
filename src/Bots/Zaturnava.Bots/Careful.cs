@@ -152,8 +152,37 @@ internal static class Careful
                 }
             )
             .Total;
-        return (int)Math.Round(total, MidpointRounding.AwayFromZero) + ThroneThreat(request, after, threats);
+        return (int)Math.Round(total, MidpointRounding.AwayFromZero)
+            + ThroneThreat(request, after, threats)
+            + ConversionThreat(request, after);
     }
+
+    /// <summary>
+    /// How much more a piece converted costs than its worth (<see cref="IRulesApplying.KeepingWorthOf"/>): the team
+    /// loses it, as to a capture, and the enemy gains it, to fight on with; and a convert never escapes, nor is
+    /// ransomed (the user, 2026-12-24: "they should fear this more than capture because converts can't escape";
+    /// Proposed, twice).
+    /// </summary>
+    internal const int ConversionCost = 2;
+
+    /// <summary>
+    /// The worst each enemy army could convert of the bot's team in reply (<see cref="IRulesApplying.ConvertingOf"/>),
+    /// one conversion an army, each piece at <see cref="ConversionCost"/> times its worth: nothing, unless an enemy
+    /// has Othello pieces (the user, 2026-12-24: "we should have bots which are aware of and try to avoid
+    /// conversions").
+    /// </summary>
+    internal static int ConversionThreat(DecisionRequest request, GameState after) =>
+        ConversionCost * after.Seats
+            .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat))
+            .Sum(seat => request.Rules.ConvertingOf(after, seat.Id)
+                .Select(converting => converting.Converted
+                    .Select(cell => after.Position.PieceAt(cell)!) // a piece is converted where it stands
+                    .Where(piece => after.Teams.AreAllied(piece.Owner, request.Seat))
+                    .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind))
+                )
+                .DefaultIfEmpty(0)
+                .Max()
+            );
 
     /// <summary>
     /// The most the bot's team could win by starting an exchange on one enemy piece with a piece of an army that moves
