@@ -37,13 +37,19 @@ public sealed class OthelloConversionTest
         fill => new ArmyFilled([], fill.Throne ?? new ArmySquare(0, 0))
     );
 
-    private static readonly Chaturaji2027Variant Othello = Chaturaji2027Variant.Standard with
+    /// <summary>
+    /// Rules that exist only in these tests, so that conversion can be checked among Chaturaji 2027's pieces: no real
+    /// ruleset lets a Raja or a Horse convert, and no Othello Horse is to be had. The real converters are Grand
+    /// Legions' Othello-inspired pieces, tried on its own boards there; the bots' tests use those (the user,
+    /// 2026-12-24: "it should make enhancement and maintenance less confusing and the results more meaningful").
+    /// </summary>
+    private static readonly Chaturaji2027Variant TestOnlyConverters = Chaturaji2027Variant.Standard with
     {
         Converters = [Chaturaji2027Pieces.Raja, Chaturaji2027Pieces.Horse],
         ConverterReaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(Chaturaji2027Pieces.Horse, 1),
     };
 
-    private readonly Chaturaji2027Rules _rules = RulesOf(Othello);
+    private readonly Chaturaji2027Rules _rules = RulesOf(TestOnlyConverters);
 
     [Theory]
     [InlineData(false, "0")]
@@ -109,7 +115,9 @@ public sealed class OthelloConversionTest
         // Arrange - under rules where the Horse converts lines of any length, but is no leader, or one piece a
         // direction: Black's Horse leaping from d4 to c2, Yellow's Pawn on b2 and Pawn or Raja on a2, and Black's Horse
         // on b3 beside them ("Several, no leader, from an Othello leader"; a Witness converts a leader alone)
-        Chaturaji2027Rules rules = isOnePieceReach ? this._rules : RulesOf(Othello with { ConverterReaches = [] });
+        Chaturaji2027Rules rules = isOnePieceReach
+            ? this._rules
+            : RulesOf(TestOnlyConverters with { ConverterReaches = [] });
         GameState state = BlackToMove(
             HorseDie,
             (Cell(3, 3), Horse(10, Black)),
@@ -313,7 +321,7 @@ public sealed class OthelloConversionTest
         // Arrange - Yellow's Pawn on a8, in Yellow's kingdom, or on a6, in none, against the edge; Black's Horse
         // leaping from c6 to b8, or from c4 to b6, next to it; Black's Horse on b7 beside it, if said (the user,
         // 2026-12-24: "a piece in its own kingdom needs one more adjacent Othello piece")
-        Chaturaji2027Rules rules = RulesOf(Othello with { Drafting = Kingdoms });
+        Chaturaji2027Rules rules = RulesOf(TestOnlyConverters with { Drafting = Kingdoms });
         int row = where.StartsWith("a8", StringComparison.Ordinal) ? 7 : 5;
         GameState state = BlackToMove(
             HorseDie,
