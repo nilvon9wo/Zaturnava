@@ -352,19 +352,22 @@ on, with what follows in place of the Raja-and-dice parts.
   own leaders; the palace need not be the player's own.
 - **Stated.** Spending lowers the player's score: if the score decides the game, what is spent is
   lost to it.
-- **Stated.** A player whose own leaders sit on all four thrones at once wins a bonus of **60**
-  points, once for each set of leaders that does it: not again for walking the same leaders off
-  and back on.
+- **Stated.** A player whose own leaders sit on all four thrones at once wins a bonus, once for
+  each set of leaders that does it: not again for walking the same leaders off and back on. It
+  was **60**; *(Stated 2026-12-24)* it is **80**, so that one player's empire is a prize of its
+  own, above a team's ("one player on all four thrones seems worthy of a more distinctive prize of
+  its own... change it to 80 if all four are occupied by the same player").
   *(Stated 2026-12-23)* On the way there, milestones: a player placing their own leaders on a
   second and a third throne scores for each ("it makes sense to have smaller milestone bonuses as
   the single player on his way to getting leaders on all four thrones places leaders on the second
   and third throne"; the first, an enemy's, already scores the throne entry), the amounts left to
   the program. *(Proposed)* **20** for a player's own leaders on two thrones at once, **40** on
-  three, then the stated **60** on all four, each once for each set of leaders that reaches it.
+  three, then the stated **80** on all four, each once for each set of leaders that reaches it.
   *(Stated 2026-12-23)* A team's leaders together on all four thrones may score too, but less than
-  one player's, "because then there isn't an empire". *(Proposed)* **30** to each player of a team
-  whose leaders, of both its players, sit on all four thrones at once, once for each set of
-  leaders; not when one player's leaders alone hold all four, which scores the 60.
+  one player's, "because then there isn't an empire". *(Stated 2026-12-24)* **60** to the team
+  ("We can leave it at 60 for shared"): *(Proposed)* **30** to each of its two players, whose
+  leaders, of both, sit on all four thrones at once, once for each set of leaders; not when one
+  player's leaders alone hold all four, which scores the 80.
 - **Stated — a piece's own promotion.** A piece that meets its own promotion condition (a Shogi
   piece in the far three ranks, a Makruk Pawn on the sixth rank, a Western Pawn on the last rank)
   is promoted free. *(Stated 2026-11-06)* Here the Makruk Pawn's sixth rank is any enemy kingdom

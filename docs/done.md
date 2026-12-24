@@ -6,6 +6,36 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-24
+
+- **A chain of jumps drawn as the piece jumps** (the user's report e042adc7, #786: the Turkish Man's card "seems
+  sometimes to illustrate checker or draught pieces taking orthagonally instead of diagonally"; 2026-12-24: the
+  Turkish pieces' diagrams showed them "capturing diagonally", and "We REALLY need to ensure the illustration,
+  including the animations, are clear!"). Why: the card's "Chain of jumps" example was one fixed drawing for every
+  jumping kind, two diagonal jumps, so the Turkish pieces, which jump only orthogonally, were drawn jumping as the
+  diagonal Men do; and its second jump landed two cells straight ahead of the first landing while the piece it took
+  stood diagonally, on no line between. *Done*: the example is drawn from the kind's own jumps
+  (`PowerDiagrams.ChainOf`): its first way, ahead and to the left first, then a second way that turns, each piece
+  taken halfway along its jump; the Turkish Man and King jump straight ahead, then to the left, the diagonal Men ahead
+  to the left, then to the right. Test:
+  `GrandLegionsRulesTest.GuideOf_WhenAKindJumps_DrawsItsChainAlongTheWaysItJumps`.
+  The Turkish pieces keep execution (*Stated*, [pieces.md](grand/pieces.md#jumping-and-custody)).
+- **What an army has to share, by kind** (the user, 2026-12-24, of the one-leader rule: "two other pieces or fewer"
+  "really depends on what the pieces are. A shared heavy or artillary which can be moved by both players ... is
+  incredibly powerful. Or sharing infantry in a pawn race could make the difference"; "its a different story when all
+  the pieces left are weak, far from promotion"; "unless the board is crowded"). *Done*, *Proposed*: a second leader
+  is made for an army with little to share (`Playable.HasLittleToShare`): no heavy, no artillery (the rules now tell
+  a bot which kinds are, `IRulesApplying.IsArtillery`), no piece within two steps of its promotion; and, on a board
+  at least half full, no piece at all. Tests:
+  `ReportedBlundersTest.SplitsCommand_WhenAnArmyLeftWeakPiecesHasOneWorthSharing_HoldsThePromotionBack` and the
+  little-to-share case of `SplitsCommand_WhenASecondLeaderWouldBeOfUse_DoesNotHoldThePromotionBack`.
+- **No leader made only to be taken** (the user, 2026-12-24: a team with no leader making one "really also needs to
+  depend on whether the piece is likely to survive capture, otherwise you are just giving the other team points").
+  *Done*: a promotion that wins command is no longer timely while an enemy would attack the piece, unless a piece of
+  the team guards its cell (`Playable.Use.IsGuarded`: the user of Naresuan's, 2026-12-04, "a good move since his
+  piece is well protected", still offered). Left, in the backlog: which leader, a throne within its reach, promotion
+  to escape a hire, and reach lost by promoting.
+
 ## Asked 2026-12-23
 
 - **No leader behind a mask** (the user's report d93a6be4, #721, game 57a383ca, 2026-12-21: "Why did red run its

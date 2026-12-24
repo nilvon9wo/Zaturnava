@@ -122,6 +122,52 @@ public sealed class ReportedBlundersTest
         Assert.Contains(playable, action => action is PromoteOwnAction { Cell.Value: 128 });
     }
 
+    [Fact]
+    public void Of_WhenAPromotionWinningCommandLeavesTheLeaderAttackedAndUnguarded_WaitsWithIt()
+    {
+        // Arrange - the same position, Naresuan's guards of 128 gone, so the Silver General would stand attacked with
+        // no one to take back (the user, 2026-12-24: a team with no leader making one "really also needs to depend on
+        // whether the piece is likely to survive capture, otherwise you are just giving the other team points")
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "670d48b8.json",
+            (_, action) => action.Kind == "promote-own"
+                && action.Arguments["actor"] == "2"
+                && action.Arguments["cell"] == "128"
+        );
+        GameState after = rules.ApplyLegal(
+            state,
+            rules.LegalActions(state).OfType<PromoteOwnAction>().First(action => action.Cell.Value == 128)
+        ).State;
+        ImmutableHashSet<CellId> guards =
+        [
+            .. after.Seats
+                .Where(seat => after.Teams.AreAllied(seat.Id, green))
+                .SelectMany(seat => rules.AttacksOf(after, seat.Id))
+                .Where(attack => attack.Target.Value == 128)
+                .Select(attack => attack.From),
+        ];
+        GameState unguarded = state with
+        {
+            Position = new Position(state.Position.Occupants.RemoveRange(guards)),
+        };
+        DecisionRequest request = new(rules, unguarded, green, rules.LegalActions(unguarded));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert - guarded before, attacked still, and now not offered, something else left
+        Assert.Equal(
+            (true, true, false, true),
+            (
+                !guards.IsEmpty,
+                request.LegalActions.Any(action => action is PromoteOwnAction { Cell.Value: 128 }),
+                playable.Any(action => action is PromoteOwnAction { Cell.Value: 128 }),
+                playable.Count > 0
+            )
+        );
+    }
+
     [Theory]
     [InlineData(129)]
     [InlineData(121)]
@@ -188,8 +234,9 @@ public sealed class ReportedBlundersTest
     {
         // Arrange - the same position (#787), changed so the second leader is worth having (the user, 2026-12-23: "it
         // isn't ALWAYS bad for a player to have multiple leaders"): Black's Gold General on 0 attacked, a replacement
-        // ready; an enemy piece where the Silver General would attack it, it attacked by none; or Green left two other
-        // pieces to share
+        // ready; an enemy piece where the Silver General would attack it, it attacked by none; or Green left only weak
+        // pieces to share, no heavy, no artillery, none near its promotion (the user, 2026-12-24: "its a different
+        // story when all the pieces left are weak, far from promotion")
         SeatId green = new(2);
         SeatId red = new(1);
         (IRulesApplying rules, GameState state) = Replayed(
@@ -212,7 +259,7 @@ public sealed class ReportedBlundersTest
         {
             "its ally's leader attacked" => placed.First(each => IsAttackedBy(rules, each, red, 0)),
             "it would attack an enemy" => placed.First(each => IsSafeAttacker(rules, each, promotion, green)),
-            _ => state with { Position = new Position(WithTwoOthers(state, green)) },
+            _ => WeakOnly(rules, state, green),
         };
         DecisionRequest request = new(rules, changed, green, rules.LegalActions(changed));
         DecisionRequest unchanged = new(rules, state, green, rules.LegalActions(state));
@@ -223,6 +270,90 @@ public sealed class ReportedBlundersTest
         // Assert - as it does unchanged
         Assert.Equal((true, false), (Playable.SplitsCommand(unchanged, promotion), splits));
     }
+
+    [Theory]
+    [InlineData("a heavy")]
+    [InlineData("an artillery piece")]
+    [InlineData("a piece near its promotion")]
+    [InlineData("a crowded board")]
+    public void SplitsCommand_WhenAnArmyLeftWeakPiecesHasOneWorthSharing_HoldsThePromotionBack(string shared)
+    {
+        // Arrange - the same position (#787), Green left only weak pieces, and then one worth sharing with Black, its
+        // ally, who commands it while it has no leader (the user, 2026-12-24: "A shared heavy or artillary which can be
+        // moved by both players, to chase or avoid traps is incredibly powerful. Or sharing infantry in a pawn race
+        // could make the difference"; "unless the board is crowded, in which case sharing the infantry or cavalry
+        // will often be helpful")
+        SeatId green = new(2);
+        SeatId black = new(0);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "6db8d9d9.json",
+            (_, _, action) => action.Kind == "promote-own"
+                && action.Arguments["actor"] == "2"
+                && action.Arguments["cell"] == "129",
+            isFirst: true
+        );
+        PromotionAction promotion = rules.LegalActions(state).OfType<PromotionAction>().First(p => p.Cell.Value == 129);
+        GameState weak = WeakOnly(rules, state, green);
+        ImmutableList<CellId> empty =
+        [
+            .. Enumerable.Range(0, 144)
+                .Select(cell => new CellId(cell))
+                .Where(cell => weak.Position.PieceAt(cell) is null),
+        ];
+        static Piece Of(SeatId seat, PieceKindId kind, int id) => new(new PieceId(id), kind, seat);
+        GameState changed = shared switch
+        {
+            "a heavy" => Placed(weak, empty[0], Of(green, GrandLegionsRules.Heavies.First(), 990)),
+            "an artillery piece" => Placed(weak, empty[0], Of(green, GrandLegionsRules.Artillery.First(), 990)),
+            "a piece near its promotion" => empty
+                .Select(cell => Placed(weak, cell, Of(green, GrandLegionsRules.Promotables.First(), 990)))
+                .First(each => each.Position.Occupants.Any(occupant => occupant.Value.Id.Value == 990
+                    && rules.StepsToPromotion(each, occupant.Key) <= Ending.PromotionInReach
+                )),
+            _ => empty
+                .Take(72)
+                .Select((cell, index) => (cell, index))
+                .Aggregate(weak, (each, next) => Placed(
+                    each,
+                    next.cell,
+                    weak.Position.Occupants.Values.First(piece => piece.Owner == black) with
+                    {
+                        Id = new PieceId(1000 + next.index),
+                    }
+                )),
+        };
+        DecisionRequest before = new(rules, weak, green, rules.LegalActions(weak));
+        DecisionRequest request = new(rules, changed, green, rules.LegalActions(changed));
+
+        // Act
+        bool splits = Playable.SplitsCommand(request, promotion);
+
+        // Assert - made with weak pieces alone, held back with one worth sharing
+        Assert.Equal((false, true), (Playable.SplitsCommand(before, promotion), splits));
+    }
+
+    /// <summary><paramref name="state"/>, <paramref name="piece"/> on <paramref name="cell"/>.</summary>
+    private static GameState Placed(GameState state, CellId cell, Piece piece) =>
+        state with { Position = state.Position.Place(cell, piece) };
+
+    /// <summary>
+    /// The board with <paramref name="seat"/> left its piece on 129 and its weak pieces alone: no heavy, no artillery,
+    /// none within reach of its promotion.
+    /// </summary>
+    private static GameState WeakOnly(IRulesApplying rules, GameState state, SeatId seat) =>
+        state with
+        {
+            Position = new Position(
+                state.Position.Occupants
+                    .Where(occupant => occupant.Value.Owner != seat
+                        || occupant.Key.Value == 129
+                        || !(rules.IsHeavy(occupant.Value.Kind)
+                            || rules.IsArtillery(occupant.Value.Kind)
+                            || rules.StepsToPromotion(state, occupant.Key) <= Ending.PromotionInReach)
+                    )
+                    .ToImmutableDictionary()
+            ),
+        };
 
     /// <summary>Whether the piece placed, numbered 990, of <paramref name="seat"/>, attacks the cell.</summary>
     private static bool IsAttackedBy(IRulesApplying rules, GameState state, SeatId seat, int cell) =>
@@ -242,16 +373,6 @@ public sealed class ReportedBlundersTest
             )
             && theirs.All(attack => attack.Target != promotion.Cell);
     }
-
-    /// <summary>The board with <paramref name="seat"/> left its piece on 129 and two others.</summary>
-    private static ImmutableDictionary<CellId, Piece> WithTwoOthers(GameState state, SeatId seat) =>
-        state.Position.Occupants
-            .Where(occupant => occupant.Value.Owner != seat || occupant.Key.Value == 129)
-            .Concat(state.Position.Occupants
-                .Where(occupant => occupant.Value.Owner == seat && occupant.Key.Value != 129)
-                .Take(2)
-            )
-            .ToImmutableDictionary();
 
     [Fact]
     public void Of_WhenAPromotedPieceWouldReachFurtherAndBeNoMoreExposed_OffersThePromotion()

@@ -364,6 +364,12 @@ public interface IRulesApplying
     bool IsHeavy(PieceKindId kind);
 
     /// <summary>
+    /// Whether a piece of <paramref name="kind"/> is artillery, as a Cannon is: one of the pieces most worth sharing
+    /// with an ally, with the heavies. None, unless the ruleset says otherwise.
+    /// </summary>
+    bool IsArtillery(PieceKindId kind) => false;
+
+    /// <summary>
     /// Every kind of piece the ruleset plays, whether or not a new game holds it: for a scenario to set up. None,
     /// unless the ruleset says.
     /// </summary>

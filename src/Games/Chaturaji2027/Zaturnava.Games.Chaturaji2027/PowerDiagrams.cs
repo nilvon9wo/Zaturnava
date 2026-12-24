@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 
 namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
@@ -134,14 +135,15 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
             new CellMark(CellMark.Taken, "an enemy, held: taken", [At(1, 2)]),
             new CellMark(CellMark.StandingFoe, "enemies holding them with it", [At(0, 4), At(2, 2)])
         ));
+        PlayedExample chain = ChainOf(drawn);
         yield return (!drawn.Jumps.IsEmpty, Power(
             "Chain of jumps",
             "Having jumped an enemy, taking it, it may jump again from where it landed, and again, with no die, while "
                 + "it can, each jump picked on its own, in any way it jumps; or stop.",
-            new PlayedExample(At(-2, 4), [At(-1, 1), At(-1, 3)]) { Via = At(-2, 2) },
-            new CellMark(CellMark.Taken, "enemies jumped: each taken", [At(-1, 1), At(-1, 3)]),
-            new CellMark(CellMark.Trail, "it lands, then jumps on", [At(-2, 2)]),
-            new CellMark(CellMark.Lands, "it ends here, or jumps on, if it can", [At(-2, 4)])
+            chain,
+            new CellMark(CellMark.Taken, "enemies jumped: each taken", chain.Taken),
+            new CellMark(CellMark.Trail, "it lands, then jumps on", [chain.Via!.Value]),
+            new CellMark(CellMark.Lands, "it ends here, or jumps on, if it can", [chain.To])
         ));
         // the ally drawn in its own colour, going where the piece was (the user's report 30802921, #773: "It looks like
         // a black piece capturing another black piece rather than swapping with a green piece")
@@ -151,6 +153,38 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
             new PlayedExample(ahead, []) { PartnerFrom = ahead, PartnerTo = At(0, 0) },
             new CellMark(CellMark.StandingAlly, "an ally's piece straight ahead: the two swap places", [ahead])
         ));
+    }
+
+    /// <summary>
+    /// Each way a piece may jump, as far to its right and ahead of it as it sees it: ahead and to the left first, then
+    /// on round, so that a chain is drawn turning ahead where it can.
+    /// </summary>
+    private static readonly ImmutableList<(int Right, int Ahead)> Ways =
+        [(-1, 1), (0, 1), (1, 1), (-1, 0), (1, 0), (-1, -1), (0, -1), (1, -1)];
+
+    /// <summary>
+    /// A chain of two jumps along the ways the piece of <paramref name="drawn"/> jumps, as its diagram draws them
+    /// landing two cells out: the first way it jumps, then a second, turning, not back nor on in a line, if it may
+    /// (the user's report e042adc7, #786: the Turkish Man's card drew the diagonal jumps of the other Checkers pieces,
+    /// the second jump landing where no line ran through the piece it took).
+    /// </summary>
+    private static PlayedExample ChainOf(MoveDiagram drawn)
+    {
+        ImmutableList<(int Right, int Ahead)> jumping =
+            [.. Ways.Where(way => drawn.Jumps.Contains(At(2 * way.Right, 2 * way.Ahead)))];
+        (int right, int ahead) = jumping.FirstOrDefault();
+        (int thenRight, int thenAhead) = jumping.FirstOrDefault(
+            way => way != (right, ahead) && way != (-right, -ahead),
+            (right, ahead)
+        );
+        (int viaRight, int viaAhead) = (2 * right, 2 * ahead);
+        return new PlayedExample(
+            At(viaRight + (2 * thenRight), viaAhead + (2 * thenAhead)),
+            [At(right, ahead), At(viaRight + thenRight, viaAhead + thenAhead)]
+        )
+        {
+            Via = At(viaRight, viaAhead),
+        };
     }
 
     /// <summary>A power at work, named, told, its example played and its cells marked.</summary>

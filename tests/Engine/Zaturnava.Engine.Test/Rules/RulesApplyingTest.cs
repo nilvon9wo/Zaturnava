@@ -123,6 +123,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void IsArtillery_WhenTheRulesetSaysNoOther_IsNever()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        bool isArtillery = IsArtilleryOf(rules, new PieceKindId("pawn"));
+
+        // Assert
+        Assert.False(isArtillery);
+    }
+
+    [Fact]
     public void IsMercenary_WhenTheRulesetSaysNoOther_IsNever()
     {
         // Arrange
@@ -622,6 +635,10 @@ public sealed class RulesApplyingTest
     private static double TwiceChanceOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>
         rules.TwiceChance(kind);
+
+    private static bool IsArtilleryOf<TRules>(TRules rules, PieceKindId kind)
+        where TRules : IRulesApplying =>
+        rules.IsArtillery(kind);
 
     private static double DoublesChanceOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>
