@@ -773,6 +773,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     public bool IsHeavy(PieceKindId kind) => this._variant.Heavies.Contains(kind);
 
+    public bool IsArtillery(PieceKindId kind) => this._variant.Artillery.Contains(kind);
+
     /// <summary>
     /// For a Pawn (any of the variant's <see cref="Chaturaji2027Variant.Promotables"/>), the rows ahead of it to the
     /// far edge, as its army faces; the edge to its right, in a game promoting there, not counted.

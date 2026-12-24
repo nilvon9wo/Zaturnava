@@ -1834,6 +1834,27 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
+    [InlineData("turkish-man", 58, "49,57", 56)]
+    [InlineData("turkish-king", 58, "49,57", 56)]
+    [InlineData("man", 56, "48,66", 76)]
+    [InlineData("draughts-man", 56, "48,66", 76)]
+    public void GuideOf_WhenAKindJumps_DrawsItsChainAlongTheWaysItJumps(string kind, int via, string taken, int to)
+    {
+        // Arrange - the user's report e042adc7 (#786): the Turkish Man's card drew the diagonal jumps of the other
+        // Checkers pieces, and the second jump landed where no line ran through the piece it took
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+
+        // Act
+        PlayedExample? chain = rules.GuideOf(new PieceKindId(kind)).Diagram.Alternates
+            .Single(other => other.Name == "Chain of jumps")
+            .Diagram.Example;
+
+        // Assert - straight ahead and then to the left for the Turkish pieces, ahead to the left and then to the right
+        // for the diagonal ones, each piece taken halfway along its jump
+        Assert.Equal(((int?)via, taken, (int?)to), (chain?.Via, string.Join(",", chain?.Taken ?? []), chain?.To));
+    }
+
+    [Theory]
     [InlineData("western-pawn", false)]
     [InlineData("shogi-pawn", true)]
     public void IsMercenary_WhileTheArmiesAreDrafted_JudgesEachPieceByItsOwnKind(string kind, bool expected)

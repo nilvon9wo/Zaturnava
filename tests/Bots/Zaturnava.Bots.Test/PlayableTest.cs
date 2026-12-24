@@ -25,6 +25,69 @@ public sealed class PlayableTest
     private static readonly PromoteOwnAction Horse = new(Black, Promoted, new PieceKindId("horse"));
     private static readonly PromoteOwnAction Elephant = new(Black, Promoted, new PieceKindId("elephant"));
 
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    public void RiskedOn_WhenAnEnemyPawnAttacksTheRaja_CountsWhatTheTeamWouldLoseAtWorst(
+        int throneOf,
+        bool isTakenBack
+    )
+    {
+        // Arrange - the bot's Raja on 4, the enemy's Pawn on 5 beside it, the bot's Pawn on 3 taking back; the Raja's
+        // cell the throne of the enemy (seat 1), of the bot's ally (seat 2), or of no one: the enemy may take though
+        // it should not (the user, 2026-12-24: "A player might still attack even if he/she shouldn't"), and on an
+        // enemy's throne taking back is no guard
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(LineRules.Seat)],
+            (4, LineRules.Raja, LineRules.Seat),
+            (5, LineRules.Pawn, LineRules.Enemy),
+            (3, LineRules.Pawn, LineRules.Seat)
+        );
+        LineRules rules = new([.. request.LegalActions])
+        {
+            Thrones = throneOf < 0 ? [] : ImmutableDictionary<SeatId, CellId>.Empty.Add(new(throneOf), new(4)),
+        };
+        request = request with { Rules = rules };
+
+        // Act
+        int risked = Playable.RiskedOn(request, request.State, new CellId(4));
+
+        // Assert - the Raja, less the Pawn taken back, if it is
+        Assert.Equal(
+            rules.KeepingWorthOf(LineRules.Raja) - (isTakenBack ? rules.KeepingWorthOf(LineRules.Pawn) : 0),
+            risked
+        );
+    }
+
+    [Theory]
+    [InlineData(0, false, 0, true)]
+    [InlineData(5, false, 9, false)]
+    [InlineData(5, true, 9, true)]
+    [InlineData(5, true, 5, false)]
+    public void IsTimely_WhenAPromotionWinningCommandIsAttacked_WeighsTheRiskAgainstTheCommandWon(
+        int risked,
+        bool isTrailing,
+        int commanded,
+        bool isTimely
+    )
+    {
+        // Arrange - a promotion that wins command of one army, its piece attacked (the user, 2026-12-24: "How large
+        // is the point spread and how urgent is it to close that gap?")
+        Playable.Use use = new(false, 1, 0, 0, true)
+        {
+            Risked = risked,
+            IsTrailing = isTrailing,
+            CommandWon = commanded,
+        };
+
+        // Act
+        bool timely = use.IsTimely;
+
+        // Assert
+        Assert.Equal(isTimely, timely);
+    }
+
     [Fact]
     public void Of_WhenACheaperPromotionWouldAttackAnEnemyAndTheDearerNothing_OffersOnlyTheCheaper()
     {

@@ -2879,6 +2879,20 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Theory]
+    [InlineData(Chaturaji2027PiecesKind.Elephant)]
+    [InlineData(Chaturaji2027PiecesKind.Horse)]
+    public void IsArtillery_WhenGivenAKind_IsNeverSo(Chaturaji2027PiecesKind kind)
+    {
+        // Arrange - nothing beyond the rules: Chaturaji 2027 has no artillery
+
+        // Act
+        bool isArtillery = this._rules.IsArtillery(KindOf(kind));
+
+        // Assert
+        Assert.False(isArtillery);
+    }
+
+    [Theory]
     [InlineData(Chaturaji2027PiecesKind.Raja, true)]
     [InlineData(Chaturaji2027PiecesKind.Pawn, false)]
     public void IsLeader_WhenGivenAKind_IsTrueOnlyForTheRaja(Chaturaji2027PiecesKind kind, bool expected)

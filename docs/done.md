@@ -6,6 +6,54 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-24
+
+- **A chain of jumps drawn as the piece jumps** (the user's report e042adc7, #786: the Turkish Man's card "seems
+  sometimes to illustrate checker or draught pieces taking orthagonally instead of diagonally"; 2026-12-24: the
+  Turkish pieces' diagrams showed them "capturing diagonally", and "We REALLY need to ensure the illustration,
+  including the animations, are clear!"). Why: the card's "Chain of jumps" example was one fixed drawing for every
+  jumping kind, two diagonal jumps, so the Turkish pieces, which jump only orthogonally, were drawn jumping as the
+  diagonal Men do; and its second jump landed two cells straight ahead of the first landing while the piece it took
+  stood diagonally, on no line between. *Done*: the example is drawn from the kind's own jumps
+  (`PowerDiagrams.ChainOf`): its first way, ahead and to the left first, then a second way that turns, each piece
+  taken halfway along its jump; the Turkish Man and King jump straight ahead, then to the left, the diagonal Men ahead
+  to the left, then to the right. Test:
+  `GrandLegionsRulesTest.GuideOf_WhenAKindJumps_DrawsItsChainAlongTheWaysItJumps`.
+  The Turkish pieces keep execution (*Stated*, [pieces.md](grand/pieces.md#jumping-and-custody)).
+- **What an army has to share, by kind** (the user, 2026-12-24, of the one-leader rule: "two other pieces or fewer"
+  "really depends on what the pieces are. A shared heavy or artillary which can be moved by both players ... is
+  incredibly powerful. Or sharing infantry in a pawn race could make the difference"; "its a different story when all
+  the pieces left are weak, far from promotion"; "unless the board is crowded"). *Done*, *Proposed*: a second leader
+  is made for an army with little to share (`Playable.HasLittleToShare`): no heavy, no artillery (the rules now tell
+  a bot which kinds are, `IRulesApplying.IsArtillery`), no piece within two steps of its promotion; and, on a board
+  at least half full, no piece at all. Tests:
+  `ReportedBlundersTest.SplitsCommand_WhenAnArmyLeftWeakPiecesHasOneWorthSharing_HoldsThePromotionBack` and the
+  little-to-share case of `SplitsCommand_WhenASecondLeaderWouldBeOfUse_DoesNotHoldThePromotionBack`.
+- **No leader made only to be taken** (the user, 2026-12-24: a team with no leader making one "really also needs to
+  depend on whether the piece is likely to survive capture, otherwise you are just giving the other team points").
+  *Done*: a promotion that wins command is no longer timely while an enemy would attack the piece, unless a piece of
+  the team guards its cell (`Playable.Use.IsGuarded`: the user of Naresuan's, 2026-12-04, "a good move since his
+  piece is well protected", still offered). Left, in the backlog: which leader, a throne within its reach, promotion
+  to escape a hire, and reach lost by promoting.
+- **A leader made under attack: risk against reward** (the user, 2026-12-24: "How is the leader being guarded?";
+  "If a leader can be taken by cheap infantry, that's a different consideration then if the leader will be taken by
+  an expensive heavy"; "How large is the point spread and how urgent is it to close that gap?"; "A player might
+  still attack even if he/she shouldn't"). *Done*: a guard on the cell is no longer enough. The bot counts what the
+  team would lose at worst, the enemy taking whether it pays or not: the leader's worth, less its cheapest taker's
+  if taken back, with no guard counted on an enemy throne (`Playable.RiskedOn`). It makes the leader only at no
+  loss, or, trailing by a clear lead, for less than the armies it wins command of are worth
+  (`Playable.Use.IsWorthTheRisk`). Tests: `PlayableTest.RiskedOn_...`, `PlayableTest.IsTimely_...`,
+  `ReportedBlundersTest.Of_WhenAPromotionWinningCommandLeavesTheLeaderAttackedAndUnguarded_WeighsTheRisk`. Left,
+  in the backlog: a throne or regency lost with it, and bait made on purpose.
+- **A leader attacked: the sure move, not the dice** (the user's report 8632ffcb, #763, game 1ef493d9: "While it
+  might seem great that green rolled and captured the red king, it left its green king where it will be captured
+  with temp on my black king!"). Tactician, Green, its Raja on 43 attacked by Yellow's Elephant on 41 (Black's Raja on
+  19 behind it, down the column), rolled rather than step its Raja away; the 2,2 rolled moved the Horse alone, which
+  took Red's Raja. Sage stepped the Raja to 34. Why: Tactician's search weighed the roll's chances above the one
+  sure move that mattered. *Done*: no thoughtful bot rolls while a leader it may move stands attacked and a sure move
+  takes every such leader out of attack (`Playable.Unrolled`; the bird in the hand). Test:
+  `ReportedBlundersTest.Of_WhenItsLeaderIsAttackedAndASureMoveSavesIt_DoesNotRoll`.
+
 ## Asked 2026-12-23
 
 - **No leader behind a mask** (the user's report d93a6be4, #721, game 57a383ca, 2026-12-21: "Why did red run its

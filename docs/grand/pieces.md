@@ -414,6 +414,11 @@ Checkers pieces about one enemy would be rare, so any pieces of the team close t
 Checkers pieces, and only those execute (*Stated*: "maybe we should count other pieces if at least 2 are checker
 pieces"). Neither needs an edition of its own, as both only add executions: a game kept replays as played.
 
+The Turkish Man and King keep to no colour, but they too take only by jumping, so they execute as the other Checkers
+pieces do (*Stated*, the user, 2026-12-24, #786: if "they capture by jumping... they should still be able to capture
+by surrounding like we allowed the other checker pieces"; were they to take as a Soldier does, it would be
+"overpowered").
+
 Only pieces of that family count; a ring of mixed families hems in nothing. As its move, one of the ring, of an
 army the player commands, may take the enemy where it stands: nothing moves, and the piece need not be able to move
 itself. It uses a die that moves its kind, or is the turn's move without dice; each piece executes once a turn at

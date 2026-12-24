@@ -140,6 +140,9 @@ public sealed record Chaturaji2027Variant(
     /// <summary>The kinds, leaders apart, most dangerous to let loose, as a Rook is: none, unless set.</summary>
     public ImmutableHashSet<PieceKindId> Heavies { get; init; } = [];
 
+    /// <summary>The kinds of artillery, as a Cannon is: none, unless set.</summary>
+    public ImmutableHashSet<PieceKindId> Artillery { get; init; } = [];
+
     /// <summary>How each kind is marked on its piece, where it is not drawn as itself: none, unless set.</summary>
     public ImmutableDictionary<PieceKindId, PieceMark> Marks { get; init; } = [];
 

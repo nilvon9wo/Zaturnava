@@ -112,6 +112,14 @@ public static class GrandLegionsRules
             .Select(piece => piece.Id),
     ];
 
+    /// <summary>The catalogue's artillery, as the Cannons are.</summary>
+    public static ImmutableHashSet<PieceKindId> Artillery { get; } =
+    [
+        .. GrandLegionsPieces.Catalogue
+            .Where(piece => piece.Class == PieceClass.Artillery)
+            .Select(piece => piece.Id),
+    ];
+
     /// <summary>
     /// What a player is told of each piece of the catalogue beyond its moves: its class, what its own promotion may
     /// make it, and what holds it back: the restrictions a lift may remove apart from the weaknesses of its own move
@@ -223,6 +231,7 @@ public static class GrandLegionsRules
             IsJumpByJump = true,
             Game = game.Game,
             Heavies = Heavies,
+            Artillery = Artillery,
             Promotables = Promotables,
             Swappers = Swappers,
             MayPromoteAtSide = true,
