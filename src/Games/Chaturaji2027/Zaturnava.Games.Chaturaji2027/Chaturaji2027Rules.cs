@@ -1828,7 +1828,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 Position = position,
                 Passages = [.. state.Passages.Where(passage => position.PieceAt(passage.To) is not null)],
             },
-            [new LeadersFacedOff(caller, faced, faceOff.Actor)]
+            [new LeadersFacedOff(caller, faced, faceOff.Actor, faceOff.Caller, faceOff.Faced)]
         );
         Transition taken = this.Captured(
             this.Captured(called, faced, faceOff.Actor, faceOff.Faced),

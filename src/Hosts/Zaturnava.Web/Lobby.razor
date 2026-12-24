@@ -353,37 +353,29 @@
                 <div class="setup-panel" role="tabpanel" hidden="@this.IsTabHidden(catalog, SeatsTab)">
                 <ol class="plans strengths">
                     <li>
-                        <span class="seat-name">@(this._isCustomWatched ? "You watch" : "You play")</span>
+                        <span class="seat-name">@(this._isCustomWatched ? "You watch from" : "You play")</span>
                         <select class="colour" @bind="this.Colour">
                             @foreach (int seat in Enumerable.Range(0, this.Ruleset(catalog).SeatCount))
                             {
                                 <option value="@seat">@SeatName(this.Ruleset(catalog).SeatNames, seat)</option>
                             }
                         </select>
-                        @if (this._isCustomWatched)
-                        {
-                            <select class="strength watched"
-                                    aria-label="Who plays the seat you watch"
-                                    @bind="this._watchedLevel">
-                                @foreach (int level in Enumerable.Range(0, this._strengths.Count))
-                                {
-                                    <option value="@level" disabled="@(!this.HasRoom(level, this._colour))">
-                                        @this._strengths[level].Label
-                                    </option>
-                                }
-                            </select>
-                        }
-                        @* as Quick's, so as to watch a game set up any way (the user's report f448e6b9, #776) *@
+                        @* as Quick's, so as to watch a game set up any way (the user's report f448e6b9, #776); every
+                           seat then set up below as any other, the one watched from too (the user's report d6c40662,
+                           2026-12-24: "it is a little weird that the first is supposed to be me", "I should be able to
+                           specify all four bots and which seats they are each in") *@
                         <label class="just-watch" title="@CustomWatchTitle">
                             <input type="checkbox" class="just-watch" @bind="this.IsCustomWatched" />
                             Just watch
                         </label>
                     </li>
-                    @foreach (int seat in OthersOf(this.Ruleset(catalog), this._colour))
+                    @foreach (int seat in this.SeatsSetUp(this.Ruleset(catalog)))
                     {
                         <li>
                             <span class="seat-name">
-                                @RoleOf(this.Ruleset(catalog), this._colour, seat), @SeatName(this.Ruleset(catalog).SeatNames, seat)
+                                @(this._isCustomWatched
+                                    ? SeatName(this.Ruleset(catalog).SeatNames, seat)
+                                    : $"{RoleOf(this.Ruleset(catalog), this._colour, seat)}, {SeatName(this.Ruleset(catalog).SeatNames, seat)}")
                             </span>
                             @* each select made anew when its options change, as for another size: the browser, its
                                chosen option taken away and another of the same value put in, shows another choice,
@@ -1195,7 +1187,7 @@
     /// user's report 82b9efdc, 2026-12-23, #777: "If a custom game is being created without seats for other players,
     /// we don't need a tab/dialog to customize whether those other players must be signed in").
     /// </summary>
-    private bool HasOpenSeats => this._levels.Where((_, seat) => seat != this._colour).Contains(PersonLevel);
+    private bool HasOpenSeats => this._levels.Where((_, seat) => !this.IsYours(seat)).Contains(PersonLevel);
 
     /// <summary>The tab shown: the one chosen, while the game has it; else the seats.</summary>
     private string SetupTabOf(CatalogDto catalog) =>
@@ -1755,6 +1747,18 @@
         Enumerable.Range(1, ruleset.SeatCount - 1)
             .Select(step => (you + step) % ruleset.SeatCount)
             .OrderBy(seat => !IsAlly(ruleset, you, seat));
+
+    /// <summary>
+    /// The seats set up by strength, below the player's own: the others; but every seat, the one watched from first,
+    /// while the player only watches.
+    /// </summary>
+    private IEnumerable<int> SeatsSetUp(RulesetDto ruleset) =>
+        this._isCustomWatched
+            ? OthersOf(ruleset, this._colour).Prepend(this._colour)
+            : OthersOf(ruleset, this._colour);
+
+    /// <summary>Whether <paramref name="seat"/> is the player's own, played by them: never while they only watch.</summary>
+    private bool IsYours(int seat) => !this._isCustomWatched && seat == this._colour;
 
     private static bool IsAlly(RulesetDto ruleset, int you, int seat) =>
         ruleset.SeatTeams.ElementAtOrDefault(seat) == ruleset.SeatTeams.ElementAtOrDefault(you);
@@ -2708,13 +2712,20 @@
     /// <summary>
     /// The player's colour. A seat they take keeps no bot chosen for it, which another seat might have chosen
     /// since, nor any error; the seat they leave is played as it was, unless its strength's bots all have seats by
-    /// now, when it is an error until the player chooses (<see cref="Ask"/>).
+    /// now, when it is an error until the player chooses (<see cref="Ask"/>). While they only watch, it is only the
+    /// seat they watch from, and every seat is played as set up.
     /// </summary>
     private int Colour
     {
         get => this._colour;
         set
         {
+            if (this._isCustomWatched)
+            {
+                this._colour = value;
+                return;
+            }
+
             int left = this._colour;
             string? asked = this._levels[left] < 0 ? null : this._strengths[this._levels[left]].Name;
             this._colour = value;
@@ -2735,39 +2746,42 @@
     /// </summary>
     private IEnumerable<int> TakenBesides(int seat) =>
         this._levels
-            .Select((level, other) => other == this._colour ? this.WatchedLevel : level)
+            .Select((level, other) => this.IsYours(other) ? PersonLevel : level)
             .Where((level, other) => other != seat && level >= 0);
-
-    /// <summary>The strength of the bot at the player's seat, while they watch; else none, as for a person.</summary>
-    private int WatchedLevel => this._isCustomWatched ? this._watchedLevel : PersonLevel;
 
     /// <summary>Whether the strength at <paramref name="level"/> has a bot left for <paramref name="seat"/>.</summary>
     private bool HasRoom(int level, int seat) => GameStarter.HasRoom(this._strengths, this.TakenBesides(seat), level);
 
     /// <summary>
-    /// Whether the player only watches the custom game, a bot at their seat too, of the strength
-    /// <see cref="_watchedLevel"/> names (the user's report f448e6b9, 2026-12-23, #776: "add 'Just watch...' to custom
-    /// so users can watch games with whatever configuration(s) they want"); any seat theirs to take over.
+    /// Whether the player only watches the custom game (the user's report f448e6b9, 2026-12-23, #776: "add 'Just
+    /// watch...' to custom so users can watch games with whatever configuration(s) they want"): every seat set up as
+    /// any other, the one they watch from too, a strength and a bot each (the user's report d6c40662, 2026-12-24: "I
+    /// should be able to specify all four bots and which seats they are each in"); any seat theirs to take over.
     /// </summary>
     private bool _isCustomWatched;
 
-    /// <summary>The strength of the bot at the seat the player watches from: medium, unless they choose.</summary>
-    private int _watchedLevel;
-
     private const string CustomWatchTitle =
-        "A bot at your seat too, of the strength you choose, for you to watch the game as set up. Take over any seat "
+        "Choose who plays every seat, the one you watch from too, and watch the game as set up. Take over any seat "
         + "whenever you like";
 
+    /// <summary>
+    /// Whether the player only watches; set so, the seat they watch from is played at the middle strength with a bot
+    /// left, unless a strength is chosen for it already; set back, it is theirs again, with no bot chosen for it.
+    /// </summary>
     private bool IsCustomWatched
     {
         get => this._isCustomWatched;
         set
         {
             this._isCustomWatched = value;
-            this._watchedLevel = Enumerable.Range(0, this._strengths.Count)
-                .Where(level => this.HasRoom(level, this._colour))
-                .OrderBy(level => Math.Abs(level - (this._strengths.Count / 2)))
-                .FirstOrDefault();
+            this._picks[this._colour] = string.Empty;
+            this._setAside = this._setAside.Remove(this._colour);
+            this._unmet = this._unmet.Remove(this._colour);
+            if (value && (this._levels[this._colour] < 0 || !this.HasRoom(this._levels[this._colour], this._colour)))
+            {
+                this._levels[this._colour] =
+                    GameStarter.LevelWithRoom(this._strengths, this.TakenBesides(this._colour), this._strengths.Count / 2);
+            }
         }
     }
 
@@ -2904,22 +2918,18 @@
             : null;
 
     /// <summary>
-    /// How each seat set up by strength is played: the player's own, and a person's, by no bot; but the player's by a
-    /// bot of the strength chosen, if they only watch.
+    /// How each seat set up by strength is played: the player's own, and a person's, by no bot; but the one the player
+    /// watches from as any other, if they only watch.
     /// </summary>
     private IEnumerable<SeatChoice> ChoicesOfSeats() =>
         Enumerable.Range(0, this._levels.Count).Select(seat =>
-            seat == this._colour ? new SeatChoice(this.WatchedStrength)
+            this.IsYours(seat) ? new SeatChoice(null)
             : this._levels[seat] == OutsideLevel ? new SeatChoice(
                 null,
                 this._outsidePick[seat] is { Length: > 0 } bot ? $"outside:{bot}" : "outside"
             )
             : new SeatChoice(this.StrengthOf(seat), this._picks[seat].Length == 0 ? null : this._picks[seat])
         );
-
-    /// <summary>The strength of the bot at the seat the player watches from; none, if they play it.</summary>
-    private Strength? WatchedStrength =>
-        this._isCustomWatched ? this._strengths.ElementAtOrDefault(this._watchedLevel) : null;
 
     /// <summary>The strength the seat is played at; none, if by a person or the player's own AI.</summary>
     private Strength? StrengthOf(int seat) =>
@@ -2946,7 +2956,7 @@
 
     /// <summary>Whether any seat's bot, chosen, is offered now at another strength than its seat's.</summary>
     private bool HasMovedStrength(CatalogDto catalog) =>
-        OthersOf(this.Ruleset(catalog), this._colour).Any(seat => this.MovedStrengthOf(seat) is not null);
+        this.SeatsSetUp(this.Ruleset(catalog)).Any(seat => this.MovedStrengthOf(seat) is not null);
 
     /// <summary>
     /// What a seat's selects offer: the size, the strengths and their bots, the seat's own strength, a bot of it offered
@@ -2978,7 +2988,7 @@
 
     /// <summary>Whether <paramref name="bot"/> was chosen for a seat other than <paramref name="seat"/>.</summary>
     private bool IsPicked(string bot, int seat) =>
-        this._picks.Where((_, other) => other != seat && other != this._colour).Contains(bot);
+        this._picks.Where((_, other) => other != seat && !this.IsYours(other)).Contains(bot);
 
     private string IsPressed(SetupMode mode) => this._mode == mode ? "true" : "false";
 

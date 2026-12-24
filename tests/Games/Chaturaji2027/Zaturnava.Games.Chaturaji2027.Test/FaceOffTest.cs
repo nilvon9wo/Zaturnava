@@ -157,7 +157,10 @@ public sealed class FaceOffTest
             (null, null, Yellow),
             (after.Position.PieceAt(Cell(3, 0)), after.Position.PieceAt(Cell(3, 5)), after.DecidingSeat)
         );
-        Assert.Equal(new LeadersFacedOff(BlackRaja, YellowRaja, Black), transition.Events[0]);
+        Assert.Equal(
+            new LeadersFacedOff(BlackRaja, YellowRaja, Black, Cell(3, 0), Cell(3, 5)),
+            transition.Events[0]
+        );
         ImmutableList<(Piece, SeatId)> captures =
         [
             .. transition.Events.OfType<PieceCaptured>().Select(captured => (captured.Piece, captured.CapturedBy)),
