@@ -35,6 +35,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
   the team guards its cell (`Playable.Use.IsGuarded`: the user of Naresuan's, 2026-12-04, "a good move since his
   piece is well protected", still offered). Left, in the backlog: which leader, a throne within its reach, promotion
   to escape a hire, and reach lost by promoting.
+- **No promotion for an empty threat** (the user's report fa689c74, #710, game 55fd7ef0: "Yellow converted its
+  rook to a dragon king too soon ... if he takes the green general, a guard will immediately recapture ... and the
+  dragon king is worth more than the general"). The Dragon King would have attacked two enemy pieces and reached two
+  cells further, unattacked, so the promotion counted as timely. *Done*: an enemy attacked counts toward timing only
+  if taking it would not lose the exchange (unguarded, or worth as much as the promoted piece), and further reach
+  does not count those cells either (`Playable.Use.Threats`); every enemy still ranks a piece's promotions. Test:
+  `ReportedBlundersTest.Of_WhenARookCouldBecomeADragonKingOnlyToThreatenAGuardedGeneral_WaitsWithIt`.
 - **A leader made under attack: risk against reward** (the user, 2026-12-24: "How is the leader being guarded?";
   "If a leader can be taken by cheap infantry, that's a different consideration then if the leader will be taken by
   an expensive heavy"; "How large is the point spread and how urgent is it to close that gap?"; "A player might

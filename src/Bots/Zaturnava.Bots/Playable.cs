@@ -407,7 +407,7 @@ internal static class Playable
     /// many it wins it command of; how many enemy pieces the piece then attacks; how much further it reaches; and
     /// whether an enemy then attacks it.
     /// </summary>
-    private static Use UseOf(DecisionRequest request, PromotionAction promotion)
+    internal static Use UseOf(DecisionRequest request, PromotionAction promotion)
     {
         GameState after = request.Rules.ApplyLegal(request.State, promotion).State;
         ImmutableHashSet<SeatId> before = Commanded(request.State, request.LegalActions);
@@ -420,9 +420,20 @@ internal static class Playable
         ];
         int reached = Careful.AttacksBy(request, request.State, isAllied: true)
             .Count(target => target.Any(attack => attack.From == promotion.Cell));
-        int enemies = reach.Count(cell =>
-            after.Position.PieceAt(cell) is { } piece && !after.Teams.AreAllied(piece.Owner, request.Seat)
-        );
+        // an enemy counts only if taking it would not lose the exchange: unguarded, or worth as much as the piece
+        // that takes it (the user's report fa689c74, #710: a Rook made a Dragon King to attack a guarded General,
+        // "the dragon king is worth more than the general")
+        ILookup<CellId, Attack> guarding = Careful.AttacksBy(request, after, isAllied: false);
+        int worth = request.Rules.KeepingWorthOf(after.Position.PieceAt(promotion.Cell)!.Kind);
+        bool IsEnemy(CellId cell) =>
+            after.Position.PieceAt(cell) is { } piece && !after.Teams.AreAllied(piece.Owner, request.Seat);
+        bool IsLosing(CellId cell) =>
+            IsEnemy(cell)
+            && guarding[cell].Any(guard => guard.From != cell)
+            && request.Rules.KeepingWorthOf(after.Position.PieceAt(cell)!.Kind) < worth;
+        int enemies = reach.Count(IsEnemy);
+        int threats = reach.Count(cell => IsEnemy(cell) && !IsLosing(cell));
+        int further = reach.Count(cell => !IsLosing(cell)) - reached;
         // attacked only by an enemy army moving before the piece's own does: a piece of an ally moving first gets away
         // (the designer's plan of 2026-11-26: promoting into a Green piece, which moves before Red attacking it)
         ImmutableDictionary<SeatId, int> turns = Careful.ArmyTurnsOf(request, after);
@@ -441,8 +452,9 @@ internal static class Playable
                 )
             || (risen > 0
                 && risen >= request.Rules.KeepingWorthOf(promoted.Kind) - request.Rules.KeepingWorthOf(pawn.Kind));
-        return new(!before.IsSubsetOf(then), then.Count - before.Count, enemies, reach.Count - reached, isAttacked)
+        return new(!before.IsSubsetOf(then), then.Count - before.Count, enemies, further, isAttacked)
         {
+            Threats = threats,
             Leaders = LedOf(request, after).Count - LedOf(request, request.State).Count,
             Risked = RiskedOn(request, after, promotion.Cell),
             CommandWon = after.Position.Occupants.Values
@@ -542,7 +554,16 @@ internal static class Playable
         public bool IsTimely =>
             !this.LosesCommand
             && ((this.Won > 0 && (!this.IsAttacked || this.IsWorthTheRisk))
-                || (!this.IsAttacked && this.Enemies + this.Further > 0));
+                || (!this.IsAttacked && this.Threats + this.Further > 0));
+
+        /// <summary>
+        /// The enemy pieces the promoted piece would attack that it could take without losing the exchange: unguarded,
+        /// or worth as much as it is; neither these nor its further reach count an enemy it would lose to take (the
+        /// user's report fa689c74, #710, Proposed: Yellow's Rook made a Dragon King "too soon", to attack a guarded
+        /// General, "the dragon king is worth more than the general"). <see cref="Enemies"/> still ranks a piece's
+        /// promotions.
+        /// </summary>
+        public int Threats { get; init; }
 
         /// <summary>
         /// Whether a piece made to win command, though attacked, is worth the risk, risk weighed against reward (the
