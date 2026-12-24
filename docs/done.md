@@ -35,6 +35,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
   the team guards its cell (`Playable.Use.IsGuarded`: the user of Naresuan's, 2026-12-04, "a good move since his
   piece is well protected", still offered). Left, in the backlog: which leader, a throne within its reach, promotion
   to escape a hire, and reach lost by promoting.
+- **A leader attacked: the sure move, not the dice** (the user's report 8632ffcb, #763, game 1ef493d9: "While it
+  might seem great that green rolled and captured the red king, it left its green king where it will be captured
+  with temp on my black king!"). Tactician, Green, its Raja on 43 attacked by Yellow's Elephant on 41 (Black's Raja on
+  19 behind it, down the column), rolled rather than step its Raja away; the 2,2 rolled moved the Horse alone, which
+  took Red's Raja. Sage stepped the Raja to 34. Why: Tactician's search weighed the roll's chances above the one
+  sure move that mattered. *Done*: no thoughtful bot rolls while a leader it may move stands attacked and a sure move
+  takes every such leader out of attack (`Playable.Unrolled`; the bird in the hand). Test:
+  `ReportedBlundersTest.Of_WhenItsLeaderIsAttackedAndASureMoveSavesIt_DoesNotRoll`.
 
 ## Asked 2026-12-23
 

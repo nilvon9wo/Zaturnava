@@ -52,7 +52,8 @@ internal static class Playable
     {
         ImmutableList<GameAction> useful =
         [
-            .. Unmasked(request, playable).Where(action => !FreesForTheOccupier(request, action)
+            .. Unrolled(request, Unmasked(request, playable)).Where(action =>
+                !FreesForTheOccupier(request, action)
                 && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
                 && !SplitsCommand(request, action)
             ),
@@ -104,6 +105,43 @@ internal static class Playable
                 )
             ),
         ];
+    }
+
+    /// <summary>
+    /// <paramref name="playable"/>, but no roll while a leader the bot may move stands attacked and a sure move takes
+    /// every such leader out of attack: the bird in the hand (the user's report 8632ffcb, #763, game 1ef493d9,
+    /// 2026-12-23: Tactician, Green, its Raja on 43 attacked by Yellow's Elephant on 41, rolled rather than step it
+    /// away, rolled the Horse alone, took Red's Raja with it, and left its own to be taken "with tempo on my black
+    /// king"; the user, 2026-12-03, on #434: "When you have at least one good move, rolling is probably not the best
+    /// idea").
+    /// </summary>
+    private static ImmutableList<GameAction> Unrolled(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        if (!playable.Any(action => action is RollAction))
+        {
+            return playable;
+        }
+
+        ILookup<CellId, Attack> threats = Careful.AttacksBy(request, request.State, isAllied: false);
+        ImmutableHashSet<PieceId> attacked =
+        [
+            .. playable.OfType<MoveAction>()
+                .Where(move => threats[move.From].Any())
+                .Select(move => request.State.Position.PieceAt(move.From))
+                .OfType<Piece>()
+                .Where(piece => request.Rules.IsLeader(piece.Kind))
+                .Select(piece => piece.Id),
+        ];
+        bool isSaved = !attacked.IsEmpty
+            && playable.OfType<MoveAction>().Any(move =>
+            {
+                GameState after = request.Rules.ApplyLegal(request.State, move).State;
+                ILookup<CellId, Attack> then = Careful.AttacksBy(request, after, isAllied: false);
+                return after.Position.Occupants.All(occupant =>
+                    !attacked.Contains(occupant.Value.Id) || !then[occupant.Key].Any()
+                );
+            });
+        return isSaved ? [.. playable.Where(action => action is not RollAction)] : playable;
     }
 
     /// <summary>
@@ -461,13 +499,13 @@ internal static class Playable
         /// bot command of another army, as regency over a leaderless ally; or if it then attacks an enemy piece, a
         /// weapon, or reaches further, as a piece that may then leave its palace. An army's leader given back is no
         /// reason by itself: it splits a team led already (<see cref="SplitsCommand"/>, dropped before), and a team's
-        /// first wins command. Otherwise the bot waits for the right time, if it ever comes (the user's report of 2026-12-04: Naresuan,
-        /// commanding the user's leaderless army, promoted the user's guard on its exposed throne to Silver General,
-        /// which "immediately broke N's ability to coordinate our pieces": "A piece is not worth more just by
-        /// existing - we don't get points for existence. It's only worth more as a target or as a weapon"; "there
-        /// could be valid reasons to promote even when it won't attack right away. The attack might be several moves
-        /// in the future. Or, I may want a piece that can leave the palace ... I might have wanted to promote it so I
-        /// could have taken regency").
+        /// first wins command. Otherwise the bot waits for the right time, if it ever comes (the user's report of
+        /// 2026-12-04: Naresuan, commanding the user's leaderless army, promoted the user's guard on its exposed
+        /// throne to Silver General, which "immediately broke N's ability to coordinate our pieces": "A piece is not
+        /// worth more just by existing - we don't get points for existence. It's only worth more as a target or as a
+        /// weapon"; "there could be valid reasons to promote even when it won't attack right away. The attack might be
+        /// several moves in the future. Or, I may want a piece that can leave the palace ... I might have wanted to
+        /// promote it so I could have taken regency").
         /// </summary>
         public bool IsTimely =>
             !this.LosesCommand

@@ -226,6 +226,33 @@ public sealed class ReportedBlundersTest
         );
     }
 
+    [Fact]
+    public void Of_WhenItsLeaderIsAttackedAndASureMoveSavesIt_DoesNotRoll()
+    {
+        // Arrange - the user's report 8632ffcb, #763, game 1ef493d9, 2026-12-23: Tactician, Green, its Raja on 43
+        // attacked by Yellow's Elephant on 41, rolled rather than step it away; the Horse alone rolled, it took Red's
+        // Raja and left its own to be taken "with tempo on my black king"
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "1ef493d9.json",
+            (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "2"
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert - it could roll, and does not, the Raja's steps left it
+        Assert.Equal(
+            (true, false, true),
+            (
+                request.LegalActions.Any(action => action is RollAction),
+                playable.Any(action => action is RollAction),
+                playable.OfType<MoveAction>().Any(move => move.From.Value == 43)
+            )
+        );
+    }
+
     [Theory]
     [InlineData("its ally's leader attacked")]
     [InlineData("it would attack an enemy")]
