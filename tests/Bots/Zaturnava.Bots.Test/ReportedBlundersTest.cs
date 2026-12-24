@@ -122,6 +122,28 @@ public sealed class ReportedBlundersTest
         Assert.Contains(playable, action => action is PromoteOwnAction { Cell.Value: 128 });
     }
 
+    [Fact]
+    public void Of_WhenARookCouldBecomeADragonKingOnlyToThreatenAGuardedGeneral_WaitsWithIt()
+    {
+        // Arrange - the user's report fa689c74, #710, game 55fd7ef0: Yellow made its Rook on 138 a Dragon King, which
+        // "only on its next turn would ... be able to ... attack the green general, but if he takes the green general,
+        // a guard will immediately recapture ... and the dragon king is worth more than the general"
+        SeatId yellow = new(1);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "55fd7ef0.json",
+            (_, action) => action.Kind == "promote-own" && action.Arguments["cell"] == "138"
+        );
+        DecisionRequest request = new(rules, state, yellow, rules.LegalActions(state));
+        PromoteOwnAction promotion = request.LegalActions.OfType<PromoteOwnAction>()
+            .First(action => action.Cell.Value == 138 && action.Becomes.Value == "dragon-king");
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.False(playable.Contains(promotion), Playable.UseOf(request, promotion).ToString());
+    }
+
     [Theory]
     [InlineData("level", false)]
     [InlineData("trailing", true)]
