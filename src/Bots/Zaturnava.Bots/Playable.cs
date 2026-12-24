@@ -445,7 +445,7 @@ internal static class Playable
         {
             Leaders = LedOf(request, after).Count - LedOf(request, request.State).Count,
             Risked = RiskedOn(request, after, promotion.Cell),
-            Commanded = after.Position.Occupants.Values
+            CommandWon = after.Position.Occupants.Values
                 .Where(piece => then.Except(before).Contains(piece.Owner))
                 .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind)),
             IsTrailing = after.Scores.Sum(score =>
@@ -550,16 +550,16 @@ internal static class Playable
         /// the leader will be taken by an expensive heavy"; "How large is the point spread and how urgent is it to
         /// close that gap?"), Proposed: the team would lose nothing, at worst, were it taken (<see cref="Risked"/>), as
         /// when each enemy that could take it is as dear and would be taken back; or, the team trailing by a clear
-        /// lead, it risks less than the armies it wins command of are worth (<see cref="Commanded"/>).
+        /// lead, it risks less than the armies it wins command of are worth (<see cref="CommandWon"/>).
         /// </summary>
         private bool IsWorthTheRisk =>
-            this.Risked == 0 || (this.IsTrailing && this.Risked < this.Commanded);
+            this.Risked == 0 || (this.IsTrailing && this.Risked < this.CommandWon);
 
         /// <summary>What the team would lose at worst were the promoted piece taken (<see cref="RiskedOn"/>).</summary>
         public int Risked { get; init; }
 
         /// <summary>What the pieces of the armies the promotion wins the bot command of are worth to keep.</summary>
-        public int Commanded { get; init; }
+        public int CommandWon { get; init; }
 
         /// <summary>Whether the bot's team trails on points by the ruleset's clear lead or more.</summary>
         public bool IsTrailing { get; init; }

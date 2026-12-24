@@ -78,7 +78,7 @@ public sealed class PlayableTest
         {
             Risked = risked,
             IsTrailing = isTrailing,
-            Commanded = commanded,
+            CommandWon = commanded,
         };
 
         // Act
