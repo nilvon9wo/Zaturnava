@@ -26,24 +26,31 @@ public sealed class PlayableTest
     private static readonly PromoteOwnAction Elephant = new(Black, Promoted, new PieceKindId("elephant"));
 
     [Theory]
-    [InlineData(4, 3, "5-3")]
-    [InlineData(4, 2, "5-3 5-6 0-1 pass")]
-    [InlineData(2, 3, "5-3")]
-    public void Of_WhenAPieceStandsLongInAnEnemysKingdom_OffersOnlyMovesTakingItOutOnceItIsNearlyDue(
+    [InlineData(4, 3, "minister", "pawn", "5-3")]
+    [InlineData(4, 2, "minister", "pawn", "5-3 5-6 2-1 pass")]
+    [InlineData(2, 3, "minister", "pawn", "5-3")]
+    [InlineData(4, 3, "minister", "elephant", "5-3 2-1")]
+    [InlineData(4, 3, "elephant", "pawn", "5-3 2-1")]
+    public void Of_WhenAPieceStandsLongInAnEnemysKingdom_OffersMovesTakingItOutOnceItIsNearlyDueUnlessMoreIsAtStake(
         int kingdomFrom,
         int stayed,
+        string mover,
+        string taken,
         string expected
     )
     {
-        // Arrange - the bot's Horse on 5, in the enemy's kingdom from 4 to the line's end (or from 2), its
-        // stay counted to 3 of the 4 turns it may stand there before it defects, or to 2; it may step out to 3, or
-        // deeper in to 6, or the Raja may step (the user's report c41ee099, #738)
+        // Arrange - the bot's Horse (3) on 5, in the enemy's kingdom from 4 to the line's end (or from 2), its stay
+        // counted to 3 of the 4 turns it may stand there before it defects, or to 2; it may step out to 3, or deeper in
+        // to 6; or the bot's Minister (2) or Elephant (4) on 2, attacked by the enemy's Pawn (1) or Elephant (4) on 1,
+        // may take it (the user's report c41ee099, #738; and the user, 2026-12-24: "it might be better to let a pawn
+        // defect than to ... miss the opportunity to capture a rook")
         ImmutableList<GameAction> legal =
-            [LineRules.Move(5, 3), LineRules.Move(5, 6), LineRules.Move(0, 1), new PassAction(LineRules.Seat)];
+            [LineRules.Move(5, 3), LineRules.Move(5, 6), LineRules.Move(2, 1), new PassAction(LineRules.Seat)];
         DecisionRequest request = LineRules.Request(
             legal,
-            (0, LineRules.Raja, LineRules.Seat),
-            (5, LineRules.Horse, LineRules.Seat)
+            (2, new PieceKindId(mover), LineRules.Seat),
+            (5, LineRules.Horse, LineRules.Seat),
+            (1, new PieceKindId(taken), LineRules.Enemy)
         );
         LineRules rules = new(legal) { DefectionTurns = 4, EnemyKingdomFrom = kingdomFrom };
         request = request with
@@ -59,7 +66,8 @@ public sealed class PlayableTest
         // Act
         ImmutableList<GameAction> playable = Playable.Of(request);
 
-        // Assert - out in a step, if it may be; else nearer the kingdom's edge; else as any other time
+        // Assert - out in a step, if it may be, else nearer the kingdom's edge; and taking more than the Horse is
+        // worth, or saving more from attack; else as any other time
         Assert.Equal(
             expected,
             string.Join(

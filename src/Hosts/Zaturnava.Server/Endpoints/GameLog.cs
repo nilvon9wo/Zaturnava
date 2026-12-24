@@ -339,6 +339,16 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                     + $"{this.Rules.Topology.NameOf(offered.Cell)}, long in {this.Name(offered.To)}'s kingdom, "
                     + $"would defect to {this.Name(offered.To)}."
             ),
+            DefectionWarned warned => this.Add(
+                number,
+                EventDto.Shared,
+                warned.Piece.Owner,
+                $"{this.Name(warned.Piece.Owner)}'s {this.Rules.NameOf(warned.Piece.Kind)} on "
+                    + $"{this.Rules.Topology.NameOf(warned.Cell)}, long in {this.Name(warned.Host)}'s kingdom, "
+                    + $"may defect to {this.Name(warned.Host)} after "
+                    + $"{(warned.TurnsLeft == 1 ? "its next turn" : $"{Text(warned.TurnsLeft)} more turns")} "
+                    + "there, unless it leaves or takes a piece."
+            ),
             PieceDefected defected => this.Add(
                 number,
                 EventDto.Shared,

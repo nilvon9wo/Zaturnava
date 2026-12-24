@@ -39,10 +39,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
   defect? It had many chances to move the horse but ignored them!"). Green's Xiangqi Horse stood its 20 turns on 96, in
   Yellow's kingdom, taking nothing, and Yellow took it in; no bot knew a piece's stay counted, and none of the Horse's
   moves left the kingdom in one step. *Done*: the rules say how long a piece may stay and in whose kingdom a cell is
-  (`IRulesApplying.DefectionTurns`, `DefectionHostOf`); in the last quarter of a piece's stay a bot plays only its moves
-  out of that kingdom, or taking a piece, or, if none does, nearer the kingdom's edge (`Playable.Undefected`). Tests:
+  (`IRulesApplying.DefectionTurns`, `DefectionHostOf`); in the last quarter of a piece's stay a bot plays its moves
+  out of that kingdom, or taking a piece, or, if none does, nearer the kingdom's edge (`Playable.Undefected`); but
+  weighed among them, as more may be at stake (the user, 2026-12-24: "it might be better to let a pawn defect than to
+  allow some other piece to capture all your pieces or miss the opportunity to capture a rook"), any capture of a
+  piece worth more than the one due to defect, and any move of a piece of its own, attacked, worth more. And the log
+  warns, twice a stay, not every turn (the user, 2026-12-24: "the log should also include warning when pieces might
+  defect soon, but don't spam the log"): when a quarter of the turns are left (two, at the fewest), and on the last
+  (`DefectionWarned`). Tests, besides `DefectionTest` and `GameLogTest`:
   `ReportedBlundersTest.Of_WhenAPieceIsAboutToDefect_OffersOnlyMovesTakingItOut`,
-  `PlayableTest.Of_WhenAPieceStandsLongInAnEnemysKingdom_OffersOnlyMovesTakingItOutOnceItIsNearlyDue`.
+  `PlayableTest.Of_WhenAPieceStandsLongInAnEnemysKingdom_OffersMovesTakingItOutOnceItIsNearlyDueUnlessMoreIsAtStake`.
 - **No promotion for an empty threat** (the user's report fa689c74, #710, game 55fd7ef0: "Yellow converted its
   rook to a dragon king too soon ... if he takes the green general, a guard will immediately recapture ... and the
   dragon king is worth more than the general"). The Dragon King would have attacked two enemy pieces and reached two

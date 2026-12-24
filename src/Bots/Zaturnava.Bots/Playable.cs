@@ -156,7 +156,9 @@ internal static class Playable
     /// taking a piece; or, if none does, nearer the kingdom's edge (<see cref="StepsOut"/>), as a piece deep in it may
     /// need several moves to leave (the user's report c41ee099, #738, game 81ff27f3, 2026-12-22: "Why did Yi Sun-sin
     /// let it's horse defect? It had many chances to move the horse but ignored them!"; its Xiangqi Horse, on 96, never
-    /// had a move out in one step). A piece lost to the enemy, and gained by it, outweighs nearly any other move.
+    /// had a move out in one step). Kept too, for the bot to weigh, a capture of a piece worth more than the dearest
+    /// due to defect, and a move of a piece of its own, attacked, worth more: a Pawn let defect may cost less than a
+    /// Rook lost or left untaken.
     /// </summary>
     private static ImmutableList<GameAction> Undefected(DecisionRequest request, ImmutableList<GameAction> playable)
     {
@@ -193,12 +195,29 @@ internal static class Playable
         ];
         ImmutableList<GameAction> leaving = [.. moves.Where(each => each.After == 0).Select(each => each.Move)];
         ImmutableList<GameAction> nearer = [.. moves.Where(each => each.After < each.Before).Select(each => each.Move)];
-        return (leaving.IsEmpty, nearer.IsEmpty) switch
+        ImmutableList<GameAction> saving = leaving.IsEmpty ? nearer : leaving;
+        if (saving.IsEmpty)
         {
-            (false, _) => leaving,
-            (_, false) => nearer,
-            _ => playable,
-        };
+            return playable;
+        }
+
+        // what is at stake elsewhere: a capture of more than the dearest piece due to defect, or a piece of the bot's,
+        // attacked, worth more, moved; either is left to the bot to weigh (the user, 2026-12-24: "it might be better to
+        // let a pawn defect than to allow some other piece to capture all your pieces or miss the opportunity to
+        // capture a rook")
+        int dueWorth = state.Position.Occupants.Values
+            .Where(piece => due.ContainsKey(piece.Id))
+            .Max(piece => request.Rules.KeepingWorthOf(piece.Kind));
+        ILookup<CellId, Attack> threats = Careful.AttacksBy(request, state, isAllied: false);
+        bool IsWorthMore(GameAction action) =>
+            action is MoveAction move
+            && state.Position.PieceAt(move.From) is { } mover
+            && !due.ContainsKey(mover.Id)
+            && ((state.Position.PieceAt(move.To) is { } taken
+                    && !state.Teams.AreAllied(taken.Owner, request.Seat)
+                    && request.Rules.KeepingWorthOf(taken.Kind) > dueWorth)
+                || (threats[move.From].Any() && request.Rules.KeepingWorthOf(mover.Kind) > dueWorth));
+        return [.. playable.Where(action => saving.Contains(action) || IsWorthMore(action))];
     }
 
     /// <summary>

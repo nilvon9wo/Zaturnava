@@ -145,9 +145,16 @@ public sealed class ReportedBlundersTest
         // Act
         ImmutableList<GameAction> playable = Playable.Of(request);
 
-        // Assert
-        Assert.NotEmpty(playable);
-        Assert.All(playable, action => Assert.Equal(horse, state.Position.PieceAt(((MoveAction)action).From)?.Id));
+        // Assert - the Horse's moves, and none that only waits: no pass, no roll, no other piece's quiet move
+        Assert.Contains(
+            playable,
+            action => action is MoveAction move && state.Position.PieceAt(move.From)?.Id == horse
+        );
+        Assert.All(playable, action => Assert.True(
+            action is MoveAction move
+                && (state.Position.PieceAt(move.From)?.Id == horse || state.Position.PieceAt(move.To) is not null
+                    || Careful.AttacksBy(request, state, isAllied: false)[move.From].Any())
+        ));
     }
 
     [Fact]

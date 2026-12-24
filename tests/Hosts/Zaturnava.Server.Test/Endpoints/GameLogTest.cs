@@ -341,6 +341,31 @@ public sealed class GameLogTest
     }
 
     [Fact]
+    public void LatestOf_WhenAPieceMayDefectSoon_WarnsOfTheTurnsLeft()
+    {
+        // Arrange - Black's Horse, long in Yellow's kingdom, five turns from defecting, then one
+        CellId cell = Cell("a8");
+        GameSnapshot snapshot = Snapshot(
+            new DefectionWarned(Horse, cell, Yellow, 5),
+            new DefectionWarned(Horse, cell, Yellow, 1)
+        );
+
+        // Act
+        ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
+
+        // Assert
+        Assert.Equal(
+            [
+                "shared 0: Black's Horse on a8, long in Yellow's kingdom, may defect to Yellow after 5 more turns "
+                    + "there, unless it leaves or takes a piece.",
+                "shared 0: Black's Horse on a8, long in Yellow's kingdom, may defect to Yellow after its next turn "
+                    + "there, unless it leaves or takes a piece.",
+            ],
+            log.Select(Told)
+        );
+    }
+
+    [Fact]
     public void LatestOf_WhenAPieceWouldDefect_TellsOfTheOfferAndItsAnswer()
     {
         // Arrange - Black's Horse, long in Yellow's kingdom, would defect twice: turned away, then taken in

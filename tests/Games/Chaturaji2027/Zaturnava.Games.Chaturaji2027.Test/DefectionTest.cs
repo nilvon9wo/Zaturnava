@@ -69,6 +69,34 @@ public sealed class DefectionTest
     }
 
     [Theory]
+    [InlineData(56, 0, 2)]
+    [InlineData(56, 1, 1)]
+    [InlineData(56, 2, null)]
+    [InlineData(28, 1, null)]
+    public void Apply_WhenATurnPasses_WarnsOfADefectionOnlyAtAQuarterOfTheStayAndOnItsLastTurn(
+        int cell,
+        int counted,
+        int? warned
+    )
+    {
+        // Arrange - Black's Boat in Yellow's kingdom, or in no one's, counted to 0, 1 or 2 of the 3 turns it may stand
+        // there: a quarter of 3 is less than 2 turns, so it is told at 2 left, and at 1 (the user, 2026-12-24: "the log
+        // should also include warning when pieces might defect soon, but don't spam the log with notifications")
+        GameState state = this.BlackDeciding(new CellId(cell), Chaturaji2027Pieces.Boat, Yellow, counted);
+
+        // Act
+        Transition passed = this._rules.Apply(state, new PassAction(Black));
+
+        // Assert
+        Assert.Equal(
+            warned is { } left
+                ? [new DefectionWarned(state.Position.PieceAt(new CellId(cell))!, new CellId(cell), Yellow, left)]
+                : [],
+            passed.Events.OfType<DefectionWarned>()
+        );
+    }
+
+    [Theory]
     [InlineData("boat", 56, 1, Turns - 1)]
     [InlineData("boat", 7, 1, 1)]
     [InlineData("boat", 63, 1, 0)]

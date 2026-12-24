@@ -2240,7 +2240,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         SeatId? regent = passed.Resigned.Contains(next)
             ? this._control.RegentsFor(passed, next).Cast<SeatId?>().FirstOrDefault()
             : null;
-        Transition handed = new(passed, transition.Events.Add(new TurnPassed(current, next)));
+        Transition handed = new(
+            passed,
+            transition.Events.AddRange(this.DefectionWarnings(passed, current)).Add(new TurnPassed(current, next))
+        );
         return this.DefectionAsked(
             regent is { } ally
                 ? HandedToRegent(passed, new HandOverAction(next, ally)) with
@@ -2251,6 +2254,31 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             current
         );
     }
+
+    /// <summary>
+    /// A warning for each piece of <paramref name="ended"/>'s whose stay in an enemy's kingdom has just come to a
+    /// quarter of the turns it may last (two, at the fewest), or to its last: told twice a stay, not every turn
+    /// (<see cref="DefectionWarned"/>). None, unless the rules let pieces defect.
+    /// </summary>
+    private ImmutableList<GameEvent> DefectionWarnings(GameState passed, SeatId ended) =>
+        this._variant.Defecting is { } defecting
+            ?
+            [
+                .. passed.Position.Occupants
+                    .Where(occupant => occupant.Value.Owner == ended)
+                    .Select(occupant => (occupant, Stay: passed.EnemyKingdomStay.GetValueOrDefault(occupant.Value.Id)))
+                    .Where(each => each.Stay is { } stay
+                        && defecting.Turns - stay.Turns is var left
+                        && (left == 1 || left == Math.Max(2, defecting.Turns / 4))
+                    )
+                    .Select(each => new DefectionWarned(
+                        each.occupant.Value,
+                        each.occupant.Key,
+                        each.Stay!.Host,
+                        defecting.Turns - each.Stay.Turns
+                    )),
+            ]
+            : [];
 
     /// <summary>
     /// Each piece, leaders too, in an enemy's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
