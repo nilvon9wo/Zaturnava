@@ -614,7 +614,9 @@ to another of its player's pieces becomes its player's. A line runs in any of th
 stay where they stand (*Stated*: the sheet). A line converts only if:
 
 - all its pieces belong to one enemy;
-- none of them is a leader (*Stated*).
+- none of them is a leader (*Stated*), unless the Othello pieces about it are as many as
+  [converting leaders](#converting-by-the-edge-converting-leaders-and-converting-without-moving) asks (*Stated*,
+  2026-12-24, not yet built).
 
 *Proposed*:
 
@@ -713,6 +715,44 @@ Its value, by the sheet's columns:
 - At 8 it costs what the Western Pawn does, and less than the Courier (9), which steps as it does and takes. It is
   dealt as a strong piece of the infantry (the designer: "a core (or maybe strong) infantry piece"), as dearer than the
   core's 3 to 4.
+
+### Converting by the edge, converting leaders, and converting without moving
+
+Asked in #759 (the user's report 4cbdd80b: "Like Tafl and Checkers capturing pieces without moving, othello pieces
+also needs to be able perform to perform conversions when a piece is against an edge or surrounded") and answered on
+2026-12-24; not yet built. *Stated*, unless marked:
+
+- **Terms:** an *Othello leader* is any of Othello's converting leaders (the Evangelist and its kin); an *Othello
+  piece* is any of them or a Witness. A piece is *adjacent* to a line on any of the eight cells around one of its
+  pieces, not on the line. The *edge* closes a line where the cell beyond its far end is off the board, at a side or
+  a corner.
+- **What it takes**, each line from an Othello piece, or from an Othello leader where the table says so:
+
+  | Line | Its far cap | Also needed |
+  |---|---|---|
+  | One piece, not a leader | the edge | nothing more |
+  | One piece, a leader | the edge | a second Othello piece adjacent to the leader |
+  | Several, no leader, from an Othello leader | the edge | a second Othello piece adjacent to the line |
+  | Several, a leader among them | the edge | a second Othello piece adjacent to that leader, or a third adjacent to the line |
+  | A leader among them, from an Othello leader | any Othello piece | nothing more |
+  | A leader among them, from an Othello leader | any other piece of its player's, or the edge | a second Othello leader adjacent to the line, an Othello piece adjacent to the leader, or two other Othello pieces adjacent to the line |
+
+- **Back ranks:** a piece still in its own kingdom needs one more adjacent Othello piece than the table says, when
+  the edge closes its line.
+- **Leaders, the Tafl King too,** convert as any piece does once these hold: the Tafl King is no harder to take, so no
+  harder to convert, and keeps its escape to a corner. A converted leader is as a Shogi leader hired away: its throne
+  and kingdom stay its old player's, and it unsettles that kingdom only as any enemy leader does, by taking the
+  throne.
+- **Throne bonus:** converting a leader that stands on a throne scores a bonus, and a larger one on its own throne;
+  the one exception to a conversion scoring nothing.
+- **Turns:** a conversion by the edge happens on the move that brings the last Othello piece it needs into place, as
+  any conversion does.
+- **Without moving:** an enemy that steps between Othello pieces is not converted for stepping there. But a single
+  piece, never a line, standing between them as the table asks (an Othello piece on one side, an Othello piece or the
+  edge on the other; a leader, one more adjacent) may be converted without anything moving, as Tafl and Checkers
+  pieces [execute](#jumping-and-custody): one of those Othello pieces converts it as the player's move, with a die
+  that moves its kind or the turn's move without dice, once a turn at most, and never automatically. So a piece that
+  stepped in is safe until the Othello player's next turn.
 
 ### The Shogi Knight
 
