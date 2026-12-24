@@ -1043,19 +1043,25 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             .Select(power => power.Power);
     }
 
-    /// <summary>How a piece of <paramref name="ring"/>'s family executes, for people (<see cref="Execution"/>).
+    /// <summary>
+    /// How a piece of <paramref name="ring"/>'s family executes, for people (<see cref="Execution"/>), in short
+    /// sentences (the user's report e042adc7, #786, 2026-12-23: "The special powers is an incomprehensible wall of
+    /// text -- even though I know what it is trying to say, I can't understand it").
     /// </summary>
     private static string Executes(Encirclement ring) =>
-        $"Execution: an enemy whose every {Neighbours(ring.Ring)} is off the board "
+        $"Execution: takes a surrounded enemy without moving. Surrounded: every {Neighbours(ring.Ring)} is the "
+        + "board's edge or "
         + (ring.IsClosedByAnyFriend
-            ? $"or holds a piece of your team, {ring.Fewest} {ring.Family} pieces at least,"
-            : $"or holds a {ring.Family} piece of your team"
-                + (ring.Fewest > 1 ? $", {ring.Fewest} of them at least," : ","))
-        + " is hemmed in. As its move, one of "
-        + (ring.IsClosedByAnyFriend ? $"the {ring.Family} pieces" : "those")
-        + " next to it, of an army you command, may take it where it stands; "
-        + "nothing moves, and it need not be able to move. Each piece executes once a turn at most."
-        + (ring.Ring == EncirclementRing.Diagonal ? " A piece in a corner is never hemmed in." : "");
+            ? $"a piece of your team, at least {ring.Fewest} of them {ring.Family} pieces."
+            : $"{(IsVowel(ring.Family[0]) ? "an" : "a")} {ring.Family} piece of your team"
+                + (ring.Fewest > 1 ? $", at least {ring.Fewest} of them." : "."))
+        + $" One of those {ring.Family} pieces, of an army you command, takes it as its move and stays where it is."
+        + " Each piece executes once a turn at most."
+        + (ring.Ring == EncirclementRing.Diagonal ? " A piece in a corner is never surrounded." : "");
+
+    /// <summary>Whether a word starting with <paramref name="letter"/> takes "an".</summary>
+    private static bool IsVowel(char letter) =>
+        "AEIOU".Contains(char.ToUpperInvariant(letter), StringComparison.Ordinal);
 
     /// <summary>The neighbours <paramref name="ring"/> counts, for people.</summary>
     private static string Neighbours(EncirclementRing ring) =>

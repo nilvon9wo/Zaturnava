@@ -1478,7 +1478,10 @@ public sealed class GrandLegionsRulesTest
             [(false, false), (true, false), (false, true)],
             guide.SpecialPowers.Select(power => (
                 power.StartsWith("Escape: ", StringComparison.Ordinal),
-                power.StartsWith("Execution: an enemy whose every orthogonal neighbour", StringComparison.Ordinal)
+                power.StartsWith(
+                    "Execution: takes a surrounded enemy without moving. Surrounded: every orthogonal neighbour",
+                    StringComparison.Ordinal
+                )
             ))
         );
     }
@@ -1498,8 +1501,8 @@ public sealed class GrandLegionsRulesTest
         Assert.Contains(
             guide.SpecialPowers,
             power => power.StartsWith(
-                "Execution: an enemy whose every diagonal neighbour, or every orthogonal one, is off the board or "
-                + "holds a piece of your team, 2 Checkers pieces at least,",
+                "Execution: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour, or every "
+                + "orthogonal one, is the board's edge or a piece of your team, at least 2 of them Checkers pieces.",
                 StringComparison.Ordinal
             )
             && power.EndsWith("Each piece executes once a turn at most.", StringComparison.Ordinal)
@@ -1521,7 +1524,10 @@ public sealed class GrandLegionsRulesTest
         // Assert
         Assert.Contains(
             guide.SpecialPowers,
-            power => power.StartsWith("Execution: an enemy whose every diagonal neighbour", StringComparison.Ordinal)
+            power => power.StartsWith(
+                "Execution: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour",
+                StringComparison.Ordinal
+            )
         );
     }
 
