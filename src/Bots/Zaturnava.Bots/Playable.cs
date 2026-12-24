@@ -4,6 +4,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
@@ -51,7 +52,7 @@ internal static class Playable
     {
         ImmutableList<GameAction> useful =
         [
-            .. playable.Where(action => !FreesForTheOccupier(request, action)
+            .. Unmasked(request, playable).Where(action => !FreesForTheOccupier(request, action)
                 && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
                 && !SplitsCommand(request, action)
             ),
@@ -64,6 +65,67 @@ internal static class Playable
             (_, true) => useful,
             _ => kept,
         };
+    }
+
+    /// <summary>
+    /// <paramref name="playable"/>, but no move of a leader of the team to a cell no enemy attacks yet, but one would
+    /// once a single enemy piece stepped off its line (<see cref="IsUnmaskable"/>): with dice, an enemy army may move
+    /// twice in a turn, the first move opening the line, the second taking (the user's report d93a6be4, #721, game
+    /// 57a383ca, 2026-12-21: Red ran its General to 35, behind Green's Courier on 58 in the line of Green's
+    /// Knightrider on 127; Green rolled, its Courier took on 47 and its Knightrider took the General: "That was
+    /// suicide"). Kept, though, for a leader attacked where it stands with nowhere else to go.
+    /// </summary>
+    private static ImmutableList<GameAction> Unmasked(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        ImmutableHashSet<GameAction> exposed =
+        [
+            .. playable.Where(action => action is MoveAction move
+                && request.State.Position.PieceAt(move.From) is { } piece
+                && request.Rules.IsLeader(piece.Kind)
+                && request.Rules.ApplyLegal(request.State, move).State is var after
+                && after.Position.PieceAt(move.To)?.Id == piece.Id
+                && !Careful.AttacksBy(request, after, isAllied: false)[move.To].Any()
+                && IsUnmaskable(request, after, move.To)
+            ),
+        ];
+        if (exposed.IsEmpty)
+        {
+            return playable;
+        }
+
+        ILookup<CellId, Attack> threats = Careful.AttacksBy(request, request.State, isAllied: false);
+        return
+        [
+            .. playable.Where(action => !exposed.Contains(action)
+                || (threats[((MoveAction)action).From].Any()
+                    && playable.OfType<MoveAction>()
+                        .Where(other => other.From == ((MoveAction)action).From)
+                        .All(exposed.Contains)
+                )
+            ),
+        ];
+    }
+
+    /// <summary>
+    /// Whether an enemy would attack <paramref name="cell"/>, as no enemy does in <paramref name="state"/>, once one
+    /// enemy piece stood off the board: a line one of its own pieces blocks, opened by that piece's moving away.
+    /// </summary>
+    private static bool IsUnmaskable(DecisionRequest request, GameState state, CellId cell)
+    {
+        ImmutableList<SeatId> enemies =
+            [.. state.Seats.Select(seat => seat.Id).Where(seat => !state.Teams.AreAllied(seat, request.Seat))];
+        return state.Position.Occupants
+            .Where(occupant => occupant.Key != cell && enemies.Contains(occupant.Value.Owner))
+            .Any(blocker =>
+            {
+                GameState opened = state with
+                {
+                    Position = new Position(state.Position.Occupants.Remove(blocker.Key)),
+                };
+                return enemies.Any(enemy =>
+                    request.Rules.AttacksOf(opened, enemy).Any(attack => attack.Target == cell)
+                );
+            });
     }
 
     /// <summary>

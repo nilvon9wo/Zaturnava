@@ -8,6 +8,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-23
 
+- **No leader behind a mask** (the user's report d93a6be4, #721, game 57a383ca, 2026-12-21: "Why did red run its
+  general -- which was not threatened -- to a place attacked by a knight rider -- rather than take the green
+  courier"; "That was suicide"). Red's General went from 46 to 35, which no enemy attacked, but only because Green's
+  Courier on 58 stood in the line of Green's Knightrider on 127; Green rolled, its Courier took on 47 and its
+  Knightrider took the General. Why: the bots weighed only the attacks standing after a move, and, of those a move
+  opens, only one an enemy taking on the cell itself opens. *Done*: a thoughtful bot no longer moves a leader to a
+  cell no enemy attacks yet but one would once a single enemy piece stepped off its line
+  (`Playable.Unmasked`), unless the leader is attacked where it stands and has nowhere else to go. Test:
+  `ReportedBlundersTest.Of_WhenALeaderWouldStandWhereOneEnemyStepAsideOpensALineOnIt_GoesElsewhere`.
 - **One leader to a team** (the user's reports 291081f4 and 0a86cef7, #787 and #790, game 6db8d9d9: Yi Sun-sin,
   Green, made its Guard a Silver General while the user's Black had its leader, and later, regent of Black, Black's
   Knight a Gold General: "Green is still prematuraly promoting guards to silver generals, breaking coordination

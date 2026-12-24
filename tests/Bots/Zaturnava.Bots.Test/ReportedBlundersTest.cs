@@ -155,6 +155,31 @@ public sealed class ReportedBlundersTest
         );
     }
 
+    [Fact]
+    public void Of_WhenALeaderWouldStandWhereOneEnemyStepAsideOpensALineOnIt_GoesElsewhere()
+    {
+        // Arrange - the user's report d93a6be4, #721, game 57a383ca, 2026-12-21: Red ran its General from 46 to 35,
+        // behind Green's Courier on 58 in the line of Green's Knightrider on 127; Green rolled, its Courier took on 47
+        // and its Knightrider the General: "That was suicide"
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed("57a383ca.json", red, 46, 35);
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        MoveAction suicide = new(red, new CellId(46), new CellId(35));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert - it could go there, and does not, the General left other ways out
+        Assert.Equal(
+            (true, false, true),
+            (
+                request.LegalActions.Contains(suicide),
+                playable.Contains(suicide),
+                playable.OfType<MoveAction>().Any(move => move.From.Value == 46)
+            )
+        );
+    }
+
     [Theory]
     [InlineData("its ally's leader attacked")]
     [InlineData("it would attack an enemy")]
