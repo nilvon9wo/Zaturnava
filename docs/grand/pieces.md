@@ -761,7 +761,9 @@ also needs to be able perform to perform conversions when a piece is against an 
   - any Othello piece, with a third adjacent to the leader; or
   - any other piece of the Witness's player's, with a second and a third Othello piece adjacent to the leader.
 
-  Each edge at the leader (two, in a corner) stands for one of those adjacent Othello pieces.
+  Each edge at the leader (two, in a corner) stands for one of those adjacent Othello pieces, but for the edge
+  opposite the Witness, which stands for the other piece of the last case. So a leader against one edge needs two
+  more Othello pieces about it, one more than an Othello leader needs there; in a corner, one.
 
 ### The Shogi Knight
 

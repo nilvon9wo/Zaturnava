@@ -190,6 +190,9 @@ The bonuses below are not shared.
 - **+2** if a player captures an opponent's Raja *on that opponent's own
   throne square* (separate from, and in addition to, any entry bonus scored
   when moving onto that square).
+- *(Stated 2026-12-24, not yet built)* **+1** if a player captures an
+  opponent's Raja on any throne square but its own: the captor undoes what
+  that Raja won by entering it.
 - **"Creating the empire"**: a player who is currently commanding allied
   pieces (i.e. has [Controlled Armies](architecture.md#24-controlled-armies--the-unifying-primitive) that
   include an ally's army — see §6) at a moment when **both enemy rajas are
