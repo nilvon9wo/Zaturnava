@@ -743,16 +743,25 @@ also needs to be able perform to perform conversions when a piece is against an 
   harder to convert, and keeps its escape to a corner. A converted leader is as a Shogi leader hired away: its throne
   and kingdom stay its old player's, and it unsettles that kingdom only as any enemy leader does, by taking the
   throne.
-- **Throne bonus:** converting a leader that stands on a throne scores a bonus, and a larger one on its own throne;
-  the one exception to a conversion scoring nothing.
 - **Turns:** a conversion by the edge happens on the move that brings the last Othello piece it needs into place, as
   any conversion does.
 - **Without moving:** an enemy that steps between Othello pieces is not converted for stepping there. But a single
   piece, never a line, standing between them as the table asks (an Othello piece on one side, an Othello piece or the
   edge on the other; a leader, one more adjacent) may be converted without anything moving, as Tafl and Checkers
-  pieces [execute](#jumping-and-custody): one of those Othello pieces converts it as the player's move, with a die
-  that moves its kind or the turn's move without dice, once a turn at most, and never automatically. So a piece that
-  stepped in is safe until the Othello player's next turn.
+  pieces [execute](#jumping-and-custody): never automatically, but as one of the player's actions on one of those
+  Othello pieces, with a die that moves its kind or the turn's move without dice. So a piece that stepped in is safe
+  until the Othello player's next turn.
+- **No cap:** each action is one piece's, a move or a conversion without moving, and either may convert several
+  pieces. A player with two actions may spend both on one piece, converting without moving and then moving on to
+  convert more where it arrives: whatever is legal is allowed, and the enemy must watch for it.
+- **Throne bonus:** converting a leader on its own throne scores 20, on another's 10, as taking it there scores
+  and entering an enemy throne does; the one case where a conversion scores.
+- **A Witness converting a leader:** with the Witness on one side of the leader, the cell opposite holds:
+  - an Othello leader; or
+  - any Othello piece, with a third adjacent to the leader; or
+  - any other piece of the Witness's player's, with a second and a third Othello piece adjacent to the leader.
+
+  Each edge at the leader (two, in a corner) stands for one of those adjacent Othello pieces.
 
 ### The Shogi Knight
 

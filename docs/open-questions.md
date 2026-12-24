@@ -11,17 +11,16 @@ written.
 
 Each question says what it asks, the choices, what is done until it is answered, and what answer is wanted.
 
-**Othello conversions: the throne bonus and the Witness** (#759; the rules answered on 2026-12-24 are in
-[pieces.md](grand/pieces.md#converting-by-the-edge-converting-leaders-and-converting-without-moving)). Two things are
-left:
+**A capture on a foreign throne** (the user, 2026-12-24: "Is there no bonus for capture on a foreign throne? That
+seems like a gap we should fill; please suggest an appropriate bonus"). Taking a leader on its own throne scores 20
+on top of the capture in Grand Legions (2 in Chaturaji 2027); taking one on another's throne, nothing more.
+Proposed: 10 in Grand Legions, 1 in Chaturaji 2027, as entering an enemy throne scores: the captor undoes what the
+leader won by entering it. Asked too: in both games, or Grand Legions alone? Until answered: nothing is built.
 
-1. **How large a bonus for converting a leader on a throne?** Taking a leader on its own throne scores 20 on top of
-   the capture; taking one on another's throne, nothing more. Proposed: 20 for a leader converted on its own throne,
-   as taking it there scores, and 10 on another's, as entering an enemy throne scores.
-2. **May a Witness convert a leader?** It is the one Othello piece that is no leader. Every line holding a leader
-   starts from an Othello leader, but a single leader against the edge needs only "a second Othello piece" beside it.
-   Proposed: yes, a Witness may convert a single leader by the edge, or without moving, with that second piece; never
-   one in a line.
-
-Until answered: nothing is built for the bonus or the Witness; the rest waits only to be built (the backlog).
-Wanted: a number for each throne, and yes or no.
+**The edge as the Witness's far cap** ([pieces.md](grand/pieces.md#converting-by-the-edge-converting-leaders-and-converting-without-moving)).
+When the cell opposite the Witness is off the board, does that edge stand for the opposite piece, or only for an
+adjacent Othello piece? Read as an adjacent one, a Witness alone converts a leader in a corner (two edges, two
+pieces), and against one edge with only one more Othello piece. Proposed: the edge opposite stands for "any other
+piece of the Witness's player's", and only the other edges for adjacent Othello pieces. So one edge needs two more
+Othello pieces about the leader, as against the edge in the line rules plus one; a corner needs one. Until answered:
+nothing is built for the Witness converting a leader.
