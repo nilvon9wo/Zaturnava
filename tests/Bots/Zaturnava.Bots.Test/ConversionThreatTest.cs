@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
@@ -54,6 +55,49 @@ public sealed class ConversionThreatTest
 
         // Assert
         Assert.Equal(isThreatened ? Careful.ConversionCost * rules.KeepingWorthOf(pawn.Kind) : 0, threat);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Sage_WhenItsHorseCanConvertAnEnemyWithoutMoving_ConvertsIt(int seed)
+    {
+        // Arrange - Black's Othello Horse on b2, Yellow's Pawn on a1 against the edge, a Horse's die rolled, each Raja
+        // kept company far off, so that it is no endgame: Desdemona plays as Sage does out of the draft (backlog
+        // "Othello: do conversions work?": "positions where a conversion is there to make, and whether the bots make
+        // it"). In an endgame, Sage searches as Tactician does, and may rather hunt a lone Raja
+        Chaturaji2027Rules rules = RulesOf(Othello);
+        GameState state = new Chaturaji2027Rules().CreateInitialState() with
+        {
+            TurnNumber = 2,
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = Black,
+            Dice = [2],
+            Position = Position.Empty
+                .Place(Grid.CellAt(1, 1), new Piece(new PieceId(10), Chaturaji2027Pieces.Horse, Black))
+                .Place(Grid.CellAt(0, 0), new Piece(new PieceId(11), Chaturaji2027Pieces.Pawn, Yellow))
+                .Place(Grid.CellAt(7, 7), new Piece(new PieceId(1), Chaturaji2027Pieces.Raja, Black))
+                .Place(Grid.CellAt(6, 7), new Piece(new PieceId(3), Chaturaji2027Pieces.Pawn, Black))
+                .Place(Grid.CellAt(6, 6), new Piece(new PieceId(4), Chaturaji2027Pieces.Pawn, Black))
+                .Place(Grid.CellAt(7, 6), new Piece(new PieceId(5), Chaturaji2027Pieces.Boat, Black))
+                .Place(Grid.CellAt(7, 0), new Piece(new PieceId(2), Chaturaji2027Pieces.Raja, Yellow))
+                .Place(Grid.CellAt(6, 0), new Piece(new PieceId(6), Chaturaji2027Pieces.Pawn, Yellow))
+                .Place(Grid.CellAt(6, 1), new Piece(new PieceId(7), Chaturaji2027Pieces.Pawn, Yellow))
+                .Place(Grid.CellAt(7, 1), new Piece(new PieceId(8), Chaturaji2027Pieces.Boat, Yellow)),
+        };
+        DecisionRequest request = new(rules, state, Black, rules.LegalActions(state));
+        ConvertAction converting = new(Black, Grid.CellAt(1, 1), Grid.CellAt(0, 0));
+
+        // Act
+        GameAction action = await new SageBot(new Random(seed)).Decide(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(
+            (false, true, converting),
+            (Endgame.IsEndgame(rules, state), request.LegalActions.Contains(converting), action)
+        );
     }
 
     private static Chaturaji2027Rules RulesOf(Chaturaji2027Variant variant) =>
