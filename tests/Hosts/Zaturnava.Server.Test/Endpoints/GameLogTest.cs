@@ -462,6 +462,7 @@ public sealed class GameLogTest
             new PieceCaptured(RedRaja, Black, 5),
             new CapturePointsShared(RedRaja, Black, Green, 2),
             new RajaCapturedOnThrone(RedRaja, Black, 2),
+            new RajaCapturedOnThrone(RedRaja, Black, 1) { Throne = Yellow },
             new EmpireCreated(Black, 5),
             new BoatTriumph(Black, Black, 4),
             new BoatTriumph(Black, Green, 4),
@@ -484,6 +485,7 @@ public sealed class GameLogTest
                 "captured 0: Black took Red's Raja, with Yellow's Pawn, and holds it prisoner (+5).",
                 "bonus 2: Black shared 2 of those points with Green, who took part.",
                 "bonus 0: Black took that Raja on its own throne (+2 more).",
+                "bonus 0: Black took that Raja on Yellow's throne (+1 more).",
                 "empire 0: Black created the empire, with no enemy Raja left on the board (+5).",
                 "bonus 0: Black made a Boat triumph, every army's Boat on one square of four (+4 more).",
                 "bonus 2: Green scored for Black's Boat triumph (+4).",
@@ -623,18 +625,38 @@ public sealed class GameLogTest
         );
     }
 
-    [Fact]
-    public void LatestOf_WhenAPieceIsExecuted_TellsWhichPieceTookWhichWhereItStood()
+    [Theory]
+    [InlineData(true, "bonus 0: Black converted that Raja on its own throne (+2).")]
+    [InlineData(false, "bonus 0: Black converted that Raja on Yellow's throne (+1).")]
+    public void LatestOf_WhenALeaderIsConvertedOnAThrone_TellsWhoseThroneAndTheBonus(bool isOwn, string told)
     {
-        // Arrange - Black's Horse on c3 executes Yellow's Pawn on d4 (the issue #742's Checkers power, on any kind)
-        GameSnapshot snapshot = Snapshot(new PieceExecuted(Horse, Cell("c3"), Pawn, Cell("d4"), Black));
+        // Arrange - Red's Raja, converted by Black on Red's throne or Yellow's (the user, 2026-12-24, #759)
+        GameSnapshot snapshot = Snapshot(
+            isOwn
+                ? new LeaderConvertedOnThrone(RedRaja, Black, Red, 2)
+                : new LeaderConvertedOnThrone(RedRaja, Black, Yellow, 1)
+        );
+
+        // Act
+        ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
+
+        // Assert
+        Assert.Equal([told], log.Select(Told));
+    }
+
+    [Fact]
+    public void LatestOf_WhenAPieceIsCapturedInPlace_TellsWhichPieceTookWhichWhereItStood()
+    {
+        // Arrange - Black's Horse on c3 captures Yellow's Pawn on d4 in place (the issue #742's Checkers power, on
+        // any kind)
+        GameSnapshot snapshot = Snapshot(new PieceCapturedInPlace(Horse, Cell("c3"), Pawn, Cell("d4"), Black));
 
         // Act
         ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
 
         // Assert
         Assert.Equal(
-            ["moved 0: Black's Horse on c3 executed Yellow's Pawn on d4, hemmed in."],
+            ["moved 0: Black's Horse on c3 captured Yellow's Pawn on d4, hemmed in."],
             log.Select(Told)
         );
     }

@@ -11,7 +11,8 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027.Test;
 /// its actions, replayed, so a change to the shared engine (for Grand Legions, say) that plays Chaturaji 2027
 /// differently by accident shows here. These must end as they ended, but for a rule the designer changed on purpose,
 /// whose scores are set here as the rule now has them (shared capture points, open question Q8, answered 2026-12-23:
-/// each team's total as recorded, split otherwise between its partners).
+/// each team's total as recorded, split otherwise between its partners; a Raja taken on another's throne, 2026-12-24,
+/// +1 more).
 /// </summary>
 public sealed class RecordedGamesTest
 {

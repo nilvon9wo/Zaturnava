@@ -167,6 +167,7 @@ public sealed class GrandLegionsRulesTest
             new Scoring(
                 standard.ThroneEntryBonus * 10,
                 standard.RajaOnThroneBonus * 10,
+                standard.ForeignThroneCaptureBonus * 10,
                 standard.EmpireBonus * 10,
                 standard.EmpireByCaptureBonus * 10,
                 standard.EmpireByThroneCaptureBonus * 10,
@@ -1331,6 +1332,44 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void ApplyLegal_WhenAWitnessHoldsAnEnemyAgainstTheEdgeInItsOwnKingdom_ConvertsItWithOneMoreWitnessBeside(
+        bool isBesideOne,
+        int owner
+    )
+    {
+        // Arrange - the user, 2026-12-24, #759: "edge conversion is meant"; "a piece in its own kingdom needs one more
+        // adjacent Othello piece". On the small board, Yellow's Rook amid the left edge of Yellow's kingdom; Black's
+        // Witness stepping in beside it, and another Witness diagonally beside it, if said
+        QuickGame game = QuickGame.Small;
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(game);
+        Kingdom kingdom = game.Board.Kingdoms[1];
+        int row = kingdom.Row + (kingdom.Height / 2);
+        CellId rook = new(row * game.Width);
+        CellId to = new((row * game.Width) + 1);
+        CellId from = new((row * game.Width) + 2);
+        CellId beside = new(((row - 1) * game.Width) + 1);
+        Piece helper = new(new PieceId(3), GrandLegionsPieces.Witness, new SeatId(0));
+        ImmutableList<(CellId Cell, Piece Piece)> pieces =
+        [
+            (from, BlackPiece(GrandLegionsPieces.Witness)),
+            (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1))),
+            .. isBesideOne ? [(beside, helper)] : (IEnumerable<(CellId, Piece)>)[],
+        ];
+        GameState state = BlackDeciding(rules, [.. pieces]);
+        GameAction step = rules.LegalActions(state)
+            .OfType<MoveAction>()
+            .Single(move => move.From == from && move.To == to);
+
+        // Act
+        GameState after = rules.ApplyLegal(state, step).State;
+
+        // Assert - Yellow's kingdom runs along the left edge, and its Rook is Black's after only with help
+        Assert.Equal((0, new SeatId(owner)), (kingdom.Column, after.Position.PieceAt(rook)!.Owner));
+    }
+
+    [Theory]
     [InlineData("witness", "each enemy next to it", 1)]
     [InlineData("evangelist", "every unbroken line of", 2)]
     public void GuideOf_WhenAConverter_TellsAndDrawsHowFarItsConversionReaches(
@@ -1491,9 +1530,9 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
-    public void GuideOf_WhenTheTaflKing_TellsItMayEscapeTheBoardFromItsFarCornerAndExecuteOrthogonally()
+    public void GuideOf_WhenTheTaflKing_TellsItMayEscapeTheBoardFromItsFarCornerAndCaptureInPlaceOrthogonally()
     {
-        // Arrange - custody first, then escape, then execution (the user's issue #741)
+        // Arrange - custody first, then escape, then capture in place (the user's issue #741)
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
@@ -1505,7 +1544,8 @@ public sealed class GrandLegionsRulesTest
             guide.SpecialPowers.Select(power => (
                 power.StartsWith("Escape: ", StringComparison.Ordinal),
                 power.StartsWith(
-                    "Execution: takes a surrounded enemy without moving. Surrounded: every orthogonal neighbour",
+                    "Capture in place: takes a surrounded enemy without moving. Surrounded: every orthogonal "
+                    + "neighbour",
                     StringComparison.Ordinal
                 )
             ))
@@ -1513,7 +1553,7 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
-    public void GuideOf_WhenTheMan_TellsItExecutesOnEitherRingWithAnotherAtLeast()
+    public void GuideOf_WhenTheMan_TellsItCapturesInPlaceOnEitherRingWithAnotherAtLeast()
     {
         // Arrange - the user's issue #742: "At least TWO friendly checker pieces must participate"; and, 2026-12-23,
         // "allow for encirclement which is orthogonal as well as diagonal", "maybe we should count other pieces if at
@@ -1527,11 +1567,12 @@ public sealed class GrandLegionsRulesTest
         Assert.Contains(
             guide.SpecialPowers,
             power => power.StartsWith(
-                "Execution: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour, or every "
-                + "orthogonal one, is the board's edge or a piece of your team, at least 2 of them Checkers pieces.",
+                "Capture in place: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour, or "
+                + "every orthogonal one, is the board's edge or a piece of your team, at least 2 of them Checkers "
+                + "pieces.",
                 StringComparison.Ordinal
             )
-            && power.EndsWith("Each piece executes once a turn at most.", StringComparison.Ordinal)
+            && power.EndsWith("Each piece captures so once a turn at most.", StringComparison.Ordinal)
         );
     }
 
@@ -1539,9 +1580,9 @@ public sealed class GrandLegionsRulesTest
     [InlineData("man")]
     [InlineData("draughts-man")]
     [InlineData("draughts-king")]
-    public void GuideOf_WhenACheckersPiece_TellsItExecutesAsTheManDoes(string kind)
+    public void GuideOf_WhenACheckersPiece_TellsItCapturesInPlaceAsTheManDoes(string kind)
     {
-        // Arrange - the Draughts pieces (edition 39) are Checkers pieces, so they hem in and execute as the Man does
+        // Arrange - the Draughts pieces (edition 39) are Checkers pieces, so they hem in and capture as the Man does
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
@@ -1551,7 +1592,7 @@ public sealed class GrandLegionsRulesTest
         Assert.Contains(
             guide.SpecialPowers,
             power => power.StartsWith(
-                "Execution: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour",
+                "Capture in place: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour",
                 StringComparison.Ordinal
             )
         );

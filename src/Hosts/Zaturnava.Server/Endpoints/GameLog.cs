@@ -207,13 +207,13 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 $"{this.Name(fled.Piece.Owner)}'s {this.Rules.NameOf(fled.Piece.Kind)} escaped the board from "
                     + $"{this.Rules.Topology.NameOf(fled.Cell)}: no one can take it until it comes back."
             ),
-            PieceExecuted executed => this.Add(
+            PieceCapturedInPlace taken => this.Add(
                 number,
                 EventDto.Moved,
-                executed.ExecutedBy,
-                $"{this.Name(executed.ExecutedBy)}'s {this.Rules.NameOf(executed.Executioner.Kind)} on "
-                    + $"{this.Rules.Topology.NameOf(executed.Cell)} executed {this.Name(executed.Piece.Owner)}'s "
-                    + $"{this.Rules.NameOf(executed.Piece.Kind)} on {this.Rules.Topology.NameOf(executed.Target)}, "
+                taken.CapturedBy,
+                $"{this.Name(taken.CapturedBy)}'s {this.Rules.NameOf(taken.Captor.Kind)} on "
+                    + $"{this.Rules.Topology.NameOf(taken.Cell)} captured {this.Name(taken.Piece.Owner)}'s "
+                    + $"{this.Rules.NameOf(taken.Piece.Kind)} on {this.Rules.Topology.NameOf(taken.Target)}, "
                     + "hemmed in."
             ),
             PieceHired hired => this.Add(
@@ -241,8 +241,17 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 number,
                 EventDto.Bonus,
                 onThrone.CapturedBy,
-                $"{this.Name(onThrone.CapturedBy)} took that {this.Rules.NameOf(onThrone.Raja.Kind)} on its own "
-                    + $"throne (+{Text(onThrone.Points)} more)."
+                $"{this.Name(onThrone.CapturedBy)} took that {this.Rules.NameOf(onThrone.Raja.Kind)} on "
+                    + (onThrone.Throne is { } throne ? $"{this.Name(throne)}'s" : "its own")
+                    + $" throne (+{Text(onThrone.Points)} more)."
+            ),
+            LeaderConvertedOnThrone converted => this.Add(
+                number,
+                EventDto.Bonus,
+                converted.ConvertedTo,
+                $"{this.Name(converted.ConvertedTo)} converted that {this.Rules.NameOf(converted.Leader.Kind)} on "
+                    + (converted.Throne == converted.Leader.Owner ? "its own" : $"{this.Name(converted.Throne)}'s")
+                    + $" throne (+{Text(converted.Points)})."
             ),
             BoatTriumph triumph => this.Add(
                 number,

@@ -11,6 +11,10 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// </summary>
 /// <param name="ThroneEntryBonus">The points for a leader entering an enemy's throne.</param>
 /// <param name="RajaOnThroneBonus">The points, on top of the capture, for taking a leader on its own throne.</param>
+/// <param name="ForeignThroneCaptureBonus">
+/// The points, on top of the capture, for taking a leader on any throne but its own (the user, 2026-12-24: the
+/// bonus for entering an enemy throne, as the captor undoes what the leader won by it).
+/// </param>
 /// <param name="EmpireBonus">The points for creating the empire.</param>
 /// <param name="EmpireByCaptureBonus">The points, on top of <paramref name="EmpireBonus"/>, for its captor.</param>
 /// <param name="EmpireByThroneCaptureBonus">
@@ -23,6 +27,7 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 public sealed record Scoring(
     int ThroneEntryBonus,
     int RajaOnThroneBonus,
+    int ForeignThroneCaptureBonus,
     int EmpireBonus,
     int EmpireByCaptureBonus,
     int EmpireByThroneCaptureBonus,

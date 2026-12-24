@@ -11,10 +11,10 @@ using Net.NowhereAtAll.Zaturnava.Topology.SquareGrid;
 namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027.Test;
 
 /// <summary>
-/// The Checkers pieces' execution (the user's issue #742), given here to Chaturaji 2027's Boat: Black acts; Yellow's
-/// pieces are its enemies, Green's its allies.
+/// The Checkers pieces' capture in place (the user's issue #742), given here to Chaturaji 2027's Boat: Black acts;
+/// Yellow's pieces are its enemies, Green's its allies.
 /// </summary>
-public sealed class ExecutionTest
+public sealed class InPlaceCaptureTest
 {
     private const int BoatDie = 1;
     private const int ElephantDie = 3;
@@ -58,8 +58,8 @@ public sealed class ExecutionTest
     [InlineData("corner", Edition, BoatDie, "")]
     [InlineData("ally", Edition, BoatDie, "10,11,12")]
     [InlineData("pawn", Edition, BoatDie, "")]
-    [InlineData("executed", Edition, BoatDie, "10,11,12")]
-    public void LegalActions_WhenBoatsHemInAnEnemyDiagonally_OfferEachOfThoseOfTheSeatToExecuteIt(
+    [InlineData("captured", Edition, BoatDie, "10,11,12")]
+    public void LegalActions_WhenBoatsHemInAnEnemyDiagonally_OfferEachOfThoseOfTheSeatToCaptureItInPlace(
         string ring,
         int edition,
         int die,
@@ -70,7 +70,7 @@ public sealed class ExecutionTest
         // Friendly checker pieces; or The board boundary", "At least TWO friendly checker pieces must participate";
         // "The activating checker must be diagonally adjacent to the target". Yellow's Horse on d4 ringed by Black's
         // Boats on c3, e3, c5 and e5; or with e5 empty; or the Horse on d1, the Boats on c2 and e2; or the Horse on a1,
-        // a Boat on b2; or Green's Boat on e5; or Black's Pawn on e5; or the Boat on e5 having executed this turn
+        // a Boat on b2; or Green's Boat on e5; or Black's Pawn on e5; or the Boat on e5 having captured so this turn
         CellId target = ring switch
         {
             "edge" => Cell(3, 0),
@@ -98,21 +98,21 @@ public sealed class ExecutionTest
         GameState state = BlackToMove(die, [.. placed]) with
         {
             Edition = edition,
-            Executioners = ring == "executed" ? [new PieceId(13)] : [],
+            InPlaceCaptors = ring == "captured" ? [new PieceId(13)] : [],
         };
 
         // Act
-        IEnumerable<ExecuteAction> executions = this._rules.LegalActions(state).OfType<ExecuteAction>();
+        IEnumerable<CaptureAction> captures = this._rules.LegalActions(state).OfType<CaptureAction>();
 
         // Assert
         Assert.Equal(
             expected,
-            string.Join(',', executions.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order())
+            string.Join(',', captures.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order())
         );
     }
 
     [Fact]
-    public void Apply_WhenABoatExecutes_TakesTheEnemyWhereItStandsMovingNothingUsingItsDieOnceThisTurn()
+    public void Apply_WhenABoatCapturesInPlace_TakesTheEnemyWhereItStandsMovingNothingUsingItsDieOnceThisTurn()
     {
         // Arrange - Yellow's Horse on d4 ringed by Black's Boats on c3, e3, c5 and e5; two Boat dice
         GameState state = BlackToMove(
@@ -129,13 +129,13 @@ public sealed class ExecutionTest
         };
 
         // Act
-        Transition transition = this._rules.Apply(state, new ExecuteAction(Black, Cell(2, 2), Cell(3, 3)));
+        Transition transition = this._rules.Apply(state, new CaptureAction(Black, Cell(2, 2), Cell(3, 3)));
 
-        // Assert - executed, taken, gone from d4, the Boat still on c3, marked, one die left
+        // Assert - captured in place, taken, gone from d4, the Boat still on c3, marked, one die left
         GameState after = transition.State;
         Assert.Equal(
             (
-                (GameEvent)new PieceExecuted(Boat(10), Cell(2, 2), Horse, Cell(3, 3), Black),
+                (GameEvent)new PieceCapturedInPlace(Boat(10), Cell(2, 2), Horse, Cell(3, 3), Black),
                 Horse,
                 (Piece?)null,
                 (Piece?)Boat(10),
@@ -147,7 +147,7 @@ public sealed class ExecutionTest
                 transition.Events.OfType<PieceCaptured>().Single().Piece,
                 after.Position.PieceAt(Cell(3, 3)),
                 after.Position.PieceAt(Cell(2, 2)),
-                string.Join(',', after.Executioners.Select(id => id.Value)),
+                string.Join(',', after.InPlaceCaptors.Select(id => id.Value)),
                 string.Join(',', after.Dice)
             )
         );
@@ -158,7 +158,7 @@ public sealed class ExecutionTest
     [InlineData("edge", "30,31,32")]
     [InlineData("edge, one short", "")]
     [InlineData("boats", "")]
-    public void LegalActions_WhenElephantsHemInAnEnemyOrthogonally_OfferEachOfThemToExecuteIt(
+    public void LegalActions_WhenElephantsHemInAnEnemyOrthogonally_OfferEachOfThemToCaptureItInPlace(
         string ring,
         string expected
     )
@@ -192,12 +192,12 @@ public sealed class ExecutionTest
         };
 
         // Act
-        IEnumerable<ExecuteAction> executions = this._rules.LegalActions(state).OfType<ExecuteAction>();
+        IEnumerable<CaptureAction> captures = this._rules.LegalActions(state).OfType<CaptureAction>();
 
         // Assert
         Assert.Equal(
             expected,
-            string.Join(',', executions.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order())
+            string.Join(',', captures.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order())
         );
     }
 
@@ -209,7 +209,7 @@ public sealed class ExecutionTest
     [InlineData("two and pawns", true, "10,11")]
     [InlineData("one and pawns", true, "")]
     [InlineData("mixed", true, "")]
-    public void LegalActions_WhenBoatsHemOnEitherRing_OfferItsExecutionOnlyForAWholeRing(
+    public void LegalActions_WhenBoatsHemOnEitherRing_OfferItsCaptureInPlaceOnlyForAWholeRing(
         string ring,
         bool isClosedByAnyFriend,
         string expected
@@ -262,12 +262,12 @@ public sealed class ExecutionTest
         };
 
         // Act
-        IEnumerable<ExecuteAction> executions = rules.LegalActions(state).OfType<ExecuteAction>();
+        IEnumerable<CaptureAction> captures = rules.LegalActions(state).OfType<CaptureAction>();
 
         // Assert
         Assert.Equal(
             expected,
-            string.Join(',', executions.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order())
+            string.Join(',', captures.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order())
         );
     }
 
@@ -298,7 +298,7 @@ public sealed class ExecutionTest
                 ],
             }
         );
-        const string opening = "Execution: takes a surrounded enemy without moving. Surrounded: every diagonal "
+        const string opening = "Capture in place: takes a surrounded enemy without moving. Surrounded: every diagonal "
             + "neighbour, or every orthogonal one, is the board's edge or ";
 
         // Act
@@ -310,15 +310,16 @@ public sealed class ExecutionTest
             (expected, true),
             (
                 told[opening.Length..(opening.Length + expected.Length)],
-                told.EndsWith("Each piece executes once a turn at most.", StringComparison.Ordinal)
+                told.EndsWith("Each piece captures so once a turn at most.", StringComparison.Ordinal)
             )
         );
     }
 
     [Fact]
-    public void LegalActions_WhenNoKindExecutes_OfferNoExecution()
+    public void LegalActions_WhenNoKindCapturesInPlace_OfferNoCaptureInPlace()
     {
-        // Arrange - Chaturaji 2027's own rules, no kind executing; Yellow's Horse on d4 ringed by Black's Boats
+        // Arrange - Chaturaji 2027's own rules, no kind capturing in place; Yellow's Horse on d4 ringed by Black's
+        // Boats
         GameState state = BlackToMove(
             BoatDie,
             (Cell(3, 3), Horse),
@@ -335,11 +336,11 @@ public sealed class ExecutionTest
         IEnumerable<GameAction> actions = new Chaturaji2027Rules().LegalActions(state);
 
         // Assert
-        Assert.DoesNotContain(actions, action => action is ExecuteAction);
+        Assert.DoesNotContain(actions, action => action is CaptureAction);
     }
 
     [Fact]
-    public void Apply_WhenAnExecutionTakesTheEnemyTeamsLastRaja_EndsTheGame()
+    public void Apply_WhenACaptureInPlaceTakesTheEnemyTeamsLastRaja_EndsTheGame()
     {
         // Arrange - Yellow's Raja, its team's last, on d4, ringed by Black's Boats
         GameState placed = BlackToMove(
@@ -356,31 +357,31 @@ public sealed class ExecutionTest
         };
 
         // Act
-        Transition transition = this._rules.Apply(state, new ExecuteAction(Black, Cell(2, 2), Cell(3, 3)));
+        Transition transition = this._rules.Apply(state, new CaptureAction(Black, Cell(2, 2), Cell(3, 3)));
 
         // Assert
         Assert.NotNull(transition.State.Outcome);
     }
 
     [Fact]
-    public void Apply_WhenTheTurnPassesAfterAnExecution_LetsEveryPieceExecuteAgain()
+    public void Apply_WhenTheTurnPassesAfterACaptureInPlace_LetsEveryPieceCaptureSoAgain()
     {
-        // Arrange - a Boat has executed this turn, one Boat die left
+        // Arrange - a Boat has captured in place this turn, one Boat die left
         GameState state = BlackToMove(BoatDie, (Cell(2, 2), Boat(10))) with
         {
             Edition = Edition,
-            Executioners = [new PieceId(10)],
+            InPlaceCaptors = [new PieceId(10)],
         };
 
         // Act
         Transition transition = this._rules.Apply(state, new PassAction(Black));
 
         // Assert
-        Assert.Empty(transition.State.Executioners);
+        Assert.Empty(transition.State.InPlaceCaptors);
     }
 
     [Fact]
-    public void Apply_WhenAnExecutionIsTheOnlyUseOfTheDieLeft_KeepsTheTurn()
+    public void Apply_WhenACaptureInPlaceIsTheOnlyUseOfTheDieLeft_KeepsTheTurn()
     {
         // Arrange - Yellow's Horses on b1 and f1, each hemmed in by Black's Boats on a2 and c2, and e2 and g2, every
         // Boat's leap blocked by Black's Pawns on a4, c4, e4 and g4; two Boat dice
@@ -403,9 +404,9 @@ public sealed class ExecutionTest
         };
 
         // Act
-        Transition transition = this._rules.Apply(state, new ExecuteAction(Black, Cell(0, 1), Cell(1, 0)));
+        Transition transition = this._rules.Apply(state, new CaptureAction(Black, Cell(0, 1), Cell(1, 0)));
 
-        // Assert - Black still decides, with a die to execute the other Horse
+        // Assert - Black still decides, with a die to capture the other Horse
         Assert.Equal(
             (Black, $"{BoatDie}"),
             (transition.State.DecidingSeat!.Value, string.Join(',', transition.State.Dice))
@@ -416,10 +417,10 @@ public sealed class ExecutionTest
     [InlineData("boat", "diagonal neighbour is the board's edge or a Boat piece of your team, at least 2 of them.")]
     [InlineData("elephant", "orthogonal neighbour is the board's edge or an Elephant piece of your team.")]
     [InlineData("horse", "")]
-    public void GuideOf_WhenTheKindExecutes_TellsHowItsFamilyHemsAnEnemyIn(string kind, string expected)
+    public void GuideOf_WhenTheKindCapturesInPlace_TellsHowItsFamilyHemsAnEnemyIn(string kind, string expected)
     {
         // Arrange - the Boat hems in diagonally, two at least; the Elephant orthogonally; the Horse not at all
-        const string opening = "Execution: takes a surrounded enemy without moving. Surrounded: every ";
+        const string opening = "Capture in place: takes a surrounded enemy without moving. Surrounded: every ";
         const string closing = " One of those ";
 
         // Act

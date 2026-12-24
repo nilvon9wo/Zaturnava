@@ -1,6 +1,7 @@
 {
   "throneEntryBonus": 10,
   "rajaOnThroneBonus": 20,
+  "foreignThroneCaptureBonus": 10,
   "empireBonus": 10,
   "empireByCaptureBonus": 20,
   "empireByThroneCaptureBonus": 40,
