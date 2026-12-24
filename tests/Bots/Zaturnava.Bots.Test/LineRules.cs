@@ -107,6 +107,17 @@ internal sealed class LineRules(ImmutableList<GameAction> legalActions) : IRules
     /// <summary>The ally a petition asks to take its piece: none, so petitioning does nothing, unless set.</summary>
     public SeatId? Host { get; init; }
 
+    /// <summary>How long a piece may stand in an enemy's kingdom before defecting: none defects, unless set.</summary>
+    public int? DefectionTurns { get; init; }
+
+    /// <summary>The first cell of seat 1's kingdom, which runs from it to the line's end: cell 4, unless set.</summary>
+    public int EnemyKingdomFrom { get; init; } = 4;
+
+    public SeatId? DefectionHostOf([Required] GameState state, CellId cell, [Required] Piece piece) =>
+        this.DefectionTurns is not null && piece.Owner.Value % 2 == 0 && cell.Value >= this.EnemyKingdomFrom
+            ? Enemy
+            : null;
+
     public bool MayOffer([Required] GameState state) => false;
 
     public bool MayGoBack([Required] GameState state, [Required] Prisoner prisoner) => true;

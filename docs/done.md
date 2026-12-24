@@ -35,6 +35,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
   the team guards its cell (`Playable.Use.IsGuarded`: the user of Naresuan's, 2026-12-04, "a good move since his
   piece is well protected", still offered). Left, in the backlog: which leader, a throne within its reach, promotion
   to escape a hire, and reach lost by promoting.
+- **No piece let defect** (the user's report c41ee099, #738, game 81ff27f3: "Why did Yi Sun-sin let it's horse
+  defect? It had many chances to move the horse but ignored them!"). Green's Xiangqi Horse stood its 20 turns on 96, in
+  Yellow's kingdom, taking nothing, and Yellow took it in; no bot knew a piece's stay counted, and none of the Horse's
+  moves left the kingdom in one step. *Done*: the rules say how long a piece may stay and in whose kingdom a cell is
+  (`IRulesApplying.DefectionTurns`, `DefectionHostOf`); in the last quarter of a piece's stay a bot plays only its moves
+  out of that kingdom, or taking a piece, or, if none does, nearer the kingdom's edge (`Playable.Undefected`). Tests:
+  `ReportedBlundersTest.Of_WhenAPieceIsAboutToDefect_OffersOnlyMovesTakingItOut`,
+  `PlayableTest.Of_WhenAPieceStandsLongInAnEnemysKingdom_OffersOnlyMovesTakingItOutOnceItIsNearlyDue`.
 - **No promotion for an empty threat** (the user's report fa689c74, #710, game 55fd7ef0: "Yellow converted its
   rook to a dragon king too soon ... if he takes the green general, a guard will immediately recapture ... and the
   dragon king is worth more than the general"). The Dragon King would have attacked two enemy pieces and reached two

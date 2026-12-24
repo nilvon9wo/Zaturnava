@@ -517,6 +517,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     public string? TerrainOf([Required] GameState state) => this._variant.Terrain?.Invoke(state);
 
+    public int? DefectionTurns => this._variant.Defecting?.Turns;
+
+    public SeatId? DefectionHostOf([Required] GameState state, CellId cell, [Required] Piece piece) =>
+        this._variant.Defecting is null ? null : this.EnemyHostOf(state, cell, piece);
+
     /// <summary>The deciding seat's choices: while the armies are drafted, those of the draft.</summary>
     public ImmutableList<GameAction> LegalActions([Required] GameState state) =>
         (state.DecidingSeat, state.AwaitedDice, this.DraftingOf(state)) switch

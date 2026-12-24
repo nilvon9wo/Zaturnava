@@ -228,6 +228,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void Defection_WhenTheRulesetSaysNoOther_IsNeverCounted()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        (int? Turns, SeatId? Host) defection = DefectionOf(rules, OneSizeRules.State);
+
+        // Assert
+        Assert.Equal((null, null), defection);
+    }
+
+    [Fact]
     public void Deal_WhenTheRulesetSaysNoOther_DealsNothingAndLeavesTheGameAsItIs()
     {
         // Arrange
@@ -627,6 +640,13 @@ public sealed class RulesApplyingTest
     private static (int Lines, string? Terrain) BoardOf<TRules>(TRules rules, GameState state)
         where TRules : IRulesApplying =>
         (rules.LinesOf(state).Count, rules.TerrainOf(state));
+
+    private static (int? Turns, SeatId? Host) DefectionOf<TRules>(TRules rules, GameState state)
+        where TRules : IRulesApplying =>
+        (
+            rules.DefectionTurns,
+            rules.DefectionHostOf(state, new CellId(0), new Piece(new PieceId(1), new PieceKindId("p"), Seat))
+        );
 
     private static double MovesPerTurnOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>

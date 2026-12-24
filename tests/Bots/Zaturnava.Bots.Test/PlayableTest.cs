@@ -26,6 +26,50 @@ public sealed class PlayableTest
     private static readonly PromoteOwnAction Elephant = new(Black, Promoted, new PieceKindId("elephant"));
 
     [Theory]
+    [InlineData(4, 3, "5-3")]
+    [InlineData(4, 2, "5-3 5-6 0-1 pass")]
+    [InlineData(2, 3, "5-3")]
+    public void Of_WhenAPieceStandsLongInAnEnemysKingdom_OffersOnlyMovesTakingItOutOnceItIsNearlyDue(
+        int kingdomFrom,
+        int stayed,
+        string expected
+    )
+    {
+        // Arrange - the bot's Horse on 5, in the enemy's kingdom from 4 to the line's end (or from 2), its
+        // stay counted to 3 of the 4 turns it may stand there before it defects, or to 2; it may step out to 3, or
+        // deeper in to 6, or the Raja may step (the user's report c41ee099, #738)
+        ImmutableList<GameAction> legal =
+            [LineRules.Move(5, 3), LineRules.Move(5, 6), LineRules.Move(0, 1), new PassAction(LineRules.Seat)];
+        DecisionRequest request = LineRules.Request(
+            legal,
+            (0, LineRules.Raja, LineRules.Seat),
+            (5, LineRules.Horse, LineRules.Seat)
+        );
+        LineRules rules = new(legal) { DefectionTurns = 4, EnemyKingdomFrom = kingdomFrom };
+        request = request with
+        {
+            Rules = rules,
+            State = request.State with
+            {
+                EnemyKingdomStay = ImmutableDictionary<PieceId, KingdomStay>.Empty
+                    .Add(new PieceId(1), new KingdomStay(LineRules.Enemy, stayed)),
+            },
+        };
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert - out in a step, if it may be; else nearer the kingdom's edge; else as any other time
+        Assert.Equal(
+            expected,
+            string.Join(
+                " ",
+                playable.Select(action => action is MoveAction move ? $"{move.From.Value}-{move.To.Value}" : "pass")
+            )
+        );
+    }
+
+    [Theory]
     [InlineData(-1, true)]
     [InlineData(2, true)]
     [InlineData(1, false)]

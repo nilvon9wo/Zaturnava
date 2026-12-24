@@ -45,6 +45,30 @@ public sealed class DefectionTest
     );
 
     [Theory]
+    [InlineData(true, 56, Turns, 1)]
+    [InlineData(true, 28, Turns, null)]
+    [InlineData(false, 56, null, null)]
+    public void DefectionTurnsAndHostOf_WhenPiecesMayDefectOrNot_SayHowLongAndInWhoseKingdom(
+        bool mayDefect,
+        int cell,
+        int? turns,
+        int? host
+    )
+    {
+        // Arrange - Black's Boat in Yellow's kingdom, or in no one's; under rules that let it defect, or Standard's
+        Chaturaji2027Rules rules = mayDefect ? this._rules : new Chaturaji2027Rules();
+        GameState state = this.BlackDeciding(InYellows, Chaturaji2027Pieces.Boat, Yellow, 0);
+        Piece boat = state.Position.PieceAt(InYellows)!;
+
+        // Act
+        (int? Turns, SeatId? Host) defection =
+            (rules.DefectionTurns, rules.DefectionHostOf(state, new CellId(cell), boat));
+
+        // Assert
+        Assert.Equal((turns, host is { } seat ? new SeatId(seat) : null), defection);
+    }
+
+    [Theory]
     [InlineData("boat", 56, 1, Turns - 1)]
     [InlineData("boat", 7, 1, 1)]
     [InlineData("boat", 63, 1, 0)]
