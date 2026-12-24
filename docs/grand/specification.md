@@ -355,6 +355,14 @@ on, with what follows in place of the Raja-and-dice parts.
 - **Stated.** A player whose own leaders sit on all four thrones at once wins a bonus of **60**
   points, once for each set of leaders that does it: not again for walking the same leaders off
   and back on.
+  *(Stated 2026-12-23)* The bonus is a team's, and comes in milestones: "having leaders on
+  multiple thrones is rare enough that I think we shouldn't just award a bonus for getting all four
+  thrones, but even for achieving the milestones of two and three", the amounts left to the
+  program. *(Proposed)* A team whose leaders sit on two thrones at once, one at least an
+  enemy's, scores **20**; on three, **40**; on all four, **60**, as stated. Its own two thrones
+  alone, where leaders may start, earn nothing. Each milestone is scored once for each set of
+  leaders that reaches it, to the player whose leader's move reached it, and a team that reaches
+  three having scored two scores the 40 as well.
 - **Stated — a piece's own promotion.** A piece that meets its own promotion condition (a Shogi
   piece in the far three ranks, a Makruk Pawn on the sixth rank, a Western Pawn on the last rank)
   is promoted free. *(Stated 2026-11-06)* Here the Makruk Pawn's sixth rank is any enemy kingdom

@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.Json;
 using Net.NowhereAtAll.Zaturnava.Application.Scenarios;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -119,6 +121,112 @@ public sealed class ReportedBlundersTest
         // Assert
         Assert.Contains(playable, action => action is PromoteOwnAction { Cell.Value: 128 });
     }
+
+    [Theory]
+    [InlineData(129)]
+    [InlineData(121)]
+    public void Of_WhenAPromotionWouldGiveATeamLedAlreadyASecondLeader_WaitsWithIt(int cell)
+    {
+        // Arrange - the user's large game 6db8d9d9 of 2026-12-23 (reports 291081f4 and 0a86cef7, #787 and #790):
+        // Yi Sun-sin, Green, made its Guard on 129 a Silver General while the user's Black had its leader, and later,
+        // regent of Black, Black's Knight on 121 a Gold General: "Green is still prematuraly promoting guards to silver
+        // generals, breaking coordination between pieces"; "Again, green prematurally promoted a fucking general"
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "6db8d9d9.json",
+            (_, _, action) => action.Kind.StartsWith("promote", StringComparison.Ordinal)
+                && action.Arguments["actor"] == "2"
+                && action.Arguments["cell"] == cell.ToString(CultureInfo.InvariantCulture),
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert - it could promote, and does not, something else left it
+        Assert.Equal(
+            (true, false, true),
+            (
+                request.LegalActions.Any(action => action is PromotionAction promotion && promotion.Cell.Value == cell),
+                playable.Any(action => action is PromotionAction promotion && promotion.Cell.Value == cell),
+                playable.Count > 0
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("its ally's leader attacked")]
+    [InlineData("it would attack an enemy")]
+    [InlineData("its army has little to share")]
+    public void SplitsCommand_WhenASecondLeaderWouldBeOfUse_DoesNotHoldThePromotionBack(string why)
+    {
+        // Arrange - the same position (#787), changed so the second leader is worth having (the user, 2026-12-23: "it
+        // isn't ALWAYS bad for a player to have multiple leaders"): Black's Gold General on 0 attacked, a replacement
+        // ready; an enemy piece where the Silver General would attack it, it attacked by none; or Green left two other
+        // pieces to share
+        SeatId green = new(2);
+        SeatId red = new(1);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "6db8d9d9.json",
+            (_, _, action) => action.Kind == "promote-own"
+                && action.Arguments["actor"] == "2"
+                && action.Arguments["cell"] == "129",
+            isFirst: true
+        );
+        PromotionAction promotion = rules.LegalActions(state).OfType<PromotionAction>().First(p => p.Cell.Value == 129);
+        ImmutableList<Piece> reds = [.. state.Position.Occupants.Values.Where(piece => piece.Owner == red)];
+        IEnumerable<GameState> placed = Enumerable.Range(0, 144)
+            .Select(cell => new CellId(cell))
+            .Where(cell => state.Position.PieceAt(cell) is null)
+            .SelectMany(cell => reds.Select(piece => state with
+            {
+                Position = state.Position.Place(cell, piece with { Id = new PieceId(990) }),
+            }));
+        GameState changed = why switch
+        {
+            "its ally's leader attacked" => placed.First(each => IsAttackedBy(rules, each, red, 0)),
+            "it would attack an enemy" => placed.First(each => IsSafeAttacker(rules, each, promotion, green)),
+            _ => state with { Position = new Position(WithTwoOthers(state, green)) },
+        };
+        DecisionRequest request = new(rules, changed, green, rules.LegalActions(changed));
+        DecisionRequest unchanged = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        bool splits = Playable.SplitsCommand(request, promotion);
+
+        // Assert - as it does unchanged
+        Assert.Equal((true, false), (Playable.SplitsCommand(unchanged, promotion), splits));
+    }
+
+    /// <summary>Whether the piece placed, numbered 990, of <paramref name="seat"/>, attacks the cell.</summary>
+    private static bool IsAttackedBy(IRulesApplying rules, GameState state, SeatId seat, int cell) =>
+        rules.AttacksOf(state, seat).Any(attack => attack.Attacker.Id.Value == 990 && attack.Target.Value == cell);
+
+    /// <summary>
+    /// Whether the piece promoted then attacks the piece placed, numbered 990, attacked itself by no enemy.
+    /// </summary>
+    private static bool IsSafeAttacker(IRulesApplying rules, GameState state, PromotionAction promotion, SeatId seat)
+    {
+        GameState after = rules.ApplyLegal(state, promotion).State;
+        IEnumerable<Attack> theirs = after.Seats
+            .Where(each => !after.Teams.AreAllied(each.Id, seat))
+            .SelectMany(each => rules.AttacksOf(after, each.Id));
+        return rules.AttacksOf(after, seat).Any(attack => attack.From == promotion.Cell
+                && after.Position.PieceAt(attack.Target)?.Id.Value == 990
+            )
+            && theirs.All(attack => attack.Target != promotion.Cell);
+    }
+
+    /// <summary>The board with <paramref name="seat"/> left its piece on 129 and two others.</summary>
+    private static ImmutableDictionary<CellId, Piece> WithTwoOthers(GameState state, SeatId seat) =>
+        state.Position.Occupants
+            .Where(occupant => occupant.Value.Owner != seat || occupant.Key.Value == 129)
+            .Concat(state.Position.Occupants
+                .Where(occupant => occupant.Value.Owner == seat && occupant.Key.Value != 129)
+                .Take(2)
+            )
+            .ToImmutableDictionary();
 
     [Fact]
     public void Of_WhenAPromotedPieceWouldReachFurtherAndBeNoMoreExposed_OffersThePromotion()

@@ -44,7 +44,8 @@ internal static class Playable
     /// (<see cref="FreesForTheOccupier"/>), nor one of no use (<see cref="EscapeUseOf"/>),
     /// unless nothing else is left (the user, of the Boat let escape into the corner in cc0c5f71, 2026-12-05:
     /// "escaping the boat was entirely useless and just gave the enemy points"; "there is nothing for it to do except
-    /// sit in a corner waiting to be taken"), nor a capture that trades down (<see cref="TradesDown"/>).
+    /// sit in a corner waiting to be taken"), nor one that gives the team a second leader
+    /// (<see cref="SplitsCommand"/>), nor a capture that trades down (<see cref="TradesDown"/>).
     /// </summary>
     private static ImmutableList<GameAction> Kept(DecisionRequest request, ImmutableList<GameAction> playable)
     {
@@ -52,6 +53,7 @@ internal static class Playable
         [
             .. playable.Where(action => !FreesForTheOccupier(request, action)
                 && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
+                && !SplitsCommand(request, action)
             ),
         ];
         ImmutableList<GameAction> kept = [.. useful.Where(action => !TradesDown(request, action))];
@@ -63,6 +65,74 @@ internal static class Playable
             _ => kept,
         };
     }
+
+    /// <summary>
+    /// Whether the action, a promotion or an escape, gives an army of the bot's team with no leader on the board a
+    /// leader while another army of the team has one there: a leaderless army is its ally's to command (rules.md
+    /// §6.1b), so one leader moves the whole team as one, every army's turn its; a leader of its own takes the army
+    /// back, and the team plays as two. A leader more in an army led already changes no one's command (the user,
+    /// 2026-12-23, reports 291081f4 and 0a86cef7, #787 and #790: Yi Sun-sin, Green, made its Guard a Silver General
+    /// while the user's Black had its leader, and, regent of Black, Black's Knight a Gold General: "Green is still
+    /// prematuraly promoting guards to silver generals, breaking coordination between pieces"; "Intelligent bots
+    /// _really_ need to take advantage of the improved coordination and tempo which comes with having only one
+    /// leader on the team"). A team with no leader on the board still makes one (the user of Naresuan's, 2026-12-04:
+    /// "This also gave him the ability to use my pieces"). A rule of thumb, not a law (the user, 2026-12-23: "it isn't
+    /// ALWAYS bad for a player to have multiple leaders"), so the leader is made after all, Proposed, when every leader
+    /// the team has is attacked ("If the other player is just about to lose it's leader, it might be good to have a
+    /// replacement ready"); when it then attacks an enemy piece, attacked itself by none ("You might want another
+    /// leader because you can attack and hopefully capture"); or when its army has little to share, no more than
+    /// <see cref="LittleToShare"/> other pieces ("If a player doesn't have (m)any pieces to share ... it may not make
+    /// a difference whether the player has a leader").
+    /// </summary>
+    internal static bool SplitsCommand(DecisionRequest request, GameAction action)
+    {
+        if (action is not (PromotionAction or EscapeAction))
+        {
+            return false;
+        }
+
+        ImmutableHashSet<SeatId> led = LedOf(request, request.State);
+        GameState after = request.Rules.ApplyLegal(request.State, action).State;
+        if (led.IsEmpty || LedOf(request, after).IsSubsetOf(led))
+        {
+            return false;
+        }
+
+        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, request.State, isAllied: false);
+        bool isEndangered = request.State.Position.Occupants
+            .Where(occupant => led.Contains(occupant.Value.Owner) && request.Rules.IsLeader(occupant.Value.Kind))
+            .All(occupant => theirs[occupant.Key].Any());
+        return !isEndangered && !IsLeaderOfUse(request, after, led);
+    }
+
+    /// <summary>
+    /// Whether the leader the action puts on the board, in an army <paramref name="led"/> does not hold, then attacks
+    /// an enemy piece, attacked itself by none, or leads an army with little to share (<see cref="SplitsCommand"/>).
+    /// </summary>
+    private static bool IsLeaderOfUse(DecisionRequest request, GameState after, ImmutableHashSet<SeatId> led)
+    {
+        KeyValuePair<CellId, Piece> leader = after.Position.Occupants.First(occupant =>
+            !led.Contains(occupant.Value.Owner)
+            && after.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+            && request.Rules.IsLeader(occupant.Value.Kind)
+        );
+        bool isSafe = !Careful.AttacksBy(request, after, isAllied: false)[leader.Key].Any();
+        bool attacks = Careful.AttacksBy(request, after, isAllied: true)
+            .Any(target => target.Any(attack => attack.From == leader.Key)
+                && after.Position.PieceAt(target.Key) is { } piece
+                && !after.Teams.AreAllied(piece.Owner, request.Seat)
+            );
+        int shared = after.Position.Occupants.Values
+            .Count(piece => piece.Owner == leader.Value.Owner && piece.Id != leader.Value.Id);
+        return (isSafe && attacks) || shared <= LittleToShare;
+    }
+
+    /// <summary>
+    /// The most pieces besides its leader an army has to share and still has little (<see cref="SplitsCommand"/>),
+    /// Proposed: counted, not weighed, a leader alone worth about as much as ten pawns (the user's report 0a86cef7,
+    /// 2026-12-23: Black's Knight made a Gold General, worth 63 to keep, Black's ten other pieces 52).
+    /// </summary>
+    private const int LittleToShare = 2;
 
     /// <summary>
     /// Whether passing, all the bot has left but trading down, ends the game with its team not among the winners (the
@@ -301,8 +371,9 @@ internal static class Playable
         /// Whether the promotion is worth making now, for what the piece would do, not what it would be worth: never
         /// if it costs the bot an army it may move now (a leader made for an ally whose army the bot commands while
         /// it has none, rules.md §6.1b); if it wins the bot command of another army, as regency over a leaderless
-        /// ally; else if, no enemy attacking it, no dearer target, it gives an army of the team back its leader, or
-        /// then attacks an enemy piece, a weapon, or reaches further, as a piece that may then leave its palace.
+        /// ally; else if, no enemy attacking it, no dearer target, it then attacks an enemy piece, a weapon, or reaches
+        /// further, as a piece that may then leave its palace. An army's leader given back is no reason by itself: it
+        /// splits a team led already (<see cref="SplitsCommand"/>, dropped before), and a team's first wins command.
         /// Otherwise the bot waits for the right time, if it ever comes (the user's report of 2026-12-04: Naresuan,
         /// commanding the user's leaderless army, promoted the user's guard on its exposed throne to Silver General,
         /// which "immediately broke N's ability to coordinate our pieces": "A piece is not worth more just by
@@ -313,7 +384,7 @@ internal static class Playable
         /// </summary>
         public bool IsTimely =>
             !this.LosesCommand
-            && (this.Won > 0 || (!this.IsAttacked && this.Leaders + this.Enemies + this.Further > 0));
+            && (this.Won > 0 || (!this.IsAttacked && this.Enemies + this.Further > 0));
 
         /// <summary>
         /// How the promotion ranks among a piece's others, most use first: keeping command, then winning it, then not
