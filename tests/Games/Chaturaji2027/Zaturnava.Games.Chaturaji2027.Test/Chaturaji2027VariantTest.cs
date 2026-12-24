@@ -432,6 +432,39 @@ public sealed class Chaturaji2027VariantTest
         );
     }
 
+    [Fact]
+    public void Families_WhenTheVariantTellsWhereSomeKindsComeFrom_AreThoseGamesAlone()
+    {
+        // Arrange - a Raja from Chaturanga, a Horse from Xiangqi that Janggi plays too, the other kinds told nothing
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Fenced with
+            {
+                Guides = ImmutableDictionary<PieceKindId, PieceGuide>.Empty
+                    .Add(
+                        Chaturaji2027Pieces.Raja,
+                        new PieceGuide(Chaturaji2027Pieces.Kinds[Chaturaji2027Pieces.Raja]) { Origin = "Chaturanga" }
+                    )
+                    .Add(
+                        Chaturaji2027Pieces.Horse,
+                        new PieceGuide(Chaturaji2027Pieces.Kinds[Chaturaji2027Pieces.Horse])
+                        {
+                            Origin = "Xiangqi",
+                            AlsoIn = ["Janggi"],
+                        }
+                    ),
+            }
+        );
+
+        // Act
+        ImmutableHashSet<string> families = rules.Families;
+
+        // Assert
+        Assert.Equal(["Chaturanga", "Janggi", "Xiangqi"], families.Order(StringComparer.Ordinal));
+    }
+
     [Theory]
     [InlineData(1, "Ships")]
     [InlineData(2, "Horse")]

@@ -31,6 +31,9 @@ public class ZaturnavaServer : WebApplicationFactory<Program>
     /// <summary>An elephant, so often hemmed in that the turn passes.</summary>
     public const int DieValue = 3;
 
+    /// <summary>A day between looks for games waiting on a bot: none, in the life of a test.</summary>
+    private const string NoSweep = "86400";
+
     /// <summary>Seat 0 open for a person, the others played by the random bot.</summary>
     public static readonly ImmutableList<string?> OneOpenSeat = [null, Random, Random, Random];
 
@@ -41,8 +44,10 @@ public class ZaturnavaServer : WebApplicationFactory<Program>
     /// The dice loaded; the hosted MCP server's tools calling this server in the test process; games kept in memory,
     /// not in the file local play keeps them in; and no service to sign in with, whatever this machine's user
     /// secrets set up, so that a test sees only what it sets up itself; the bots not playing each other to be
-    /// rated, unless a test turns that on; and no hourly limit on new games that the tests, all from one address,
-    /// could reach between them.
+    /// rated, unless a test turns that on; no bots playing on in the background the games a test left waiting, so
+    /// that a test sees only the play it asks for (the user, 2026-12-24: tests should not depend on anything they do
+    /// not set up), unless a test turns that on (<see cref="QuickBotSweepServer"/>); and no hourly limit on new games
+    /// that the tests, all from one address, could reach between them.
     /// </summary>
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         SignInServices.Known
@@ -52,6 +57,7 @@ public class ZaturnavaServer : WebApplicationFactory<Program>
                 builder
                     .UseSetting(GameStorage.ProviderKey, GameStorage.InMemory)
                     .UseSetting(ZaturnavaServices.BotRatingOnKey, "false")
+                    .UseSetting(ZaturnavaServices.BotSweepKey, NoSweep)
                     .UseSetting(RequestLimits.GamesPerHourKey, "100000"),
                 (configured, provider) =>
                     configured.UseSetting(

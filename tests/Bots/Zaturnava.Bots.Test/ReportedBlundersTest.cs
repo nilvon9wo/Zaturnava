@@ -123,6 +123,41 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public void Of_WhenAPieceIsAboutToDefect_OffersOnlyMovesTakingItOut()
+    {
+        // Arrange - the user's report c41ee099, #738, game 81ff27f3: "Why did Yi Sun-sin let it's horse defect? It
+        // had many chances to move the horse but ignored them!" - Green's Xiangqi Horse stood its 20 turns on 96, in
+        // Yellow's kingdom, taking nothing, never a move out in one step, and Yellow took it in; here, the first
+        // time Green could move it in the last quarter of its stay
+        SeatId green = new(2);
+        PieceId horse = new(38);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "81ff27f3.json",
+            (rules, state, _) => state.DecidingSeat == green
+                && state.EnemyKingdomStay.GetValueOrDefault(horse) is { } stay
+                && stay.Turns >= rules.DefectionTurns!.Value * 3 / 4
+                && rules.LegalActions(state).OfType<MoveAction>()
+                    .Any(move => state.Position.PieceAt(move.From)?.Id == horse),
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert - the Horse's moves, and none that only waits: no pass, no roll, no other piece's quiet move
+        Assert.Contains(
+            playable,
+            action => action is MoveAction move && state.Position.PieceAt(move.From)?.Id == horse
+        );
+        Assert.All(playable, action => Assert.True(
+            action is MoveAction move
+                && (state.Position.PieceAt(move.From)?.Id == horse || state.Position.PieceAt(move.To) is not null
+                    || Careful.AttacksBy(request, state, isAllied: false)[move.From].Any())
+        ));
+    }
+
+    [Fact]
     public void Of_WhenARookCouldBecomeADragonKingOnlyToThreatenAGuardedGeneral_WaitsWithIt()
     {
         // Arrange - the user's report fa689c74, #710, game 55fd7ef0: Yellow made its Rook on 138 a Dragon King, which

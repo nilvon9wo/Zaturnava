@@ -19,6 +19,12 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 internal static class Playable
 {
     /// <summary>
+    /// The share of the turns a piece may stand in an enemy's kingdom, before it would defect, that a bot's piece
+    /// is moved out in: the last quarter, five turns of Grand Legions' twenty.
+    /// </summary>
+    private const int DefectionWarning = 4;
+
+    /// <summary>
     /// What the bot may choose; a promotion out of its time too, unless <paramref name="isThoughtful"/>: Midas,
     /// greedy, and Random promote whenever they may.
     /// </summary>
@@ -52,7 +58,7 @@ internal static class Playable
     {
         ImmutableList<GameAction> useful =
         [
-            .. Unrolled(request, Unmasked(request, playable)).Where(action =>
+            .. Undefected(request, Unrolled(request, Unmasked(request, playable))).Where(action =>
                 !FreesForTheOccupier(request, action)
                 && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
                 && !SplitsCommand(request, action)
@@ -142,6 +148,90 @@ internal static class Playable
                 );
             });
         return isSaved ? [.. playable.Where(action => action is not RollAction)] : playable;
+    }
+
+    /// <summary>
+    /// <paramref name="playable"/>, but only the moves that save a piece of the bot's from defecting, once it has stood
+    /// in an enemy's kingdom for all but a <see cref="DefectionWarning"/> of the turns it may: out of that kingdom, or
+    /// taking a piece; or, if none does, nearer the kingdom's edge (<see cref="StepsOut"/>), as a piece deep in it may
+    /// need several moves to leave (the user's report c41ee099, #738, game 81ff27f3, 2026-12-22: "Why did Yi Sun-sin
+    /// let it's horse defect? It had many chances to move the horse but ignored them!"; its Xiangqi Horse, on 96, never
+    /// had a move out in one step). Kept too, for the bot to weigh, a capture of a piece worth more than the dearest
+    /// due to defect, and a move of a piece of its own, attacked, worth more: a Pawn let defect may cost less than a
+    /// Rook lost or left untaken.
+    /// </summary>
+    private static ImmutableList<GameAction> Undefected(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        if (request.Rules.DefectionTurns is not { } turns)
+        {
+            return playable;
+        }
+
+        GameState state = request.State;
+        ImmutableDictionary<PieceId, SeatId> due = state.Position.Occupants
+            .Where(occupant => occupant.Value.Owner == request.Seat
+                && state.EnemyKingdomStay.GetValueOrDefault(occupant.Value.Id) is { } stay
+                && stay.Turns >= turns - (turns / DefectionWarning)
+                && request.Rules.DefectionHostOf(state, occupant.Key, occupant.Value) == stay.Host
+            )
+            .ToImmutableDictionary(
+                occupant => occupant.Value.Id,
+                occupant => state.EnemyKingdomStay[occupant.Value.Id].Host
+            );
+        ImmutableList<(MoveAction Move, int Before, int After)> moves =
+        [
+            .. playable.OfType<MoveAction>()
+                .Where(move => state.Position.PieceAt(move.From) is { } piece && due.ContainsKey(piece.Id))
+                .Select(move =>
+                {
+                    Piece piece = state.Position.PieceAt(move.From)!;
+                    SeatId host = due[piece.Id];
+                    return (
+                        move,
+                        StepsOut(request, piece, host, move.From),
+                        move.Captures ? 0 : StepsOut(request, piece, host, move.To)
+                    );
+                }),
+        ];
+        ImmutableList<GameAction> leaving = [.. moves.Where(each => each.After == 0).Select(each => each.Move)];
+        ImmutableList<GameAction> nearer = [.. moves.Where(each => each.After < each.Before).Select(each => each.Move)];
+        ImmutableList<GameAction> saving = leaving.IsEmpty ? nearer : leaving;
+        if (saving.IsEmpty)
+        {
+            return playable;
+        }
+
+        // what is at stake elsewhere: a capture of more than the dearest piece due to defect, or a piece of the bot's,
+        // attacked, worth more, moved; either is left to the bot to weigh (the user, 2026-12-24: "it might be better to
+        // let a pawn defect than to allow some other piece to capture all your pieces or miss the opportunity to
+        // capture a rook")
+        int dueWorth = state.Position.Occupants.Values
+            .Where(piece => due.ContainsKey(piece.Id))
+            .Max(piece => request.Rules.KeepingWorthOf(piece.Kind));
+        ILookup<CellId, Attack> threats = Careful.AttacksBy(request, state, isAllied: false);
+        bool IsWorthMore(GameAction action) =>
+            action is MoveAction move
+            && state.Position.PieceAt(move.From) is { } mover
+            && !due.ContainsKey(mover.Id)
+            && ((state.Position.PieceAt(move.To) is { } taken
+                    && !state.Teams.AreAllied(taken.Owner, request.Seat)
+                    && request.Rules.KeepingWorthOf(taken.Kind) > dueWorth)
+                || (threats[move.From].Any() && request.Rules.KeepingWorthOf(mover.Kind) > dueWorth));
+        return [.. playable.Where(action => saving.Contains(action) || IsWorthMore(action))];
+    }
+
+    /// <summary>
+    /// How many king's steps <paramref name="piece"/> on <paramref name="cell"/> stands from the nearest cell out of
+    /// <paramref name="host"/>'s kingdom, as it counts toward defecting; none, if it is out already.
+    /// </summary>
+    private static int StepsOut(DecisionRequest request, Piece piece, SeatId host, CellId cell)
+    {
+        ICellNavigating board = request.Rules.Topology;
+        CellLayout from = board.LayoutOf(cell);
+        return board.Cells
+            .Where(other => request.Rules.DefectionHostOf(request.State, other, piece) != host)
+            .Select(board.LayoutOf)
+            .Min(to => (int)Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y)));
     }
 
     /// <summary>

@@ -92,19 +92,11 @@ public sealed class FamilyBot : IBotPlaying
     public bool Knows([Required] IRulesApplying rules) => rules.IsDraftable && FamiliesOf(rules).Contains(this._family);
 
     /// <summary>
-    /// The families of the ruleset's pieces, found once for each ruleset: a piece's guide draws its moves, too slow to
-    /// ask of every piece each time the bots are listed.
+    /// The families of the ruleset's pieces (<see cref="IRulesApplying.Families"/>), found once for each ruleset, as
+    /// every listing of the bots asks it of every ruleset.
     /// </summary>
     private static ImmutableHashSet<string> FamiliesOf(IRulesApplying rules) =>
-        Found.GetValue(
-            rules,
-            each =>
-            [
-                .. each.Kinds.Select(each.GuideOf)
-                    .SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin))
-                    .OfType<string>(),
-            ]
-        );
+        Found.GetValue(rules, each => each.Families);
 
     private static readonly ConditionalWeakTable<IRulesApplying, ImmutableHashSet<string>> Found = [];
 

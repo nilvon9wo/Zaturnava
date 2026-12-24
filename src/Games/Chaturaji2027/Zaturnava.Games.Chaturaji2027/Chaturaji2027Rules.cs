@@ -517,6 +517,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     public string? TerrainOf([Required] GameState state) => this._variant.Terrain?.Invoke(state);
 
+    public int? DefectionTurns => this._variant.Defecting?.Turns;
+
+    public SeatId? DefectionHostOf([Required] GameState state, CellId cell, [Required] Piece piece) =>
+        this._variant.Defecting is null ? null : this.EnemyHostOf(state, cell, piece);
+
     /// <summary>The deciding seat's choices: while the armies are drafted, those of the draft.</summary>
     public ImmutableList<GameAction> LegalActions([Required] GameState state) =>
         (state.DecidingSeat, state.AwaitedDice, this.DraftingOf(state)) switch
@@ -799,6 +804,19 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public ImmutableList<PieceKindId> Kinds => [.. this._variant.Kinds.Keys.OrderBy(kind => kind.Value)];
 
     public PieceMark? MarkOf(PieceKindId kind) => this._variant.Marks.GetValueOrDefault(kind);
+
+    /// <summary>
+    /// The games its pieces come from, as the variant tells them: <see cref="GuideOf"/> draws each piece's moves
+    /// besides, which no family needs (a test server spent three and a half seconds listing its bots, every server in
+    /// the test process anew, and the server tests timed out, 2026-12-24).
+    /// </summary>
+    public ImmutableHashSet<string> Families =>
+    [
+        .. this.Kinds.Select(kind => this._variant.Guides.GetValueOrDefault(kind))
+            .OfType<PieceGuide>()
+            .SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin))
+            .OfType<string>(),
+    ];
 
     /// <summary>
     /// How a piece of <paramref name="kind"/> moves, drawn as well (<see cref="MoveDiagrams"/>), and its class and
@@ -2235,7 +2253,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         SeatId? regent = passed.Resigned.Contains(next)
             ? this._control.RegentsFor(passed, next).Cast<SeatId?>().FirstOrDefault()
             : null;
-        Transition handed = new(passed, transition.Events.Add(new TurnPassed(current, next)));
+        Transition handed = new(
+            passed,
+            transition.Events.AddRange(this.DefectionWarnings(passed, current)).Add(new TurnPassed(current, next))
+        );
         return this.DefectionAsked(
             regent is { } ally
                 ? HandedToRegent(passed, new HandOverAction(next, ally)) with
@@ -2246,6 +2267,31 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             current
         );
     }
+
+    /// <summary>
+    /// A warning for each piece of <paramref name="ended"/>'s whose stay in an enemy's kingdom has just come to a
+    /// quarter of the turns it may last (two, at the fewest), or to its last: told twice a stay, not every turn
+    /// (<see cref="DefectionWarned"/>). None, unless the rules let pieces defect.
+    /// </summary>
+    private ImmutableList<GameEvent> DefectionWarnings(GameState passed, SeatId ended) =>
+        this._variant.Defecting is { } defecting
+            ?
+            [
+                .. passed.Position.Occupants
+                    .Where(occupant => occupant.Value.Owner == ended)
+                    .Select(occupant => (occupant, Stay: passed.EnemyKingdomStay.GetValueOrDefault(occupant.Value.Id)))
+                    .Where(each => each.Stay is { } stay
+                        && defecting.Turns - stay.Turns is var left
+                        && (left == 1 || left == Math.Max(2, defecting.Turns / 4))
+                    )
+                    .Select(each => new DefectionWarned(
+                        each.occupant.Value,
+                        each.occupant.Key,
+                        each.Stay!.Host,
+                        defecting.Turns - each.Stay.Turns
+                    )),
+            ]
+            : [];
 
     /// <summary>
     /// Each piece, leaders too, in an enemy's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there

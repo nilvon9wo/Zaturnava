@@ -8,6 +8,19 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-24
 
+- **Server tests that time out** (the user, 2026-12-24: "This sounds like some tests may be defective by design.
+  Except perhaps some critical e2e tests, I don't think tests should need to rely on external servers"). None did:
+  each test class hosts the server in the test process. Why they timed out, five or six of them on every full run
+  since 2026-12-23, and the Windows CI job with them: listing the bots asked every ruleset which games its pieces
+  come from, which the family bots found by drawing every piece's moves, once for each ruleset, but each test server
+  holds rulesets of its own, so each spent three and a half seconds on it, some forty of them at once as the run
+  began, and simple requests waited past the client's hundred seconds. *Done*: a ruleset tells its pieces' games from
+  their guides, without drawing (`IRulesApplying.Families`); a test server's first catalogue took a quarter of a
+  second, not five, and the server tests 45 s, not two and a half minutes. And the test servers play no bots in the
+  background unless a test asks (`ZaturnavaServer`). Tests:
+  `RulesApplyingTest.Families_WhenTheRulesetSaysNoOther_AreThoseItsGuidesTell`,
+  `Chaturaji2027VariantTest.Families_WhenTheVariantTellsWhereSomeKindsComeFrom_AreThoseGamesAlone`, and, on the real
+  catalogue, `GrandLegionsRulesTest.Families_WhenOfEachQuickGame_AreThoseItsDrawnGuidesTell`.
 - **A chain of jumps drawn as the piece jumps** (the user's report e042adc7, #786: the Turkish Man's card "seems
   sometimes to illustrate checker or draught pieces taking orthagonally instead of diagonally"; 2026-12-24: the
   Turkish pieces' diagrams showed them "capturing diagonally", and "We REALLY need to ensure the illustration,
@@ -35,6 +48,20 @@ only in part, what is left is in the backlog, and its history here. The playtest
   the team guards its cell (`Playable.Use.IsGuarded`: the user of Naresuan's, 2026-12-04, "a good move since his
   piece is well protected", still offered). Left, in the backlog: which leader, a throne within its reach, promotion
   to escape a hire, and reach lost by promoting.
+- **No piece let defect** (the user's report c41ee099, #738, game 81ff27f3: "Why did Yi Sun-sin let it's horse
+  defect? It had many chances to move the horse but ignored them!"). Green's Xiangqi Horse stood its 20 turns on 96, in
+  Yellow's kingdom, taking nothing, and Yellow took it in; no bot knew a piece's stay counted, and none of the Horse's
+  moves left the kingdom in one step. *Done*: the rules say how long a piece may stay and in whose kingdom a cell is
+  (`IRulesApplying.DefectionTurns`, `DefectionHostOf`); in the last quarter of a piece's stay a bot plays its moves
+  out of that kingdom, or taking a piece, or, if none does, nearer the kingdom's edge (`Playable.Undefected`); but
+  weighed among them, as more may be at stake (the user, 2026-12-24: "it might be better to let a pawn defect than to
+  allow some other piece to capture all your pieces or miss the opportunity to capture a rook"), any capture of a
+  piece worth more than the one due to defect, and any move of a piece of its own, attacked, worth more. And the log
+  warns, twice a stay, not every turn (the user, 2026-12-24: "the log should also include warning when pieces might
+  defect soon, but don't spam the log"): when a quarter of the turns are left (two, at the fewest), and on the last
+  (`DefectionWarned`). Tests, besides `DefectionTest` and `GameLogTest`:
+  `ReportedBlundersTest.Of_WhenAPieceIsAboutToDefect_OffersOnlyMovesTakingItOut`,
+  `PlayableTest.Of_WhenAPieceStandsLongInAnEnemysKingdom_OffersMovesTakingItOutOnceItIsNearlyDueUnlessMoreIsAtStake`.
 - **No promotion for an empty threat** (the user's report fa689c74, #710, game 55fd7ef0: "Yellow converted its
   rook to a dragon king too soon ... if he takes the green general, a guard will immediately recapture ... and the
   dragon king is worth more than the general"). The Dragon King would have attacked two enemy pieces and reached two

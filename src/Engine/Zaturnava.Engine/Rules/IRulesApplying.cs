@@ -211,6 +211,19 @@ public interface IRulesApplying
     /// </summary>
     string? TerrainOf([Required] GameState state) => null;
 
+    /// <summary>
+    /// How many of its own army's turns in a row a piece may end in one enemy's kingdom, taking nothing, before it may
+    /// defect to that enemy (<see cref="GameState.EnemyKingdomStay"/>); null, unless the ruleset lets pieces defect.
+    /// </summary>
+    int? DefectionTurns => null;
+
+    /// <summary>
+    /// The enemy in whose kingdom <paramref name="piece"/> would stand on <paramref name="cell"/>, its stay there
+    /// counting toward defecting (<see cref="DefectionTurns"/>); null, if none's, or unless the ruleset lets pieces
+    /// defect.
+    /// </summary>
+    SeatId? DefectionHostOf([Required] GameState state, CellId cell, [Required] Piece piece) => null;
+
     /// <summary>What the deciding seat may do; empty once the game is over, and while it waits on dice.</summary>
     ImmutableList<GameAction> LegalActions([Required] GameState state);
 
@@ -388,6 +401,15 @@ public interface IRulesApplying
     /// what holds it back; nothing but the kind, with no moves, where the ruleset says nothing of its kinds.
     /// </summary>
     PieceGuide GuideOf(PieceKindId kind) => new(new PieceKind(kind, []));
+
+    /// <summary>
+    /// The games its pieces come from, each piece's own (<see cref="PieceGuide.Origin"/>) and the others playing it
+    /// too (<see cref="PieceGuide.AlsoIn"/>), as its guides tell them: a ruleset whose guides are drawn may tell them
+    /// without drawing, as listing the bots asked this of every ruleset each server holds, and drawing every piece
+    /// took a test server seconds.
+    /// </summary>
+    ImmutableHashSet<string> Families =>
+        [.. this.Kinds.Select(this.GuideOf).SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin)).OfType<string>()];
 
     /// <summary>
     /// How the piece on <paramref name="cell"/> moves, drawn where it stands, if where it stands changes that, as a
