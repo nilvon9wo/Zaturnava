@@ -13,12 +13,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
   *Done*: a line runs from an Othello piece to its far cap, another piece of its player's or the board's edge; what
   else it needs, counted in Othello pieces about the line, follows the table: one piece against the edge, nothing; a
   longer line, an Othello leader converting and one more beside it; a line holding a leader, an Othello leader
-  converting and an Othello piece closing it, or else an Othello leader beside it, an Othello piece beside each
-  leader, or two beside it; a Witness converting a leader by what stands opposite, each other edge at the leader
-  standing for a piece beside it; and against the edge, a line in its own kingdom one more. A move converts a line
-  only if it brings the last piece the line needs (`Conversion`): an enemy that steps in between is safe until the
-  Othello player chooses the new action `convert` (`ConvertAction`), a single piece converted where it stands, with a
-  die that moves the converter's kind, or the turn's move without dice, a leader with one more Othello piece beside
+  converting and an Othello piece closing it, or else one Othello piece beside it and one more for each leader with
+  none beside it (the user, 2026-12-24: "increase the number of othello pieces by one for each leader who doesn't
+  have an Othello piece immediately next to him"), an Othello leader beside it counting one fewer; a Witness
+  converting a leader by what stands opposite, each other edge at the leader standing for a piece beside it; and
+  against the edge, a line in its own kingdom one more. A move converts a line only if it brings the last piece the
+  line needs (`Conversion`): an enemy that steps in between is safe until the Othello player chooses the new action
+  `convert` (`ConvertAction`), a single piece converted where it stands, with a die that moves the converter's kind, or the turn's move without dice, a leader with one more Othello piece beside
   it; no cap on how often. A leader converted on a throne scores as if taken there: 2 on its own, 1 on another's (20
   and 10 in Grand Legions; `LeaderConvertedOnThrone`). A seat whose leader is converted carries on, as if that leader
   were captive (the user, 2026-12-24: "The game has no special provisions for a player without a leader"). The cards

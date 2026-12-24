@@ -190,6 +190,43 @@ public sealed class OthelloConversionTest
     }
 
     [Theory]
+    [InlineData("one Horse beside both", "0,0")]
+    [InlineData("one Horse beside the first only", "1,1")]
+    [InlineData("a Horse beside each", "0,0")]
+    public void Apply_WhenALineHoldsSeveralLeaders_NeedsOneMoreOthelloPieceForEachLeaderWithNoneBeside(
+        string beside,
+        string owners
+    )
+    {
+        // Arrange - Black's Raja stepping from e1 to d2, Yellow's Rajas on d3 and d4, Black's Elephant beyond on d5;
+        // Black's Horse on c3, beside both, or on c2, beside d3 only, and another on c5, beside d4 (the user,
+        // 2026-12-24: "increase the number of othello pieces by one for each leader who doesn't have an Othello piece
+        // immediately next to him")
+        ImmutableList<(CellId, Piece)> others = beside switch
+        {
+            "one Horse beside both" => [(Cell(2, 2), Horse(20, Black))],
+            "one Horse beside the first only" => [(Cell(2, 1), Horse(20, Black))],
+            _ => [(Cell(2, 1), Horse(20, Black)), (Cell(2, 4), Horse(21, Black))],
+        };
+        GameState state = BlackToMove(
+            RajaDie,
+            [
+                (Cell(4, 0), Raja(10, Black)),
+                (Cell(3, 2), Raja(11, Yellow)),
+                (Cell(3, 3), Raja(12, Yellow)),
+                (Cell(3, 4), Elephant(13, Black)),
+                .. others,
+            ]
+        );
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, Cell(4, 0), Cell(3, 1)));
+
+        // Assert - the seats owning the two Rajas
+        Assert.Equal(owners, OwnersOf(transition, [Cell(3, 2), Cell(3, 3)]));
+    }
+
+    [Theory]
     [InlineData("Raja", 0, "0")]
     [InlineData("Horse", 0, "1")]
     [InlineData("Horse", 1, "0")]

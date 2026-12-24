@@ -20,12 +20,12 @@ namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 /// cells around the line, but for the line's own cells and its two caps. A line of no leader closed by a piece needs
 /// nothing more; closed by the edge, one piece needs nothing more, a longer line an Othello leader as its converter and
 /// one piece of support. A line holding a leader needs an Othello leader as its converter: closed by an Othello piece,
-/// nothing more; closed by any other piece or the edge, a second Othello leader in the support, or an Othello piece of
-/// the support beside each leader, either with one more of support, or two of support. A Witness, no leader, converts a
-/// leader with an Othello leader opposite it; with any other Othello piece opposite, and one more beside the leader; or
-/// with any other piece of its player's opposite, the edge standing for one, and two more beside it, each other edge at
-/// the leader standing for one of these. And a line closed by the edge, any of whose pieces stands in its own player's
-/// kingdom (<paramref name="isAtHome"/>), needs one more piece of support.
+/// nothing more; closed by any other piece or the edge, one Othello piece of support, and one more for each leader with
+/// none of them beside it, but one fewer for an Othello leader among them, never under one. A Witness, no leader,
+/// converts a leader with an Othello leader opposite it; with any other Othello piece opposite, and one more beside the
+/// leader; or with any other piece of its player's opposite, the edge standing for one, and two more beside it, each
+/// other edge at the leader standing for one of these. And a line closed by the edge, any of whose pieces stands in its
+/// own player's kingdom (<paramref name="isAtHome"/>), needs one more piece of support.
 /// </para>
 /// </summary>
 internal sealed class Conversion(
@@ -170,15 +170,18 @@ internal sealed class Conversion(
         ImmutableList<CellId> leaders = [.. line.Cells.Where(IsLeaderOn)];
         int home = line.Cap is null && line.Cells.Any(each => this._isAtHome(position.PieceAt(each)!, each)) ? 1 : 0;
         ImmutableList<CellId> support = this.Support(position, line, line.Cells);
-        bool isSupportedLeader = support.Any(IsLeaderOn)
-            || leaders.All(leader => !this.Support(position, line, [leader]).IsEmpty);
+        // one more Othello piece for each leader with none beside it, but one fewer for an Othello leader beside the
+        // line (the user, 2026-12-24: "increase the number of othello pieces by one for each leader who doesn't have
+        // an Othello piece immediately next to him")
+        int unsupported = leaders.Count(leader => this.Support(position, line, [leader]).IsEmpty);
+        int needed = Math.Max(1, 1 + unsupported - (support.Any(IsLeaderOn) ? 1 : 0));
         return (leaders.IsEmpty, isLeading) switch
         {
             (true, _) when cap is not null => true,
             (true, _) when line.Cells.Count == 1 => support.Count >= home,
             (true, var isLeader) => isLeader && support.Count >= 1 + home,
             (false, true) when cap is not null && this.IsConverter(cap) => true,
-            (false, true) => support.Count >= (isSupportedLeader ? 1 : 2) + home,
+            (false, true) => support.Count >= needed + home,
             (false, false) => line.Cells.Count == 1
                 && support.Count >= Math.Max(0, this.WitnessNeeds(cap) - this.EdgesAt(line)) + home,
         };

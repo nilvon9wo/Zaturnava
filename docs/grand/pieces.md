@@ -737,6 +737,12 @@ also needs to be able perform to perform conversions when a piece is against an 
   | A leader among them, from an Othello leader | any Othello piece | nothing more |
   | A leader among them, from an Othello leader | any other piece of its player's, or the edge | a second Othello leader adjacent to the line, an Othello piece adjacent to the leader, or two other Othello pieces adjacent to the line |
 
+- **Several leaders in a line** (the user, 2026-12-24: "if the line contains multiple leaders to convert and there
+  isn't an Othello piece besides each leader, maybe it's not adequate. We should increase the number of othello
+  pieces by one for each leader who doesn't have an Othello piece immediately next to him"): where the table asks
+  for Othello pieces adjacent to a line holding leaders, it asks for one, and one more for each leader with none of
+  them next to it. *Proposed*, to keep the table as it was for one leader: a second Othello leader adjacent to the
+  line counts one fewer, never under one.
 - **Back ranks:** a piece still in its own kingdom needs one more adjacent Othello piece than the table says, when
   the edge closes its line.
 - **Leaders, the Tafl King too,** convert as any piece does once these hold: the Tafl King is no harder to take, so no
