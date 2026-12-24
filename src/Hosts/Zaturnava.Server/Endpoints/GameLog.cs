@@ -241,8 +241,17 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 number,
                 EventDto.Bonus,
                 onThrone.CapturedBy,
-                $"{this.Name(onThrone.CapturedBy)} took that {this.Rules.NameOf(onThrone.Raja.Kind)} on its own "
-                    + $"throne (+{Text(onThrone.Points)} more)."
+                $"{this.Name(onThrone.CapturedBy)} took that {this.Rules.NameOf(onThrone.Raja.Kind)} on "
+                    + (onThrone.Throne is { } throne ? $"{this.Name(throne)}'s" : "its own")
+                    + $" throne (+{Text(onThrone.Points)} more)."
+            ),
+            LeaderConvertedOnThrone converted => this.Add(
+                number,
+                EventDto.Bonus,
+                converted.ConvertedTo,
+                $"{this.Name(converted.ConvertedTo)} converted that {this.Rules.NameOf(converted.Leader.Kind)} on "
+                    + (converted.Throne == converted.Leader.Owner ? "its own" : $"{this.Name(converted.Throne)}'s")
+                    + $" throne (+{Text(converted.Points)})."
             ),
             BoatTriumph triumph => this.Add(
                 number,

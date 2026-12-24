@@ -717,6 +717,46 @@ public sealed class GameViewsTest
     }
 
     [Fact]
+    public void ViewOf_WhenAPieceMayConvertAnEnemyWithoutMoving_LabelsItAtThatPiece()
+    {
+        // Arrange - Black's Horse, converting as the Witness does, on b2, and Yellow's Pawn on a1, against the edge;
+        // Black rolled a Horse's 2 (the user, 2026-12-24, #759: "a moveless conversion requires the player to use an
+        // action")
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                Converters = [Chaturaji2027Pieces.Horse],
+                ConverterReaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(Chaturaji2027Pieces.Horse, 1),
+            }
+        );
+        SeatId black = new(0);
+        GameState state = rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            Dice = [2],
+            Position = Position.Empty
+                .Place(new CellId(7), new Piece(new PieceId(1), Chaturaji2027Pieces.Raja, black))
+                .Place(new CellId(63), new Piece(new PieceId(2), Chaturaji2027Pieces.Raja, new SeatId(1)))
+                .Place(new CellId(9), new Piece(new PieceId(3), Chaturaji2027Pieces.Horse, black))
+                .Place(new CellId(0), new Piece(new PieceId(4), Chaturaji2027Pieces.Pawn, new SeatId(1))),
+        };
+
+        // Act
+        GameViewDto view = GameViews.ViewOf(Snapshot(rules, state), Bots);
+
+        // Assert
+        ActionDto conversion = view.LegalActions.Single(action => action.Kind == "convert");
+        Assert.Equal(
+            ("9", "0", "Convert Yellow's Pawn on a1 where it stands: no piece moves"),
+            (conversion.Arguments["cell"], conversion.Arguments["target"], conversion.Label)
+        );
+    }
+
+    [Fact]
     public void ViewOf_WhenAPieceMayExecuteAnEnemy_LabelsItAtThatPiece()
     {
         // Arrange - Black's Boats on c3, e3, c5 and e5 hem in Yellow's Horse on d4; Black rolled a Boat's 1; the Boat

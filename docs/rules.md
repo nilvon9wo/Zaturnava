@@ -190,7 +190,7 @@ The bonuses below are not shared.
 - **+2** if a player captures an opponent's Raja *on that opponent's own
   throne square* (separate from, and in addition to, any entry bonus scored
   when moving onto that square).
-- *(Stated 2026-12-24, not yet built)* **+1** if a player captures an
+- *(Stated 2026-12-24)* **+1** if a player captures an
   opponent's Raja on any throne square but its own: the captor undoes what
   that Raja won by entering it.
 - **"Creating the empire"**: a player who is currently commanding allied
@@ -966,6 +966,7 @@ configuration this document describes.
 | `scoring.points.raja` | `5` | Points awarded for capturing a Raja. |
 | `scoring.bonuses.throneEntry` | `1` | Bonus for a Raja entering an opponent's throne square (§5). |
 | `scoring.bonuses.rajaCapturedOnThrone` | `2` | Additional bonus for capturing an opponent's Raja on that opponent's own throne square (§5). |
+| `scoring.bonuses.foreignThroneCapture` | `1` | Additional bonus for capturing an opponent's Raja on any throne square but its own (§5). |
 | `scoring.bonuses.empireCreated` | `1` | "Creating the empire" base bonus (§5). |
 | `scoring.bonuses.empireCreatedByCapture` | `2` | Additional empire bonus when the player personally captured the triggering Raja (§5). |
 | `scoring.bonuses.empireCreatedByThroneCapture` | `4` | Replaces the previous bonus when that capture happened on the enemy Raja's own throne (§5). |

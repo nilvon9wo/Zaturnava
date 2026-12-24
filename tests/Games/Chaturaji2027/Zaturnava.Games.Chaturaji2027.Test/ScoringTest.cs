@@ -11,7 +11,7 @@ public sealed class ScoringTest
         Scoring scoring = Scoring.Standard;
 
         // Assert
-        Assert.Equal(new Scoring(1, 2, 1, 2, 4, 2, 1, 2, 10), scoring);
+        Assert.Equal(new Scoring(1, 2, 1, 1, 2, 4, 2, 1, 2, 10), scoring);
     }
 
     [Fact]

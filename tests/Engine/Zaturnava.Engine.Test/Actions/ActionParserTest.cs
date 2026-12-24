@@ -72,6 +72,7 @@ public sealed class ActionParserTest
         new EscapeAction(new SeatId(3), new PieceId(11), new CellId(32)),
         new FleeAction(new SeatId(3), new CellId(63)),
         new ExecuteAction(new SeatId(1), new CellId(18), new CellId(27)),
+        new ConvertAction(new SeatId(1), new CellId(18), new CellId(27)),
         new HireAction(new SeatId(2), new PieceId(9)),
         new DeployAction(new SeatId(2), new PieceId(9), new CellId(10)),
         new HandOverAction(new SeatId(1), new SeatId(3)),

@@ -167,6 +167,7 @@ public sealed class GrandLegionsRulesTest
             new Scoring(
                 standard.ThroneEntryBonus * 10,
                 standard.RajaOnThroneBonus * 10,
+                standard.ForeignThroneCaptureBonus * 10,
                 standard.EmpireBonus * 10,
                 standard.EmpireByCaptureBonus * 10,
                 standard.EmpireByThroneCaptureBonus * 10,
@@ -1328,6 +1329,44 @@ public sealed class GrandLegionsRulesTest
             after.Position.PieceAt(cell) is { Kind: var kind } piece && kind != GrandLegionsPieces.Minister
                 ? piece.Owner.Value.ToString(CultureInfo.InvariantCulture)
                 : "-";
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void ApplyLegal_WhenAWitnessHoldsAnEnemyAgainstTheEdgeInItsOwnKingdom_ConvertsItWithOneMoreWitnessBeside(
+        bool isBesideOne,
+        int owner
+    )
+    {
+        // Arrange - the user, 2026-12-24, #759: "edge conversion is meant"; "a piece in its own kingdom needs one more
+        // adjacent Othello piece". On the small board, Yellow's Rook amid the left edge of Yellow's kingdom; Black's
+        // Witness stepping in beside it, and another Witness diagonally beside it, if said
+        QuickGame game = QuickGame.Small;
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(game);
+        Kingdom kingdom = game.Board.Kingdoms[1];
+        int row = kingdom.Row + (kingdom.Height / 2);
+        CellId rook = new(row * game.Width);
+        CellId to = new((row * game.Width) + 1);
+        CellId from = new((row * game.Width) + 2);
+        CellId beside = new(((row - 1) * game.Width) + 1);
+        Piece helper = new(new PieceId(3), GrandLegionsPieces.Witness, new SeatId(0));
+        ImmutableList<(CellId Cell, Piece Piece)> pieces =
+        [
+            (from, BlackPiece(GrandLegionsPieces.Witness)),
+            (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, new SeatId(1))),
+            .. isBesideOne ? [(beside, helper)] : (IEnumerable<(CellId, Piece)>)[],
+        ];
+        GameState state = BlackDeciding(rules, [.. pieces]);
+        GameAction step = rules.LegalActions(state)
+            .OfType<MoveAction>()
+            .Single(move => move.From == from && move.To == to);
+
+        // Act
+        GameState after = rules.ApplyLegal(state, step).State;
+
+        // Assert - Yellow's kingdom runs along the left edge, and its Rook is Black's after only with help
+        Assert.Equal((0, new SeatId(owner)), (kingdom.Column, after.Position.PieceAt(rook)!.Owner));
     }
 
     [Theory]

@@ -720,7 +720,7 @@ Its value, by the sheet's columns:
 
 Asked in #759 (the user's report 4cbdd80b: "Like Tafl and Checkers capturing pieces without moving, othello pieces
 also needs to be able perform to perform conversions when a piece is against an edge or surrounded") and answered on
-2026-12-24; not yet built. *Stated*, unless marked:
+2026-12-24, and built that day (`Conversion`; the action `convert`). *Stated*, unless marked:
 
 - **Terms:** an *Othello leader* is any of Othello's converting leaders (the Evangelist and its kin); an *Othello
   piece* is any of them or a Witness. A piece is *adjacent* to a line on any of the eight cells around one of its

@@ -800,6 +800,28 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Fact]
+    public void Apply_WhenTakingARajaOnAnotherSeatsThrone_ScoresTheForeignThroneBonusOnTop()
+    {
+        // Arrange - Red's Raja sitting on Yellow's throne, taken there by Black's Elephant (the user, 2026-12-24: "Is
+        // there no bonus for capture on a foreign throne? That seems like a gap we should fill")
+        Piece raja = Piece(2, Chaturaji2027Pieces.Raja, Red);
+        GameState state = this.StateWith(
+            (Grid.CellAt(0, 0), Piece(1, Chaturaji2027Pieces.Elephant, Black)),
+            (YellowThrone, raja),
+            (Grid.CellAt(7, 7), Piece(3, Chaturaji2027Pieces.Pawn, Yellow))
+        );
+
+        // Act
+        Transition transition = this._rules.Apply(state, new MoveAction(Black, Grid.CellAt(0, 0), YellowThrone));
+
+        // Assert
+        Assert.Equal(
+            (6, new RajaCapturedOnThrone(raja, Black, 1) { Throne = Yellow }),
+            (transition.State.Scores[Black], transition.Events[2])
+        );
+    }
+
+    [Fact]
     public void Apply_WhenABoatCompletesEveryArmysBoatOnOneSquare_TakesTheEnemiesBoatsAndScoresTheTriumph()
     {
         // Arrange - rules.md §9: Black's Boat leaps from b2 to d4, beside Yellow's on e4, Green's on d5 and Red's on
