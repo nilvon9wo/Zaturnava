@@ -858,7 +858,7 @@ internal static class GameViews
                 $"Retire from the game: taking your {GameLog.LeaderOf(snapshot.Rules)} will score no one",
             (FaceOffAction faceOff, _, _) => FaceOffOf(snapshot, faceOff),
             (FleeAction flee, _, _) => FleeOf(snapshot, flee),
-            (ExecuteAction execute, _, _) => ExecutionOf(snapshot, execute),
+            (CaptureAction capture, _, _) => InPlaceCaptureOf(snapshot, capture),
             (ConvertAction convert, _, _) => ConversionOf(snapshot, convert),
             (HireAction hire, _, _) => HireOf(snapshot, hire),
             (DeployAction deploy, _, _) =>
@@ -898,13 +898,13 @@ internal static class GameViews
             + $"{rules.Topology.NameOf(flee.Cell)}: no one can take it until it comes back";
     }
 
-    /// <summary>"Execute Yellow's Horse on d4, hemmed in: no piece moves".</summary>
-    private static string ExecutionOf(GameSnapshot snapshot, ExecuteAction execute)
+    /// <summary>"Capture Yellow's Horse on d4, hemmed in: no piece moves".</summary>
+    private static string InPlaceCaptureOf(GameSnapshot snapshot, CaptureAction capture)
     {
         IRulesApplying rules = snapshot.Rules;
-        Piece target = snapshot.State.Position.PieceAt(execute.Target)!; // an execution names a piece on the board
-        return $"Execute {rules.NameOf(target.Owner)}'s {rules.NameOf(target.Kind)} on "
-            + $"{rules.Topology.NameOf(execute.Target)}, hemmed in: no piece moves";
+        Piece target = snapshot.State.Position.PieceAt(capture.Target)!; // a capture names a piece on the board
+        return $"Capture {rules.NameOf(target.Owner)}'s {rules.NameOf(target.Kind)} on "
+            + $"{rules.Topology.NameOf(capture.Target)}, hemmed in: no piece moves";
     }
 
     /// <summary>"Convert Yellow's Horse on d4 where it stands: no piece moves".</summary>

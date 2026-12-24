@@ -645,17 +645,18 @@ public sealed class GameLogTest
     }
 
     [Fact]
-    public void LatestOf_WhenAPieceIsExecuted_TellsWhichPieceTookWhichWhereItStood()
+    public void LatestOf_WhenAPieceIsCapturedInPlace_TellsWhichPieceTookWhichWhereItStood()
     {
-        // Arrange - Black's Horse on c3 executes Yellow's Pawn on d4 (the issue #742's Checkers power, on any kind)
-        GameSnapshot snapshot = Snapshot(new PieceExecuted(Horse, Cell("c3"), Pawn, Cell("d4"), Black));
+        // Arrange - Black's Horse on c3 captures Yellow's Pawn on d4 in place (the issue #742's Checkers power, on
+        // any kind)
+        GameSnapshot snapshot = Snapshot(new PieceCapturedInPlace(Horse, Cell("c3"), Pawn, Cell("d4"), Black));
 
         // Act
         ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
 
         // Assert
         Assert.Equal(
-            ["moved 0: Black's Horse on c3 executed Yellow's Pawn on d4, hemmed in."],
+            ["moved 0: Black's Horse on c3 captured Yellow's Pawn on d4, hemmed in."],
             log.Select(Told)
         );
     }

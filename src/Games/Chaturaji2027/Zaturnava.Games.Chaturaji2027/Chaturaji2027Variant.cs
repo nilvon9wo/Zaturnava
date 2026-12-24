@@ -220,7 +220,7 @@ public sealed record Chaturaji2027Variant(
 
     /// <summary>
     /// How the families of pieces that hem an enemy in, and take it where it stands, do so (the Tafl and Checkers
-    /// pieces): none, unless set (<see cref="Execution"/>).
+    /// pieces): none, unless set (<see cref="InPlaceCapture"/>).
     /// </summary>
     public ImmutableList<Encirclement> Encirclements { get; init; } = [];
 

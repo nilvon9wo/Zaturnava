@@ -1530,9 +1530,9 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
-    public void GuideOf_WhenTheTaflKing_TellsItMayEscapeTheBoardFromItsFarCornerAndExecuteOrthogonally()
+    public void GuideOf_WhenTheTaflKing_TellsItMayEscapeTheBoardFromItsFarCornerAndCaptureInPlaceOrthogonally()
     {
-        // Arrange - custody first, then escape, then execution (the user's issue #741)
+        // Arrange - custody first, then escape, then capture in place (the user's issue #741)
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
@@ -1544,7 +1544,8 @@ public sealed class GrandLegionsRulesTest
             guide.SpecialPowers.Select(power => (
                 power.StartsWith("Escape: ", StringComparison.Ordinal),
                 power.StartsWith(
-                    "Execution: takes a surrounded enemy without moving. Surrounded: every orthogonal neighbour",
+                    "Capture in place: takes a surrounded enemy without moving. Surrounded: every orthogonal "
+                    + "neighbour",
                     StringComparison.Ordinal
                 )
             ))
@@ -1552,7 +1553,7 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
-    public void GuideOf_WhenTheMan_TellsItExecutesOnEitherRingWithAnotherAtLeast()
+    public void GuideOf_WhenTheMan_TellsItCapturesInPlaceOnEitherRingWithAnotherAtLeast()
     {
         // Arrange - the user's issue #742: "At least TWO friendly checker pieces must participate"; and, 2026-12-23,
         // "allow for encirclement which is orthogonal as well as diagonal", "maybe we should count other pieces if at
@@ -1566,11 +1567,12 @@ public sealed class GrandLegionsRulesTest
         Assert.Contains(
             guide.SpecialPowers,
             power => power.StartsWith(
-                "Execution: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour, or every "
-                + "orthogonal one, is the board's edge or a piece of your team, at least 2 of them Checkers pieces.",
+                "Capture in place: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour, or "
+                + "every orthogonal one, is the board's edge or a piece of your team, at least 2 of them Checkers "
+                + "pieces.",
                 StringComparison.Ordinal
             )
-            && power.EndsWith("Each piece executes once a turn at most.", StringComparison.Ordinal)
+            && power.EndsWith("Each piece captures so once a turn at most.", StringComparison.Ordinal)
         );
     }
 
@@ -1578,9 +1580,9 @@ public sealed class GrandLegionsRulesTest
     [InlineData("man")]
     [InlineData("draughts-man")]
     [InlineData("draughts-king")]
-    public void GuideOf_WhenACheckersPiece_TellsItExecutesAsTheManDoes(string kind)
+    public void GuideOf_WhenACheckersPiece_TellsItCapturesInPlaceAsTheManDoes(string kind)
     {
-        // Arrange - the Draughts pieces (edition 39) are Checkers pieces, so they hem in and execute as the Man does
+        // Arrange - the Draughts pieces (edition 39) are Checkers pieces, so they hem in and capture as the Man does
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
@@ -1590,7 +1592,7 @@ public sealed class GrandLegionsRulesTest
         Assert.Contains(
             guide.SpecialPowers,
             power => power.StartsWith(
-                "Execution: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour",
+                "Capture in place: takes a surrounded enemy without moving. Surrounded: every diagonal neighbour",
                 StringComparison.Ordinal
             )
         );

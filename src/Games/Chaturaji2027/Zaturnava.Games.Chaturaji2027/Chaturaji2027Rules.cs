@@ -88,7 +88,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private readonly Custody _custody;
     private readonly Conversion _conversion;
     private readonly Flight _flight;
-    private readonly Execution _execution;
+    private readonly InPlaceCapture _inPlaceCapture;
     private readonly Mercenaries _mercenaries;
     private readonly PalaceSteps _palaceSteps;
     private readonly PalaceSlides _palaceSlides;
@@ -207,7 +207,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 && home.Contains(cell)
         );
         this._flight = new Flight(this._grid, this._variant.Width, this._variant.Height, this._variant.Fleers);
-        this._execution = new Execution(this._grid, this._variant.Encirclements);
+        this._inPlaceCapture = new InPlaceCapture(this._grid, this._variant.Encirclements);
         this._mercenaries = new Mercenaries(
             this._grid,
             this._variant.Mercenaries,
@@ -1066,19 +1066,19 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     }
 
     /// <summary>
-    /// How a piece of <paramref name="ring"/>'s family executes, for people (<see cref="Execution"/>), in short
-    /// sentences (the user's report e042adc7, #786, 2026-12-23: "The special powers is an incomprehensible wall of
-    /// text -- even though I know what it is trying to say, I can't understand it").
+    /// How a piece of <paramref name="ring"/>'s family captures in place, for people (<see cref="InPlaceCapture"/>),
+    /// in short sentences (the user's report e042adc7, #786, 2026-12-23: "The special powers is an incomprehensible
+    /// wall of text -- even though I know what it is trying to say, I can't understand it").
     /// </summary>
-    private static string Executes(Encirclement ring) =>
-        $"Execution: takes a surrounded enemy without moving. Surrounded: every {Neighbours(ring.Ring)} is the "
-        + "board's edge or "
+    private static string CapturesInPlace(Encirclement ring) =>
+        "Capture in place: takes a surrounded enemy without moving. "
+        + $"Surrounded: every {Neighbours(ring.Ring)} is the board's edge or "
         + (ring.IsClosedByAnyFriend
             ? $"a piece of your team, at least {ring.Fewest} of them {ring.Family} pieces."
             : $"{(IsVowel(ring.Family[0]) ? "an" : "a")} {ring.Family} piece of your team"
                 + (ring.Fewest > 1 ? $", at least {ring.Fewest} of them." : "."))
         + $" One of those {ring.Family} pieces, of an army you command, takes it as its move and stays where it is."
-        + " Each piece executes once a turn at most."
+        + " Each piece captures so once a turn at most."
         + (ring.Ring == EncirclementRing.Diagonal ? " A piece in a corner is never surrounded." : "");
 
     /// <summary>Whether a word starting with <paramref name="letter"/> takes "an".</summary>
@@ -1154,7 +1154,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "at once, with no die, on getting there; off the board, no one can take it. It comes back only "
                     + "on doubles that would let a captured piece of its kind escape."),
                 (encircling is not null,
-                    encircling is { } ring ? Executes(ring) : ""),
+                    encircling is { } ring ? CapturesInPlace(ring) : ""),
             }
             .Where(power => power.Has)
             .Select(power => power.Power);
@@ -1207,7 +1207,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 new PassAction(seat),
                 .. this.MovesOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.FleesOf(state, seat, _ => true),
-                .. this.ExecutionsOf(state, seat, this.RolledKinds(state).Contains),
+                .. this.InPlaceCapturesOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.ConversionsOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.HiringsOf(state, seat, this.RolledKinds(state).Contains),
                 .. this.PromotionsOf(state, seat),
@@ -1287,7 +1287,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         new PassAction(seat),
         .. this.MovesOf(state, seat, _ => true),
         .. this.FleesOf(state, seat, _ => true),
-        .. this.ExecutionsOf(state, seat, _ => true),
+        .. this.InPlaceCapturesOf(state, seat, _ => true),
         .. this.ConversionsOf(state, seat, _ => true),
         .. this.HiringsOf(state, seat, _ => true),
         .. this.PromotionsOf(state, seat),
@@ -1301,15 +1301,19 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         this._flight.FleesOf(state, seat, this._control.ArmiesOf(state, seat), isMovable);
 
     /// <summary>
-    /// The executions the seat may choose (<see cref="Execution"/>): of an enemy
+    /// The captures in place the seat may choose (<see cref="InPlaceCapture"/>): of an enemy
     /// it may take, hemmed in by pieces of its team, by one of an army it commands, but a retired seat's, of a kind
-    /// <paramref name="isMovable"/>, that has not executed this turn.
+    /// <paramref name="isMovable"/>, that has not captured so this turn.
     /// </summary>
-    private IEnumerable<ExecuteAction> ExecutionsOf(GameState state, SeatId seat, Func<PieceKindId, bool> isMovable)
+    private IEnumerable<CaptureAction> InPlaceCapturesOf(
+        GameState state,
+        SeatId seat,
+        Func<PieceKindId, bool> isMovable
+    )
     {
         ImmutableHashSet<SeatId> armies = this._control.ArmiesOf(state, seat);
         return !this._variant.Encirclements.IsEmpty
-            ? this._execution.ExecutionsOf(
+            ? this._inPlaceCapture.CapturesOf(
                 state.Position,
                 seat,
                 target => !state.Teams.AreAllied(target.Owner, seat) && this.IsCapturable(state, target, seat),
@@ -1317,31 +1321,31 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 hemmer => armies.Contains(hemmer.Owner)
                     && !state.Retired.Contains(hemmer.Owner)
                     && isMovable(hemmer.Kind)
-                    && !state.Executioners.Contains(hemmer.Id)
+                    && !state.InPlaceCaptors.Contains(hemmer.Id)
             )
             : [];
     }
 
     /// <summary>
-    /// The enemy is taken where it stands, using a die that moves its executioner, if any was rolled; the turn goes on,
+    /// The enemy is taken where it stands, using a die that moves its captor, if any was rolled; the turn goes on,
     /// unless the game is over.
     /// </summary>
-    private Transition AfterExecution(GameState state, ExecuteAction execute)
+    private Transition AfterInPlaceCapture(GameState state, CaptureAction capture)
     {
-        Piece executioner = state.Position.PieceAt(execute.Cell)!; // an execution is legal only by a piece standing
-        Piece target = state.Position.PieceAt(execute.Target)!;
-        Transition executed = new(
+        Piece captor = state.Position.PieceAt(capture.Cell)!; // a capture in place is legal only by a piece standing
+        Piece target = state.Position.PieceAt(capture.Target)!;
+        Transition taken = new(
             state with
             {
-                Position = new Position(state.Position.Occupants.Remove(execute.Target)),
-                Executioners = state.Executioners.Add(executioner.Id),
-                EnemyKingdomStay = state.EnemyKingdomStay.Remove(executioner.Id),
+                Position = new Position(state.Position.Occupants.Remove(capture.Target)),
+                InPlaceCaptors = state.InPlaceCaptors.Add(captor.Id),
+                EnemyKingdomStay = state.EnemyKingdomStay.Remove(captor.Id),
             },
-            [new PieceExecuted(executioner, execute.Cell, target, execute.Target, execute.Actor)]
+            [new PieceCapturedInPlace(captor, capture.Cell, target, capture.Target, capture.Actor)]
         );
         Transition used = this.WithoutDieFor(
-            this.Captured(executed, target, execute.Actor, execute.Target),
-            executioner.Kind
+            this.Captured(taken, target, capture.Actor, capture.Target),
+            captor.Kind
         );
         return GameEnd.AfterMove(used, this._variant) ?? this.GoneOn(used);
     }
@@ -1730,7 +1734,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             PromoteOwnAction promote => this.PromotedOwn(state, promote),
             EscapeAction escape => this.Escaped(state, escape),
             FleeAction flee => this.AfterFlight(state, flee),
-            ExecuteAction execute => this.AfterExecution(state, execute),
+            CaptureAction capture => this.AfterInPlaceCapture(state, capture),
             ConvertAction convert => this.AfterConversion(state, convert),
             HireAction or DeployAction => this.AfterHiring(state, action),
             HandOverAction handOver => HandedToRegent(state, handOver),
@@ -2185,7 +2189,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private bool MayUse(GameState state, Func<PieceKindId, bool> isRolled) =>
         this.MayMove(state, isRolled)
         || this.EscapesOf(state, state.DecidingSeat!.Value).Any()
-        || this.ExecutionsOf(state, state.DecidingSeat!.Value, isRolled).Any()
+        || this.InPlaceCapturesOf(state, state.DecidingSeat!.Value, isRolled).Any()
         || this.ConversionsOf(state, state.DecidingSeat!.Value, isRolled).Any()
         || this.HiringsOf(state, state.DecidingSeat!.Value, isRolled).Any();
 
@@ -2285,7 +2289,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         {
             DecidingSeat = next,
             ActingFor = null,
-            Executioners = [],
+            InPlaceCaptors = [],
             TurnNumber = state.TurnNumber + 1,
             AwaitedDice = null,
             Dice = [],

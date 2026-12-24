@@ -9,14 +9,15 @@ using Net.NowhereAtAll.Zaturnava.Topology.SquareGrid;
 namespace Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 
 /// <summary>
-/// Execution, of an enemy hemmed in (the user's issues #741, Tafl: "Tafl pieces can execute an enemy piece that has
-/// become completely surrounded", and #742, Checkers: "Checker pieces gain an active ability to execute an enemy piece
-/// that has become trapped within their formation"): an enemy whose every neighbour, as one of
-/// <paramref name="encirclements"/> counts them, is off the board or holds a friendly piece of its family, enough of
-/// them, may be taken where it stands by one of those next to it, of an army the seat commands, as a move of that
-/// piece; nothing moves. Each piece executes once a turn at most.
+/// Capture in place, of an enemy hemmed in (the user's issues #741, Tafl: "Tafl pieces can execute an enemy piece that
+/// has become completely surrounded", and #742, Checkers: "Checker pieces gain an active ability to execute an enemy
+/// piece that has become trapped within their formation"; called a capture since 2026-12-24, the user: "we are taking
+/// captives, not killing them"): an enemy whose every neighbour, as one of <paramref name="encirclements"/> counts
+/// them, is off the board or holds a friendly piece of its family, enough of them, may be taken where it stands by one
+/// of those next to it, of an army the seat commands, as a move of that piece; nothing moves. Each piece captures so
+/// once a turn at most.
 /// </summary>
-internal sealed class Execution(SquareGridTopology grid, ImmutableList<Encirclement> encirclements)
+internal sealed class InPlaceCapture(SquareGridTopology grid, ImmutableList<Encirclement> encirclements)
 {
     private static readonly ImmutableList<Direction> Diagonal = [new(1, 1), new(1, -1), new(-1, 1), new(-1, -1)];
     private static readonly ImmutableList<Direction> Orthogonal = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
@@ -25,11 +26,11 @@ internal sealed class Execution(SquareGridTopology grid, ImmutableList<Encirclem
     private readonly ImmutableList<Encirclement> _encirclements = encirclements;
 
     /// <summary>
-    /// The executions <paramref name="seat"/> may choose in <paramref name="position"/>: of each piece
+    /// The captures in place <paramref name="seat"/> may choose in <paramref name="position"/>: of each piece
     /// <paramref name="isTarget"/> allows, hemmed in by pieces <paramref name="isFriend"/> allows, by each of those
     /// that <paramref name="mayAct"/> allows.
     /// </summary>
-    public IEnumerable<ExecuteAction> ExecutionsOf(
+    public IEnumerable<CaptureAction> CapturesOf(
         Position position,
         SeatId seat,
         Func<Piece, bool> isTarget,
@@ -41,7 +42,7 @@ internal sealed class Execution(SquareGridTopology grid, ImmutableList<Encirclem
             .SelectMany(occupant => this._encirclements
                 .SelectMany(encirclement => this.HemmersOf(position, occupant.Key, encirclement, isFriend))
                 .Where(hemmer => mayAct(position.PieceAt(hemmer)!))
-                .Select(hemmer => new ExecuteAction(seat, hemmer, occupant.Key))
+                .Select(hemmer => new CaptureAction(seat, hemmer, occupant.Key))
             );
 
     /// <summary>

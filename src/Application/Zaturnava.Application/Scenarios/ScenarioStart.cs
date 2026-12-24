@@ -102,7 +102,7 @@ public static class ScenarioStart
     /// direction (2026-12-22, #740); 35, since the Man jumps backward too and the Checkers King flies, as an
     /// International Draughts king (2026-12-22, #742); 36, since a custodian that moves takes a piece against the
     /// board's edge or an empty corner (2026-12-22, #741); 37, since it takes a shieldwall too (2026-12-22, #741); 38,
-    /// since the Checkers pieces execute an enemy they hem in (2026-12-22, #742); 39, since the Man and the Checkers
+    /// since the Checkers pieces capture an enemy they hem in (2026-12-22, #742); 39, since the Man and the Checkers
     /// King move as before 35 again, the Draughts Man and King, added, as they did from it, either Man promoting into
     /// either King (2026-12-23); 40, since Turkish draughts' Man and King may be dealt (2026-12-23); 41, since a piece
     /// keeps its chance to become a captured piece once it has stood on the far edge, and its throne turns while taken

@@ -397,8 +397,12 @@ when:
 
 Its player takes them. A piece custody takes in the same move is taken once.
 
-**Execution**, from edition 38 (*Stated*, issues #741 and #742). An enemy is hemmed in when every neighbour that
-counts is off the board or holds a piece of the family of the player's team:
+**Capture in place**, from edition 38 (*Stated*, issues #741 and #742). Called *execution* until 2026-12-24, when
+the user renamed it (*Stated*: "we are taking captives, not killing them. They can still ransom or be escaped";
+"'capture' offers the most clarity and offers the best consistancy. We can include the prepositional 'in place' when
+needed for clarity, but the UI should prefer being concise when this is unambiguous"; no outside bot needed the old
+name kept). An enemy is hemmed in when every neighbour that counts is off the board or holds a piece of the family of
+the player's team:
 
 | Family | Pieces | Neighbours that count | Pieces needed |
 |---|---|---|---|
@@ -411,19 +415,20 @@ user, 2026-12-23: "a player could have hundreds on dark and none left on light a
 destroyed"; "allow for encirclement which is orthogonal as well as diagonal"). So either ring, whole, hems in; a mix
 of the two does not, nor does a ring at a distance, whose gaps the enemy could step into (*Proposed*). And four
 Checkers pieces about one enemy would be rare, so any pieces of the team close the ring, so long as two of it are
-Checkers pieces, and only those execute (*Stated*: "maybe we should count other pieces if at least 2 are checker
-pieces"). Neither needs an edition of its own, as both only add executions: a game kept replays as played.
+Checkers pieces, and only those capture (*Stated*: "maybe we should count other pieces if at least 2 are checker
+pieces"). Neither needs an edition of its own, as both only add captures in place: a game kept replays as played.
 
-The Turkish Man and King keep to no colour, but they too take only by jumping, so they execute as the other Checkers
-pieces do (*Stated*, the user, 2026-12-24, #786: if "they capture by jumping... they should still be able to capture
-by surrounding like we allowed the other checker pieces"; were they to take as a Soldier does, it would be
-"overpowered").
+The Turkish Man and King keep to no colour, but they too take only by jumping, so they capture in place as the other
+Checkers pieces do (*Stated*, the user, 2026-12-24, #786: if "they capture by jumping... they should still be able
+to capture by surrounding like we allowed the other checker pieces"; were they to take as a Soldier does, it would
+be "overpowered").
 
 Only pieces of that family count; a ring of mixed families hems in nothing. As its move, one of the ring, of an
 army the player commands, may take the enemy where it stands: nothing moves, and the piece need not be able to move
-itself. It uses a die that moves its kind, or is the turn's move without dice; each piece executes once a turn at
-most, so two dice may execute twice by two pieces. It is never automatic. A new action, `execute`, names the piece
-acting (`cell`) and the enemy (`target`).
+itself. It uses a die that moves its kind, or is the turn's move without dice; each piece captures so once a turn
+at most, so two dice may capture twice by two pieces. It is never automatic. The action `capture` (`execute` until
+2026-12-24; the games kept were renamed by a migration, *Stated*: "a data migration or just scrapping the games")
+names the piece acting (`cell`) and the enemy (`target`).
 
 **Complete encirclement**, from edition 43 (*Stated*, issue #741, §4, and open question Q6, 2026-12-23: "as
 Copenhagen Hnefatafl"). After a move, and after what custody and a shieldwall take in it, each region next to the
@@ -741,8 +746,8 @@ also needs to be able perform to perform conversions when a piece is against an 
   isn't an Othello piece besides each leader, maybe it's not adequate. We should increase the number of othello
   pieces by one for each leader who doesn't have an Othello piece immediately next to him"): where the table asks
   for Othello pieces adjacent to a line holding leaders, it asks for one, and one more for each leader with none of
-  them next to it. *Proposed*, to keep the table as it was for one leader: a second Othello leader adjacent to the
-  line counts one fewer, never under one.
+  them next to it. A second Othello leader adjacent to the line counts one fewer, never under one, which keeps the
+  table as it was for one leader (*Stated*, the user agreeing, 2026-12-24).
 - **Back ranks:** a piece still in its own kingdom needs one more adjacent Othello piece than the table says, when
   the edge closes its line.
 - **Leaders, the Tafl King too,** convert as any piece does once these hold: the Tafl King is no harder to take, so no
@@ -754,9 +759,9 @@ also needs to be able perform to perform conversions when a piece is against an 
 - **Without moving:** an enemy that steps between Othello pieces is not converted for stepping there. But a single
   piece, never a line, standing between them as the table asks (an Othello piece on one side, an Othello piece or the
   edge on the other; a leader, one more adjacent) may be converted without anything moving, as Tafl and Checkers
-  pieces [execute](#jumping-and-custody): never automatically, but as one of the player's actions on one of those
-  Othello pieces, with a die that moves its kind or the turn's move without dice. So a piece that stepped in is safe
-  until the Othello player's next turn.
+  pieces [capture in place](#jumping-and-custody): never automatically, but as one of the player's actions on one of
+  those Othello pieces, with a die that moves its kind or the turn's move without dice. So a piece that stepped in is
+  safe until the Othello player's next turn.
 - **No cap:** each action is one piece's, a move or a conversion without moving, and either may convert several
   pieces. A player with two actions may spend both on one piece, converting without moving and then moving on to
   convert more where it arrives: whatever is legal is allowed, and the enemy must watch for it.

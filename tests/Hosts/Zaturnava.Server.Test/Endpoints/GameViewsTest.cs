@@ -757,10 +757,10 @@ public sealed class GameViewsTest
     }
 
     [Fact]
-    public void ViewOf_WhenAPieceMayExecuteAnEnemy_LabelsItAtThatPiece()
+    public void ViewOf_WhenAPieceMayCaptureAnEnemyInPlace_LabelsItAtThatPiece()
     {
         // Arrange - Black's Boats on c3, e3, c5 and e5 hem in Yellow's Horse on d4; Black rolled a Boat's 1; the Boat
-        // executes, as the Checkers pieces do (the user's issue #742)
+        // captures in place, as the Checkers pieces do (the user's issue #742)
         Chaturaji2027Rules rules = new(
             DiceProfile.WeightedSixSided,
             Chaturaji2027Rules.DefaultIdleRounds,
@@ -793,17 +793,17 @@ public sealed class GameViewsTest
         GameViewDto view = GameViews.ViewOf(Snapshot(rules, state), Bots);
 
         // Assert
-        ImmutableList<ActionDto> executions = [.. view.LegalActions.Where(action => action.Kind == "execute")];
+        ImmutableList<ActionDto> captures = [.. view.LegalActions.Where(action => action.Kind == "capture")];
         Assert.Equal(
             (
                 "18,20,34,36",
                 "27",
-                "Execute Yellow's Horse on d4, hemmed in: no piece moves"
+                "Capture Yellow's Horse on d4, hemmed in: no piece moves"
             ),
             (
-                string.Join(',', executions.Select(action => action.Arguments["cell"]).Order(StringComparer.Ordinal)),
-                string.Join(',', executions.Select(action => action.Arguments["target"]).Distinct()),
-                string.Join(',', executions.Select(action => action.Label).Distinct())
+                string.Join(',', captures.Select(action => action.Arguments["cell"]).Order(StringComparer.Ordinal)),
+                string.Join(',', captures.Select(action => action.Arguments["target"]).Distinct()),
+                string.Join(',', captures.Select(action => action.Label).Distinct())
             )
         );
     }

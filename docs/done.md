@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-24
 
+- **Execution renamed capture in place** (the user, 2026-12-24: "we are taking captives, not killing them"; "'capture'
+  offers the most clarity and offers the best consistancy. We can include the prepositional 'in place' when needed
+  for clarity, but the UI should prefer being concise when this is unambiguous"; no outside bots to keep the old name
+  for). *Done*: the action is `capture` (`CaptureAction`; the games kept renamed by the migration
+  `RenameExecuteToCapture`, the user: "the extra/branching logic seems likely to be more overhead than value"), the
+  event `PieceCapturedInPlace`, the rules' `InPlaceCapture`, the turn's `GameState.InPlaceCaptors`. The
+  button reads "Capture Yellow's Horse on d4, hemmed in: no piece moves", the log "Black's Horse on c3 captured
+  Yellow's Pawn on d4, hemmed in.", the card "Capture in place: takes a surrounded enemy without moving".
 - **Othello: converting by the edge, leaders, and without moving** (the user's report 4cbdd80b, #759; the rules
   answered 2026-12-24, [pieces.md](grand/pieces.md#converting-by-the-edge-converting-leaders-and-converting-without-moving)).
   *Done*: a line runs from an Othello piece to its far cap, another piece of its player's or the board's edge; what
