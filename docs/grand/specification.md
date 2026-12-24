@@ -355,14 +355,16 @@ on, with what follows in place of the Raja-and-dice parts.
 - **Stated.** A player whose own leaders sit on all four thrones at once wins a bonus of **60**
   points, once for each set of leaders that does it: not again for walking the same leaders off
   and back on.
-  *(Stated 2026-12-23)* The bonus is a team's, and comes in milestones: "having leaders on
-  multiple thrones is rare enough that I think we shouldn't just award a bonus for getting all four
-  thrones, but even for achieving the milestones of two and three", the amounts left to the
-  program. *(Proposed)* A team whose leaders sit on two thrones at once, one at least an
-  enemy's, scores **20**; on three, **40**; on all four, **60**, as stated. Its own two thrones
-  alone, where leaders may start, earn nothing. Each milestone is scored once for each set of
-  leaders that reaches it, to the player whose leader's move reached it, and a team that reaches
-  three having scored two scores the 40 as well.
+  *(Stated 2026-12-23)* On the way there, milestones: a player placing their own leaders on a
+  second and a third throne scores for each ("it makes sense to have smaller milestone bonuses as
+  the single player on his way to getting leaders on all four thrones places leaders on the second
+  and third throne"; the first, an enemy's, already scores the throne entry), the amounts left to
+  the program. *(Proposed)* **20** for a player's own leaders on two thrones at once, **40** on
+  three, then the stated **60** on all four, each once for each set of leaders that reaches it.
+  *(Stated 2026-12-23)* A team's leaders together on all four thrones may score too, but less than
+  one player's, "because then there isn't an empire". *(Proposed)* **30** to each player of a team
+  whose leaders, of both its players, sit on all four thrones at once, once for each set of
+  leaders; not when one player's leaders alone hold all four, which scores the 60.
 - **Stated — a piece's own promotion.** A piece that meets its own promotion condition (a Shogi
   piece in the far three ranks, a Makruk Pawn on the sixth rank, a Western Pawn on the last rank)
   is promoted free. *(Stated 2026-11-06)* Here the Makruk Pawn's sixth rank is any enemy kingdom
