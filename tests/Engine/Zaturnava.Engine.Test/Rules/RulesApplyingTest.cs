@@ -241,6 +241,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void Families_WhenTheRulesetSaysNoOther_AreThoseItsGuidesTell()
+    {
+        // Arrange - a Shogi Pawn, a fairy Horse that Othello plays too, and a kind whose guide tells no game
+        ToldRules rules = new();
+
+        // Act
+        ImmutableHashSet<string> families = FamiliesOf(rules);
+
+        // Assert
+        Assert.Equal(["Fairy", "Othello", "Shogi"], families.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void Deal_WhenTheRulesetSaysNoOther_DealsNothingAndLeavesTheGameAsItIs()
     {
         // Arrange
@@ -648,6 +661,10 @@ public sealed class RulesApplyingTest
             rules.DefectionHostOf(state, new CellId(0), new Piece(new PieceId(1), new PieceKindId("p"), Seat))
         );
 
+    private static ImmutableHashSet<string> FamiliesOf<TRules>(TRules rules)
+        where TRules : IRulesApplying =>
+        rules.Families;
+
     private static double MovesPerTurnOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>
         rules.MovesPerTurn(kind);
@@ -677,6 +694,76 @@ file sealed class PassingBot : IBotPlaying
 
     public Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken) =>
         Task.FromResult<GameAction>(new PassAction(request.Seat));
+}
+
+/// <summary>
+/// Rules whose guides tell where three kinds come from: a Shogi Pawn, a fairy Horse that Othello plays too, and a
+/// Stone, from no game told; asked nothing else.
+/// </summary>
+file sealed class ToldRules : IRulesApplying
+{
+    private static readonly ImmutableDictionary<PieceKindId, PieceGuide> Told =
+        ImmutableDictionary<PieceKindId, PieceGuide>.Empty
+            .Add(new PieceKindId("pawn"), GuideFor("pawn") with { Origin = "Shogi" })
+            .Add(new PieceKindId("horse"), GuideFor("horse") with { Origin = "Fairy", AlsoIn = ["Othello"] })
+            .Add(new PieceKindId("stone"), GuideFor("stone"));
+
+    private static PieceGuide GuideFor(string kind) => new(new PieceKind(new PieceKindId(kind), []));
+
+    public ImmutableList<PieceKindId> Kinds { get; } = [.. Told.Keys];
+
+    public PieceGuide GuideOf(PieceKindId kind) => Told[kind];
+
+    public string Id => "told";
+
+    public string Name => "Told";
+
+    public ICellNavigating Topology => throw new NotSupportedException();
+
+    public ImmutableDictionary<SeatId, CellId> Thrones => throw new NotSupportedException();
+
+    public GameState CreateInitialState() => throw new NotSupportedException();
+
+    public ImmutableList<GameAction> LegalActions([Required] GameState state) => throw new NotSupportedException();
+
+    public Transition Apply([Required] GameState state, [Required] GameAction action) =>
+        throw new NotSupportedException();
+
+    public bool MayOffer([Required] GameState state) => throw new NotSupportedException();
+
+    public bool MayGoBack([Required] GameState state, [Required] Prisoner prisoner) =>
+        throw new NotSupportedException();
+
+    public bool MayProposeEnd([Required] GameState state, SeatId seat) => throw new NotSupportedException();
+
+    public bool MayRejoin([Required] GameState state, SeatId seat) => throw new NotSupportedException();
+
+    public bool MayVoteAway([Required] GameState state, SeatId voter, SeatId absent) =>
+        throw new NotSupportedException();
+
+    public DecisionTimer TimerOf([Required] GameState state) => throw new NotSupportedException();
+
+    public GameAction Parse([Required] ActionDescriptor descriptor) => throw new NotSupportedException();
+
+    public string NameOf(PieceKindId kind) => throw new NotSupportedException();
+
+    public string NameOf(SeatId seat) => throw new NotSupportedException();
+
+    public int WorthOf(PieceKindId kind) => throw new NotSupportedException();
+
+    public int RansomPointsOf([Required] GameState state, [Required] RansomOffer offer) =>
+        throw new NotSupportedException();
+
+    public ImmutableList<Attack> AttacksOf([Required] GameState state, SeatId seat) =>
+        throw new NotSupportedException();
+
+    public bool IsLeader(PieceKindId kind) => throw new NotSupportedException();
+
+    public bool IsHeavy(PieceKindId kind) => throw new NotSupportedException();
+
+    public string NameOfDie(int value) => throw new NotSupportedException();
+
+    public bool MayUseDie([Required] GameState state, int value) => throw new NotSupportedException();
 }
 
 /// <summary>Rules of a game played at one size, by one seat with its throne on cell 0, asked little else.</summary>

@@ -806,6 +806,19 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public PieceMark? MarkOf(PieceKindId kind) => this._variant.Marks.GetValueOrDefault(kind);
 
     /// <summary>
+    /// The games its pieces come from, as the variant tells them: <see cref="GuideOf"/> draws each piece's moves
+    /// besides, which no family needs (a test server spent three and a half seconds listing its bots, every server in
+    /// the test process anew, and the server tests timed out, 2026-12-24).
+    /// </summary>
+    public ImmutableHashSet<string> Families =>
+    [
+        .. this.Kinds.Select(kind => this._variant.Guides.GetValueOrDefault(kind))
+            .OfType<PieceGuide>()
+            .SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin))
+            .OfType<string>(),
+    ];
+
+    /// <summary>
     /// How a piece of <paramref name="kind"/> moves, drawn as well (<see cref="MoveDiagrams"/>), and its class and
     /// what holds it back as the variant tells them, with the powers these rules give it first: those every piece of
     /// its sort has, and its own - and its own promotion, where these rules play it, and where it may be taken.

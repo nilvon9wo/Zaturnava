@@ -403,6 +403,15 @@ public interface IRulesApplying
     PieceGuide GuideOf(PieceKindId kind) => new(new PieceKind(kind, []));
 
     /// <summary>
+    /// The games its pieces come from, each piece's own (<see cref="PieceGuide.Origin"/>) and the others playing it
+    /// too (<see cref="PieceGuide.AlsoIn"/>), as its guides tell them: a ruleset whose guides are drawn may tell them
+    /// without drawing, as listing the bots asked this of every ruleset each server holds, and drawing every piece
+    /// took a test server seconds.
+    /// </summary>
+    ImmutableHashSet<string> Families =>
+        [.. this.Kinds.Select(this.GuideOf).SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin)).OfType<string>()];
+
+    /// <summary>
     /// How the piece on <paramref name="cell"/> moves, drawn where it stands, if where it stands changes that, as a
     /// palace it stands in does a Guard's (the user's report of 2026-11-15, B6); none, else, or where the ruleset says
     /// nothing of it: its kind's drawing (<see cref="GuideOf"/>) tells all.

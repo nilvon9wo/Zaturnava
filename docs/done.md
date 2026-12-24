@@ -8,6 +8,19 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-24
 
+- **Server tests that time out** (the user, 2026-12-24: "This sounds like some tests may be defective by design.
+  Except perhaps some critical e2e tests, I don't think tests should need to rely on external servers"). None did:
+  each test class hosts the server in the test process. Why they timed out, five or six of them on every full run
+  since 2026-12-23, and the Windows CI job with them: listing the bots asked every ruleset which games its pieces
+  come from, which the family bots found by drawing every piece's moves, once for each ruleset, but each test server
+  holds rulesets of its own, so each spent three and a half seconds on it, some forty of them at once as the run
+  began, and simple requests waited past the client's hundred seconds. *Done*: a ruleset tells its pieces' games from
+  their guides, without drawing (`IRulesApplying.Families`); a test server's first catalogue took a quarter of a
+  second, not five, and the server tests 45 s, not two and a half minutes. And the test servers play no bots in the
+  background unless a test asks (`ZaturnavaServer`). Tests:
+  `RulesApplyingTest.Families_WhenTheRulesetSaysNoOther_AreThoseItsGuidesTell`,
+  `Chaturaji2027VariantTest.Families_WhenTheVariantTellsWhereSomeKindsComeFrom_AreThoseGamesAlone`, and, on the real
+  catalogue, `GrandLegionsRulesTest.Families_WhenOfEachQuickGame_AreThoseItsDrawnGuidesTell`.
 - **A chain of jumps drawn as the piece jumps** (the user's report e042adc7, #786: the Turkish Man's card "seems
   sometimes to illustrate checker or draught pieces taking orthagonally instead of diagonally"; 2026-12-24: the
   Turkish pieces' diagrams showed them "capturing diagonally", and "We REALLY need to ensure the illustration,

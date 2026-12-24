@@ -18,6 +18,32 @@ public sealed class GrandLegionsRulesTest
     private static readonly ImmutableList<int> OpeningSix = [6, 1, 1, 1];
 
     [Fact]
+    public void Families_WhenOfEachQuickGame_AreThoseItsDrawnGuidesTell()
+    {
+        // Arrange - the games every piece comes from, as its guide tells it, drawn: as the family bots found them,
+        // until drawing every piece of every ruleset took each server seconds (the server tests timed out, 2026-12-24)
+        ImmutableList<ImmutableList<string>> drawn =
+        [
+            .. GrandLegionsRules.Quick.Select(rules => Sorted(
+                rules.Kinds.Select(rules.GuideOf).SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin))
+                    .OfType<string>()
+            )),
+        ];
+
+        // Act
+        ImmutableList<ImmutableList<string>> told =
+        [
+            .. GrandLegionsRules.Quick.Select(rules => Sorted(rules.Families)),
+        ];
+
+        // Assert
+        Assert.Equal(drawn, told);
+    }
+
+    private static ImmutableList<string> Sorted(IEnumerable<string> families) =>
+        [.. families.Distinct().Order(StringComparer.Ordinal)];
+
+    [Fact]
     public void Quick_WhenRead_IsASmallAMediumALargeAndACustomGame()
     {
         // Arrange - nothing beyond the rules
