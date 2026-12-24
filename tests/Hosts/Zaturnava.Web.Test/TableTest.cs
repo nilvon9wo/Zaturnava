@@ -3071,6 +3071,45 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
+    public void Render_WhenAPieceWasLastCapturedInPlace_TintsOnlyTheCellItEmptied()
+    {
+        // Arrange - a capture in place told last, as the server tells it: its target, no cell from (report 786a8b62,
+        // whose game froze for every watcher, the page failing on it)
+        const string told = "Yellow's Swede on c3 captured Black's Amazon on d4, hemmed in.";
+        EventDto inPlace = new(2, EventDto.Moved, 1, told, null, 1);
+        this._page.Server.View = FakeGameServer.SeatZeroToMove with { Log = [Rolled, Moved, inPlace] };
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Assert
+        Assert.Equal((true, false, false), LastOf(table));
+    }
+
+    [Fact]
+    public void Render_WhenAMoveConvertedAPiece_TintsTheConvertedCellWithTheMove()
+    {
+        // Arrange - the Horse's move from 2 to 3 converts the piece on 1 (the user, 2026-12-24: "briefly highlight
+        // that targeted cell(s) are now vacant/converted")
+        const string told = "Yellow converted Black's Pawn on a1: it is now theirs.";
+        EventDto converted = new(2, EventDto.Captured, 1, told, null, 1);
+        this._page.Server.View = FakeGameServer.SeatZeroToMove with { Log = [Rolled, Moved, converted] };
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Assert
+        Assert.Equal((true, true, true), LastOf(table));
+    }
+
+    private static (bool, bool, bool) LastOf(IRenderedComponent<Table> table) =>
+        (
+            Cell(table, 1).ClassList.Contains("last"),
+            Cell(table, 2).ClassList.Contains("last"),
+            Cell(table, 3).ClassList.Contains("last")
+        );
+
+    [Fact]
     public void TurnButtons_WhenClicked_TurnTheBoardAndBackToTheSeatsOwnView()
     {
         // Arrange

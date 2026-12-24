@@ -105,14 +105,17 @@ public sealed class GameLogTest
     {
         // Arrange
         Piece blackRaja = new(new PieceId(1), Chaturaji2027Pieces.Raja, Black);
-        GameSnapshot snapshot = Snapshot(new LeadersFacedOff(blackRaja, RedRaja, Black));
+        GameSnapshot snapshot = Snapshot(new LeadersFacedOff(blackRaja, RedRaja, Black, Cell("d1"), Cell("h4")));
 
         // Act
         ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
 
-        // Assert
+        // Assert - both leaders' cells named, so that the page marks both emptied
         Assert.Equal(
-            ["moved 0: Black called a face-off: their Raja and Red's Raja each take the other."],
+            [
+                "moved 0: Black called a face-off: their Raja and Red's Raja each take the other. "
+                    + $"{Cell("d1").Value}-{Cell("h4").Value}",
+            ],
             log.Select(Told)
         );
     }
@@ -654,10 +657,11 @@ public sealed class GameLogTest
         // Act
         ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
 
-        // Assert
+        // Assert - its target named, so that the page marks it emptied
+        const string expected = "moved 0: Black's Horse on c3 captured Yellow's Pawn on d4, hemmed in.";
         Assert.Equal(
-            ["moved 0: Black's Horse on c3 captured Yellow's Pawn on d4, hemmed in."],
-            log.Select(Told)
+            (1, expected, (int?)null, (int?)Cell("d4").Value),
+            (log.Count, Told(log[0]), log[0].From, log[0].To)
         );
     }
 
@@ -670,8 +674,12 @@ public sealed class GameLogTest
         // Act
         ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
 
-        // Assert
-        Assert.Equal(["captured 3: Red converted Black's Horse on h4: it is now theirs."], log.Select(Told));
+        // Assert - its cell named, so that the page marks it turned
+        const string expected = "captured 3: Red converted Black's Horse on h4: it is now theirs.";
+        Assert.Equal(
+            (1, expected, (int?)null, (int?)Cell("h4").Value),
+            (log.Count, Told(log[0]), log[0].From, log[0].To)
+        );
     }
 
     [Fact]

@@ -121,22 +121,16 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
             PieceMoved moved => this.Moved(number, moved),
             PawnsSwapped swapped => this.Swapped(number, swapped),
             PieceCaptured captured => this.Captured(number, captured),
-            PieceConverted converted => this.Add(
+            PieceConverted converted => this.Changed(
                 number,
                 EventDto.Captured,
                 converted.ConvertedTo,
                 $"{this.Name(converted.ConvertedTo)} converted {this.Name(converted.Piece.Owner)}'s "
                     + $"{this.Rules.NameOf(converted.Piece.Kind)} on "
-                    + $"{this.Rules.Topology.NameOf(converted.Cell)}: it is now theirs."
+                    + $"{this.Rules.Topology.NameOf(converted.Cell)}: it is now theirs.",
+                converted.Cell
             ),
-            LeadersFacedOff faced => this.Add(
-                number,
-                EventDto.Moved,
-                faced.CalledBy,
-                $"{this.Name(faced.CalledBy)} called a face-off: {this.Whose(faced.Caller.Owner, faced.CalledBy)} "
-                    + $"{this.Rules.NameOf(faced.Caller.Kind)} and {this.Name(faced.Faced.Owner)}'s "
-                    + $"{this.Rules.NameOf(faced.Faced.Kind)} each take the other."
-            ),
+            LeadersFacedOff faced => this.FacedOff(number, faced),
             CommandBegun begun => this.Add(number, EventDto.Command, begun.Commander, this.Begun(begun)),
             CommandEnded ended => this.Ended(
                 number,
@@ -207,14 +201,15 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 $"{this.Name(fled.Piece.Owner)}'s {this.Rules.NameOf(fled.Piece.Kind)} escaped the board from "
                     + $"{this.Rules.Topology.NameOf(fled.Cell)}: no one can take it until it comes back."
             ),
-            PieceCapturedInPlace taken => this.Add(
+            PieceCapturedInPlace taken => this.Changed(
                 number,
                 EventDto.Moved,
                 taken.CapturedBy,
                 $"{this.Name(taken.CapturedBy)}'s {this.Rules.NameOf(taken.Captor.Kind)} on "
                     + $"{this.Rules.Topology.NameOf(taken.Cell)} captured {this.Name(taken.Piece.Owner)}'s "
                     + $"{this.Rules.NameOf(taken.Piece.Kind)} on {this.Rules.Topology.NameOf(taken.Target)}, "
-                    + "hemmed in."
+                    + "hemmed in.",
+                taken.Target
             ),
             PieceHired hired => this.Add(
                 number,
@@ -669,6 +664,34 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
 
     private Teller Add(int number, string kind, SeatId seat, string text) =>
         this with { Told = this.Told.Add(new EventDto(number, kind, seat.Value, text, null, null)) };
+
+    /// <summary>
+    /// Something that changed <paramref name="cell"/> without a piece moving to it (a capture in place emptying it, a
+    /// conversion turning its piece), told with it as its <see cref="EventDto.To"/>, so that a client can mark it.
+    /// </summary>
+    private Teller Changed(int number, string kind, SeatId seat, string text, CellId cell) =>
+        this with { Told = this.Told.Add(new EventDto(number, kind, seat.Value, text, null, cell.Value)) };
+
+    /// <summary>
+    /// "Black called a face-off: their Raja and Red's Raja each take the other.", the caller's cell as
+    /// <see cref="EventDto.From"/> and the faced leader's as <see cref="EventDto.To"/>, so that a client can mark both
+    /// emptied, though neither leader moves.
+    /// </summary>
+    private Teller FacedOff(int number, LeadersFacedOff faced)
+    {
+        string caller = $"{this.Whose(faced.Caller.Owner, faced.CalledBy)} {this.Rules.NameOf(faced.Caller.Kind)}";
+        string text = $"{this.Name(faced.CalledBy)} called a face-off: {caller} and {this.Name(faced.Faced.Owner)}'s "
+            + $"{this.Rules.NameOf(faced.Faced.Kind)} each take the other.";
+        EventDto told = new(
+            number,
+            EventDto.Moved,
+            faced.CalledBy.Value,
+            text,
+            faced.CallerCell.Value,
+            faced.FacedCell.Value
+        );
+        return this with { Told = this.Told.Add(told) };
+    }
 
     /// <summary>A step of drafting an army, marking <paramref name="cell"/>, if it has one.</summary>
     private Teller Drafted(int number, SeatId seat, string text, CellId? cell) =>

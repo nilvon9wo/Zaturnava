@@ -2089,9 +2089,7 @@
             (_, { }, { } due) => new BoardSelection(due),
             _ => BoardSelection.None,
         };
-        this._lastMove = view.Log.LastOrDefault(happened => happened.Kind == EventDto.Moved) is { } moved
-            ? [moved.From!.Value, moved.To!.Value]
-            : [];
+        this._lastMove = LastMoveOf(view.Log);
         ImmutableList<string> sounds = this.SoundsOf(view, isFirst, wasTheirTurn);
         this._notice = this.NoticeOf(view, isFirst, wasTheirTurn);
         this._heard = view.Log.Count > 0 ? view.Log[^1].Number : this._heard;
@@ -2224,6 +2222,21 @@
             (_, _, { }) => this.Settings.PollInterval,
             _ => this.PaceOfOthers(),
         };
+
+    /// <summary>
+    /// The cells the last move changed, to be tinted: those it went from and to, if it went anywhere, and every one
+    /// told of since, such as a cell a capture in place emptied or one whose piece was converted (the user, 2026-12-24:
+    /// "briefly highlight that targeted cell(s) are now vacant/converted"), and both leaders' in a face-off. Only the
+    /// cells told: a capture in place tells no cell it went from (report 786a8b62: a page assuming one failed, and the
+    /// game watched froze).
+    /// </summary>
+    private static ImmutableHashSet<int> LastMoveOf(ImmutableList<EventDto> log)
+    {
+        int last = log.FindLastIndex(happened => happened.Kind == EventDto.Moved);
+        return last < 0
+            ? []
+            : [.. log.Skip(last).SelectMany(happened => new[] { happened.From, happened.To }).OfType<int>()];
+    }
 
     private TimeSpan PaceOfOthers() => this._isBotDeciding ? this.Settings.BotPace : this.Settings.PollInterval;
 }

@@ -8,6 +8,19 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-24
 
+- **Just watch: every seat set up alike** (the user's report d6c40662: "When setting up a custom game to just watch
+  it is a little weird that the first is supposed to be me. Moreover I can't specify an exact bot for that seat, only
+  it's level -- I should be able to specify all four bots and which seats they are each in"). *Done*: while the
+  custom game is only watched, the first row says only which seat the player watches from, and every seat, that one
+  too, is listed by its name alone, no role, with its strength and its bot, as any other; changing the seat watched
+  from changes nothing else.
+- **A watched game froze on a capture in place** (the user's report 786a8b62: "This game I created to watch seems
+  froze"). The table drew the last move from its two cells, and a capture in place, as a face-off, tells none: every
+  page showing the game failed as it loaded, so none asked its bots to play on. *Done*: the page draws only the cells
+  told, and the game plays on as soon as it is watched again. And (the user, 2026-12-24: "it might make sense to
+  somehow briefly highlight that targeted cell(s) are now vacant/converted") a capture in place now tells the cell it
+  emptied, and a conversion the cell it turned, and the board tints them with the last move, until the next; a
+  face-off tells (the user: "shouldn't we name the cells of the leaders impacted?") and tints both leaders' cells.
 - **Execution renamed capture in place** (the user, 2026-12-24: "we are taking captives, not killing them"; "'capture'
   offers the most clarity and offers the best consistancy. We can include the prepositional 'in place' when needed
   for clarity, but the UI should prefer being concise when this is unambiguous"; no outside bots to keep the old name

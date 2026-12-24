@@ -6,6 +6,8 @@
     py -3 scripts/fetch-histories.py --report REPORT_ID [--test-history]
                                                           (a bug report, and its game; for the bots' tests too)
     py -3 scripts/fetch-histories.py --reports            (every bug report, and each one's game)
+    py -3 scripts/fetch-histories.py --open N             (the newest N games not over, to artifacts/reports/open.json:
+                                                           to find the game a report sent from the lobby names)
 
 Writes every finished game's history as one JSON array: the finished games listed a page at a time (api/games), each
 one's history then fetched alone, a little apart, as the shared server asks; api/history, which then sent them all in
@@ -46,6 +48,7 @@ def fetched(server, path):
             if error.code not in (429, 503) or wait is None:
                 raise
             time.sleep(wait)
+    raise AssertionError("the last wait raises")  # never reached: the last try answers or raises
 
 
 def written(path, value):
@@ -88,8 +91,17 @@ def main():
     parser.add_argument("--most", type=int, help="only the newest so many finished games")
     parser.add_argument("--test-history", action="store_true",
                         help="with --report, keep its game for the bots' tests too")
+    parser.add_argument("--open", type=int, metavar="N",
+                        help="list the newest N games not over, to find a game a report from the lobby names")
     arguments = parser.parse_args()
     folder = os.path.join("artifacts", "reports")
+    if arguments.open:
+        listed = fetched(arguments.server, f"api/games?over=false&page=1&pageSize={min(arguments.open, PAGE_SIZE)}")
+        path = written(os.path.join(folder, "open.json"), listed)
+        for game in listed["games"]:
+            print(game["id"], json.dumps({key: value for key, value in game.items() if key != "id"})[:300])
+        print(f"{len(listed['games'])} games not over written to {path}")
+        return
     if arguments.reports:
         reports = fetched(arguments.server, "api/bug-reports")
         written(os.path.join(folder, "reports.json"), reports)

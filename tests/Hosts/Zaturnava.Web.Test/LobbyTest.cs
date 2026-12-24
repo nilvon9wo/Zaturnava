@@ -2575,12 +2575,81 @@ public sealed class LobbyTest : IDisposable
         lobby.Find("li input.just-watch").Change(true);
         lobby.Find("button.create").Click();
 
-        // Assert - a bot at every seat, the player's too, and the label says they watch
+        // Assert - a bot at every seat, the player's too, and the label says which seat they watch from
         Assert.Equal(
-            (true, "You watch"),
+            (true, "You watch from"),
             (
                 this._page.Server.Created!.Bots.All(bot => bot is not null),
                 lobby.Find("ol.plans li .seat-name").TextContent.Trim()
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("a person's", true)]
+    [InlineData("no bot left", true)]
+    [InlineData("watched, then not", false)]
+    public void Create_WhenJustWatchedFromASeatWithNoBotToPlayIt_GivesItOneWithRoom(string seat, bool isPlayedByABot)
+    {
+        // Arrange - the seats after the player's: the ally Green at medium, Yellow at easy, Red at hard; the player's
+        // own seat, Black, kept at hard, Oracle's and Solomon's. Yellow a person's, then the player's own; or Yellow
+        // at hard too, leaving none for Black; or the player watching, then playing again
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        switch (seat)
+        {
+            case "a person's":
+                lobby.FindAll("select.strength")[1].Change("-1");
+                lobby.Find("select.colour").Change("1");
+                break;
+            case "no bot left":
+                lobby.FindAll("select.strength")[1].Change("2");
+                break;
+            default:
+                lobby.Find("li input.just-watch").Change(true);
+                break;
+        }
+
+        // Act
+        lobby.Find("li input.just-watch").Change(seat != "watched, then not");
+        lobby.Find("button.create").Click();
+
+        // Assert - the seat watched from played by a bot with room, every other too; else the player's, no bot's
+        CreateGameRequest created = this._page.Server.Created!;
+        int watched = int.Parse(lobby.Find("select.colour").GetAttribute("value")!, CultureInfo.InvariantCulture);
+        Assert.Equal(
+            (isPlayedByABot, true),
+            (
+                created.Bots[watched] is not null,
+                created.Bots.Count(bot => bot is not null) == (isPlayedByABot ? 4 : 3)
+            )
+        );
+    }
+
+    [Fact]
+    public void Create_WhenJustWatched_SetsUpEverySeatAsAnyOtherTheOneWatchedFromToo()
+    {
+        // Arrange - the user's report d6c40662, 2026-12-24: "it is a little weird that the first is supposed to be me
+        // ... I can't specify an exact bot for that seat, only it's level -- I should be able to specify all four bots
+        // and which seats they are each in"; the seat watched from, the first set up, at hard, Oracle's and Solomon's
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        lobby.Find("li input.just-watch").Change(true);
+
+        // Act - Solomon chosen for the seat watched from, then another seat watched from
+        lobby.Find("select.pick").Change("solomon");
+        lobby.Find("select.colour").Change("2");
+        lobby.Find("button.create").Click();
+
+        // Assert - every seat set up by strength, named by its seat alone, with no role, each with a bot; Solomon at
+        // the first
+        Assert.Equal(
+            (4, false, "solomon", true),
+            (
+                lobby.FindAll("ol.plans select.strength").Count,
+                lobby.FindAll("ol.plans li .seat-name")
+                    .Skip(1)
+                    .Any(name => name.TextContent.Contains(',', StringComparison.Ordinal)),
+                this._page.Server.Created!.Bots[0],
+                this._page.Server.Created.Bots.All(bot => bot is not null)
             )
         );
     }
