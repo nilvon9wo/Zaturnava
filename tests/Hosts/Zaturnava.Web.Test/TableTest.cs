@@ -3075,8 +3075,8 @@ public sealed class TableTest : IDisposable
     {
         // Arrange - a capture in place told last, as the server tells it: its target, no cell from (report 786a8b62,
         // whose game froze for every watcher, the page failing on it)
-        const string Told = "Yellow's Swede on c3 captured Black's Amazon on d4, hemmed in.";
-        EventDto inPlace = new(2, EventDto.Moved, 1, Told, null, 1);
+        const string told = "Yellow's Swede on c3 captured Black's Amazon on d4, hemmed in.";
+        EventDto inPlace = new(2, EventDto.Moved, 1, told, null, 1);
         this._page.Server.View = FakeGameServer.SeatZeroToMove with { Log = [Rolled, Moved, inPlace] };
 
         // Act
@@ -3091,8 +3091,8 @@ public sealed class TableTest : IDisposable
     {
         // Arrange - the Horse's move from 2 to 3 converts the piece on 1 (the user, 2026-12-24: "briefly highlight
         // that targeted cell(s) are now vacant/converted")
-        const string Told = "Yellow converted Black's Pawn on a1: it is now theirs.";
-        EventDto converted = new(2, EventDto.Captured, 1, Told, null, 1);
+        const string told = "Yellow converted Black's Pawn on a1: it is now theirs.";
+        EventDto converted = new(2, EventDto.Captured, 1, told, null, 1);
         this._page.Server.View = FakeGameServer.SeatZeroToMove with { Log = [Rolled, Moved, converted] };
 
         // Act

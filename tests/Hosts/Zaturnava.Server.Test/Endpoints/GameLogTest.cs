@@ -658,9 +658,9 @@ public sealed class GameLogTest
         ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
 
         // Assert - its target named, so that the page marks it emptied
-        const string Expected = "moved 0: Black's Horse on c3 captured Yellow's Pawn on d4, hemmed in.";
+        const string expected = "moved 0: Black's Horse on c3 captured Yellow's Pawn on d4, hemmed in.";
         Assert.Equal(
-            (1, Expected, (int?)null, (int?)Cell("d4").Value),
+            (1, expected, (int?)null, (int?)Cell("d4").Value),
             (log.Count, Told(log[0]), log[0].From, log[0].To)
         );
     }
@@ -675,9 +675,9 @@ public sealed class GameLogTest
         ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
 
         // Assert - its cell named, so that the page marks it turned
-        const string Expected = "captured 3: Red converted Black's Horse on h4: it is now theirs.";
+        const string expected = "captured 3: Red converted Black's Horse on h4: it is now theirs.";
         Assert.Equal(
-            (1, Expected, (int?)null, (int?)Cell("h4").Value),
+            (1, expected, (int?)null, (int?)Cell("h4").Value),
             (log.Count, Told(log[0]), log[0].From, log[0].To)
         );
     }
