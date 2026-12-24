@@ -394,6 +394,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void ConvertingOf_WhenTheRulesetSaysNoOther_IsNone()
+    {
+        // Arrange - a ruleset with no conversions
+        OneSizeRules rules = new();
+
+        // Act
+        ImmutableList<Converting> converting = ConvertingOf(rules);
+
+        // Assert
+        Assert.Empty(converting);
+    }
+
+    [Fact]
     public void HomeOf_WhenTheRulesetSaysNoOther_IsNone()
     {
         // Arrange
@@ -548,6 +561,10 @@ public sealed class RulesApplyingTest
     private static ImmutableList<Attack> MovesOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>
         rules.MovesOf(OneSizeRules.State, Seat);
+
+    private static ImmutableList<Converting> ConvertingOf<TRules>(TRules rules)
+        where TRules : IRulesApplying =>
+        rules.ConvertingOf(OneSizeRules.State, Seat);
 
     private static CellId? HomeOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>

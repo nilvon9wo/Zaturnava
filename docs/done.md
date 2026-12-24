@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-24
 
+- **Bots fear conversions** (the user, 2026-12-24: "we should have bots which are aware of and try to avoid
+  conversions"; "they should fear this more than capture because converts can't escape"). *Done*: the rules tell
+  what each army could convert on its next move, by moving (any of its pieces, bringing a converter, a far cap or the
+  last support into place) or without moving (`ConvertingOf`); every thinking bot counts the worst conversion each
+  enemy army could make of its team as exposed, each piece at twice its worth (`Careful.ConversionCost`, *Proposed*:
+  the piece lost, as to a capture, and the enemy's to fight on with). Nothing changes against armies with no Othello
+  piece.
 - **Just watch: every seat set up alike** (the user's report d6c40662: "When setting up a custom game to just watch
   it is a little weird that the first is supposed to be me. Moreover I can't specify an exact bot for that seat, only
   it's level -- I should be able to specify all four bots and which seats they are each in"). *Done*: while the

@@ -728,6 +728,49 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     ];
 
     /// <summary>
+    /// The conversions <paramref name="army"/> could make (<see cref="Conversion"/>), the dice aside: each move of any
+    /// of its pieces (<see cref="MovesOf"/>) that converts as it lands, by bringing the converter, the far cap or the
+    /// last support into place, and each conversion without a move (<see cref="Conversion.StandingOf"/>). None from an
+    /// army with no Othello piece, which converts nothing, or a retired one.
+    /// </summary>
+    public ImmutableList<Converting> ConvertingOf([Required] GameState state, SeatId army)
+    {
+        if (state.Retired.Contains(army)
+            || !state.Position.Occupants.Any(occupant =>
+                occupant.Value.Owner == army && this._variant.Converters.Contains(occupant.Value.Kind)
+            ))
+        {
+            return [];
+        }
+
+        bool IsEnemy(SeatId seat) => !state.Teams.AreAllied(seat, army);
+        IEnumerable<Converting> moving = this.MovesOf(state, army)
+            .Where(move => state.Position.PieceAt(move.Target) is not { } there || IsEnemy(there.Owner))
+            .Select(move =>
+                new Converting(move.Attacker, move.From, move.Target, this.ConvertedAt(state, move, IsEnemy))
+            )
+            .Where(each => !each.Converted.IsEmpty);
+        IEnumerable<Converting> standing = this._conversion
+            .StandingOf(
+                state.Position,
+                converter => converter.Owner == army,
+                (target, owner) => !state.Teams.AreAllied(target, owner)
+            )
+            .Select(each =>
+                new Converting(state.Position.PieceAt(each.Converter)!, each.Converter, each.Target, [each.Target])
+            );
+        return [.. moving, .. standing];
+    }
+
+    /// <summary>The cells of the enemy pieces <paramref name="move"/> would convert as it lands.</summary>
+    private ImmutableHashSet<CellId> ConvertedAt(GameState state, Attack move, Func<SeatId, bool> isEnemy) =>
+    [
+        .. this._conversion
+            .ConvertedBy(state.Position.Relocate(move.From, move.Target), move.Target, move.Attacker, isEnemy)
+            .Select(each => each.Cell),
+    ];
+
+    /// <summary>
     /// Every move the seat's pieces could make as the board stands, the dice aside, as an attack on the cell each goes
     /// to: a Pawn's step straight on, which it does not attack, and not its diagonals, unless something stands there
     /// to take (2026-11-20: so that Sage sees where a threatened piece may really flee).

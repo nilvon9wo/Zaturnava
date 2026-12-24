@@ -308,6 +308,14 @@ public interface IRulesApplying
     ImmutableList<Attack> AttacksOf([Required] GameState state, SeatId seat);
 
     /// <summary>
+    /// The conversions the pieces of <paramref name="army"/> could make as the board stands, the dice and whose turn
+    /// it is aside, each with the enemy pieces it would convert: for one weighing what a move leaves open to
+    /// conversion, which costs more than a capture (the user, 2026-12-24: "they should fear this more than capture
+    /// because converts can't escape"). None, unless the ruleset converts.
+    /// </summary>
+    ImmutableList<Converting> ConvertingOf([Required] GameState state, SeatId army) => [];
+
+    /// <summary>
     /// The cells the pieces of <paramref name="seat"/>'s own army could move to, as it stands, the dice and whose turn
     /// it is aside: for one weighing where a threatened piece may flee (a Pawn moves straight on, though it attacks
     /// diagonally). Where it attacks, unless the ruleset says otherwise.

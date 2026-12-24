@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -523,6 +524,51 @@ public sealed class OthelloConversionTest
 
         // Assert
         Assert.Equal(Chaturaji2027Endings.OneTeamLeft, transition.State.Outcome?.Ending);
+    }
+
+    [Theory]
+    [InlineData("by moving", true)]
+    [InlineData("without moving", true)]
+    [InlineData("retired", false)]
+    [InlineData("with no Othello pieces", false)]
+    public void ConvertingOf_WhenAnArmyCouldConvertAnEnemyAgainstTheEdge_TellsHowAndWhichPiece(
+        string how,
+        bool isTold
+    )
+    {
+        // Arrange - Yellow's Pawn on a1, against the edge; Black's Horse on c3, a leap from b1, or on b2, beside it
+        // (the user, 2026-12-24: bots should "fear this more than capture because converts can't escape", so the
+        // rules tell them where a conversion threatens)
+        bool isStanding = how == "without moving";
+        CellId horse = isStanding ? Cell(1, 1) : Cell(2, 2);
+        CellId target = isStanding ? Cell(0, 0) : Cell(1, 0);
+        GameState state = BlackToMove(
+            HorseDie,
+            (horse, Horse(10, Black)),
+            (Cell(0, 0), Pawn(11, Yellow)),
+            (Cell(0, 3), Pawn(12, Black)), // a leap the Horse may not make, onto its own
+            (Cell(4, 3), Pawn(13, Yellow)) // and one it may, taking, which converts nothing
+        ) with
+        {
+            Retired = how == "retired" ? [Black] : [],
+        };
+        Chaturaji2027Rules rules = how == "with no Othello pieces"
+            ? RulesOf(Chaturaji2027Variant.Standard)
+            : this._rules;
+
+        // Act
+        ImmutableList<Converting> converting = rules.ConvertingOf(state, Black);
+
+        // Assert
+        Assert.Equal(
+            (isTold, isTold),
+            (
+                converting.Any(each => each.Mover == Horse(10, Black) && each.From == horse && each.Target == target
+                    && each.Converted.SetEquals([Cell(0, 0)])
+                ),
+                !converting.IsEmpty
+            )
+        );
     }
 
     private static Chaturaji2027Rules RulesOf(Chaturaji2027Variant variant) =>
