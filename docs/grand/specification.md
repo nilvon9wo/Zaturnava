@@ -246,7 +246,7 @@ They may be added later. The program keeps their keys apart from the grand piece
 - **Stated.** A confined piece is confined to the palace it is in. Only one that has left its
   palace (the Xiangqi General, by its flying-general capture) or bought off its confinement can
   ever be in another, and one that bought it off is not confined in any palace.
-- **Stated (2026-12-21, the designer's comment on #722; edition 42) — Desperation.** An army
+- **Stated (2026-12-21, the designer's comment on #722) — Desperation.** An army
   whose pieces on the board are all confined to a palace (none bought off) is in Desperation, for
   good: whatever comes back to it later, by escape, ransom, hire, conversion, defection or
   promotion, it stays so. Its confined pieces may then leave the palace and go anywhere, but one
@@ -261,7 +261,7 @@ They may be added later. The program keeps their keys apart from the grand piece
   | Moves diagonally, confined to the palace | Advisor (Xiangqi) | any diagonal step within it; lines do not matter |
   | Also steps along the palace's lines | General and Guard (Janggi); Soldier (Janggi), forward only | along each line to the throne, diagonally too |
   | Also steps diagonally anywhere in the palace | none | — |
-  | Also slides or hops along the palace's lines (edition 30) | Chariot (Janggi) slides; Cannon (Janggi) hops | along each line, past the throne only straight on |
+  | Also slides or hops along the palace's lines | Chariot (Janggi) slides; Cannon (Janggi) hops | along each line, past the throne only straight on |
 
   The throne is seldom the palace's centre, so its lines are seldom the familiar X. The cards of
   these cases draw the lines, with the throne in the centre, in a corner and on a side; a hopper's
@@ -480,7 +480,7 @@ commanding every piece, a ransom's point for each prisoner, 2 for a Raja) were r
   Dragon Horse of 17 costs 19); the next, 110% of that (21); and so on. *Proposed*: rounded up.
   The cost is the piece's own: another of its kind costs what its own past makes it.
 - **Stated.** Taking a mercenary still scores its kind's value, whatever it was hired for.
-- **Stated (2026-12-19), the share Proposed.** From edition 28, a mercenary is priced below a loyal piece, as it
+- **Stated (2026-12-19), the share Proposed.** A mercenary is priced below a loyal piece, as it
   may be hired away: a twentieth of its price off, at least 1, and at least 1 below a loyal piece it moves as ([pieces.md](pieces.md#mercenaries-prices)). Its price is
   its value in play, so what taking it scores and what hiring it first costs are counted from that price.
 - **Stated.** A mercenary stays one when promoted, whatever it becomes: a leader, another game's

@@ -145,7 +145,6 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
         bool dealsPalaces = false,
         bool dealsPalacePieces = false,
         bool dealsEdgePalaces = false,
-        int edition = 0,
         int? budget = null,
         TerrainChoice? terrain = null,
         ImmutableList<string?>? families = null,
@@ -166,7 +165,6 @@ internal sealed class TinyRules(int length, bool isDealt = false, Exception? fai
             Palaces = dealsPalaces ? [] : null,
             HasPalacePieces = dealsPalacePieces,
             HasEdgePalaces = dealsEdgePalaces,
-            Edition = edition,
             // what each seat keeps back, if told, as what it has unspent, for tests to see
             Unspent = reserves is null
                 ? initial.Unspent

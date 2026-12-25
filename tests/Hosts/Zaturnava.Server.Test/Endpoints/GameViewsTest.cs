@@ -573,7 +573,6 @@ public sealed class GameViewsTest
         {
             RollOff = [],
             AwaitedDice = null,
-            Edition = 2,
             Scores = start.Scores.SetItem(new SeatId(0), 10),
             Position = Position.Empty.Place(new CellId(3), start.Position.PieceAt(new CellId(3))!),
             Prisoners =
@@ -618,7 +617,6 @@ public sealed class GameViewsTest
         {
             RollOff = [],
             AwaitedDice = null,
-            Edition = 2,
             Position = Position.Empty.Place(new CellId(3), start.Position.PieceAt(new CellId(3))!),
             Hired =
             [
@@ -656,7 +654,6 @@ public sealed class GameViewsTest
         {
             RollOff = [],
             AwaitedDice = null,
-            Edition = 2,
             Scores = start.Scores.SetItem(new SeatId(0), 10),
             Position = Position.Empty.Place(new CellId(3), start.Position.PieceAt(new CellId(3))!),
             Prisoners =
@@ -773,7 +770,6 @@ public sealed class GameViewsTest
         SeatId black = new(0);
         GameState state = rules.CreateInitialState() with
         {
-            Edition = 38,
             RollOff = [],
             AwaitedDice = null,
             Dice = [1],

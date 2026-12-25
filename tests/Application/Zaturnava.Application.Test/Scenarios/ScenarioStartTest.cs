@@ -443,21 +443,19 @@ public sealed class ScenarioStartTest
     }
 
     [Fact]
-    public void StateOf_WhenTheGameWasDealtBeforeThereWasAnotherEditionOfThePieces_DealsItFromTheFirst()
+    public void StateOf_WhenAStoredGameSaysTheEditionItWasDealtIn_DealsItAsAnyGameNow()
     {
-        // Arrange - a deal of seed 4 as games were dealt before the Checkers and Tafl pieces, and one dealt now
+        // Arrange - a deal of seed 4 stored when games still recorded an edition, and one dealt now (the user,
+        // 2026-12-25: no rule editions; every game is played by the rules as they are)
         ActionDescriptor now = ScenarioStart.Dealt(new LoadedDice(4));
-        ActionDescriptor before = now with { Arguments = now.Arguments.Remove("edition") };
+        ActionDescriptor stored = now with { Arguments = now.Arguments.Add("edition", "44") };
         TinyRules rules = new(6, isDealt: true);
 
         // Act
-        (int Before, int Now) editions = (
-            ScenarioStart.StateOf([before], rules).Edition,
-            ScenarioStart.StateOf([now], rules).Edition
-        );
+        GameState replayed = ScenarioStart.StateOf([stored], rules);
 
         // Assert
-        Assert.Equal((0, ScenarioStart.Edition), editions);
+        Assert.Equal(ScenarioStart.StateOf([now], rules).Scores, replayed.Scores);
     }
 
     [Fact]

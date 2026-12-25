@@ -3,7 +3,6 @@
   "name": "Castling",
   "description": "Black has rolled 5 (leader) and 3 (heavy). Black's Western King on d1 may castle with its Rook on a1: two squares towards it, to b1, the Rook jumping over to c1.",
   "turn": "Black",
-  "edition": 6,
   "dice": [5, 3],
   "pieces": {
     "d1": "Black King (Western)",

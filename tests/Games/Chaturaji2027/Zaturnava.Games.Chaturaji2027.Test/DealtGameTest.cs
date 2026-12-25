@@ -171,10 +171,10 @@ public sealed class DealtGameTest
         );
 
         // Act
-        GameState dealt = rules.Deal(rules.CreateInitialState(), 4, edition: 1, reserves: [100]);
+        GameState dealt = rules.Deal(rules.CreateInitialState(), 4, reserves: [100]);
 
         // Assert - Black buys its lifts, keeping only what they leave, just as with nothing kept back
-        GameState unreserved = rules.Deal(rules.CreateInitialState(), 4, edition: 1);
+        GameState unreserved = rules.Deal(rules.CreateInitialState(), 4);
         ImmutableHashSet<PieceId> blacks =
             [.. dealt.Position.Occupants.Values.Where(piece => piece.Owner == Black).Select(piece => piece.Id)];
         Assert.Equal(

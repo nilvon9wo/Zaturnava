@@ -121,7 +121,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   but every class has its turn to draw first, and no piece comes the more for being next cheaper.
   (Making the dearest piece one step cheaper, as before, turned every Shogi Pawn into a Western Pawn,
   so that Western Pawns came twice as often as any other infantry.)
-  From edition 3, each slot may spend only an even share of what is left. From edition 5 (*Stated*, 2026-11-13),
+  From 2026-11-13, each slot may spend only an even share of what is left; and (*Stated*, the same day)
   the budget is the designer's formula, each class's average price times the least an army has of it, summed,
   with a tenth more left over (*Proposed*). Every piece of a class counts in its average, whatever it may promote
   into (the user, 2026-11-28: "Potential for promotion should not disqualify selection"; the Shogi Pawn, the Lance
@@ -132,7 +132,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   minimums cost no more than their class's average and a tenth (dropped 2026-11-28, below). Measured over 2,000
   armies of each size:
 
-  | Size | Budget before | Budget from edition 5 | Average heavy before | Average heavy from edition 5 |
+  | Size | Budget before | Budget from 2026-11-13 | Average heavy before | Average heavy from 2026-11-13 |
   |---|---|---|---|---|
   | Small | 110 | 127 | 9.0 | 12.4 |
   | Medium | 125 | 151 | 13.0 | 17.6 |
@@ -159,7 +159,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   Cavalry to be ..."), dealt 80% of the time; the rest are its outliers, the cheap and the dear alike, dealt seldom
   but never not at all ("seldom is not never!"):
 
-  From edition 31, five tiers (the user, 2026-12-20: "some pieces which are much more powerful and much more
+  From 2026-12-20, five tiers (the user, that day: "some pieces which are much more powerful and much more
   expensive"; "the most expensive of these pieces should be showing up at around 5% ... the rest should be more common
   and should bite into that 80%"; "let's make that 45 / 25 / 25 / 5"; then a fifth "to distinguish between merely
   inexpensive verse 'bargain basement'", which "should only be about 5%", its share taken from the cheap, Proposed).
@@ -169,11 +169,11 @@ What the program does so far (2026-11-04), and the gaps against the above:
 
   | Class | Core (45%) | Strong (25%) | Cheap (20%) | Rare (5%) | Weak (5%) |
   |---|---|---|---|---|---|
-  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle, Checkers King (from edition 35, flying, 72; cheap before) | the rest | Prophet | Silver General |
-  | Heavy | Dragon Horse, Rook, Janggi Chariot (from edition 32; cheap before, for want of a tier named when it came, the user, 2026-12-20: "Why is Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?") | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon | Lance |
-  | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn, Witness (from edition 34, as it came) | — | Courier, Western Pawn | Shogi Pawn, Xiangqi Advisor |
+  | Leader | Tafl King, Western King, Xiangqi General, Evangelist, Janggi General | Abbot, Dragon King, Missionary, Fairy General, Apostle, Draughts King | the rest | Prophet | Silver General |
+  | Heavy | Dragon Horse, Rook, Janggi Chariot (cheap at first, for want of a tier named when it came, the user, 2026-12-20: "Why is Chariot (Janggi) showing up as cheap when it costs more and is more capable of Rook (Western)?") | Queen, Manchu Chariot, Chancellor, Dragon Bishop | the rest | Amazon | Lance |
+  | Infantry | Janggi Guard, Janggi Soldier, Courtier, Makruk Pawn, Xiangqi Soldier, Man | Noble, Minister, Berolina Pawn, Witness | — | Courier, Western Pawn | Shogi Pawn, Xiangqi Advisor |
   | Cavalry | Camel, Horse, Janggi Elephant | Zebra, Knight | the rest | Knightrider | Xiangqi Elephant |
-  | Artillery | Janggi Cannon, Grasshopper | Xiangqi Cannon (from edition 32; the user, 2026-12-20: "let's go ahead and make Cannon (X) strong instead of 'core'") | the rest | — | — |
+  | Artillery | Janggi Cannon, Grasshopper | Xiangqi Cannon (the user, 2026-12-20: "let's go ahead and make Cannon (X) strong instead of 'core'") | the rest | — | — |
 
   As no outlier is dealt more often than a core piece of its class, the Xiangqi Cannon, a strong tier of one beside a
   core of two, is still a third of the artillery's draws at the budget recommended (25% would be more than the 22.5%
@@ -183,7 +183,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   little less than at the core's price, but the purists' budgets, which are larger, set the recommended ones as
   before (129, 137, 211, 179).
 
-  Before edition 31, each class had core pieces, dealt 80% of the time, and outliers, cheap and dear:
+  Before 2026-12-20, each class had core pieces, dealt 80% of the time, and outliers, cheap and dear:
 
   | Class | Core (80%) | Outliers |
   |---|---|---|
@@ -193,7 +193,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   | Cavalry | Zebra, Knight, Camel, Horse, Janggi Elephant | Giraffe and Shogi Knight (left open; outliers, Proposed), the rest |
   | Artillery | Janggi Cannon, Grasshopper, Xiangqi Cannon (left open; core, Proposed, or artillery would have two) | the rest |
 
-  After the Tafl and Checkers pieces were repriced by what they earned (edition 26), the user, 2026-12-18: the Tafl
+  After the Tafl and Checkers pieces were repriced by what they earned, the user, 2026-12-18: the Tafl
   King and the Man core, the Checkers King and the Swede cheap outliers, "given what they can and can't do in this
   game compared to the rest of their class".
 
@@ -227,7 +227,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   On a small board, the points freed by the swaps that keep pieces out of enemy kingdoms are spent again the same
   way. The most a game's creator may set is the dearest piece's price for every square of the kingdom.
 
-  From edition 22 (the user's issue 668, 2026-12-16: pieces raised to their class's dearest, the cheap ones all but
+  From 2026-12-16 (the user's issue 668: pieces raised to their class's dearest, the cheap ones all but
   gone, armies alike), an army is dealt by weight. Its aim is 80% of its kingdom, rounded up: leaders a twentieth
   (at least one), infantry half, the rest a third heavies, a third cavalry and the remainder artillery, the counts
   shared among those three at random for each army, so that a remainder falls to each as often. The budget is that
@@ -255,14 +255,14 @@ What the program does so far (2026-11-04), and the gaps against the above:
 
   The teams' armies, lifts included, differ by under 4 points on average.
 
-  Edition 21 dealt the core 76–80% too, but piled each class onto a few pieces (the Minister and the Berolina Pawn
+  The deal before it dealt the core 76–80% too, but piled each class onto a few pieces (the Minister and the Berolina Pawn
   each nearly a fifth of all pieces; the Rook, the Swede, the Camel and most core infantry next to none; the Tafl
   King most leaders). From 22 each core piece of a class comes about as often as another, on a small board within
   three to one (the Rook and the Chancellor). A purist whose game's pieces are dear cannot fill 80% of its kingdom on
   this budget, and is dealt as it is, on the same budget as every seat, fewer and dearer pieces worth as much
   (*Stated*, the user, 2026-12-16: "leave them as they are. Every seat gets the same budget, and a dear game fields
   fewer pieces"). Over 500 deals of
-  each size, occupancy from edition 21 to 22: Tafl 65–75% to 44–50% (a King of 74, then Swedes at 14), Western
+  each size, occupancy before and after: Tafl 65–75% to 44–50% (a King of 74, then Swedes at 14), Western
   83–100% to 71–83% (a King of 70; Pawns and Knights at 8), Fairy 86–100% to 81–87% (its only leader costs 76).
   Othello's army of one or two Evangelists is expected (*Stated*, the user, 2026-12-16: "Maybe we'll consider
   giving her some weaker, non-leader pieces later").
@@ -321,10 +321,10 @@ What the program does so far (2026-11-04), and the gaps against the above:
   (`CreateGameRequest.Surplus`, the lobby's "Armies dealt for": *More diverse armies* or *More powerful pieces*;
   *Stated* 2026-12-18: sold as that choice, "not more starting points"). *Diverse*, the default, fills its kingdom
   with pieces, then buys lifts, and only then keeps up to its most starting points as score rather than make its
-  pieces dearer; and from edition 25 it never trades up the last piece of a kind (*Stated*, 2026-12-18), which
+  pieces dearer; and it never trades up the last piece of a kind (*Stated*, 2026-12-18), which
   *stronger* does. *Stated* (2026-12-17): "points should only be kept as score if they can't be spent on any pieces
   or lifts that the player is allowed to have"; "Lifts should be bought LAST, not first, only after there is no more
-  space for pieces"; a purist, who gets no lifts, keeps its reserve whole. *Done* (2026-12-18, edition 25): the
+  space for pieces"; a purist, who gets no lifts, keeps its reserve whole. *Done* (2026-12-18): the
   budget recommended is the larger of a mixed army's (`QuickArmy.TargetBudget`) and what the dearest-needing family's
   army costs with one of each of its pieces but its leaders, where its kingdom holds them, else its class's dearest in
   a slot, the rest of its kingdom filled to 80% at its classes' cheapest (`QuickArmy.PuristBudget`; Othello, all
@@ -345,7 +345,7 @@ What the program does so far (2026-11-04), and the gaps against the above:
   core fall to 6–34%. *Stronger* spends it all, as before; *random* flips one coin for every army, *random-each* a
   coin per army, and *surprise* rolls a d4 among the four. The server's dice decide, and the deal records each
   seat's reserve (`reserves`), so a game replays as dealt; alike armies all keep the first seat's.
-  *Done* (2026-12-17, edition 23): the classes' shares are the least of each, not the most (*Stated*: "Those are
+  *Done* (2026-12-17): the classes' shares are the least of each, not the most (*Stated*: "Those are
   for the minimum numbers of pieces of each class filling the 80%. For the other 20%, armies can have more of any
   class to fill the excess space and spend down the budget"; "Try to keep a comparable disposition in the last
   20%"): beyond its aim, an army adds pieces of the classes furthest short of their share first, then of any class,
@@ -574,7 +574,7 @@ drawn simply, a shape for its class and a letter for its kind.
   the card makes clear the name is an alias. Makruk is only the example (the user, 2026-11-26: "there are likely
   similar gaps for pieces for other games"): seven pieces are played by other games too (`.Also` in
   `GrandLegionsPieces`: the Western King by Makruk, the Rook by Makruk, Xiangqi and Janggi (Shogi has its own King,
-  Rook and Bishop since edition 28, as its pieces are mercenaries), the
+  Rook and Bishop, as its pieces are mercenaries), the
   Knight, the Courtier, the Xiangqi Horse by Janggi, and others), and every family's names are wanted. The pieces'
   data knows only which other games play a piece (`PieceGuide.AlsoIn`), not what they call it; only Makruk's Khun,
   Met, Ma and Ruea are named, in a comment. Also to check: pieces left out as redundant that some game plays and are

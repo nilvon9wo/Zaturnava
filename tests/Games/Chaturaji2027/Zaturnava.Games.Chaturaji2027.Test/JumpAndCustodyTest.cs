@@ -274,7 +274,6 @@ public sealed class JumpAndCustodyTest
         ) with
         {
             DecidingSeat = Green,
-            Edition = 8,
         };
 
         // Act
@@ -291,7 +290,7 @@ public sealed class JumpAndCustodyTest
     [Fact]
     public void Apply_WhenAnAllysPieceClosesOnACustodianStanding_SharesThePointsTheMoverTheOddOne()
     {
-        // Arrange - as above, from the edition allies share a capture both took part in (the user, 2026-12-18: "not
+        // Arrange - as above, allies sharing a capture both took part in (the user, 2026-12-18: "not
         // only from custody but also allies moving each other's pieces ... no points should be added or lost to
         // rounding"): Black's custodian takes, and Green, who closed on it, has the larger half
         GameState state = BlackToMove(
@@ -336,7 +335,6 @@ public sealed class JumpAndCustodyTest
         {
             Position = new Position(placed.Position.Occupants.Remove(Cell(7, 7))).Place(Cell(3, 0), YellowRaja),
             DecidingSeat = Yellow,
-            Edition = 8,
         };
 
         // Act
@@ -547,7 +545,6 @@ public sealed class JumpAndCustodyTest
         GameState state = placed with
         {
             Position = new Position(placed.Position.Occupants.Remove(Cell(7, 7))).Place(greens, YellowRaja),
-            Edition = 43,
         };
 
         // Act

@@ -85,8 +85,7 @@ public interface IRulesApplying
     /// <paramref name="dealsPalacePieces"/> too, which one dealt before they could be never does; and, where a kingdom
     /// is too small for a palace, one standing partly outside it (<see cref="GameState.HasEdgePalaces"/>), if
     /// <paramref name="dealsEdgePalaces"/> too, which one dealt before they could never does; its armies drawn from
-    /// the ruleset's pieces as they are now, <paramref name="edition"/> only recorded (<see cref="GameState.Edition"/>)
-    /// so that a report of it can be understood; each army spending <paramref name="budget"/>, if its creator set one,
+    /// the ruleset's pieces as they are now; each army spending <paramref name="budget"/>, if its creator set one,
     /// else what the ruleset gives; its terrain, if dealt, set as <paramref name="terrain"/> chose, if its creator
     /// chose any of it (<see cref="TerrainAxes"/>); each seat's army of the family of pieces
     /// <paramref name="families"/> names for it, by seat, if any (<see cref="PieceGuide.Origin"/>: a bot's own); each
@@ -101,7 +100,6 @@ public interface IRulesApplying
         bool dealsPalaces = false,
         bool dealsPalacePieces = false,
         bool dealsEdgePalaces = false,
-        int edition = 0,
         int? budget = null,
         TerrainChoice? terrain = null,
         ImmutableList<string?>? families = null,
