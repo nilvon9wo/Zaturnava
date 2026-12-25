@@ -8,6 +8,24 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-25
 
+- **Yossarian's untaken Zebra and Grasshopper** (reports 6049b5c9 and dc6b30d7, game 17084401, Grand Legions large:
+  "Why didn't Yossarian take the Zebra?"; "Why did Yossarian ignore the grasshopper which already took one of its
+  pieces?"). *Found* (replayed at each of Red's decisions): no move of Red's could take either. Red's army is all
+  Cannons and a Janggi General. A Cannon takes only over exactly one screen, never beside it, and a Janggi Cannon never
+  over another Cannon. The Zebra on k5 stood beside Cannons on k4, k6 and l5, and the Grasshopper on k1 beside those on
+  j1, l1 and k2. Every capture Red had to hand is listed by the replay, and neither piece is among them. On action 33 Red
+  had two of its pieces attacked and could save one: it moved the Cannon the Amazon attacked on k6, and the Grasshopper
+  took the one on k3. Not a fault of the bot. It is the purist army's weakness: an enemy beside a Cannon is safe from it.
+- **Yellow and Green out of the game** (report 32b59836, same game, action 189: "Why are yellow and green both staying
+  out of the game?"). *Found* (replayed): by action 189 Green (Desdemona) had moved its own Witnesses twice. Its 17
+  Witnesses and its Evangelist still stood in its corner. Its other moves were made with Black's pieces, which it
+  commanded. Yellow (Equus) had moved 15 times, 9 of them with one Dragon Horse and 5 with Red's Cannons. Its army
+  still stood in its corner too. It is the open row *Commanding an ally's army*: a bot given command spends its ally's
+  pieces and keeps its own back. Added there, with this game.
+- **Bots not offered as they should be** (reports 55ae23ef and 5db270b7, the lobby's warnings). The bots listed are
+  those pinned in `GameApiTest.GradesNotYetBorneOut`, whose ratings do not yet bear out the grade they were built for.
+  This is known and tracked in *Bots rated below their built grade*; each comes off the list as its bot is fixed.
+
 - **An Othello piece's field promotion** (the user: "The field promotion for an othello-piece who spends long enough
   on the throne should be to an Evangelist instead of a General"; and "the new othello-pieces which you are creating
   should also promote to Evangelist"). *Stated*, built: an Othello piece that has stood its turns on a throne may

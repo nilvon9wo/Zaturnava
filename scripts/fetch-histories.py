@@ -6,6 +6,7 @@
     py -3 scripts/fetch-histories.py --report REPORT_ID [--test-history]
                                                           (a bug report, and its game; for the bots' tests too)
     py -3 scripts/fetch-histories.py --reports            (every bug report, and each one's game)
+    py -3 scripts/fetch-histories.py --new                (as --reports, only those not saved already)
     py -3 scripts/fetch-histories.py --open N             (the newest N games not over, to artifacts/reports/open.json:
                                                            to find the game a report sent from the lobby names)
 
@@ -88,6 +89,8 @@ def main():
     parser.add_argument("--game")
     parser.add_argument("--report")
     parser.add_argument("--reports", action="store_true")
+    parser.add_argument("--new", action="store_true",
+                        help="as --reports, but only the reports not saved already")
     parser.add_argument("--most", type=int, help="only the newest so many finished games")
     parser.add_argument("--test-history", action="store_true",
                         help="with --report, keep its game for the bots' tests too")
@@ -102,11 +105,15 @@ def main():
             print(game["id"], json.dumps({key: value for key, value in game.items() if key != "id"})[:300])
         print(f"{len(listed['games'])} games not over written to {path}")
         return
-    if arguments.reports:
+    if arguments.reports or arguments.new:
         reports = fetched(arguments.server, "api/bug-reports")
         written(os.path.join(folder, "reports.json"), reports)
         for report in reports:
+            if arguments.new and os.path.exists(os.path.join(folder, f"{report['id']}.report.json")):
+                continue
             save_report(arguments.server, folder, report)
+            print(f"report {report['id']} saved")
+            time.sleep(PAUSE)
         return
     if arguments.report:
         save_report(arguments.server, folder, fetched(arguments.server, f"api/bug-reports/{arguments.report}"),
