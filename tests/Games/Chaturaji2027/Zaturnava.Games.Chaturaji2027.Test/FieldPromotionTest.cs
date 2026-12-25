@@ -224,6 +224,55 @@ public sealed class FieldPromotionTest
         );
     }
 
+    [Theory]
+    [InlineData("horse", "raja", true)]
+    [InlineData("boat", "elephant", false)]
+    public void Apply_WhenTheRulesPromoteOthelloPiecesApart_PromotesAConverterIntoItsOwnKind(
+        string kind,
+        string into,
+        bool isLeader
+    )
+    {
+        // Arrange - a variant where the Horse converts, and a converter is promoted in the field into the Raja, the
+        // leader, as a Witness is into the Evangelist (the user, 2026-12-25), any other piece into an Elephant; Black's
+        // piece on Red's throne
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Promoting with
+            {
+                Converters = [Chaturaji2027Pieces.Horse],
+                FieldPromotion = new FieldPromotion(Chaturaji2027Pieces.Elephant, Turns)
+                {
+                    ConvertersInto = Chaturaji2027Pieces.Raja,
+                },
+            }
+        );
+        CellId throne = rules.Thrones[Red];
+        GameState state = rules.CreateInitialState() with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = Black,
+            Position = Position.Empty
+                .Place(new CellId(36), new Piece(new PieceId(2), Chaturaji2027Pieces.Pawn, Red))
+                .Place(throne, new Piece(new PieceId(1), new PieceKindId(kind), Black)),
+            ThroneTenure = [new(new PieceId(1), Turns)],
+        };
+        PromoteOwnAction promotion = new(Black, throne, new PieceKindId(into));
+
+        // Act
+        PromoteOwnAction offered = rules.LegalActions(state).OfType<PromoteOwnAction>().Single();
+        Transition promoted = rules.Apply(state, promotion);
+
+        // Assert - offered alone; a leader scores as one entering the throne
+        Assert.Equal(
+            (promotion, isLeader),
+            (offered, promoted.Events.OfType<ThroneEntered>().Any())
+        );
+    }
+
     [Fact]
     public void Apply_WhenAPieceIsPromotedByItsOwnPromotionWhereTheFieldPromotes_ScoresNothingForIt()
     {

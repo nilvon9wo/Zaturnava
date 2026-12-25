@@ -81,7 +81,8 @@ public static class GrandLegionsRules
 
     /// <summary>
     /// How many of its own army's turns a piece must have ended on a throne to promote in the field into a Silver
-    /// General (asked 2026-11-25: "10 turns"; Stated the same day: its own army's turns only; any throne, 2026-12-03).
+    /// General, an Othello piece into an Evangelist (asked 2026-11-25: "10 turns"; Stated the same day: its own army's
+    /// turns only; any throne, 2026-12-03; the Evangelist, 2026-12-25).
     /// </summary>
     public const int FieldPromotionTurns = 10;
 
@@ -236,7 +237,10 @@ public static class GrandLegionsRules
             Swappers = Swappers,
             MayPromoteAtSide = true,
             OwnPromotions = OwnPromotionsOn(QuickTerrain.BoardOf(game, 0)),
-            FieldPromotion = new FieldPromotion(GrandLegionsPieces.SilverGeneral, FieldPromotionTurns),
+            FieldPromotion = new FieldPromotion(GrandLegionsPieces.SilverGeneral, FieldPromotionTurns)
+            {
+                ConvertersInto = GrandLegionsPieces.Evangelist,
+            },
             Naturalization = new Naturalization(NaturalizationTurns),
             Defecting = new Defecting(DefectionTurns),
             Marks = GrandLegionsPieces.Marks,

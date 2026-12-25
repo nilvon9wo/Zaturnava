@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-25
 
+- **An Othello piece's field promotion** (the user: "The field promotion for an othello-piece who spends long enough
+  on the throne should be to an Evangelist instead of a General"; and "the new othello-pieces which you are creating
+  should also promote to Evangelist"). *Stated*, built: an Othello piece that has stood its turns on a throne may
+  become an Evangelist, not a Silver General (`FieldPromotion.ConvertersInto`), scoring as a leader entering the
+  throne. It holds for every converter the rules name (`Chaturaji2027Variant.Converters`), so for the new ones too
+  once they are added there, as they must be to convert at all. A saved game in which a Witness took the Silver
+  General no longer replays, as with any rule changed in place.
 - **The cannon in the corner** (report 9bbd92aa, game 146423db, Grand Legions large: "Shouldn't Green have been able
   to use the edge to convert the cannon in the corner? And shouldn't black have known that to avoid it?"). *Found*
   (replayed): Black's Janggi Cannon stood on l12 (143) from action 155 to 163, beside Green's Witnesses on k12 and,

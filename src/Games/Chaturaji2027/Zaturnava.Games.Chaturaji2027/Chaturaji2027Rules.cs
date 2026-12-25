@@ -2579,8 +2579,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         && state.ThroneTenure.GetValueOrDefault(piece.Id) >= field.Turns
         && (this.IsOnThrone(state, cell, piece) || this.HasQualified(state, piece, field))
         && !state.Retired.Contains(piece.Owner)
-            ? [new PromoteOwnAction(seat, cell, field.Into)]
+            ? [new PromoteOwnAction(seat, cell, this.FieldIntoOf(field, piece))]
             : [];
+
+    /// <summary>
+    /// The leader the piece becomes in the field: an Othello piece's, if the rules name one
+    /// (<see cref="FieldPromotion.ConvertersInto"/>), else any piece's.
+    /// </summary>
+    private PieceKindId FieldIntoOf(FieldPromotion field, Piece piece) =>
+        field.ConvertersInto is { } into && this._variant.Converters.Contains(piece.Kind) ? into : field.Into;
 
     /// <summary>
     /// The seats in Desperation as a turn ends: those that were, and those whose armies are now
@@ -2691,7 +2698,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private Transition PromotedOwn(GameState state, PromoteOwnAction promote)
     {
         Piece piece = state.Position.PieceAt(promote.Cell)!; // the promotion is legal, so the piece stands there
-        bool isInField = this._variant.FieldPromotion?.Into == promote.Becomes
+        bool isInField = this._variant.FieldPromotion is { } field
+            && this.FieldIntoOf(field, piece) == promote.Becomes
             && this.IsOnThrone(state, promote.Cell, piece);
         Transition entered = isInField
             ? this.EnteredThrone(new Transition(state, []), piece with { Kind = promote.Becomes }, promote.Cell)
