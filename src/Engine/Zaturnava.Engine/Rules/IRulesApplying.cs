@@ -410,12 +410,16 @@ public interface IRulesApplying
 
     /// <summary>
     /// The games its pieces come from, each piece's own (<see cref="PieceGuide.Origin"/>) and the others playing it
-    /// too (<see cref="PieceGuide.AlsoIn"/>), as its guides tell them: a ruleset whose guides are drawn may tell them
-    /// without drawing, as listing the bots asked this of every ruleset each server holds, and drawing every piece
-    /// took a test server seconds.
+    /// too (<see cref="PieceGuide.AlsoIn"/>), and the families they belong to beyond (<see cref="PieceGuide.Themes"/>),
+    /// as its guides tell them: a ruleset whose guides are drawn may tell them without drawing, as listing the bots
+    /// asked this of every ruleset each server holds, and drawing every piece took a test server seconds.
     /// </summary>
     ImmutableHashSet<string> Families =>
-        [.. this.Kinds.Select(this.GuideOf).SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin)).OfType<string>()];
+    [
+        .. this.Kinds.Select(this.GuideOf)
+            .SelectMany(guide => guide.AlsoIn.Concat(guide.Themes).Prepend(guide.Origin))
+            .OfType<string>(),
+    ];
 
     /// <summary>
     /// How the piece on <paramref name="cell"/> moves, drawn where it stands, if where it stands changes that, as a

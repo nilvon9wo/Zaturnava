@@ -134,11 +134,17 @@ internal sealed class ScriptedRules(
 
     /// <summary>
     /// The kind's guide: its game the first the origins name for it, any others ("Western+Makruk") games that play it
-    /// too.
+    /// too, and any after a slash ("Western/Equus") the families it belongs to beyond its games.
     /// </summary>
     public PieceGuide GuideOf(PieceKindId kind)
     {
-        string[] games = this._origins.GetValueOrDefault(kind)?.Split('+') ?? [];
-        return new(new PieceKind(kind, [])) { Origin = games.FirstOrDefault(), AlsoIn = [.. games.Skip(1)] };
+        string[] told = this._origins.GetValueOrDefault(kind)?.Split('/') ?? [];
+        string[] games = told.FirstOrDefault()?.Split('+') ?? [];
+        return new(new PieceKind(kind, []))
+        {
+            Origin = games.FirstOrDefault(),
+            AlsoIn = [.. games.Skip(1)],
+            Themes = [.. told.Skip(1)],
+        };
     }
 }

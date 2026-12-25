@@ -138,6 +138,7 @@ public static class GrandLegionsRules
                 Kin = GrandLegionsPieces.Kins.GetValueOrDefault(piece.Id),
                 Origin = piece.Tradition.ToString(),
                 AlsoIn = [.. piece.AlsoIn.Select(game => game.ToString())],
+                Themes = [.. piece.Themes],
                 PromotesTo = [.. piece.PromotesTo],
                 Restrictions =
                 [

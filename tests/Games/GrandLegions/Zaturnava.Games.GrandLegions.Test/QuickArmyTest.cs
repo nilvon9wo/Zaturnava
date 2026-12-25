@@ -554,7 +554,11 @@ public sealed class QuickArmyTest
             HasPalacePieces = true,
             HasEdgePalaces = true,
         };
-        string[] families = ["Western", "Xiangqi", "Janggi", "Shogi", "Makruk", "Checkers", "Tafl", "Fairy", "Othello"];
+        string[] families =
+        [
+            "Western", "Xiangqi", "Janggi", "Shogi", "Makruk", "Checkers", "Tafl", "Fairy", "Othello",
+            GrandLegionsPieces.Equus, GrandLegionsPieces.Cannons,
+        ];
         int[] seeds = [1765609209, .. Enumerable.Range(0, 12)];
 
         // Act
@@ -673,6 +677,8 @@ public sealed class QuickArmyTest
     // a host of Men, not the two the minimum asks (the user's report of 2026-11-28: Palamedes dealt a King and two Men)
     [InlineData("Checkers")]
     [InlineData("Othello")]
+    // a family of no one game (the user, 2026-12-25: Equus's army "entirely horse related pieces")
+    [InlineData(GrandLegionsPieces.Equus)]
     public void Dealt_WhenASeatIsNamedAFamily_DealsItOnlyThatGamesPiecesButNotWhereArmiesAreAlike(string family)
     {
         // Arrange - the large game; Black dealt the family's game's pieces only, those it plays under other names
@@ -696,6 +702,58 @@ public sealed class QuickArmyTest
                 black.Count >= QuickArmy.AimOf(game),
                 dealt.Where(placed => placed.Owner != new SeatId(0)).Any(placed => !ById[placed.Kind].IsOf(family)),
                 alike.SequenceEqual(QuickArmy.Dealt(game, 3, areAlike: true))
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(
+        GrandLegionsPieces.Equus,
+        "dragon-horse|fairy-general|knight|knightrider|shogi-knight|xiangqi-horse|zebra"
+    )]
+    [InlineData(GrandLegionsPieces.Cannons, "janggi-cannon|janggi-general|xiangqi-cannon|xiangqi-general")]
+    public void OfFamily_WhenAFamilyOfNoOneGame_HasItsPiecesFromEveryGame(string family, string expected)
+    {
+        // Arrange - the user, 2026-12-25: "New Bot: Equus ... His army should be entirely horse related pieces (e.g.
+        // Horse, Knight, Zebra, Knight Rider, Dragon Horse)"; "New Bot: Yossarian. Army is Cannons"; each led by the
+        // leaders of its pieces (Proposed)
+
+        // Act
+        ImmutableList<GrandPiece> pieces = QuickArmy.OfFamily([.. GrandLegionsPieces.Catalogue], family);
+
+        // Assert
+        Assert.Equal(expected, string.Join('|', pieces.Select(piece => piece.Id.Value).Order(StringComparer.Ordinal)));
+    }
+
+    [Fact]
+    public void Dealt_WhenASmallBoardDealsCannons_LeadsItsArmyByTheCannonsGenerals()
+    {
+        // Arrange - Yossarian's army on the small board with palace pieces, which deals the Generals there, as it does
+        // Yi Sun-sin's (the user, 2026-12-25: "Army is Cannons")
+        QuickGame game = QuickGame.Small with
+        {
+            HasPalaces = true,
+            HasPalacePieces = true,
+            HasEdgePalaces = true,
+        };
+        int[] seeds = [.. Enumerable.Range(0, 12)];
+
+        // Act
+        ImmutableHashSet<string> leaders =
+        [
+            .. seeds.SelectMany(seed =>
+                QuickArmy.Dealt(game, seed, budget: 121, families: [null, GrandLegionsPieces.Cannons, null, null])
+                    .Where(placed => placed.Owner == new SeatId(1) && ById[placed.Kind].Class == Leader)
+                    .Select(placed => placed.Kind.Value)
+            ),
+        ];
+
+        // Assert
+        Assert.Equal(
+            (false, ""),
+            (
+                leaders.IsEmpty,
+                string.Join(",", leaders.Except(["janggi-general", "xiangqi-general"]).Order(StringComparer.Ordinal))
             )
         );
     }

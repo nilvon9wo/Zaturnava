@@ -15,6 +15,18 @@ only in part, what is left is in the backlog, and its history here. The playtest
   throne. It holds for every converter the rules name (`Chaturaji2027Variant.Converters`), so for the new ones too
   once they are added there, as they must be to convert at all. A saved game in which a Witness took the Silver
   General no longer replays, as with any rule changed in place.
+- **Equus and Yossarian** (the user: "New Bot: Equus. Under the hood, Equus should have a strong bot (e.g. Sage). His
+  army should be entirely horse related pieces (e.g. Horse, Knight, Zebra, Knight Rider, Dragon Horse). Not sure which
+  piece(s) should be available for his leader"; and "New Bot: Yossarian. Army is Cannons"). Built as family bots, as
+  Desdemona is: Sage's play, its army drafted and dealt of its family's pieces only. A family may now be of no one game
+  (`GrandPiece.Themes`, `PieceGuide.Themes`). *Proposed*:
+  - **Equus**, the horse purist: the Knight, Shogi Knight, Xiangqi Horse, Knightrider, Zebra and Dragon Horse, led by
+    the Fairy General, the one leader that leaps as a Knight does. Not the Chancellor, Amazon or Dragon Bishop, which
+    leap so too but are named for no horse.
+  - **Yossarian**, the cannon purist: Xiangqi's and Janggi's Cannons, led by those games' Generals. On a board that
+    deals no palace-bound piece, any leader the board deals, as Sun Tzu's and Yi Sun-sin's armies are. Not the
+    Grasshopper, which hops but is no cannon.
+  - Both built hard, unrated until the rating job has rated them.
 - **The cannon in the corner** (report 9bbd92aa, game 146423db, Grand Legions large: "Shouldn't Green have been able
   to use the edge to convert the cannon in the corner? And shouldn't black have known that to avoid it?"). *Found*
   (replayed): Black's Janggi Cannon stood on l12 (143) from action 155 to 163, beside Green's Witnesses on k12 and,

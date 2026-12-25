@@ -26,8 +26,18 @@ public sealed record PieceGuide(PieceKind Kind)
     /// </summary>
     public ImmutableList<string> AlsoIn { get; init; } = [];
 
-    /// <summary>Whether it is of <paramref name="family"/>'s game: its <see cref="Origin"/>, or one else.</summary>
-    public bool IsOf(string family) => this.Origin == family || this.AlsoIn.Contains(family);
+    /// <summary>
+    /// The families it belongs to beyond its games, gathered by what it is rather than where it comes from: the
+    /// horses, say. None, unless told.
+    /// </summary>
+    public ImmutableList<string> Themes { get; init; } = [];
+
+    /// <summary>
+    /// Whether it is of <paramref name="family"/>: its game's, its <see cref="Origin"/> or one else, or one of its
+    /// <see cref="Themes"/>.
+    /// </summary>
+    public bool IsOf(string family) =>
+        this.Origin == family || this.AlsoIn.Contains(family) || this.Themes.Contains(family);
 
     /// <summary>Where it may move and capture, drawn: none, unless the ruleset draws it.</summary>
     public MoveDiagram Diagram { get; init; } = MoveDiagram.None;

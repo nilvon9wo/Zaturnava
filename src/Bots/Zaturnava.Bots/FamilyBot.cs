@@ -60,9 +60,28 @@ public sealed class FamilyBot : IBotPlaying
 
     /// <summary>
     /// The family, for people: Othello's pieces are only inspired by Othello, which has no such pieces (the user,
-    /// 2026-12-22: "we should be accurate that these are Othello inspired pieces and not actual Othello pieces").
+    /// 2026-12-22: "we should be accurate that these are Othello inspired pieces and not actual Othello pieces");
+    /// Equus's are the horses, of every game.
     /// </summary>
-    public static string Told(string family) => family == "Othello" ? "Othello-inspired" : family;
+    public static string Told(string family) =>
+        family switch
+        {
+            "Othello" => "Othello-inspired",
+            Equus => "horse",
+            Cannons => "cannon",
+            _ => family,
+        };
+
+    /// <summary>
+    /// The horses' family, a family of no one game: the user, 2026-12-25, "New Bot: Equus. Under the hood, Equus
+    /// should have a strong bot (e.g. Sage). His army should be entirely horse related pieces".
+    /// </summary>
+    private const string Equus = "Equus";
+
+    /// <summary>
+    /// The cannons' family, of no one game either: the user, 2026-12-25, "New Bot: Yossarian. Army is Cannons".
+    /// </summary>
+    private const string Cannons = "Cannons";
 
     /// <summary>"An" before a vowel, else "A".</summary>
     private static string Article(string word) => "AEIOU".Contains(word[0], StringComparison.Ordinal) ? "An" : "A";
@@ -82,6 +101,8 @@ public sealed class FamilyBot : IBotPlaying
         ("Tafl", "ragnar", "Ragnar"),
         ("Fairy", "oberon", "Oberon"),
         ("Othello", "desdemona", "Desdemona"),
+        (Equus, "equus", "Equus"),
+        (Cannons, "yossarian", "Yossarian"),
     ];
 
     /// <summary>
