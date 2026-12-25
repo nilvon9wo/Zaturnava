@@ -50,13 +50,19 @@ public sealed class BotCatalogTest
     [Fact]
     public void Bots_WhenRated_SayTheGradeEachIsOfferedAtByItsRatingThere()
     {
-        // Arrange - at chess, the zebra far above the hard mark, the aardvark 500 Elo above Random's; at go, the zebra
-        // alone, on the hard mark, 1000 Elo above Random's, five performance deviations in TrueSkill
+        // Arrange - the reference bot at 1800 at each; at chess, the zebra far above the hard mark, the aardvark 300
+        // below the reference; at go, the zebra on the hard mark, 200 Elo above, one performance deviation in TrueSkill
         BotCatalog catalog = new(
             [new NamedBot("zebra"), new NamedBot("aardvark")],
             ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty
-                .Add("chess", ImmutableDictionary<string, int>.Empty.Add("zebra", 3000).Add("aardvark", 1500))
-                .Add("go", ImmutableDictionary<string, int>.Empty.Add("zebra", 2000))
+                .Add(
+                    "chess",
+                    ImmutableDictionary<string, int>.Empty
+                        .Add(BotGrading.ReferenceBot, 1800)
+                        .Add("zebra", 3000)
+                        .Add("aardvark", 1500)
+                )
+                .Add("go", ImmutableDictionary<string, int>.Empty.Add(BotGrading.ReferenceBot, 1800).Add("zebra", 2000))
         );
 
         // Act
@@ -87,7 +93,10 @@ public sealed class BotCatalogTest
         BotCatalog catalog = new(
             [new NamedBot("zebra"), new NamedBot("aardvark")],
             ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty
-                .Add("chess", ImmutableDictionary<string, int>.Empty.Add("zebra", 2600))
+                .Add(
+                    "chess",
+                    ImmutableDictionary<string, int>.Empty.Add(BotGrading.ReferenceBot, 1800).Add("zebra", 2600)
+                )
         );
 
         // Act
@@ -116,7 +125,13 @@ public sealed class BotCatalogTest
         BotCatalog catalog = new(
             [new NamedBot("zebra"), new NamedBot("aardvark")],
             ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty
-                .Add("chess", ImmutableDictionary<string, int>.Empty.Add("zebra", 2600).Add("aardvark", 2500))
+                .Add(
+                    "chess",
+                    ImmutableDictionary<string, int>.Empty
+                        .Add(BotGrading.ReferenceBot, 1800)
+                        .Add("zebra", 2600)
+                        .Add("aardvark", 2500)
+                )
                 .Add("go", ImmutableDictionary<string, int>.Empty.Add("zebra", 1500))
         );
 

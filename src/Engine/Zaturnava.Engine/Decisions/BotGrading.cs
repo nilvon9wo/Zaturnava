@@ -4,8 +4,9 @@ using System.ComponentModel.DataAnnotations;
 namespace Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 
 /// <summary>
-/// The grade each bot rated at a ruleset is offered at there, by its skill alone, measured against two fixed marks
-/// from Random's and never against the grade or skill of any other bot. The user, 2026-12-04:
+/// The grade each bot rated at a ruleset is offered at there, by its skill alone, measured against two marks either
+/// side of one middling reference bot's (<see cref="ReferenceBot"/>) and never against the strongest or weakest. The
+/// user, 2026-12-04:
 /// <list type="bullet">
 /// <item>"It's not enough that a hard bot is built for hard, but also it must be tested as hard and rated as
 /// hard."</item>
@@ -20,15 +21,17 @@ namespace Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 /// ranges are", whichever system a viewer sees ratings by. The two marks:
 /// </para>
 /// <list type="bullet">
-/// <item><b>Easy:</b> within <see cref="EasyWithin"/> of Random's.</item>
-/// <item><b>Hard:</b> <see cref="HardAbove"/> or more above Random's.</item>
-/// <item><b>Medium:</b> the rest.</item>
+/// <item><b>Hard:</b> <see cref="Margin"/> or more above the reference's: it wins about three games in four against
+/// it, or more.</item>
+/// <item><b>Easy:</b> <see cref="Margin"/> or more below: it wins about one game in four against it, or fewer.</item>
+/// <item><b>Medium:</b> between, as wide as the medium grade was before.</item>
 /// </list>
-/// With a bot's rating sure (as each shipped is, for now), a deviation is 200 Elo, so the marks are 600 and 1000 Elo
-/// above Random's 1000. Hard was within 200 Elo of the strongest bot rated there until 2026-12-25, when the user
-/// objected: "Having Sage as an absolute bar ... disqualifies multiple other very strong bots ... and also may become a
-/// self-fulfilling prophecy if other bots are not competing in [hard] games any more" (Proposed: a fixed mark, as
-/// Easy's).
+/// With a bot's rating sure (as each shipped is, for now), a deviation is 200 Elo. Until 2026-12-25 hard was within 200
+/// Elo of the strongest bot rated there, which the user objected to: "Having Sage as an absolute bar ... disqualifies
+/// multiple other very strong bots ... and also may become a self-fulfilling prophecy if other bots are not competing
+/// in [hard] games any more". Marks fixed from Random's skill were tried that day, but in Chaturaji 2027 nearly every
+/// bot beats Random almost every game, so the distance from Random told weak from strong poorly; a middling bot that
+/// loses and wins in earnest tells it well (Proposed, the user agreeing, 2026-12-25).
 /// A bot built hard or easy and rated otherwise is offered as rated (<see cref="Unproven"/>), which is a defect to put
 /// right.
 /// </summary>
@@ -37,29 +40,31 @@ public static class BotGrading
     /// <summary>Random's Elo rating, the mark every Elo scale is anchored on.</summary>
     public const int RandomRating = 1000;
 
-    /// <summary>How far above Random's skill, at most, an easy bot's is, in performance deviations.</summary>
-    public const double EasyWithin = 3;
+    /// <summary>
+    /// The bot the marks are set from: Solomon, middling in every ruleset, rated in each, and built for no grade.
+    /// </summary>
+    public const string ReferenceBot = "solomon";
 
-    /// <summary>How far above Random's skill, at least, a hard bot's is, in performance deviations.</summary>
-    public const double HardAbove = 5;
+    /// <summary>How far from the reference's skill a hard or easy bot's is, at least, in deviations.</summary>
+    public const double Margin = 1;
 
     /// <summary>How far a skill may miss a mark by rounding alone, as a sum of fractions may, yet meet it.</summary>
     private const double Rounding = 1e-9;
 
     /// <summary>
-    /// The grade of each bot by its id, from its <paramref name="skills"/> at one ruleset against
-    /// <paramref name="random"/>'s, each in performance deviations.
+    /// The grade of each bot by its id, from its <paramref name="skills"/> at one ruleset, each in performance
+    /// deviations, against the <see cref="ReferenceBot"/>'s among them; every one medium where it is not rated, as a
+    /// bot not rated is.
     /// </summary>
-    public static ImmutableDictionary<string, BotGrade> Graded(
-        [Required] ImmutableDictionary<string, double> skills,
-        double random
-    ) =>
-        skills.ToImmutableDictionary(
-            rated => rated.Key,
-            rated => rated.Value - random <= EasyWithin + Rounding ? BotGrade.Easy
-                : rated.Value - random >= HardAbove - Rounding ? BotGrade.Hard
-                : BotGrade.Medium
-        );
+    public static ImmutableDictionary<string, BotGrade> Graded([Required] ImmutableDictionary<string, double> skills) =>
+        skills.TryGetValue(ReferenceBot, out double reference)
+            ? skills.ToImmutableDictionary(
+                rated => rated.Key,
+                rated => rated.Value - reference >= Margin - Rounding ? BotGrade.Hard
+                    : reference - rated.Value >= Margin - Rounding ? BotGrade.Easy
+                    : BotGrade.Medium
+            )
+            : skills.ToImmutableDictionary(rated => rated.Key, _ => BotGrade.Medium);
 
     /// <summary>
     /// Whether a bot <paramref name="built"/> hard or easy is <paramref name="rated"/> otherwise: built for a grade

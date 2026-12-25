@@ -14,26 +14,24 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     /// The bots whose built grade their rating at a game does not bear out, known, to be fixed (docs/backlog.md):
     /// the overnight run's Grand Legions medium ratings of 2026-12-05. The user, that day: Desdemona, Palamedes and
     /// Ragnar, each held to one army's pieces, need a kingdom and budget of some critical mass, and the strategies
-    /// to use them. Hard is 1000 Elo above Random's since 2026-12-25 (BotGrading), no longer within 200 of the
-    /// strongest bot, so the medium and large boards' strong bots are hard; on the small board Athena, Pythia and Yi
-    /// Sun-sin (1966 to 1992) fall just short. Strike each off as it is fixed.
+    /// to use them. Since 2026-12-25 hard and easy are 200 Elo either side of Solomon's (BotGrading), no longer within
+    /// 200 of the strongest bot, so the medium and large boards' strong bots are hard; Icarus on the large board
+    /// (1579) falls 9 short of easy. Strike each off as it is fixed.
     /// </summary>
     private static readonly ImmutableList<string> GradesNotYetBorneOut =
     [
-        "athena at grand-legions-small: built hard, rated medium",
         "desdemona at grand-legions-medium: built hard, rated medium",
         "desdemona at grand-legions-small: built hard, rated easy",
         "epimetheus at chaturaji-2027: built easy, rated medium",
-        "epimetheus at grand-legions-medium: built easy, rated medium",
-        "musashi at grand-legions-small: built hard, rated easy",
+        "epimetheus at grand-legions-small: built easy, rated medium",
+        "icarus at grand-legions-large: built easy, rated medium",
+        "musashi at grand-legions-small: built hard, rated medium",
         "palamedes at grand-legions-medium: built hard, rated medium",
         "palamedes at grand-legions-small: built hard, rated easy",
-        "pythia at grand-legions-small: built hard, rated medium",
         "ragnar at grand-legions-large: built hard, rated easy",
         "ragnar at grand-legions-medium: built hard, rated medium",
         "ragnar at grand-legions-small: built hard, rated easy",
         "sun-tzu at grand-legions-small: built hard, rated medium",
-        "yi-sun-sin at grand-legions-small: built hard, rated medium",
     ];
 
     private readonly HttpGameClient _client = server.GameClient();

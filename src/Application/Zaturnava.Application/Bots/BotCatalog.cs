@@ -43,8 +43,7 @@ public sealed class BotCatalog(
             ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded = ratings.ToImmutableDictionary(
                 ruleset => ruleset.Key,
                 ruleset => BotGrading.Graded(
-                    ruleset.Value.ToImmutableDictionary(rated => rated.Key, rated => SkillOf(rated.Value)),
-                    SkillOf(BotGrading.RandomRating)
+                    ruleset.Value.ToImmutableDictionary(rated => rated.Key, rated => SkillOf(rated.Value))
                 )
             );
             return
