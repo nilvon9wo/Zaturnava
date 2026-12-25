@@ -983,6 +983,95 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    public async Task Palamedes_WhenItsLeaderIsTakenButItsAllysTaflArmyIsWhole_ProposesNoEnd(int seed)
+    {
+        // Arrange - the user's report 3ec50558 of 2026-12-25 (game f4d14b27, Grand Legions large): Palamedes, Red, its
+        // Turkish King taken on its throne, proposed ending the game after 27 actions, its team behind 88 to 114, and
+        // every seat agreed: "its teammate has a leader and lot of heavies and both of them have the rare ability to
+        // take multiple pieces at once ... most of Palamedes army is still intact"
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "f4d14b27.json",
+            (_, action) => action.Kind == "propose-end"
+        );
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        FamilyBot palamedes = FamilyBot.All(new Random(seed)).Single(bot => bot.Profile.Id == "palamedes");
+
+        // Act
+        GameAction action = await palamedes.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.IsNotType<ProposeEndAction>(action);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Tactician_WhenItsAllysOthelloPiecesMayStillConvert_ProposesNoEnd(int seed)
+    {
+        // Arrange - the user's report e6ec69fa of 2026-12-25 (game 499eaacf, Grand Legions large): "Yellow and red
+        // agreed to end the game too soon again". Black, Tactician, proposed it, its team behind 132 to 151, as if its
+        // ally Desdemona's Missionary and Witnesses, which convert and never capture, could win nothing; Yellow and
+        // Red, ahead, agreed, winning
+        SeatId black = new(0);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "499eaacf.json",
+            (_, action) => action.Kind == "propose-end"
+        );
+        DecisionRequest request = new(rules, state, black, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new TacticianBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.IsNotType<ProposeEndAction>(action);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AnswerTo_WhenASwedeCanCloseCustodyOnlyWithAPartnerAlreadyBeyond_HopesOnlyWithThatPartner(
+        bool partnered,
+        bool proposes
+    )
+    {
+        // Arrange - game f4d14b27 (report 3ec50558) at Palamedes' proposal, its own army and its ally's gone but one
+        // Swede on 89; Green's Witness on 102, which the Swede, stepping to 101, holds against a Swede on 103, if one
+        // stands there; no other piece of the team could come to 103
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState replayed) = Replayed(
+            "f4d14b27.json",
+            (_, action) => action.Kind == "propose-end"
+        );
+        Piece swede = replayed.Position.Occupants.Values.First(piece => piece.Kind.Value == "swede");
+        ImmutableList<(CellId Cell, Piece Piece)> swedes =
+        [
+            (new CellId(89), swede),
+            .. partnered
+                ? [(new CellId(103), swede with { Id = new PieceId(999) })]
+                : ImmutableList<(CellId, Piece)>.Empty,
+        ];
+        Position position = swedes.Aggregate(
+            new Position(replayed.Position.Occupants.RemoveRange(
+                replayed.Position.Occupants
+                    .Where(occupant => occupant.Value.Owner == red || occupant.Value.Owner == Yellow)
+                    .Select(occupant => occupant.Key)
+            )),
+            (sofar, each) => sofar.Place(each.Cell, each.Piece)
+        );
+        GameState state = replayed with { Position = position };
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+
+        // Act
+        GameAction? action = Ending.AnswerTo(request);
+
+        // Assert
+        Assert.Equal(proposes, action is ProposeEndAction);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
     public async Task Palamedes_WhenItsAllyProposesEndingAGameItsWholeCheckersArmyTrails_Refuses(int seed)
     {
         // Arrange - the user's report f7c8f376 of 2026-12-12 (game 346a6d20, Grand Legions small): Morpheus, Red, its

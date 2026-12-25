@@ -8,6 +8,22 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-25
 
+- **Palamedes gave up a game its ally's Tafl army could still turn** (report 3ec50558, game f4d14b27, Grand Legions
+  large: "Palamedes gave up too soon ... its teammate has a leader and lot of heavies and both of them have the rare
+  ability to take multiple pieces at once"). Red, its Turkish King taken on its throne, its team behind 88 to 114
+  after 27 actions, proposed ending the game, and every seat agreed. The fix for report fdd33720 counted a custody
+  only when the partner already stood beyond the enemy; here no enemy stood beside any of Ragnar's pieces, so his
+  Tafl King and fourteen Swedes counted as able to take nothing. A custody piece now also counts as able to take
+  when it can reach a cell beside an enemy and another piece of its team can reach the empty cell beyond, each
+  within the rounds a team looks ahead (`Ending.TakesWithPartner`). Pinned on the game itself
+  (`ReportedBlundersTest`): Palamedes no longer proposes the end there.
+- **An end agreed though Othello pieces could still convert** (report e6ec69fa, game 499eaacf, Grand Legions large:
+  "Yellow and red agreed to end the game too soon again"). Black, Tactician, proposed it, its team behind 132 to 151;
+  Yellow and Red, ahead, agreed, so winning, as bots ahead do. Black judged its team hopeless: what it could hope to
+  take back counted only ordinary captures, 14.9 points against 19, and its ally Desdemona's Witnesses, which convert
+  and never capture, counted for nothing, as did custody and jumps. What a team may hope to win now counts every enemy
+  piece a move would take beyond where it goes or convert (`Hope.WonBeyond`), and a piece that could convert counts as
+  one that could take. Pinned on the game itself (`ReportedBlundersTest`): Tactician no longer proposes the end there.
 - **No rule editions** (the user: "Why are you still talking of rule editions? I thought we agreed you would use
   feature flags and not use editions which are like flags that never get removed?"; "Please do the cleanup"). Gone:
   `GameState.Edition`, `Scenario.Edition`, `ScenarioStart.Edition` and the "edition" argument a deal recorded, the

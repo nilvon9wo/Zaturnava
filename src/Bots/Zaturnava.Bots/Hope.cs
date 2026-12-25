@@ -32,9 +32,28 @@ internal static class Hope
                 .ToImmutableDictionary(kind => kind, kind => request.Rules.GuideOf(kind).Kind)
         );
         ImmutableDictionary<CellId, int> thrones = Thrones(request);
+        ImmutableHashSet<CellId> besideEnemies = BesideEnemies(request);
         return state.Position.Occupants
             .Where(occupant => IsOurs(request, occupant.Value))
-            .Sum(occupant => Best(request, moves, thrones, occupant.Key, occupant.Value));
+            .Sum(occupant => Best(request, moves, thrones, besideEnemies, occupant.Key, occupant.Value));
+    }
+
+    /// <summary>
+    /// The cells next to an enemy piece: the only ones a move could land on to take or convert a piece beyond where it
+    /// goes, in custody, by a short jump or by converting, so the only ones the rules are asked about.
+    /// </summary>
+    private static ImmutableHashSet<CellId> BesideEnemies(DecisionRequest request)
+    {
+        ICellNavigating board = request.Rules.Topology;
+        // every way round, whichever way is forward
+        ImmutableList<Direction> around = board.Resolve(DirectionSets.Any, new Direction(1, 0));
+        return
+        [
+            .. request.State.Position.Occupants
+                .Where(occupant => IsTheirs(request, occupant.Value))
+                .SelectMany(occupant => around.Select(direction => board.Step(occupant.Key, direction)))
+                .OfType<CellId>(),
+        ];
     }
 
     /// <summary>
@@ -68,17 +87,19 @@ internal static class Hope
         DecisionRequest request,
         MoveGenerator moves,
         ImmutableDictionary<CellId, int> thrones,
+        ImmutableHashSet<CellId> besideEnemies,
         CellId from,
         Piece piece
     ) =>
         request.Rules.GuideOf(piece.Kind).Kind.Movement.IsEmpty
             ? 0
-            : Searched(request, moves, thrones, from, piece);
+            : Searched(request, moves, thrones, besideEnemies, from, piece);
 
     private static double Searched(
         DecisionRequest request,
         MoveGenerator moves,
         ImmutableDictionary<CellId, int> thrones,
+        ImmutableHashSet<CellId> besideEnemies,
         CellId from,
         Piece piece
     )
@@ -102,6 +123,11 @@ internal static class Hope
             ];
             best = reached
                 .Select(move => discount * Worth(request, thrones, isLeader, move))
+                .Concat(reached
+                    .Where(move => besideEnemies.Contains(move.To))
+                    .GroupBy(move => move.From)
+                    .Select(moved => discount * WonBeyond(request, without, moved.Key, piece, moved.Select(m => m.To)))
+                )
                 .Append(best)
                 .Max();
             ImmutableHashSet<CellId> known = seen;
@@ -132,6 +158,33 @@ internal static class Hope
         int taken = move.Captured is { } captured ? request.Rules.WorthOf(captured.Kind) : 0;
         int throne = isLeader ? thrones.GetValueOrDefault(move.To) : 0;
         return Math.Max(taken, throne);
+    }
+
+    /// <summary>
+    /// The most an enemy piece is worth that <paramref name="piece"/>, on <paramref name="cell"/>, would win beyond
+    /// where it goes by a move to one of <paramref name="targets"/> (<see cref="IRulesApplying.EffectsAt"/>): held in
+    /// custody, jumped, or converted (the user's report e6ec69fa of 2026-12-25, game 499eaacf: Tactician, Black,
+    /// proposed ending a game its team trailed by 19, its ally Desdemona's Witnesses, which convert and never capture,
+    /// counted as winning nothing).
+    /// </summary>
+    private static int WonBeyond(
+        DecisionRequest request,
+        Position without,
+        CellId cell,
+        Piece piece,
+        IEnumerable<CellId> targets
+    )
+    {
+        GameState there = request.State with { Position = without.Place(cell, piece) };
+        MoveEffects effects = request.Rules.EffectsAt(there, cell, targets);
+        return effects.Taken
+            .Concat(effects.Converted)
+            .Select(there.Position.PieceAt)
+            .OfType<Piece>()
+            .Where(won => IsTheirs(request, won))
+            .Select(won => request.Rules.WorthOf(won.Kind))
+            .DefaultIfEmpty(0)
+            .Max();
     }
 
     private static bool IsOurs(DecisionRequest request, Piece piece) =>
