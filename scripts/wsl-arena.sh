@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Plays an arena (scripts/arena.py) under WSL with the Release bot runner the overnight run builds: a challenger
+# Plays an arena (scripts/arena.py) under WSL with the Release bot runner the background run builds: a challenger
 # against a baseline, in paired games, kept as they end, saying how far it has got every five minutes.
 #
 #     wsl -d Ubuntu -- bash scripts/wsl-arena.sh REQUEST.json [--out results.json] [--keep folder] [--jobs N]
 #
-# REQUEST.json as queued for the overnight run, e.g. {"bots": ["sage-trap-wary", "sage"], "ruleset":
-# "grand-legions-medium", "games": 400}. Builds the runner first if it is not there; while the overnight run is going,
-# queue the request in artifacts/overnight/queue instead, so that the two do not fight over the processor.
+# REQUEST.json as queued for the background run, e.g. {"bots": ["sage-trap-wary", "sage"], "ruleset":
+# "grand-legions-medium", "games": 400}. Builds the runner first if it is not there; while the background run is
+# going, queue the request in artifacts/background/queue instead, so that the two do not fight over the processor.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 runner=artifacts/wsl-release/bin/Zaturnava.BotRunner/release/Net.NowhereAtAll.Zaturnava.BotRunner

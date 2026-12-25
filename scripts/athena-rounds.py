@@ -17,8 +17,8 @@ Each round:
    her stronger than Sage, or 50% at a ruleset with no network shipped yet, so that she plays it at all: a round of
    fewer games that meets it plays on to 400, to confirm it;
 4. with --ship, a network that meets the bar, and beats the one these rounds last shipped (shipped.json), is
-   shipped (scripts/ship-network.py) for the next build, and the overnight run told to rebuild its runner
-   (artifacts/overnight/rebuild), so that its tournament rates her by it. A network shipped by hand, with no
+   shipped (scripts/ship-network.py) for the next build, and the background run told to rebuild its runner
+   (artifacts/background/rebuild), so that its tournament rates her by it. A network shipped by hand, with no
    shipped.json here, is left for a person to replace.
 
 Usage: athena-rounds.py RUNNER [--rounds 1] [--games 200] [--epochs 4] [--lambda 0.8] [--rate 0.1]
@@ -49,8 +49,8 @@ BAR = 0.55
 FIRST_BAR = 0.5
 # The games a share must hold to meet the bar: a round of fewer that meets it plays on to so many (confirming it).
 BAR_GAMES = 400
-# Left for the overnight run, once a network is shipped: it rebuilds its bot runner before its next step.
-REBUILD = os.path.join("artifacts", "overnight", "rebuild")
+# Left for the background run, once a network is shipped: it rebuilds its bot runner before its next step.
+REBUILD = os.path.join("artifacts", "background", "rebuild")
 HEARTBEAT = 30
 SIDES = ((("athena", "sage", "athena", "sage"), (0, 2)), (("sage", "athena", "sage", "athena"), (1, 3)))
 CHATURAJI = "chaturaji-2027"
@@ -182,7 +182,7 @@ def bar_for(ruleset):
 
 def confirmed(runner, folder, number, network, options, won, lost, drawn):
     """
-    The round's wins, losses and draws, played on to BAR_GAMES if its share meets the bar on fewer: the overnight
+    The round's wins, losses and draws, played on to BAR_GAMES if its share meets the bar on fewer: the background
     run's rounds play 200 games each, which alone could never meet it (the user, 2026-12-09: train every size).
     """
     games = won + lost + drawn
@@ -207,7 +207,7 @@ def shipped_share(folder):
 def shipped(folder, ruleset, number, network, share):
     """
     Ships the network if it meets the bar and beats the one these rounds last shipped; a network already shipped by
-    hand, with no record here, is left for a person to replace. On shipping, asks the overnight run to rebuild the
+    hand, with no record here, is left for a person to replace. On shipping, asks the background run to rebuild the
     bot runner (REBUILD), so that its tournament rates Athena by the new network. Whether it shipped.
     """
     before = shipped_share(folder)

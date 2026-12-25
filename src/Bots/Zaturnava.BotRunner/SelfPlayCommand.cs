@@ -76,6 +76,31 @@ internal static class SelfPlayCommand
         }
 
         await using TextWriter output = Output(options.OutputPath, standardOutput);
+        if (options.WeighingPath is { } weighed)
+        {
+            SageWeights? candidate = null;
+            try
+            {
+                candidate = JsonSerializer.Deserialize<SageWeights>(
+                    await File.ReadAllTextAsync(weighed, cancellationToken),
+                    JsonSerializerOptions.Web
+                );
+            }
+            catch (Exception unread) when (unread is IOException or JsonException)
+            {
+                await standardError.WriteLineAsync($"{weighed} could not be read: {unread.Message}");
+            }
+
+            if (candidate is null)
+            {
+                await standardError.WriteLineAsync($"There are no weights to weigh in {weighed}.");
+                return Misused;
+            }
+
+            await Weigh(rules, options, candidate, output, cancellationToken);
+            return Succeeded;
+        }
+
         await ((options.IsListing, options.TrainingRounds, options.LearningFrom) switch
         {
             (true, _, _) => List(rules, output),
@@ -84,6 +109,26 @@ internal static class SelfPlayCommand
             _ => play.Run(options.Games, options.MaximumSteps, output, cancellationToken),
         });
         return Succeeded;
+    }
+
+    /// <summary>
+    /// Plays Sage by <paramref name="candidate"/> against Sage by the weights shipped for the ruleset, and writes how
+    /// many games each won, as JSON (<c>{"won": 230, "lost": 170}</c>, the candidate's).
+    /// </summary>
+    private static async Task Weigh(
+        IRulesApplying rules,
+        SelfPlayOptions options,
+        SageWeights candidate,
+        TextWriter output,
+        CancellationToken cancellationToken
+    )
+    {
+        SageMatch match = new(rules, new RandomDice(Random.Shared), options.Games, options.MaximumSteps);
+        SageWeights shipped = SageWeights.Learned
+            .GetValueOrDefault(rules.Id, SageWeights.Default)
+            .WeighingMeasuresOf(rules);
+        (int won, int lost) = await match.Play(candidate.WeighingMeasuresOf(rules), shipped, cancellationToken);
+        await output.WriteLineAsync(JsonSerializer.Serialize(new { won, lost }, JsonSerializerOptions.Web));
     }
 
     /// <summary>
