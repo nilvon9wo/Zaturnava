@@ -22,16 +22,13 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     [
         "desdemona at grand-legions-medium: built hard, rated medium",
         "desdemona at grand-legions-small: built hard, rated easy",
-        "epimetheus at chaturaji-2027: built easy, rated medium",
         "epimetheus at grand-legions-small: built easy, rated medium",
         "icarus at grand-legions-large: built easy, rated medium",
-        "musashi at grand-legions-small: built hard, rated medium",
         "palamedes at grand-legions-medium: built hard, rated medium",
         "palamedes at grand-legions-small: built hard, rated easy",
         "ragnar at grand-legions-large: built hard, rated easy",
         "ragnar at grand-legions-medium: built hard, rated medium",
         "ragnar at grand-legions-small: built hard, rated easy",
-        "sun-tzu at grand-legions-small: built hard, rated medium",
     ];
 
     private readonly HttpGameClient _client = server.GameClient();
