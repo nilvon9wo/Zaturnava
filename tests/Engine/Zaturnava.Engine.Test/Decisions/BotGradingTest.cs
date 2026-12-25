@@ -8,9 +8,9 @@ public sealed class BotGradingTest
     [Fact]
     public void Graded_WhenRated_GradesEachByRandomsTwoMarksNeverByAnotherBot()
     {
-        // Arrange - in performance deviations above Random's skill: Random's own; 3; a little more; a little short of 5;
-        // 5; far stronger (the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must
-        // be tested as hard and rated as hard")
+        // Arrange - in performance deviations above Random's skill: Random's own; 3; a little more; a little short of
+        // 5; 5; far stronger (the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it
+        // must be tested as hard and rated as hard")
         ImmutableDictionary<string, double> skills = ImmutableDictionary<string, double>.Empty
             .Add("random", 2)
             .Add("near-random", 5)

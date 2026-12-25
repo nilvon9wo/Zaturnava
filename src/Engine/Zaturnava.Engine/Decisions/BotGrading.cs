@@ -43,7 +43,7 @@ public static class BotGrading
     /// <summary>How far above Random's skill, at least, a hard bot's is, in performance deviations.</summary>
     public const double HardAbove = 5;
 
-    /// <summary>How far a skill may miss a mark by rounding alone, as a sum of fractions does, and still meet it.</summary>
+    /// <summary>How far a skill may miss a mark by rounding alone, as a sum of fractions may, yet meet it.</summary>
     private const double Rounding = 1e-9;
 
     /// <summary>
