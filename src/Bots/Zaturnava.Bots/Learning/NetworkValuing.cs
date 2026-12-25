@@ -58,6 +58,12 @@ public sealed class NetworkValuing(PositionEncoder encoder, ValueNetwork network
     public bool GuardsThrone { get; init; }
 
     /// <summary>
+    /// Whether a mercenary held prisoner is hired for what the hire gains, as Sage's weights here hunt
+    /// (<see cref="Hunting.Mercenaries"/>).
+    /// </summary>
+    public bool WeighsHires => this._weights.Hunting.Mercenaries;
+
+    /// <summary>
     /// Whether what the team could win taking first, before the enemy piece's army moves, counts for it, as a piece an
     /// enemy could win next counts against it (<see cref="Careful.Initiative"/>; report fe7bb866): not, unless set, as
     /// a challenger may.

@@ -150,6 +150,20 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void HireCostOf_WhenTheRulesetSaysNoOther_IsNone()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+        Piece piece = new(new PieceId(1), new PieceKindId("pawn"), new SeatId(0));
+
+        // Act
+        int? cost = HireCostOf(rules, OneSizeRules.State, piece);
+
+        // Assert
+        Assert.Null(cost);
+    }
+
+    [Fact]
     public void DiagramAt_WhenTheRulesetSaysNoOther_DrawsNothingButWhatItsKindsTell()
     {
         // Arrange
@@ -654,6 +668,10 @@ public sealed class RulesApplyingTest
     private static bool IsMercenaryOf<TRules>(TRules rules, GameState state, Piece piece)
         where TRules : IRulesApplying =>
         rules.IsMercenary(state, piece);
+
+    private static int? HireCostOf<TRules>(TRules rules, GameState state, Piece piece)
+        where TRules : IRulesApplying =>
+        rules.HireCostOf(state, piece);
 
     private static MoveDiagram? DiagramAt<TRules>(TRules rules, GameState state, CellId cell)
         where TRules : IRulesApplying =>

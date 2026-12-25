@@ -107,6 +107,28 @@ public sealed class MercenariesTest
         Assert.Equal(expected, actions.OfType<HireAction>());
     }
 
+    [Theory]
+    [InlineData("never hired", 4)]
+    [InlineData("hired before, for 4", 5)]
+    [InlineData("no mercenary", null)]
+    public void HireCostOf_WhenAPieceIsSo_TellsWhatHiringItWouldCost(string how, int? expected)
+    {
+        // Arrange - a Horse (3) costs 4 to hire, then 5; an Elephant that started as one is no mercenary
+        GameState start = BlackToMove([]);
+        GameState state = start with
+        {
+            MercenaryCosts = how == "hired before, for 4"
+                ? ImmutableDictionary<PieceId, int>.Empty.Add(YellowHorse.Id, 4)
+                : [],
+        };
+
+        // Act
+        int? cost = this._rules.HireCostOf(state, how == "no mercenary" ? GreenElephant : YellowHorse);
+
+        // Assert
+        Assert.Equal((how, expected), (how, cost));
+    }
+
     [Fact]
     public void Apply_WhenAMercenaryIsHiredAsTheTurnsMove_MakesItTheHirersOffTheBoardForItsCostAndEndsTheTurn()
     {

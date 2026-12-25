@@ -189,6 +189,20 @@ public sealed class ManpowerSage(Random random) : Challenger(
 }
 
 /// <summary>
+/// Sage, weighing mercenaries for what a hire gains (<see cref="Hunting.Mercenaries"/>; the user, 2026-12-25: take
+/// "extra care when using powerful mercenary pieces", which "if caught might be hired before they can escape", and
+/// "consider hiring the powerful mercenary pieces whenever possible").
+/// </summary>
+public sealed class MercenarySage(Random random) : Challenger(
+    new SageBot(random, Fallback(Hiring), Learned(Hiring)),
+    "sage-mercenaries",
+    "weighing mercenaries' hires"
+)
+{
+    private static Hunting Hiring => Hunting.OfLeaders with { Mercenaries = true };
+}
+
+/// <summary>
 /// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
 /// that deliberately set traps rather than just luck into them").
 /// </summary>

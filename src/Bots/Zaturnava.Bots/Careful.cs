@@ -106,14 +106,17 @@ internal static class Careful
     /// <summary>
     /// The worst an enemy could do to the bot's team in reply, the enemies' attacks (<paramref name="threats"/>) and
     /// the team's (<paramref name="guards"/>) counted already; a piece the team may strike first for, as likely as
-    /// the strike is to fail, if <paramref name="forestalls"/> (<see cref="Hunting.Forestalls"/>).
+    /// the strike is to fail, if <paramref name="forestalls"/> (<see cref="Hunting.Forestalls"/>); a mercenary of the
+    /// team as lost beyond its worth by what hiring it would gain its taker, if <paramref name="turncoats"/>
+    /// (<see cref="Hunting.Mercenaries"/>).
     /// </summary>
     internal static int Exposure(
         DecisionRequest request,
         GameState after,
         ILookup<CellId, Attack> threats,
         ILookup<CellId, Attack> guards,
-        bool forestalls = false
+        bool forestalls = false,
+        bool turncoats = false
     )
     {
         ImmutableDictionary<SeatId, int> seatTurns = TurnsOf(request, after);
@@ -123,8 +126,9 @@ internal static class Careful
             .. after.Position.Occupants
                 .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
                 .GroupBy(occupant => occupant.Value.Owner)
-                .SelectMany(pieces => LossesOfSeat(request, after, turns, pieces, threats, guards, forestalls)
-                    .Select(loss => (Saver: SaverOf(request, after, pieces.Key, seatTurns), Loss: loss))
+                .SelectMany(pieces =>
+                    LossesOfSeat(request, after, turns, pieces, threats, guards, forestalls, turncoats)
+                        .Select(loss => (Saver: SaverOf(request, after, pieces.Key, seatTurns), Loss: loss))
                 )
                 .GroupBy(loss => loss.Saver, loss => loss.Loss)
                 .SelectMany(Saving)
@@ -337,7 +341,8 @@ internal static class Careful
     /// <paramref name="forestalls"/>, a piece another army of the team may strike first for counts only as likely as
     /// the strike is to fail, its dice not letting it (<see cref="ForestallingOf"/>;
     /// the user's report b253f67c, 2026-12-13, #674: Yellow's Cannon, moved on Red's turn to attack Green's King, the
-    /// user, moving before Yellow, able to take it).
+    /// user, moving before Yellow, able to take it). If <paramref name="turncoats"/>, a mercenary counts its worth and
+    /// what hiring it would gain an enemy that took it (<see cref="Turncoats.RiskOf"/>).
     /// </summary>
     private static IEnumerable<SavableLoss> LossesOfSeat(
         DecisionRequest request,
@@ -346,7 +351,8 @@ internal static class Careful
         IGrouping<SeatId, KeyValuePair<CellId, Piece>> pieces,
         ILookup<CellId, Attack> threats,
         ILookup<CellId, Attack> guards,
-        bool forestalls
+        bool forestalls,
+        bool turncoats
     )
     {
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
@@ -367,7 +373,8 @@ internal static class Careful
                 ImmutableList<Attack> all = seen.IsEmpty || retakers.IsEmpty
                     ? seen
                     : seen.AddRange(Revealed(request, after, occupant.Key, seen));
-                int worth = request.Rules.KeepingWorthOf(occupant.Value.Kind);
+                int worth = request.Rules.KeepingWorthOf(occupant.Value.Kind)
+                    + (turncoats && !all.IsEmpty ? Turncoats.RiskOf(request, after, occupant.Value, all) : 0);
                 bool isOnThrone = IsThroneOf(request, after, occupant.Key);
                 ImmutableList<Attack> first =
                     [.. all.Where(attack => turns.GetValueOrDefault(attack.Attacker.Owner) < turn)];
@@ -905,9 +912,7 @@ internal static class Careful
     /// The team's pieces guarding the cell stop it only if their army moves in between, and a piece attacked flees
     /// only if its own army does: the piece wins the dearest left, less itself if that is guarded, as likely as the
     /// dice let it move both times. What the piece attacks already counts elsewhere
-    /// (<see cref="Exposure(DecisionRequest, GameState, ILookup{CellId, Attack}, ILookup{CellId, Attack}, bool)"/>), so
-    /// only
-    /// what it newly attacks counts here.
+    /// (<see cref="Exposure(DecisionRequest, GameState)"/>), so only what it newly attacks counts here.
     /// </summary>
     internal static double RegentThreat(
         DecisionRequest request,

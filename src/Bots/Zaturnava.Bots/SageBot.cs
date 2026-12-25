@@ -93,7 +93,8 @@ public sealed class SageBot(
     /// (<see cref="ByPosition"/>), the points accepting scores left out, and only if its team can afford it
     /// (<see cref="Trading"/>): it accepts an offer that leaves it no worse off, and offers its allies' pieces
     /// back, then the trade that would leave it best off, if any leaves it better. Clearly ahead, it hires an enemy
-    /// mercenary it holds, so that it cannot escape to fight again (<see cref="Denial"/>).
+    /// mercenary it holds, so that it cannot escape to fight again (<see cref="Denial"/>); weighing hires
+    /// (<see cref="IPositionValuing.WeighsHires"/>), whenever the hire gains and it is not clearly behind.
     /// </summary>
     internal static GameAction Play(
         DecisionRequest request,
@@ -141,7 +142,7 @@ public sealed class SageBot(
         return ending
             ?? Trading.AnswerTo(request, 0, judge)
             ?? BestTrade(request, judge)
-            ?? Denial.HireOf(request, Temper.Even)
+            ?? Denial.HireOf(request, Temper.Even, valuing.WeighsHires)
             ?? choose(request);
     }
 
