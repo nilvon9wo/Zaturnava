@@ -219,7 +219,7 @@ internal static class Careful
                 .Sum(seat => request.Rules.MovesOf(after, seat.Id)
                     .Where(move => beside.Contains(move.Target) || beside.Contains(move.From))
                     .Select(move => request.Rules.EffectsAt(after, move.From, [move.Target]).Taken
-                        .Where(cell => theirs.Contains(cell) && !attacks[cell].Any())
+                        .Where(cell => !attacks[cell].Any()) // what the team takes is its enemies'
                         .Sum(cell => request.Rules.KeepingWorthOf(after.Position.PieceAt(cell)!.Kind))
                     )
                     .DefaultIfEmpty(0)
