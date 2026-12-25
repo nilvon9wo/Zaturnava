@@ -59,5 +59,9 @@
   "draughts-man": 4,
   "draughts-king": 72,
   "turkish-man": 6,
-  "turkish-king": 82
+  "turkish-king": 82,
+  "preacher": 26,
+  "pilgrim": 7,
+  "herald": 13,
+  "friar": 21
 }

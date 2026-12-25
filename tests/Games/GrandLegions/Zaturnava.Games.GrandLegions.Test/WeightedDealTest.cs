@@ -190,7 +190,8 @@ public sealed class WeightedDealTest
     public void Pick_ManyDiverseArmiesAtTheBudgetRecommended_DealsEachPieceOfATierAlike(string id)
     {
         // Arrange - the user, 2026-12-20: "if a tier has 5 members, each should show up 20% of the time"; measured
-        // that day over 10,000 armies a board, each piece within about a point of its share of its class
+        // that day over 10,000 armies a board, each piece within about a point of its share of its class; 8,000 armies
+        // here, as 2,000 left the dear Fairy General at 72% of its tier's mean by chance (2026-12-25)
         QuickGame sized = QuickGame.All.Single(each => each.Id == id) with { HasPalacePieces = true };
         QuickGame game = sized with { Budget = QuickArmy.BudgetOf(sized) };
         int kept = QuickArmy.StartingPointsOf(game);
@@ -198,7 +199,7 @@ public sealed class WeightedDealTest
 
         // Act
         GrandPiece[] pieces =
-            [.. Enumerable.Range(0, 2000).SelectMany(_ => QuickArmy.Pick(game, random, null, kept))];
+            [.. Enumerable.Range(0, 8000).SelectMany(_ => QuickArmy.Pick(game, random, null, kept))];
 
         // Assert - each piece of a tier of several dealt within a quarter of its tier's mean
         ImmutableList<string> uneven =
@@ -212,7 +213,7 @@ public sealed class WeightedDealTest
             where each.Count < mean * 0.75 || each.Count > mean * 1.25
             select $"{each.Name} {each.Count} of {mean:F0}",
         ];
-        Assert.Empty(uneven);
+        Assert.Equal("", string.Join("; ", uneven));
     }
 
     [Fact]
@@ -625,8 +626,9 @@ public sealed class WeightedDealTest
             string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
 
         // Assert
-        // (the custom board's purists, their aim's odd trio piece a heavy since #781, need less than before)
-        Assert.Equal("102/129 115/137 173/211 143/171", budgets);
+        // (the custom board's purists, their aim's odd trio piece a heavy since #781, need less than before; a class
+        // draws a little dearer on average since the Witness's kin, the purists' still Western's)
+        Assert.Equal("102/129 116/137 175/211 144/171", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>

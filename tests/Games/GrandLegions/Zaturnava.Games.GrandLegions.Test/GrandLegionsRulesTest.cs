@@ -1398,26 +1398,88 @@ public sealed class GrandLegionsRulesTest
 
     [Theory]
     [InlineData("witness", "each enemy next to it", 1)]
+    [InlineData("preacher", "each enemy next to it", 1)]
+    [InlineData("pilgrim", "each enemy next to it", 1)]
+    [InlineData("herald", "each enemy next to it", 1)]
+    [InlineData("friar", "each enemy next to it", 1)]
     [InlineData("evangelist", "every unbroken line of", 2)]
+    [InlineData("apostle", "every unbroken line of", 2)]
     public void GuideOf_WhenAConverter_TellsAndDrawsHowFarItsConversionReaches(
         string kind,
         string told,
         int converted
     )
     {
-        // Arrange - the user's issue #740: the Witness converts "one piece at a time", the Evangelist a whole line
+        // Arrange - the user's issue #740: the Witness converts "one piece at a time", the Evangelist a whole line;
+        // the Witness's kin as the Witness (the user's report bf4f745c), the Pilgrim landing as the Knight does
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
         PieceGuide guide = rules.GuideOf(new PieceKindId(kind));
 
-        // Assert
+        // Assert - told, the cells converted, and where it lands one of its own moves
         MoveDiagram converting = guide.Diagram.Alternates.Single(other => other.Name == "Converting").Diagram;
         Assert.Equal(
-            (true, converted),
+            (true, converted, true),
             (
                 guide.SpecialPowers.Single().Contains(told, StringComparison.Ordinal),
-                converting.Marks.Single(mark => mark.Mark == CellMark.Converted).Cells.Count
+                converting.Marks.Single(mark => mark.Mark == CellMark.Converted).Cells.Count,
+                guide.Diagram.Moves.Contains(
+                    converting.Marks.Single(mark => mark.Mark == CellMark.Lands).Cells.Single()
+                )
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("preacher", 2, 0)]
+    [InlineData("pilgrim", 1, 1)]
+    [InlineData("herald", 2, 0)]
+    [InlineData("friar", 1, 1)]
+    public void ApplyLegal_WhenAWitnessKinMovesToHoldEnemies_ConvertsOneNeverALineAndTakesNothing(
+        string kind,
+        int fromRow,
+        int fromColumn
+    )
+    {
+        // Arrange - the user's report bf4f745c: "at least one othello-piece for each class ... like the witness they
+        // should only be able to convert immediately adjacent pieces". On the small board, Black's piece moves to a4
+        // (from a3, or, the Pilgrim and the Friar, from b2 as the Knight leaps): Yellow's Rook on b4, Black's Minister
+        // beyond on c4,
+        // converted; Yellow's Knight on a5 and Pawn on a6, against the edge, a line of two, not converted
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        CellId from = new((fromRow * side) + fromColumn);
+        CellId to = new(3 * side);
+        CellId rook = new((3 * side) + 1);
+        CellId knight = new(4 * side);
+        CellId pawn = new(5 * side);
+        SeatId black = new(0);
+        SeatId yellow = new(1);
+        GameState state = BlackDeciding(
+            rules,
+            (from, BlackPiece(new PieceKindId(kind))),
+            (rook, new Piece(new PieceId(2), GrandLegionsPieces.Rook, yellow)),
+            (new CellId((3 * side) + 2), new Piece(new PieceId(3), GrandLegionsPieces.Minister, black)),
+            (knight, new Piece(new PieceId(4), GrandLegionsPieces.Knight, yellow)),
+            (pawn, new Piece(new PieceId(5), GrandLegionsPieces.WesternPawn, yellow))
+        );
+        ImmutableList<MoveAction> moves =
+            [.. rules.LegalActions(state).OfType<MoveAction>().Where(move => move.From == from)];
+
+        // Act
+        GameState after = rules.ApplyLegal(state, moves.Single(move => move.To == to)).State;
+
+        // Assert - the Rook Black's, the Knight and Pawn still Yellow's, nothing taken (as many pieces as before,
+        // with the one BlackDeciding adds), and no move onto an enemy
+        Assert.Equal(
+            (black, yellow, yellow, state.Position.Occupants.Count, false),
+            (
+                after.Position.PieceAt(rook)!.Owner,
+                after.Position.PieceAt(knight)!.Owner,
+                after.Position.PieceAt(pawn)!.Owner,
+                after.Position.Occupants.Count,
+                moves.Any(move => state.Position.PieceAt(move.To) is not null)
             )
         );
     }
@@ -2407,10 +2469,11 @@ public sealed class GrandLegionsRulesTest
 
         // Assert
         Assert.Equal(
-            (6, 3),
+            (6, 4),
             (dice.Sides, dice.KindsOf(1).Count)
         );
         Assert.Contains(GrandLegionsPieces.Grasshopper, dice.KindsOf(1));
+        Assert.Contains(GrandLegionsPieces.Herald, dice.KindsOf(1));
         Assert.Contains(GrandLegionsPieces.WesternKing, dice.KindsOf(6));
     }
 }

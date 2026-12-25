@@ -87,6 +87,10 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId DraughtsKing = new("draughts-king");
     public static readonly PieceKindId TurkishMan = new("turkish-man");
     public static readonly PieceKindId TurkishKing = new("turkish-king");
+    public static readonly PieceKindId Preacher = new("preacher");
+    public static readonly PieceKindId Pilgrim = new("pilgrim");
+    public static readonly PieceKindId Herald = new("herald");
+    public static readonly PieceKindId Friar = new("friar");
 
     /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
@@ -372,6 +376,20 @@ public static class GrandLegionsPieces
                 OrthogonalSlide.MoveOnly(),
                 MovementRule.FlyingJump(DirectionSets.Orthogonal)
             ),
+        // The Witness's kin, one for each class but the infantry and the leaders (the user's report bf4f745c: "at
+        // least one othello-piece for each class ... like the witness they should only be able to convert immediately
+        // adjacent pieces ... priced as strong pieces; I leave the particulars of their movement and exact pricing to
+        // you"): each converts as the Witness does, one piece in each direction, never takes, and moves as its class's
+        // strong piece does (Proposed): the Preacher as the Queen, the Pilgrim as the Knight, the Herald as the
+        // Xiangqi Cannon, which, taking nothing, never hops.
+        Piece(Preacher, "Preacher", Heavy, Othello, MovementRule.Slide(DirectionSets.Any).MoveOnly()),
+        Piece(Pilgrim, "Pilgrim", Cavalry, Othello, KnightLeap.MoveOnly()),
+        Piece(Herald, "Herald", Artillery, Othello, OrthogonalSlide.MoveOnly()),
+        // A second heavy, cheaper than the Preacher, so that an Othello army may afford two (the user, 2026-12-25:
+        // "another heavy othello-piece with a price around 21 so Desdemonia might afford a second heavy; you can decide
+        // the appropriate weaknesses"): it moves as the Chancellor, never sliding diagonally as the Preacher does
+        // (Proposed)
+        Piece(Friar, "Friar", Heavy, Othello, OrthogonalSlide.MoveOnly(), KnightLeap.MoveOnly()),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>
@@ -452,7 +470,11 @@ public static class GrandLegionsPieces
             .Add(DraughtsMan, "checker")
             .Add(DraughtsKing, "king")
             .Add(TurkishMan, "checker")
-            .Add(TurkishKing, "king");
+            .Add(TurkishKing, "king")
+            .Add(Preacher, "radiant-eye")
+            .Add(Pilgrim, "leaping-eye")
+            .Add(Herald, "cannon-eye")
+            .Add(Friar, "chancellor-eye");
 
     /// <summary>
     /// The abbreviation every piece bears beneath its symbol, beside its class's emblem, each its own (Stated: an
@@ -522,7 +544,11 @@ public static class GrandLegionsPieces
             .Add(DraughtsMan, "MD")
             .Add(DraughtsKing, "KD")
             .Add(TurkishMan, "MTu")
-            .Add(TurkishKing, "KTu");
+            .Add(TurkishKing, "KTu")
+            .Add(Preacher, "Pc")
+            .Add(Pilgrim, "Pg")
+            .Add(Herald, "He")
+            .Add(Friar, "Fr");
 
     /// <summary>
     /// What sort of beast each Cavalry piece is, for people sorting them (Proposed): the Knight's kin, horses; the
@@ -541,7 +567,8 @@ public static class GrandLegionsPieces
             .Add(Zebra, "Other")
             .Add(Giraffe, "Other")
             .Add(Threeleaper, "Other")
-            .Add(WarEngine, "Other");
+            .Add(WarEngine, "Other")
+            .Add(Pilgrim, "Other");
 
     /// <summary>The emblem each class's pieces bear beneath their symbols (Stated: so the class is told).</summary>
     public static readonly ImmutableDictionary<PieceClass, string> Emblems =

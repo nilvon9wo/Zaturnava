@@ -73,6 +73,12 @@ public static partial class PieceStyle
     private const string Saltire =
         "M-0.26 -0.2L-0.2 -0.26L0.26 0.2L0.2 0.26Z" + "M0.2 -0.26L0.26 -0.2L-0.2 0.26L-0.26 0.2Z";
 
+    /// <summary>The Witness's eye, which converts what it sees held next to it; its kin's too.</summary>
+    private const string Eye =
+        "M-0.3 0Q0 -0.26 0.3 0Q0 -0.18 -0.3 0Z"
+            + "M-0.3 0Q0 0.26 0.3 0Q0 0.18 -0.3 0Z"
+            + "M-0.09 0A0.09 0.09 0 1 1 0.09 0A0.09 0.09 0 1 1 -0.09 0Z";
+
     /// <summary>
     /// SVG path data for each symbol a marked piece is drawn with (Proposed), about the piece's centre as a shape is,
     /// alike for pieces alike (Stated): a star for every General; a shield for the Guard, a fan for the Advisor, a
@@ -82,7 +88,10 @@ public static partial class PieceStyle
     /// the Swede; a messenger's winged hat for the Courier; a cross for the Evangelist, and for its kin a cross of how
     /// each moves: the Missionary's arrow-tipped, along the lines it slides; the Abbot's a saltire, diagonal; the
     /// Apostle's the Evangelist's with the Knight's horseshoe; the Prophet's both crosses at once; an eye for the
-    /// Witness, which converts what it sees held next to it. A piece drawn as a
+    /// Witness, which converts what it sees held next to it, and for its kin an eye with the mark of how each moves:
+    /// the Preacher's rays, as it slides every way; the Pilgrim's the Knight's horseshoe; the Herald's a small cannon,
+    /// as it moves as the Cannon does; the Friar's rays along the lines it slides, with the Knight's horseshoe, as it
+    /// moves as the Chancellor does. A piece drawn as a
     /// chess piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon
     /// and Chancellor a small horseshoe, as they leap as a Knight does too, and the Manchu Chariot a small cannon
     /// besides, as it also takes as a Cannon does; the Janggi Chariot a small diagonal cross, a palace's lines, as it
@@ -215,9 +224,26 @@ public static partial class PieceStyle
                     + "M0.08 0.04L0.12 0.2H0.08L0.04 0.05Z"
                     + "M0.22 -0.07L0.28 -0.26L0.3 -0.25L0.25 -0.06Z"
             )
+            .Add("eye", Eye)
             .Add(
-                "eye",
-                "M-0.3 0Q0 -0.26 0.3 0Q0 -0.18 -0.3 0Z" + "M-0.3 0Q0 0.26 0.3 0Q0 0.18 -0.3 0Z" + Circle(0, 0, 0.09)
+                "radiant-eye",
+                Eye
+                    + "M0 -0.36L0.04 -0.24H-0.04Z"
+                    + "M0 0.36L-0.04 0.24H0.04Z"
+                    + "M-0.3 -0.3L-0.18 -0.24L-0.24 -0.18Z"
+                    + "M0.3 -0.3L0.24 -0.18L0.18 -0.24Z"
+                    + "M-0.3 0.3L-0.24 0.18L-0.18 0.24Z"
+                    + "M0.3 0.3L0.18 0.24L0.24 0.18Z"
+            )
+            .Add("leaping-eye", Eye + KnightsLeap)
+            .Add("cannon-eye", Eye + CannonsHop)
+            .Add(
+                "chancellor-eye",
+                Eye
+                    + "M0 -0.36L0.04 -0.24H-0.04Z"
+                    + "M0 0.36L-0.04 0.24H0.04Z"
+                    + "M-0.42 0L-0.32 -0.04V0.04Z"
+                    + KnightsLeap
             );
 
     /// <summary>

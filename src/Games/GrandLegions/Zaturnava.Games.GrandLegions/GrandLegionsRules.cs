@@ -259,8 +259,15 @@ public static class GrandLegionsRules
             [
                 GrandLegionsPieces.Evangelist, GrandLegionsPieces.Missionary, GrandLegionsPieces.Abbot,
                 GrandLegionsPieces.Apostle, GrandLegionsPieces.Prophet, GrandLegionsPieces.Witness,
+                GrandLegionsPieces.Preacher, GrandLegionsPieces.Pilgrim, GrandLegionsPieces.Herald,
+                GrandLegionsPieces.Friar,
             ],
-            ConverterReaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(GrandLegionsPieces.Witness, 1),
+            ConverterReaches = ImmutableDictionary<PieceKindId, int>.Empty
+                .Add(GrandLegionsPieces.Witness, 1)
+                .Add(GrandLegionsPieces.Preacher, 1)
+                .Add(GrandLegionsPieces.Pilgrim, 1)
+                .Add(GrandLegionsPieces.Herald, 1)
+                .Add(GrandLegionsPieces.Friar, 1),
             Fleers = [GrandLegionsPieces.TaflKing],
             // the user's issues #741 (Tafl: "all four orthogonally adjacent positions are occupied by either: Friendly
             // Tafl pieces; or The board boundary") and #742 (Checkers: "all of its available diagonal escape positions

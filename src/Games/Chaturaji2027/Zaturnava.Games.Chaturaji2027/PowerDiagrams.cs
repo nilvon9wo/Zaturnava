@@ -97,16 +97,26 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
         // along a line it moves on: straight ahead, if it may step so, else diagonally, as the Abbot does (the user's
         // report of 2026-12-21, 36a37f76: the Abbot's card seemed to have it move straight, which it never does)
         int across = drawn.Moves.Contains(ahead) ? 0 : 1;
+        // a converter of one piece that neither steps ahead nor diagonally leaps as the Knight does (the Pilgrim),
+        // the line from where it lands straight ahead
+        bool leaps = !drawn.Moves.Contains(ahead) && !drawn.Moves.Contains(At(1, 1));
+        int landsRight = leaps ? 1 : across;
+        int landsAhead = leaps ? 2 : 1;
+        int onRight = leaps ? 0 : across;
         bool isSingle = variant.ConverterReaches.GetValueOrDefault(kind) == 1;
         yield return (variant.Converters.Contains(kind) && isSingle, Power(
             "Converting",
             "It takes nothing: after it moves, each enemy piece, not a leader, next to it with another of its "
                 + "player's pieces just beyond becomes its player's: one in each of the eight directions, never two in "
                 + "a row.",
-            new PlayedExample(At(across, 1), []),
-            new CellMark(CellMark.Lands, "it moves here", [At(across, 1)]),
-            new CellMark(CellMark.Converted, "an enemy's piece, won over", [At(2 * across, 2)]),
-            new CellMark(CellMark.Standing, "another of its player's pieces", [At(3 * across, 3)])
+            new PlayedExample(At(landsRight, landsAhead), []),
+            new CellMark(CellMark.Lands, "it moves here", [At(landsRight, landsAhead)]),
+            new CellMark(CellMark.Converted, "an enemy's piece, won over", [At(landsRight + onRight, landsAhead + 1)]),
+            new CellMark(
+                CellMark.Standing,
+                "another of its player's pieces",
+                [At(landsRight + (2 * onRight), landsAhead + 2)]
+            )
         ));
         yield return (variant.Converters.Contains(kind) && !isSingle, Power(
             "Converting",
