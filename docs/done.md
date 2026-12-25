@@ -24,6 +24,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
   and never capture, counted for nothing, as did custody and jumps. What a team may hope to win now counts every enemy
   piece a move would take beyond where it goes or convert (`Hope.WonBeyond`), and a piece that could convert counts as
   one that could take. Pinned on the game itself (`ReportedBlundersTest`): Tactician no longer proposes the end there.
+- **Starting points over the recommended** (found 2026-12-23): at the recommended budget a few mixed armies on the
+  small and medium boards kept up to 35 points as score, past the starting points recommended (the gap between the
+  purists' budget and a mixed army's, and a tenth more: 30 and 25). Each filled its kingdom with as many kinds, so no
+  piece could rise, and cheap draws left a few points past that margin. The margin is now the few points an army may
+  be left (`QuickArmy.FewLeft`, 10) rather than a tenth: 37 small, 32 medium, 48 large, 38 custom.
+  `QuickArmyTest` holds every quick game to them again.
 - **No rule editions** (the user: "Why are you still talking of rule editions? I thought we agreed you would use
   feature flags and not use editions which are like flags that never get removed?"; "Please do the cleanup"). Gone:
   `GameState.Edition`, `Scenario.Edition`, `ScenarioStart.Edition` and the "edition" argument a deal recorded, the

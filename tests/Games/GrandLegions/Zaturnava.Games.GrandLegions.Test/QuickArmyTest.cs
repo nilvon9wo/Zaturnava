@@ -20,13 +20,11 @@ public sealed class QuickArmyTest
 
     /// <summary>
     /// Each quick game with its recommended budget, the only one the dealer is held to (the user, 2026-12-18: above it
-    /// is "at the player's own risk"; backlog row "Dealing above the recommended budget"); but the small and medium,
-    /// where a few mixed armies keep up to 35 points (backlog row "Starting points over the recommended").
+    /// is "at the player's own risk"; backlog row "Dealing above the recommended budget").
     /// </summary>
     public static TheoryData<string, int> GamesAndBudgets =>
     [
-        .. QuickGame.All.Where(quick => quick != QuickGame.Small && quick != QuickGame.Medium)
-            .Select(quick => (quick.Id, QuickArmy.BudgetOf(quick))),
+        .. QuickGame.All.Select(quick => (quick.Id, QuickArmy.BudgetOf(quick))),
     ];
 
     /// <summary>The game's cap: every square of its kingdom at the dearest piece's price.</summary>
@@ -70,10 +68,12 @@ public sealed class QuickArmyTest
     }
 
     [Fact]
-    public void RecommendedStartingPoints_OnEveryQuickGame_IsTheGapToThePuristBudgetAndATenthMore()
+    public void RecommendedStartingPoints_OnEveryQuickGame_IsTheGapToThePuristBudgetAndAFewPointsMore()
     {
         // Arrange - the user, 2026-12-18: a mixed army keeps as score "up to the gap between the two prices", the
-        // purists' budget and its own, by default, "with a little margin for error"
+        // purists' budget and its own, by default, "with a little margin for error": the few points an army may be
+        // left (backlog row "Starting points over the recommended": a tenth of the gap was too little on the small and
+        // medium boards)
         ImmutableList<QuickGame> games = QuickGame.All;
 
         // Act
@@ -82,11 +82,13 @@ public sealed class QuickArmyTest
 
         // Assert
         Assert.Equal(
-            [.. games.Select(game => (int?)Gapped(QuickArmy.BudgetOf(game) - QuickArmy.TargetBudget(game)))],
+            [
+                .. games.Select(game =>
+                    (int?)(QuickArmy.BudgetOf(game) - QuickArmy.TargetBudget(game) + QuickArmy.FewLeft)
+                ),
+            ],
             told
         );
-
-        static int Gapped(int gap) => gap + (int)Math.Ceiling(gap / 10.0);
     }
 
     [Fact]
