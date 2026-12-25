@@ -1052,6 +1052,30 @@ public sealed class ReportedBlundersTest
         Assert.InRange(unpartnered, 0, amazon - 1);
     }
 
+    [Fact]
+    public void ConversionChance_WhenAWitnessMayCloseALineOnSwedes_CountsOnlyWithItsPartner()
+    {
+        // Arrange - the user's report aa43889f of 2026-12-25 (game 499eaacf, Grand Legions large): Desdemona's
+        // Witnesses wandered, every move of theirs worth the same as standing still, what the team could convert next
+        // counted nowhere. Her Witness has come to 89, beside Ragnar's Swedes on 88 and 87; another of hers on 74
+        // could step to 86 and close the line; alone, it converts nothing
+        (IRulesApplying rules, GameState before) = Replayed("499eaacf.json", Green, 78, 89);
+        GameState moved = rules.ApplyLegal(before, new MoveAction(Green, new CellId(78), new CellId(89))).State;
+        Piece witness = moved.Position.PieceAt(new CellId(89))!;
+        GameState partnered = Placed(moved, new CellId(74), witness with { Id = new PieceId(999) });
+        int swede = rules.KeepingWorthOf(moved.Position.PieceAt(new CellId(88))!.Kind);
+
+        // Act
+        (double Partnered, double Alone) chances = (ChanceOf(rules, partnered), ChanceOf(rules, moved));
+
+        // Assert
+        Assert.Equal((Careful.ConversionShare * Careful.ConversionCost * swede, 0d), chances);
+    }
+
+    /// <summary>What Green's team could convert next, as a chance.</summary>
+    private static double ChanceOf(IRulesApplying rules, GameState state) =>
+        Careful.ConversionChance(new DecisionRequest(rules, state, Green, rules.LegalActions(state)), state);
+
     /// <summary>What custody could take of Black's team once its Amazon has taken on 108 from 96.</summary>
     private static int CustodyAfterTheTaking(IRulesApplying rules, GameState before)
     {

@@ -8,6 +8,21 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-25
 
+- **A lone Witness** (report aa43889f, game 499eaacf, Grand Legions large, action 100: "Either the pieces are too
+  afraid of conversion or there is a problem with the algorithm. The Witness moving towards the center of the board is
+  just begging for capture and nobody is paying any attention to it... but there is nobody near it to help with any
+  conversion (which is another bug since it allowed itself to move so far away!)"). *Found* (replayed): the Witness
+  stood on 89, beside Ragnar's Swedes on 88 and 87. Over the last 60 decisions neither Ragnar nor Palamedes had a move
+  that took it: custody on it needed a Swede on 90, or on 77 and 101, and none could reach 90 or 77; at the report
+  Ragnar took Black's Janggi Elephant by custody instead. No fear of conversion held anyone back; none of them plans a
+  custody two moves off (the row "Ragnar: set up custody"). Desdemona sent it there (Witness #39: 116 → 103 → 102 →
+  91 → 78 → 89) because she plays as Sage does, and at each of those moves every Witness move, and standing still,
+  was worth exactly the same to Sage: a Witness attacks nothing, so neither mobility nor the chances counted it, the
+  ruleset's measures weigh nothing on the large board, and what the team could convert next counted nowhere (only
+  what an enemy could). Her Witnesses wandered on ties. What each army of the team could convert next now counts among
+  the chances, at twice the worth of what it converts, as an enemy's conversion counts, and at half, the enemy moving
+  first (`Careful.ConversionChance`). Pinned on the game itself (`ReportedBlundersTest`): the Witness on 89 alone
+  counts nothing; with a partner one step from closing the line on the Swedes, it counts.
 - **A heavy blind to custody** (report de10137f, game 499eaacf, Grand Legions large: "Black Amazon should have ran
   away while it still had an exit rather than dug in where it could be captured"). *Found*: the Amazon, Tactician's,
   went 15 → 41 → 96 (taking a Swede) → 108, where it took Ragnar's Tafl King (68, against its own 35); Ragnar's
