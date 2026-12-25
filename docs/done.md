@@ -31,6 +31,25 @@ only in part, what is left is in the backlog, and its history here. The playtest
   black without any other piece ready to recapture?"). *Found* (replayed): Red's Man jumped from 30 to 4 to take
   Black's Turkish Man (8), and Black took it back (Red's Man, 4); Red won 4 points on the exchange, so the bots
   count it as a good one.
+- **A hard bar that is no one bot** (the user: "Having Sage as an absolute bar for [hard] disqualifies multiple other
+  very strong bots from playing as [hard] and also may become a self-fulfilling prophecy if other bots are not
+  competing in [hard] games any more"). Hard was within 200 of the strongest bot rated at a ruleset, so whichever bot
+  topped it set the bar: on the medium board only Sage (2614), Tactician and Naresuan were hard, Oberon (2410),
+  Yi Sun-sin, Sun Tzu, Philidor, Metis, Pythia, Musashi and Argus not. And (the user): "the hard/medium/easy
+  selection should be matched to whether the user has elo/glicko/trueskill selected, but under the hood we should use
+  trueskill to define what these ranges are". Skills are TrueSkill's as it ranks (mean less three deviations),
+  counted in performance deviations (β); with each bot's rating sure, as each shipped is for now, a deviation is 200
+  Elo. Marks fixed from Random's skill (easy within 3, hard 5 or more above) were tried first, but refitting Chaturaji
+  2027 from the overnight run's games of 2026-12-18 showed nearly every bot beating Random almost every game (Echo 198
+  to 2, Icarus 200 to 0), which put Icarus and Epimetheus, built easy, among the hard. *Proposed*, the user agreeing
+  ("Let's go with your recommendation, though I am a little concerned whether this may allow mediums to play as easy
+  or hard"), built: both marks from a middling reference bot, Solomon (`BotGrading.ReferenceBot`), rated in every
+  ruleset and built for no grade: hard one deviation or more above it (winning about three games in four against it),
+  easy one or more below; medium between, about as wide as before, so that a middling bot stays medium. Every bot is
+  medium where Solomon is not rated. An unconfirmed rating no longer moves anyone's grade but its own. Built grades
+  not borne out: 12, was 14. The New game dialog already shows each grade's bots by the system the viewer
+  chose. Left, in the backlog row "Bots rated by TrueSkill": each bot's own deviation, so that a bot rated on few
+  games is graded by the skill it surely has.
 - **Ragnar: set up custody** (report fa499e68, game b072d22e, action 187: "Ragnar seems to move its pieces randomly
   rather than think about whether it is creating a position which facilitates or tempts custody"). *Proposed*: what
   the bots' team could take next by custody or jump, beyond where a move goes, counted nowhere, so a Swede's move that

@@ -14,35 +14,24 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     /// The bots whose built grade their rating at a game does not bear out, known, to be fixed (docs/backlog.md):
     /// the overnight run's Grand Legions medium ratings of 2026-12-05. The user, that day: Desdemona, Palamedes and
     /// Ragnar, each held to one army's pieces, need a kingdom and budget of some critical mass, and the strategies
-    /// to use them; Pythia and Metis do better on larger boards, where luck counts for less. And the large board's,
-    /// rated 2026-12-10 from the overnight tournament's pairs so far: Yi Sun-sin (3116) sets the hard mark at 2916,
-    /// which Metis (2911), Sun Tzu, Naresuan, Musashi and Philidor fall short of. Strike each off as it is fixed.
+    /// to use them. Since 2026-12-25 hard and easy are 200 Elo either side of Solomon's (BotGrading), no longer within
+    /// 200 of the strongest bot, so the medium and large boards' strong bots are hard; Icarus on the large board
+    /// (1579) falls 9 short of easy. Strike each off as it is fixed.
     /// </summary>
     private static readonly ImmutableList<string> GradesNotYetBorneOut =
     [
         "desdemona at grand-legions-medium: built hard, rated medium",
         "desdemona at grand-legions-small: built hard, rated easy",
         "epimetheus at chaturaji-2027: built easy, rated medium",
-        "epimetheus at grand-legions-medium: built easy, rated medium",
-        "metis at grand-legions-large: built hard, rated medium",
-        "metis at grand-legions-medium: built hard, rated medium",
-        "musashi at grand-legions-large: built hard, rated medium",
-        "musashi at grand-legions-medium: built hard, rated medium",
-        "musashi at grand-legions-small: built hard, rated easy",
-        "naresuan at grand-legions-large: built hard, rated medium",
-        "oberon at grand-legions-medium: built hard, rated medium",
+        "epimetheus at grand-legions-small: built easy, rated medium",
+        "icarus at grand-legions-large: built easy, rated medium",
+        "musashi at grand-legions-small: built hard, rated medium",
         "palamedes at grand-legions-medium: built hard, rated medium",
         "palamedes at grand-legions-small: built hard, rated easy",
-        "philidor at grand-legions-large: built hard, rated medium",
-        "philidor at grand-legions-medium: built hard, rated medium",
-        "pythia at grand-legions-medium: built hard, rated medium",
         "ragnar at grand-legions-large: built hard, rated easy",
         "ragnar at grand-legions-medium: built hard, rated medium",
         "ragnar at grand-legions-small: built hard, rated easy",
-        "sun-tzu at grand-legions-large: built hard, rated medium",
-        "sun-tzu at grand-legions-medium: built hard, rated medium",
         "sun-tzu at grand-legions-small: built hard, rated medium",
-        "yi-sun-sin at grand-legions-medium: built hard, rated medium",
     ];
 
     private readonly HttpGameClient _client = server.GameClient();
