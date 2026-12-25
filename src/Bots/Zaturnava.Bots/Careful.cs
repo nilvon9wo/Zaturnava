@@ -159,6 +159,37 @@ internal static class Careful
     }
 
     /// <summary>
+    /// How much of what the team could convert next counts now (<see cref="ConversionChance"/>): half, as the enemy
+    /// moves first and may move the piece away or block the line (Proposed, as a trap the team could set counts).
+    /// </summary>
+    internal const double ConversionShare = 0.5;
+
+    /// <summary>
+    /// The most each army of the bot's team could convert of its enemies on its next turn
+    /// (<see cref="IRulesApplying.ConvertingOf"/>), one conversion an army, each piece at <see cref="ConversionCost"/>
+    /// times its worth, as <see cref="ConversionThreat"/> counts an enemy's, at <see cref="ConversionShare"/>: so that
+    /// a converter's move that sets up a conversion counts above one that sets up none. Without it every move of a
+    /// Witness, which attacks nothing, was worth the same as any other, and Desdemona's Witnesses wandered off alone
+    /// (the user's report aa43889f, 2026-12-25, game 499eaacf: "there is nobody near it to help with any conversion
+    /// (which is another bug since it allowed itself to move so far away!)"). Nothing, unless the team has Othello
+    /// pieces.
+    /// </summary>
+    internal static double ConversionChance(DecisionRequest request, GameState after) =>
+        ConversionShare
+        * ConversionCost
+        * after.Seats
+            .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat))
+            .Sum(seat => request.Rules.ConvertingOf(after, seat.Id)
+                .Select(converting => converting.Converted
+                    .Select(cell => after.Position.PieceAt(cell)!) // a piece is converted where it stands
+                    .Where(piece => !after.Teams.AreAllied(piece.Owner, request.Seat))
+                    .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind))
+                )
+                .DefaultIfEmpty(0)
+                .Max()
+            );
+
+    /// <summary>
     /// The worst each enemy army could take of the bot's team in reply beyond where its move goes
     /// (<see cref="IRulesApplying.EffectsAt"/>: held in custody, jumped), one move an army, each piece at its
     /// worth: the attacks (<paramref name="threats"/>) never show it, so a piece among Swedes looked unattacked (the
