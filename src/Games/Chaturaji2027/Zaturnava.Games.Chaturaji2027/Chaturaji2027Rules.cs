@@ -849,7 +849,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public PieceMark? MarkOf(PieceKindId kind) => this._variant.Marks.GetValueOrDefault(kind);
 
     /// <summary>
-    /// The games its pieces come from, as the variant tells them: <see cref="GuideOf"/> draws each piece's moves
+    /// The games its pieces come from, and the families they belong to beyond (<see cref="PieceGuide.Themes"/>), as
+    /// the variant tells them: <see cref="GuideOf"/> draws each piece's moves
     /// besides, which no family needs (a test server spent three and a half seconds listing its bots, every server in
     /// the test process anew, and the server tests timed out, 2026-12-24).
     /// </summary>
@@ -857,7 +858,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     [
         .. this.Kinds.Select(kind => this._variant.Guides.GetValueOrDefault(kind))
             .OfType<PieceGuide>()
-            .SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin))
+            .SelectMany(guide => guide.AlsoIn.Concat(guide.Themes).Prepend(guide.Origin))
             .OfType<string>(),
     ];
 

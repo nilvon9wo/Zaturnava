@@ -69,7 +69,21 @@ public sealed record GrandPiece(
     /// <summary>The same piece, played in <paramref name="games"/> too (<see cref="AlsoIn"/>).</summary>
     public GrandPiece Also(params Tradition[] games) => this with { AlsoIn = [.. games] };
 
-    /// <summary>Whether it is a piece of <paramref name="family"/>'s game: its own, or one also playing it.</summary>
+    /// <summary>
+    /// The families it belongs to beyond its games, gathered by what it is rather than where it comes from: Equus's,
+    /// the horses (<see cref="GrandLegionsPieces.Equus"/>). None, for most.
+    /// </summary>
+    public IReadOnlyList<string> Themes { get; init; } = [];
+
+    /// <summary>The same piece, of the families <paramref name="themes"/> too (<see cref="Themes"/>).</summary>
+    public GrandPiece Themed(params string[] themes) => this with { Themes = [.. themes] };
+
+    /// <summary>
+    /// Whether it is a piece of <paramref name="family"/>: of its game, its own or one also playing it, or of a
+    /// family it belongs to beyond its games (<see cref="Themes"/>).
+    /// </summary>
     public bool IsOf(string family) =>
-        this.Tradition.ToString() == family || this.AlsoIn.Any(game => game.ToString() == family);
+        this.Tradition.ToString() == family
+        || this.AlsoIn.Any(game => game.ToString() == family)
+        || this.Themes.Contains(family);
 }

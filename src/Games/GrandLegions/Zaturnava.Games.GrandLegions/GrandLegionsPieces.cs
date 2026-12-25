@@ -95,6 +95,24 @@ public static class GrandLegionsPieces
     private static readonly ImmutableDictionary<PieceKindId, int> Values =
         PieceValues.Of(typeof(GrandLegionsPieces).Assembly, QuickGame.GameId);
 
+    /// <summary>
+    /// The horses' family, Equus's army (the user, 2026-12-25: "His army should be entirely horse related pieces (e.g.
+    /// Horse, Knight, Zebra, Knight Rider, Dragon Horse)"): those, the Shogi Knight, and, as its leader, the Fairy
+    /// General, the one leader that leaps as a Knight does (Proposed; the user: "Not sure which piece(s) should be
+    /// available for his leader"). Not the Chancellor, Amazon or Dragon Bishop, which leap so too but are named
+    /// for no horse.
+    /// </summary>
+    public const string Equus = "Equus";
+
+    /// <summary>
+    /// The cannons' family, Yossarian's army (the user, 2026-12-25: "Army is Cannons"): Xiangqi's and Janggi's
+    /// Cannons, and, as its leaders, those games' own Generals, which command the cannons there (Proposed; the user:
+    /// "Not sure which piece(s) should be available for his leader"). On a board that deals no palace-bound piece,
+    /// its army is led by any leader the board deals, as Sun Tzu's and Yi Sun-sin's are. Not the Grasshopper, which
+    /// hops as a Cannon does but is no cannon, nor the War Engine.
+    /// </summary>
+    public const string Cannons = "Cannons";
+
     private static readonly MovementRule KnightLeap = MovementRule.Leap(DirectionSets.Knight, 1);
     private static readonly MovementRule OrthogonalStep = MovementRule.Step(DirectionSets.Orthogonal);
     private static readonly MovementRule DiagonalStep = MovementRule.Step(DirectionSets.Diagonal);
@@ -106,7 +124,8 @@ public static class GrandLegionsPieces
     [
         // Leaders
         Piece(DragonKing, "Dragon King (Shogi)", Leader, Shogi, OrthogonalSlide, DiagonalStep),
-        Piece(FairyGeneral, "Fairy General", Leader, Fairy, Step(DirectionSets.Any), KnightLeap),
+        Piece(FairyGeneral, "Fairy General", Leader, Fairy, Step(DirectionSets.Any), KnightLeap)
+            .Themed(Equus),
         // The pieces other games play too, under their own names (Proposed, 2026-11-20, as moving alike; the user's
         // word: such pieces, left out as redundant, count as those games' own): Makruk's Khun the Western King;
         // Makruk's Met the Courtier; Makruk's Ma the Knight; Makruk's Ruea and Xiangqi's Chariot the Rook, and
@@ -115,9 +134,11 @@ public static class GrandLegionsPieces
         Piece(WesternKing, "King (Western)", Leader, Western, Step(DirectionSets.Any))
             .Also(Makruk),
         Piece(XiangqiGeneral, "General (Xiangqi)", Leader, Xiangqi, OrthogonalStep)
-            .Restricted(Confined(5)),
+            .Restricted(Confined(5))
+            .Themed(Cannons),
         Piece(JanggiGeneral, "General (Janggi)", Leader, Janggi, OrthogonalStep)
-            .Restricted(Confined(5)),
+            .Restricted(Confined(5))
+            .Themed(Cannons),
         Piece(GoldGeneral, "Gold General (Shogi)", Leader, Shogi, OrthogonalStep, Step(DirectionSets.ForwardDiagonals)),
         Piece(SilverGeneral, "Silver General (Shogi)", Leader, Shogi, DiagonalStep, ForwardStep)
             .Promoting(GoldGeneral),
@@ -201,7 +222,8 @@ public static class GrandLegionsPieces
         Piece(Queen, "Queen (Western)", Heavy, Western, MovementRule.Slide(DirectionSets.Any)),
         Piece(Chancellor, "Chancellor", Heavy, Fairy, OrthogonalSlide, KnightLeap),
         Piece(DragonBishop, "Dragon Bishop", Heavy, Fairy, DiagonalSlide, KnightLeap),
-        Piece(DragonHorse, "Dragon Horse (Shogi)", Heavy, Shogi, DiagonalSlide, OrthogonalStep),
+        Piece(DragonHorse, "Dragon Horse (Shogi)", Heavy, Shogi, DiagonalSlide, OrthogonalStep)
+            .Themed(Equus),
         Piece(Rook, "Rook (Western)", Heavy, Western, OrthogonalSlide)
             .Also(Makruk, Xiangqi),
         Piece(Bishop, "Bishop (Western)", Heavy, Western, DiagonalSlide)
@@ -210,19 +232,24 @@ public static class GrandLegionsPieces
 
         // Cavalry / Leaper
         Piece(Knightrider, "Knightrider", Cavalry, Fairy, MovementRule.Slide(DirectionSets.Knight))
-            .Restricted(Moves("Each landing short of the last must be empty", 3)),
-        Piece(Zebra, "Zebra", Cavalry, Fairy, Leaper(3, 2)),
+            .Restricted(Moves("Each landing short of the last must be empty", 3))
+            .Themed(Equus),
+        Piece(Zebra, "Zebra", Cavalry, Fairy, Leaper(3, 2))
+            .Themed(Equus),
         Piece(Knight, "Knight (Western)", Cavalry, Western, KnightLeap)
-            .Also(Makruk),
+            .Also(Makruk)
+            .Themed(Equus),
         // Shogi's Keima, which the catalogue had lacked (the user's word, 2026-11-20: add it): only the Knight's two
         // leaps furthest forward, promoting as Shogi's pieces do, into the Gold General, a leader.
         Piece(ShogiKnight, "Knight (Shogi)", Cavalry, Shogi, MovementRule.Leap(DirectionSets.ForwardKnight, 1))
-            .Promoting(GoldGeneral),
+            .Promoting(GoldGeneral)
+            .Themed(Equus),
         Piece(Camel, "Camel", Cavalry, Fairy, Leaper(3, 1))
             .Restricted(ColourBound(OneColour)),
         Piece(Horse, "Horse (Xiangqi)", Cavalry, Xiangqi, KnightLeap.Lame())
             .Restricted(Moves("The first square of its leg must be empty", 2))
-            .Also(Janggi),
+            .Also(Janggi)
+            .Themed(Equus),
         Piece(JanggiElephant, "Elephant (Janggi)", Cavalry, Janggi, Leaper(3, 2).Lame())
             .Restricted(Moves("Each cell on the way must be empty", 2)),
         Piece(Giraffe, "Giraffe", Cavalry, Fairy, Leaper(4, 1)),
@@ -247,7 +274,7 @@ public static class GrandLegionsPieces
             Xiangqi,
             OrthogonalSlide.MoveOnly(),
             MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue).CaptureOnly()
-        ),
+        ).Themed(Cannons),
         Piece(
                 JanggiCannon,
                 "Cannon (Janggi)",
@@ -255,7 +282,8 @@ public static class GrandLegionsPieces
                 Janggi,
                 MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue).Shunning([XiangqiCannon, JanggiCannon])
             )
-            .Restricted(Moves("Must hop exactly one piece, and never a Cannon", 3)),
+            .Restricted(Moves("Must hop exactly one piece, and never a Cannon", 3))
+            .Themed(Cannons),
         Piece(Grasshopper, "Grasshopper", Artillery, Fairy, MovementRule.Hop(DirectionSets.Any, 1))
             // lifted, it steps as the King too: eight cells' reach more, and a point, as every lift (2026-11-26)
             .Restricted(Moves("Must hop, landing just beyond", 9)),

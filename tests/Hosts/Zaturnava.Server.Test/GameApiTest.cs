@@ -68,9 +68,9 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
                 4,
                 "Black,Yellow,Green,Red",
                 "0,1,0,1",
-                "argus,athena,croesus,desdemona,echo,epimetheus,icarus,metis,midas,morpheus,musashi,narcissus,naresuan,"
-                    + "oberon,palamedes,phaethon,philidor,pythia,ragnar,random,sage,solomon,sun-tzu,tactician,"
-                    + "tantalus,yi-sun-sin",
+                "argus,athena,croesus,desdemona,echo,epimetheus,equus,icarus,metis,midas,morpheus,musashi,narcissus,"
+                    + "naresuan,oberon,palamedes,phaethon,philidor,pythia,ragnar,random,sage,solomon,sun-tzu,"
+                    + "tactician,tantalus,yi-sun-sin,yossarian",
                 true
             ),
             (

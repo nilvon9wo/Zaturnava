@@ -20,12 +20,14 @@ public sealed class GrandLegionsRulesTest
     [Fact]
     public void Families_WhenOfEachQuickGame_AreThoseItsDrawnGuidesTell()
     {
-        // Arrange - the games every piece comes from, as its guide tells it, drawn: as the family bots found them,
-        // until drawing every piece of every ruleset took each server seconds (the server tests timed out, 2026-12-24)
+        // Arrange - the games every piece comes from, and the families it belongs to beyond, as its guide tells them,
+        // drawn: as the family bots found them, until drawing every piece of every ruleset took each server seconds
+        // (the server tests timed out, 2026-12-24)
         ImmutableList<ImmutableList<string>> drawn =
         [
             .. GrandLegionsRules.Quick.Select(rules => Sorted(
-                rules.Kinds.Select(rules.GuideOf).SelectMany(guide => guide.AlsoIn.Prepend(guide.Origin))
+                rules.Kinds.Select(rules.GuideOf)
+                    .SelectMany(guide => guide.AlsoIn.Concat(guide.Themes).Prepend(guide.Origin))
                     .OfType<string>()
             )),
         ];
