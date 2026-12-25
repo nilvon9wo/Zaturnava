@@ -719,9 +719,9 @@ public sealed class GameViewsTest
     [Fact]
     public void ViewOf_WhenAPieceMayConvertAnEnemyWithoutMoving_LabelsItAtThatPiece()
     {
-        // Arrange - Black's Horse, converting as the Witness does, on b2, and Yellow's Pawn on a1, against the edge;
-        // Black rolled a Horse's 2 (the user, 2026-12-24, #759: "a moveless conversion requires the player to use an
-        // action")
+        // Arrange - Black's Horse, converting as the Witness does, on b2, and Yellow's Horse on a1, against the edge,
+        // with no step out; Black rolled a Horse's 2 (the user, 2026-12-24, #759: "a moveless conversion requires the
+        // player to use an action")
         Chaturaji2027Rules rules = new(
             DiceProfile.WeightedSixSided,
             Chaturaji2027Rules.DefaultIdleRounds,
@@ -742,7 +742,7 @@ public sealed class GameViewsTest
                 .Place(new CellId(7), new Piece(new PieceId(1), Chaturaji2027Pieces.Raja, black))
                 .Place(new CellId(63), new Piece(new PieceId(2), Chaturaji2027Pieces.Raja, new SeatId(1)))
                 .Place(new CellId(9), new Piece(new PieceId(3), Chaturaji2027Pieces.Horse, black))
-                .Place(new CellId(0), new Piece(new PieceId(4), Chaturaji2027Pieces.Pawn, new SeatId(1))),
+                .Place(new CellId(0), new Piece(new PieceId(4), Chaturaji2027Pieces.Horse, new SeatId(1))),
         };
 
         // Act
@@ -751,7 +751,7 @@ public sealed class GameViewsTest
         // Assert
         ActionDto conversion = view.LegalActions.Single(action => action.Kind == "convert");
         Assert.Equal(
-            ("9", "0", "Convert Yellow's Pawn on a1 where it stands: no piece moves"),
+            ("9", "0", "Convert Yellow's Horse on a1 where it stands: no piece moves"),
             (conversion.Arguments["cell"], conversion.Arguments["target"], conversion.Label)
         );
     }

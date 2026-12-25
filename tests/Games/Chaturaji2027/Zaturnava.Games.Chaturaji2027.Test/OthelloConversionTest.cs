@@ -402,12 +402,12 @@ public sealed class OthelloConversionTest
         bool isOffered
     )
     {
-        // Arrange - Black's Horse on b2, Yellow's Pawn on a1, against the edge (the user, 2026-12-24: "a moveless
-        // conversion requires the player to use an action")
+        // Arrange - Black's Horse on b2, Yellow's Horse on a1, against the edge, trapped, as a leaper never steps out
+        // (the user, 2026-12-24: "a moveless conversion requires the player to use an action")
         GameState state = BlackToMove(
             how == "with an Elephant's die" ? ElephantDie : HorseDie,
             (Cell(1, 1), Horse(10, Black)),
-            (Cell(0, 0), Pawn(11, Yellow))
+            (Cell(0, 0), Horse(11, Yellow))
         ) with
         {
             Dice = how switch
@@ -425,6 +425,21 @@ public sealed class OthelloConversionTest
 
         // Assert
         Assert.Equal(expected, actions.OfType<ConvertAction>());
+    }
+
+    [Fact]
+    public void LegalActions_WhenTheEnemyCouldStepOut_OffersNoConversionWithoutMoving()
+    {
+        // Arrange - Black's Horse on b2, Yellow's Pawn on a1, against the edge, free to step forward (the user,
+        // 2026-12-25: "we need comparable rules for Tafl and Othello pieces which can do moveless captures and
+        // conversions")
+        GameState state = BlackToMove(HorseDie, (Cell(1, 1), Horse(10, Black)), (Cell(0, 0), Pawn(11, Yellow)));
+
+        // Act
+        ImmutableList<GameAction> actions = this._rules.LegalActions(state);
+
+        // Assert
+        Assert.Empty(actions.OfType<ConvertAction>());
     }
 
     [Theory]
@@ -461,13 +476,19 @@ public sealed class OthelloConversionTest
     public void LegalActions_WhenALeaderStandsBetweenOthelloPiecesWithOneMoreBeside_OffersToConvertIt()
     {
         // Arrange - Black's Raja on d2, Yellow's Raja on d3, Black's Horse on d4, and another on c3, beside it (the
-        // user, 2026-12-24: "a leader, one more adjacent")
+        // user, 2026-12-24: "a leader, one more adjacent"); Black's Pawns on c2, e2, e3, c4 and e4, so that the Raja
+        // is trapped
         GameState state = BlackToMove(
             RajaDie,
             (Cell(3, 1), Raja(10, Black)),
             (Cell(3, 2), Raja(11, Yellow)),
             (Cell(3, 3), Horse(12, Black)),
-            (Cell(2, 2), Horse(13, Black))
+            (Cell(2, 2), Horse(13, Black)),
+            (Cell(2, 1), Pawn(20, Black)),
+            (Cell(4, 1), Pawn(21, Black)),
+            (Cell(4, 2), Pawn(22, Black)),
+            (Cell(2, 3), Pawn(23, Black)),
+            (Cell(4, 3), Pawn(24, Black))
         ) with
         {
             Dice = [],
@@ -488,12 +509,12 @@ public sealed class OthelloConversionTest
     [Fact]
     public void Apply_WhenAConversionWithoutMovingIsChosen_ConvertsThePieceUsingTheConvertersDie()
     {
-        // Arrange - Black's Horse on b2, Yellow's Pawn on a1, against the edge, Black's Elephant on e5; a Horse's die
+        // Arrange - Black's Horse on b2, Yellow's Horse on a1, against the edge, Black's Elephant on e5; a Horse's die
         // and an Elephant's left
         GameState state = BlackToMove(
             HorseDie,
             (Cell(1, 1), Horse(10, Black)),
-            (Cell(0, 0), Pawn(11, Yellow)),
+            (Cell(0, 0), Horse(11, Yellow)),
             (Cell(4, 4), Elephant(12, Black))
         ) with
         {
@@ -505,7 +526,7 @@ public sealed class OthelloConversionTest
 
         // Assert
         Assert.Equal(
-            ("0", new PieceConverted(Pawn(11, Yellow), Black, Cell(0, 0)), ElephantDie),
+            ("0", new PieceConverted(Horse(11, Yellow), Black, Cell(0, 0)), ElephantDie),
             (
                 OwnersOf(transition, [Cell(0, 0)]),
                 transition.Events.OfType<PieceConverted>().Single(),
@@ -517,14 +538,14 @@ public sealed class OthelloConversionTest
     [Fact]
     public void Apply_WhenAConversionWithoutMovingTurnsTheEnemiesLastPiece_EndsTheGame()
     {
-        // Arrange - Black's Horse on b2 and Green's Raja on g1; Yellow's Pawn on a1, against the edge, the last piece
+        // Arrange - Black's Horse on b2 and Green's Raja on g1; Yellow's Horse on a1, against the edge, the last piece
         // of Black's enemies
         GameState state = BlackToMove(HorseDie) with
         {
             Position = Position.Empty
                 .Place(Cell(1, 1), Horse(10, Black))
                 .Place(Cell(6, 0), Raja(3, Green))
-                .Place(Cell(0, 0), Pawn(11, Yellow)),
+                .Place(Cell(0, 0), Horse(11, Yellow)),
         };
 
         // Act
@@ -544,16 +565,16 @@ public sealed class OthelloConversionTest
         bool isTold
     )
     {
-        // Arrange - Yellow's Pawn on a1, against the edge; Black's Horse on c3, a leap from b1, or on b2, beside it
-        // (the user, 2026-12-24: bots should "fear this more than capture because converts can't escape", so the
-        // rules tell them where a conversion threatens)
+        // Arrange - Yellow's Horse on a1, against the edge, trapped; Black's Horse on c3, a leap from b1, or on b2,
+        // beside it (the user, 2026-12-24: bots should "fear this more than capture because converts can't escape",
+        // so the rules tell them where a conversion threatens)
         bool isStanding = how == "without moving";
         CellId horse = isStanding ? Cell(1, 1) : Cell(2, 2);
         CellId target = isStanding ? Cell(0, 0) : Cell(1, 0);
         GameState state = BlackToMove(
             HorseDie,
             (horse, Horse(10, Black)),
-            (Cell(0, 0), Pawn(11, Yellow)),
+            (Cell(0, 0), Horse(11, Yellow)),
             (Cell(0, 3), Pawn(12, Black)), // a leap the Horse may not make, onto its own
             (Cell(4, 3), Pawn(13, Yellow)) // and one it may, taking, which converts nothing
         ) with

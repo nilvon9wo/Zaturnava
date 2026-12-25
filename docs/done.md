@@ -6,6 +6,23 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-25
+
+- **A Rook captured in place though not hemmed in** (the user's report 6387f69a, game b072d22e, action 233: "I just
+  watched Red capture a black rook as allegedly being hemmed in, but it was not hemmed in"). *Found*: Red's Turkish Man
+  and Draughts Man stood on the two diagonals of the Rook inside the board, on its edge, which closed its diagonal ring
+  as the rules then stood, though the cell beside it was empty. *Done*: the user chose (open question, answered
+  2026-12-25) that a Checkers ring hems in only an enemy with no move of its own to an empty cell next to it, and then
+  that the same holds for every take without moving ("we need comparable rules for Tafl and Othello pieces which can
+  do moveless captures and conversions"): Tafl's captures in place and Othello's conversions without moving too
+  ([pieces.md](grand/pieces.md)).
+- **Desdemona converting allies?** (the user's reports dd645e2e and 82a5943d, game b072d22e: "I never saw them get
+  surrounded, so I'm not 100% certain they should have been converted"). *Found*, replaying the game: each conversion
+  was by the rules, none needing a ring: at action 69 a Witness stepped next to a Turkish Man against the board's edge;
+  at 161 a Witness stepped next to a Swede, another Witness beyond it; at 192 Green's Swede, itself converted, closed a
+  line from a Witness through a Draughts Man. The Swedes and Men were Yellow's and Red's, walked into reach; the bots
+  now fear that (Bots fear conversions, below).
+
 ## Asked 2026-12-24
 
 - **Bots fear conversions** (the user, 2026-12-24: "we should have bots which are aware of and try to avoid

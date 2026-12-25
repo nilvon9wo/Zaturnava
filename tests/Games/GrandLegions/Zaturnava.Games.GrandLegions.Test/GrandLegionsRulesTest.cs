@@ -1479,6 +1479,92 @@ public sealed class GrandLegionsRulesTest
         );
     }
 
+    [Theory]
+    [InlineData("free to step out", "")]
+    [InlineData("every way out held", "2,3")]
+    public void LegalActions_WhenTwoMenHoldARooksInnerDiagonalsOnTheEdge_CaptureItOnlyIfItCannotStepOut(
+        string held,
+        string expected
+    )
+    {
+        // Arrange - the user's report 6387f69a, game b072d22e, action 233: Red's Turkish Man and Draughts Man on the
+        // two diagonals of a Black Rook on the board's edge captured it in place, though the square beside it was
+        // empty: it "was not hemmed in"; the user, 2026-12-25: "the checker pieces shouldn't be able to somehow trap
+        // everyone". On the small board, 6 × 6, Yellow's Rook on f4, Black's Men on e5 and e3; f5, f3 and e4 empty,
+        // or each held by a Black Pawn
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        SeatId black = new(0);
+        ImmutableList<(CellId Cell, Piece Piece)> pawns = held == "every way out held"
+            ?
+            [
+                (new CellId((4 * side) + 5), new Piece(new PieceId(4), GrandLegionsPieces.WesternPawn, black)),
+                (new CellId((2 * side) + 5), new Piece(new PieceId(5), GrandLegionsPieces.WesternPawn, black)),
+                (new CellId((3 * side) + 4), new Piece(new PieceId(6), GrandLegionsPieces.WesternPawn, black)),
+            ]
+            : [];
+        GameState state = BlackDeciding(
+            rules,
+            [
+                (new CellId((3 * side) + 5), new Piece(new PieceId(1), GrandLegionsPieces.Rook, new SeatId(1))),
+                (new CellId((4 * side) + 4), new Piece(new PieceId(2), GrandLegionsPieces.Man, black)),
+                (new CellId((2 * side) + 4), new Piece(new PieceId(3), GrandLegionsPieces.Man, black)),
+                .. pawns,
+            ]
+        );
+
+        // Act
+        IEnumerable<CaptureAction> captures = rules.LegalActions(state).OfType<CaptureAction>();
+
+        // Assert - the Men that may capture the Rook in place
+        Assert.Equal(
+            (held, expected),
+            (held, string.Join(',', captures.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order()))
+        );
+    }
+
+    [Theory]
+    [InlineData("free to step out", "")]
+    [InlineData("every way out held", "2,3,4,5")]
+    public void LegalActions_WhenSwedesRingABishopOrthogonally_CaptureItOnlyIfItCannotStepOut(
+        string held,
+        string expected
+    )
+    {
+        // Arrange - the user, 2026-12-25: "we need comparable rules for Tafl and Othello pieces which can do moveless
+        // captures and conversions". On the small board, 6 × 6, Yellow's Bishop on d4, Black's Swedes on d3, d5, c4
+        // and e4; its diagonals c3, e3, c5 and e5 empty, or each held by a Black Pawn
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        SeatId black = new(0);
+        Piece Swede(int id) => new(new PieceId(id), GrandLegionsPieces.Swede, black);
+        Piece Pawn(int id) => new(new PieceId(id), GrandLegionsPieces.WesternPawn, black);
+        CellId At(int row, int column) => new((row * side) + column);
+        ImmutableList<(CellId Cell, Piece Piece)> pawns = held == "every way out held"
+            ? [(At(2, 2), Pawn(6)), (At(2, 4), Pawn(7)), (At(4, 2), Pawn(8)), (At(4, 4), Pawn(10))]
+            : [];
+        GameState state = BlackDeciding(
+            rules,
+            [
+                (At(3, 3), new Piece(new PieceId(11), GrandLegionsPieces.Bishop, new SeatId(1))),
+                (At(2, 3), Swede(2)),
+                (At(4, 3), Swede(3)),
+                (At(3, 2), Swede(4)),
+                (At(3, 4), Swede(5)),
+                .. pawns,
+            ]
+        );
+
+        // Act
+        IEnumerable<CaptureAction> captures = rules.LegalActions(state).OfType<CaptureAction>();
+
+        // Assert - the Swedes that may capture the Bishop in place
+        Assert.Equal(
+            (held, expected),
+            (held, string.Join(',', captures.Select(each => state.Position.PieceAt(each.Cell)!.Id.Value).Order()))
+        );
+    }
+
     private static Piece BlackPiece(PieceKindId kind) => new(new PieceId(1), kind, new SeatId(0));
 
     /// <summary>
@@ -1572,7 +1658,11 @@ public sealed class GrandLegionsRulesTest
                 + "pieces.",
                 StringComparison.Ordinal
             )
-            && power.EndsWith("Each piece captures so once a turn at most.", StringComparison.Ordinal)
+            && power.EndsWith(
+                "Each piece captures so once a turn at most. Not an enemy that could move to an empty square next to "
+                + "it.",
+                StringComparison.Ordinal
+            )
         );
     }
 
