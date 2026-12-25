@@ -67,6 +67,26 @@ public sealed class JumpAndCustodyTest
         Assert.Equal((new CustodyExample(58, 67, 76), null), drawn);
     }
 
+    [Theory]
+    [InlineData("boat", true)]
+    [InlineData("elephant", true)]
+    [InlineData("horse", false)]
+    public void TakesFromAfar_WhenAPieceOnTheBoardJumpsOrHoldsInCustody_IsTrue(string kind, bool takes)
+    {
+        // Arrange - the Rajas, and one more piece of Black's: the Boat jumps, the Elephant holds in custody, the Horse
+        // does neither
+        GameState state = BlackToMove(
+            BoatDie,
+            (Cell(4, 4), new Piece(new PieceId(10), new PieceKindId(kind), Black))
+        );
+
+        // Act
+        bool afar = this._rules.TakesFromAfar(state);
+
+        // Assert
+        Assert.Equal(takes, afar);
+    }
+
     [Fact]
     public void Apply_WhenAPieceJumpsTwoEnemiesInTurn_TakesBothAndLandsBeyondTheLast()
     {

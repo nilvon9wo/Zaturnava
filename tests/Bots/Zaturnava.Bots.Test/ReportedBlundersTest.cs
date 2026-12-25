@@ -1027,6 +1027,40 @@ public sealed class ReportedBlundersTest
         Assert.IsNotType<ProposeEndAction>(action);
     }
 
+    [Fact]
+    public void CustodyThreat_WhenAnAmazonTakesATaflKingAmongSwedes_CountsTheCustodyThatTakesIt()
+    {
+        // Arrange - the user's report de10137f of 2026-12-25 (game 499eaacf, Grand Legions large): "Black Amazon should
+        // have ran away while it still had an exit rather than dug in where it could be captured". Black's Amazon,
+        // from 96, took Ragnar's Tafl King on 108, a Swede above it on 120; Ragnar's Swede on 84, stepping to 96, held
+        // it in custody against that Swede. Without the Swede on 120, none could, and only a lesser piece of Black's
+        // elsewhere is left to custody
+        SeatId black = new(0);
+        (IRulesApplying rules, GameState replayed) = Replayed("499eaacf.json", black, 96, 108);
+        GameState partnerless = replayed with
+        {
+            Position = new Position(replayed.Position.Occupants.Remove(new CellId(120))),
+        };
+        int amazon = rules.KeepingWorthOf(replayed.Position.PieceAt(new CellId(96))!.Kind);
+
+        // Act
+        int custody = CustodyAfterTheTaking(rules, replayed);
+        int unpartnered = CustodyAfterTheTaking(rules, partnerless);
+
+        // Assert
+        Assert.Equal(amazon, custody);
+        Assert.InRange(unpartnered, 0, amazon - 1);
+    }
+
+    /// <summary>What custody could take of Black's team once its Amazon has taken on 108 from 96.</summary>
+    private static int CustodyAfterTheTaking(IRulesApplying rules, GameState before)
+    {
+        SeatId black = new(0);
+        DecisionRequest request = new(rules, before, black, rules.LegalActions(before));
+        GameState after = rules.ApplyLegal(before, new MoveAction(black, new CellId(96), new CellId(108))).State;
+        return Careful.CustodyThreat(request, after, Careful.AttacksBy(request, after, isAllied: false));
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]

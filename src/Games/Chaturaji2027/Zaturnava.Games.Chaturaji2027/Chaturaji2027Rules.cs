@@ -1023,6 +1023,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         return new MoveEffects(taken, converted);
     }
 
+    /// <summary>Whether a piece on the board jumps or holds in custody: takes from afar.</summary>
+    public bool TakesFromAfar([Required] GameState state) =>
+        state.Position.Occupants.Values.Any(piece => this._variant.Custodians.Contains(piece.Kind)
+            || this._variant.Kinds[piece.Kind].Movement.Any(rule => rule.IsJumping)
+        );
+
     /// <summary>Whether a piece on the board jumps, holds in custody or converts: takes or turns from afar.</summary>
     private bool HasDistantEffects(GameState state) =>
         state.Position.Occupants.Values.Any(piece => this._variant.Custodians.Contains(piece.Kind)

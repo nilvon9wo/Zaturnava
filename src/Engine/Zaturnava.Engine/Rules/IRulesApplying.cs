@@ -455,6 +455,13 @@ public interface IRulesApplying
         MoveEffects.None;
 
     /// <summary>
+    /// Whether a piece on the board could take beyond where it moves (in custody, by jumping), so that
+    /// <see cref="EffectsAt"/> could find a piece taken: for one weighing what threatens a piece, cheaply, before
+    /// asking it. Never, where the ruleset does not say.
+    /// </summary>
+    bool TakesFromAfar([Required] GameState state) => false;
+
+    /// <summary>
     /// Whether <paramref name="piece"/> is a mercenary, which whoever holds it prisoner may hire: by its kind, or as
     /// what a mercenary was promoted into, whatever its kind now (the user's report of 2026-11-20); never, where the
     /// ruleset has none.

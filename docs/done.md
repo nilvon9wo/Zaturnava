@@ -8,6 +8,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-25
 
+- **A heavy blind to custody** (report de10137f, game 499eaacf, Grand Legions large: "Black Amazon should have ran
+  away while it still had an exit rather than dug in where it could be captured"). *Found*: the Amazon, Tactician's,
+  went 15 → 41 → 96 (taking a Swede) → 108, where it took Ragnar's Tafl King (68, against its own 35); Ragnar's
+  Swede then stepped from 84 to 96 and held it in custody against the Swede on 120. What threatens a piece counted
+  only the rules' attacks, never a custody or a jump, so a piece among Swedes looked unattacked. It now also counts,
+  for each enemy army, the most one of its moves could take of the team beyond where it goes
+  (`Careful.CustodyThreat`, asking the rules only of moves to or from a cell beside a piece of the team, and only
+  where a piece on the board jumps or holds in custody: `IRulesApplying.TakesFromAfar`). Pinned on the game itself
+  (`ReportedBlundersTest`): after the taking, the threat counts the Amazon.
 - **Palamedes gave up a game its ally's Tafl army could still turn** (report 3ec50558, game f4d14b27, Grand Legions
   large: "Palamedes gave up too soon ... its teammate has a leader and lot of heavies and both of them have the rare
   ability to take multiple pieces at once"). Red, its Turkish King taken on its throne, its team behind 88 to 114
