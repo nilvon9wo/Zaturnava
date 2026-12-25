@@ -389,9 +389,11 @@ on, with what follows in place of the Raja-and-dice parts.
   ally's throne may be a long journey away. Only an enemy's scores the bonus, as only an enemy's
   does for a leader entering it. *(Stated 2026-12-22)* A piece that has stood its turns keeps
   its promotion off the throne; *(Stated 2026-12-23)* and while taken: the opportunity "reflects
-  the piece's experience". An Infantry piece becomes a captured piece only on the last row, never
-  after it steps away or is taken: it keeps only its own promotions ("Promotions to captured
-  pieces should only happen on the last row").
+  the piece's experience". *(Stated 2026-12-25)* An Othello piece (a Witness) becomes an
+  Evangelist instead: "The field promotion for an othello-piece who spends long enough on the
+  throne should be to an Evangelist instead of a General". An Infantry piece becomes a captured
+  piece only on the last row, never after it steps away or is taken: it keeps only its own
+  promotions ("Promotions to captured pieces should only happen on the last row").
 - **Stated (2026-12-03) — naturalization.** A piece that spends 20 uninterrupted rounds in an
   allied kingdom may petition for naturalization: if both its player and the ally agree, it
   becomes the ally's piece. It may leave the kingdom and stay eligible only on a roll whose first

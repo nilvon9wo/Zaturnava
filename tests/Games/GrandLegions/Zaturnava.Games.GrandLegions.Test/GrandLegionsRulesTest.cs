@@ -975,6 +975,36 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Fact]
+    public void Apply_WhenAWitnessIsPromotedInTheField_BecomesAnEvangelistAndScoresAsALeaderEnteringTheThrone()
+    {
+        // Arrange - Black's Witness, ten turns on Yellow's throne (the user, 2026-12-25: "The field promotion for an
+        // othello-piece who spends long enough on the throne should be to an Evangelist instead of a General")
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        CellId throne = rules.Thrones[new SeatId(1)];
+        Piece witness = BlackPiece(GrandLegionsPieces.Witness);
+        GameState state = BlackDeciding(rules, (throne, witness)) with
+        {
+            ThroneTenure = [new(witness.Id, GrandLegionsRules.FieldPromotionTurns)],
+        };
+        PromoteOwnAction promotion = new(new SeatId(0), throne, GrandLegionsPieces.Evangelist);
+
+        // Act
+        ImmutableList<GameAction> actions = rules.LegalActions(state);
+        Transition promoted = rules.Apply(state, promotion);
+
+        // Assert
+        Assert.Equal(
+            (true, false, witness with { Kind = GrandLegionsPieces.Evangelist }, true),
+            (
+                actions.Contains(promotion),
+                actions.Contains(promotion with { Becomes = GrandLegionsPieces.SilverGeneral }),
+                promoted.State.Position.PieceAt(throne),
+                promoted.Events.OfType<ThroneEntered>().Single().Points > 0
+            )
+        );
+    }
+
+    [Fact]
     public void MeasuresOf_WhenAnInfantryPieceNotAPawnIsARowFromTheFarEdge_CountsItNearPromoting()
     {
         // Arrange - Black's Minister, promoted at the far edge as every Infantry piece is
