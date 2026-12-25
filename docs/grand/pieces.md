@@ -418,6 +418,17 @@ rules for Tafl and Othello pieces which can do moveless captures and conversions
 to itself, is caught by a whole ring; a Rook, a Bishop or a leader beside an empty cell it could move to steps out,
 unless that cell too is held. A conversion by a move is unchanged.
 
+**Trapped.** Every take without moving, a capture in place, Tafl's or Checkers', or a conversion without moving
+([Othello](#converting-by-the-edge-converting-leaders-and-converting-without-moving)), is only of an enemy that is
+trapped: one with no move of its own to an empty cell next to it (*Stated*, the user, 2026-12-25, on report 6387f69a,
+where two Men on the inner diagonals of a Rook on the board's edge captured it though the cell beside it was empty:
+"the checker pieces shouldn't be able to somehow trap everyone; they should normally need to capture and work together
+to keep pieces safe. If they create or allow a hallway by which a rook can come in and take a King and haven't opened
+anywhere for the king to escape, I'm not sure we should create a rule to compensate for that"; and "we need comparable
+rules for Tafl and Othello pieces which can do moveless captures and conversions"). So a leaper, which never moves next
+to itself, is caught by a whole ring; a Rook, a Bishop or a leader beside an empty cell it could move to steps out,
+unless that cell too is held. A conversion by a move is unchanged.
+
 The Turkish Man and King keep to no colour, but they too take only by jumping, so they capture in place as the other
 Checkers pieces do (*Stated*, the user, 2026-12-24, #786: if "they capture by jumping... they should still be able
 to capture by surrounding like we allowed the other checker pieces"; were they to take as a Soldier does, it would
