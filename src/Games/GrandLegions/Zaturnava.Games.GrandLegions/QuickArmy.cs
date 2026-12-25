@@ -275,16 +275,17 @@ public static class QuickArmy
 
     /// <summary>
     /// The most starting points recommended for a diverse army (issue 675): what the budget recommended
-    /// (<see cref="BudgetOf"/>) has past what a mixed army aims at (<see cref="TargetBudget"/>), and a tenth of that
-    /// more, rounded up, for good measure; so that a mixed army keeps that much as score once its kingdom is full,
-    /// rather than raise its pieces to the dear (the user, 2026-12-18: "Any leftover in mixed armies would be kept as
-    /// score up to the gap between the two prices ... which should default to a compatible value (perhaps with a
-    /// little margin for error)").
+    /// (<see cref="BudgetOf"/>) has past what a mixed army aims at (<see cref="TargetBudget"/>), and the few points an
+    /// army may be left (<see cref="FewLeft"/>) more, for good measure; so that a mixed army keeps that much as score
+    /// once its kingdom is full, rather than raise its pieces to the dear (the user, 2026-12-18: "Any leftover in mixed
+    /// armies would be kept as score up to the gap between the two prices ... which should default to a compatible
+    /// value (perhaps with a little margin for error)"). A tenth of the gap was too little: an army whose kingdom is
+    /// full of kinds it may not trade up, and whose draws came cheap, kept a few points past it.
     /// </summary>
     public static int StartingPointsOf([Required] QuickGame game)
     {
         int gap = Math.Max(0, BudgetOf(game) - TargetBudget(game));
-        return gap + ((gap + 9) / 10);
+        return gap + FewLeft;
     }
 
     /// <summary>

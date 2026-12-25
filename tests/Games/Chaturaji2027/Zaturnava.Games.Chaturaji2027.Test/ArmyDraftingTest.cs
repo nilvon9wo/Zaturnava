@@ -220,7 +220,7 @@ public sealed class ArmyDraftingTest
     public void RecommendedStartingPoints_WhenTheVariantSetsThem_AreTheVariants()
     {
         // Arrange - the user, 2026-12-18: Grand Legions recommends the gap between the purists' budget and a mixed
-        // army's, and a tenth more; here, 7
+        // army's, and a few points more; here, 7
         Chaturaji2027Rules rules = new(
             DiceProfile.WeightedSixSided,
             Chaturaji2027Rules.DefaultIdleRounds,

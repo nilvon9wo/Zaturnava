@@ -335,7 +335,8 @@ What the program does so far (2026-11-04), and the gaps against the above:
   at least one of each of its pieces but its leaders where the kingdom holds them, else as many kinds as it has
   slots, at random, and a slot for each class it has while there is room, those pieces paid for before the rest.
   The most starting points (`MostStartingPoints`, `RulesetDto.RecommendedStartingPoints`) default to the gap between
-  those two budgets and a tenth more (27 on small, 21 on medium, 39 on large), so that a mixed army keeps that as
+  those two budgets and the few points an army may be left, 10 (`QuickArmy.FewLeft`; a tenth more, at first, left a
+  few armies on the small and medium boards keeping more than it), so that a mixed army keeps that as
   score rather than turn its pieces dear; a most above it is warned of in amber. Every piece is at least 1% of its
   class's draws in mixed armies. Before, the default was briefly one less than the cheapest piece (report a5338989:
   "something less than the least expensive piece", never shipped), and before that a fifth of the recommended budget,
