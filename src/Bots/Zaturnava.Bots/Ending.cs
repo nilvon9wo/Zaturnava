@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -142,14 +143,105 @@ internal static class Ending
     private static bool TakesBeyond(DecisionRequest request, Position without, CellId cell, Piece piece)
     {
         GameState there = request.State with { Position = without.Place(cell, piece) };
-        return request.Rules
-            .EffectsAt(
-                there,
-                cell,
-                request.Rules.MovesOf(there, piece.Owner).Where(move => move.From == cell).Select(move => move.Target)
+        ImmutableList<CellId> targets =
+            [.. request.Rules.MovesOf(there, piece.Owner).Where(move => move.From == cell).Select(move => move.Target)];
+        return Won(request.Rules.EffectsAt(there, cell, targets)).Any(won => IsEnemyOn(request.State, won, piece.Owner))
+            || targets.Any(target => TakesWithPartner(request, without, cell, piece, target));
+    }
+
+    /// <summary>
+    /// The pieces a move would win beyond where it goes: taken, or converted, as an Othello piece converts (the user's
+    /// report e6ec69fa of 2026-12-25, game 499eaacf: Tactician, Black, proposed ending a game its team trailed by 19,
+    /// its ally Desdemona's Missionary and Witnesses, which convert and never capture, counted as winning nothing).
+    /// </summary>
+    private static IEnumerable<CellId> Won(MoveEffects effects) => effects.Taken.Concat(effects.Converted);
+
+    /// <summary>
+    /// Whether <paramref name="piece"/>, were it on <paramref name="cell"/>, would take an enemy beside
+    /// <paramref name="target"/> by moving there, were another piece of its team on the empty cell beyond that enemy,
+    /// one that could come there within <see cref="Hope.Rounds"/> of its own moves: custody closed by two pieces
+    /// together, neither standing beside the enemy yet (the user's report 3ec50558 of 2026-12-25, game f4d14b27:
+    /// Palamedes, Red, its King taken, proposed ending a game its ally Ragnar's Tafl King and fourteen Swedes, free to
+    /// move, could still turn: "both of them have the rare ability to take multiple pieces at once").
+    /// </summary>
+    private static bool TakesWithPartner(
+        DecisionRequest request,
+        Position without,
+        CellId cell,
+        Piece piece,
+        CellId target
+    )
+    {
+        ICellNavigating board = request.Rules.Topology;
+        // every way round, whichever way is forward
+        return board.Resolve(DirectionSets.Any, new Direction(1, 0)).Any(direction =>
+            board.Step(target, direction) is { } enemy
+            && IsEnemyOn(request.State, enemy, piece.Owner)
+            && board.Step(enemy, direction) is { } beyond
+            && beyond != cell
+            && without.PieceAt(beyond) is null
+            && PartnerFor(request, piece, beyond) is (var from, { } partner)
+            && Won(
+                request.Rules.EffectsAt(
+                    request.State with
+                    {
+                        Position = new Position(without.Occupants.Remove(from))
+                            .Place(cell, piece)
+                            .Place(beyond, partner),
+                    },
+                    cell,
+                    [target]
+                )
+            ).Contains(enemy)
+        );
+    }
+
+    /// <summary>
+    /// Another piece of <paramref name="piece"/>'s team, and where it stands, that could come to
+    /// <paramref name="cell"/> within <see cref="Hope.Rounds"/> of its own moves; none, if no piece could.
+    /// </summary>
+    private static (CellId From, Piece? Partner) PartnerFor(DecisionRequest request, Piece piece, CellId cell) =>
+        request.State.Position.Occupants
+            .Where(occupant => occupant.Value.Id != piece.Id
+                && request.State.Teams.AreAllied(occupant.Value.Owner, piece.Owner)
+                && !request.State.Retired.Contains(occupant.Value.Owner)
+                && Reaches(request, occupant.Key, occupant.Value, cell)
             )
-            .Taken
-            .Any(taken => IsEnemyOn(request.State, taken, piece.Owner));
+            .Select(occupant => (occupant.Key, (Piece?)occupant.Value))
+            .FirstOrDefault();
+
+    /// <summary>
+    /// Whether <paramref name="piece"/>, on <paramref name="from"/>, could come to the empty <paramref name="cell"/>
+    /// within <see cref="Hope.Rounds"/> of its own moves, by empty cells, the board as it stands.
+    /// </summary>
+    private static bool Reaches(DecisionRequest request, CellId from, Piece piece, CellId cell)
+    {
+        GameState state = request.State;
+        Position without = new(state.Position.Occupants.Remove(from));
+        ImmutableHashSet<CellId> seen = [from];
+        ImmutableList<CellId> frontier = [from];
+        // a frontier emptied reaches nothing more
+        for (int step = 0; step < Hope.Rounds; step++)
+        {
+            ImmutableList<CellId> reached =
+            [
+                .. frontier.SelectMany(at => request.Rules
+                    .MovesOf(state with { Position = without.Place(at, piece) }, piece.Owner)
+                    .Where(move => move.From == at)
+                    .Select(move => move.Target)
+                ),
+            ];
+            if (reached.Contains(cell))
+            {
+                return true;
+            }
+
+            ImmutableHashSet<CellId> known = seen;
+            frontier = [.. reached.Where(at => !known.Contains(at) && without.PieceAt(at) is null).Distinct()];
+            seen = seen.Union(frontier);
+        }
+
+        return false;
     }
 
     private static bool IsEnemyOn(GameState state, CellId cell, SeatId seat) =>
@@ -219,7 +311,7 @@ internal static class Ending
             .All(refusal => state.TurnNumber - refusal.Value >= Patience);
         return isPatient && request.Rules.MayProposeEnd(state, seat)
             && ((IsClearlyAhead(request, temper) && !HasHope(request, Enemies))
-                || (IsHopeless(request, temper) && !HasHope(request, Ours) && !IsArmyWhole(request)))
+                || (!IsArmyWhole(request) && IsHopeless(request, temper) && !HasHope(request, Ours)))
             ? new ProposeEndAction(seat, Resigns: false)
             : null;
     }
@@ -282,7 +374,7 @@ internal static class Ending
     /// 2026-11-06).
     /// </summary>
     private static bool IsHopeless(DecisionRequest request, Temper temper) =>
-        -PointsLead(request) > temper.Optimism * Hope.Of(request);
+        PointsLead(request) < 0 && -PointsLead(request) > temper.Optimism * Hope.Of(request);
 
     /// <summary>The points of the bot's team, less its enemies'.</summary>
     private static int PointsLead(DecisionRequest request) =>
