@@ -215,6 +215,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void TakesFromAfar_WhenTheRulesetSaysNoOther_IsFalse()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        bool afar = TakesFromAfar(rules, OneSizeRules.State);
+
+        // Assert
+        Assert.False(afar);
+    }
+
+    [Fact]
     public void LinesOfAndTerrainOf_WhenTheRulesetSaysNoOther_AreNone()
     {
         // Arrange
@@ -666,6 +679,10 @@ public sealed class RulesApplyingTest
     )
         where TRules : IRulesApplying =>
         rules.EffectsAt(state, cell, targets);
+
+    private static bool TakesFromAfar<TRules>(TRules rules, GameState state)
+        where TRules : IRulesApplying =>
+        rules.TakesFromAfar(state);
 
     private static (int Lines, string? Terrain) BoardOf<TRules>(TRules rules, GameState state)
         where TRules : IRulesApplying =>

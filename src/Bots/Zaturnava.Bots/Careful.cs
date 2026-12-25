@@ -154,7 +154,44 @@ internal static class Careful
             .Total;
         return (int)Math.Round(total, MidpointRounding.AwayFromZero)
             + ThroneThreat(request, after, threats)
-            + ConversionThreat(request, after);
+            + ConversionThreat(request, after)
+            + CustodyThreat(request, after, threats);
+    }
+
+    /// <summary>
+    /// The worst each enemy army could take of the bot's team in reply beyond where its move goes
+    /// (<see cref="IRulesApplying.EffectsAt"/>: held in custody, jumped), one move an army, each piece at its
+    /// worth: the attacks (<paramref name="threats"/>) never show it, so a piece among Swedes looked unattacked (the
+    /// user's report de10137f, 2026-12-25, game 499eaacf: Black's Amazon, having taken Ragnar's Tafl King, held in
+    /// custody at once). Only moves to a cell beside a piece of the team, or from one, are tried, and a piece the
+    /// attacks threaten already is not counted twice. Nothing, unless a piece on the board takes from afar
+    /// (<see cref="IRulesApplying.TakesFromAfar"/>).
+    /// </summary>
+    internal static int CustodyThreat(DecisionRequest request, GameState after, ILookup<CellId, Attack> threats)
+    {
+        if (!request.Rules.TakesFromAfar(after))
+        {
+            return 0;
+        }
+
+        ImmutableHashSet<CellId> ours =
+        [
+            .. after.Position.Occupants
+                .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
+                .Select(occupant => occupant.Key),
+        ];
+        ImmutableHashSet<CellId> beside = Hope.BesideOf(request.Rules.Topology, ours);
+        return after.Seats
+            .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat) && !after.Retired.Contains(seat.Id))
+            .Sum(seat => request.Rules.MovesOf(after, seat.Id)
+                .Where(move => beside.Contains(move.Target) || beside.Contains(move.From))
+                .Select(move => request.Rules.EffectsAt(after, move.From, [move.Target]).Taken
+                    .Where(cell => ours.Contains(cell) && !threats[cell].Any())
+                    .Sum(cell => request.Rules.KeepingWorthOf(after.Position.PieceAt(cell)!.Kind))
+                )
+                .DefaultIfEmpty(0)
+                .Max()
+            );
     }
 
     /// <summary>

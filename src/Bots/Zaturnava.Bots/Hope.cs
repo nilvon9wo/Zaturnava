@@ -42,18 +42,20 @@ internal static class Hope
     /// The cells next to an enemy piece: the only ones a move could land on to take or convert a piece beyond where it
     /// goes, in custody, by a short jump or by converting, so the only ones the rules are asked about.
     /// </summary>
-    private static ImmutableHashSet<CellId> BesideEnemies(DecisionRequest request)
+    private static ImmutableHashSet<CellId> BesideEnemies(DecisionRequest request) =>
+        BesideOf(
+            request.Rules.Topology,
+            request.State.Position.Occupants
+                .Where(occupant => IsTheirs(request, occupant.Value))
+                .Select(occupant => occupant.Key)
+        );
+
+    /// <summary>The cells next to any of <paramref name="cells"/>, every way round.</summary>
+    internal static ImmutableHashSet<CellId> BesideOf(ICellNavigating board, IEnumerable<CellId> cells)
     {
-        ICellNavigating board = request.Rules.Topology;
         // every way round, whichever way is forward
         ImmutableList<Direction> around = board.Resolve(DirectionSets.Any, new Direction(1, 0));
-        return
-        [
-            .. request.State.Position.Occupants
-                .Where(occupant => IsTheirs(request, occupant.Value))
-                .SelectMany(occupant => around.Select(direction => board.Step(occupant.Key, direction)))
-                .OfType<CellId>(),
-        ];
+        return [.. cells.SelectMany(cell => around.Select(direction => board.Step(cell, direction))).OfType<CellId>()];
     }
 
     /// <summary>
