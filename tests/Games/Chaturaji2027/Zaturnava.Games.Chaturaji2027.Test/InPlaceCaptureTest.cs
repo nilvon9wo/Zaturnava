@@ -19,7 +19,6 @@ public sealed class InPlaceCaptureTest
     private const int BoatDie = 1;
     private const int ElephantDie = 3;
     private const int NoDie = 0;
-    private const int Edition = 38;
 
     private static readonly SeatId Black = new(0);
     private static readonly SeatId Yellow = new(1);
@@ -50,18 +49,17 @@ public sealed class InPlaceCaptureTest
     );
 
     [Theory]
-    [InlineData("ringed", Edition, BoatDie, "10,11,12,13")]
-    [InlineData("ringed", Edition, ElephantDie, "")]
-    [InlineData("ringed", Edition, NoDie, "10,11,12,13")]
-    [InlineData("gap", Edition, BoatDie, "")]
-    [InlineData("edge", Edition, BoatDie, "10,11")]
-    [InlineData("corner", Edition, BoatDie, "")]
-    [InlineData("ally", Edition, BoatDie, "10,11,12")]
-    [InlineData("pawn", Edition, BoatDie, "")]
-    [InlineData("captured", Edition, BoatDie, "10,11,12")]
+    [InlineData("ringed", BoatDie, "10,11,12,13")]
+    [InlineData("ringed", ElephantDie, "")]
+    [InlineData("ringed", NoDie, "10,11,12,13")]
+    [InlineData("gap", BoatDie, "")]
+    [InlineData("edge", BoatDie, "10,11")]
+    [InlineData("corner", BoatDie, "")]
+    [InlineData("ally", BoatDie, "10,11,12")]
+    [InlineData("pawn", BoatDie, "")]
+    [InlineData("captured", BoatDie, "10,11,12")]
     public void LegalActions_WhenBoatsHemInAnEnemyDiagonally_OfferEachOfThoseOfTheSeatToCaptureItInPlace(
         string ring,
-        int edition,
         int die,
         string expected
     )
@@ -97,7 +95,6 @@ public sealed class InPlaceCaptureTest
         };
         GameState state = BlackToMove(die, [.. placed]) with
         {
-            Edition = edition,
             InPlaceCaptors = ring == "captured" ? [new PieceId(13)] : [],
         };
 
@@ -124,7 +121,6 @@ public sealed class InPlaceCaptureTest
             (Cell(4, 4), Boat(13))
         ) with
         {
-            Edition = Edition,
             Dice = [BoatDie, BoatDie],
         };
 
@@ -186,10 +182,7 @@ public sealed class InPlaceCaptureTest
                 (target, Horse),
                 .. around.Select((cell, index) => (cell, ring == "boats" ? Boat(30 + index) : Elephant(30 + index))),
             ]
-        ) with
-        {
-            Edition = Edition,
-        };
+        );
 
         // Act
         IEnumerable<CaptureAction> captures = this._rules.LegalActions(state).OfType<CaptureAction>();
@@ -256,10 +249,7 @@ public sealed class InPlaceCaptureTest
                 (Cell(3, 3), Horse),
                 .. around.Select((cell, index) => (cell, index < boats ? Boat(10 + index) : Pawn(20 + index))),
             ]
-        ) with
-        {
-            Edition = Edition,
-        };
+        );
 
         // Act
         IEnumerable<CaptureAction> captures = rules.LegalActions(state).OfType<CaptureAction>();
@@ -292,10 +282,7 @@ public sealed class InPlaceCaptureTest
         GameState state = BlackToMove(
             BoatDie,
             [(Cell(3, 0), target), (Cell(2, 1), Boat(10)), (Cell(4, 1), Boat(11)), .. held]
-        ) with
-        {
-            Edition = Edition,
-        };
+        );
 
         // Act
         IEnumerable<CaptureAction> captures = rules.LegalActions(state).OfType<CaptureAction>();
@@ -385,10 +372,7 @@ public sealed class InPlaceCaptureTest
             (Cell(4, 2), Boat(11)),
             (Cell(2, 4), Boat(12)),
             (Cell(4, 4), Boat(13))
-        ) with
-        {
-            Edition = Edition,
-        };
+        );
 
         // Act
         IEnumerable<GameAction> actions = new Chaturaji2027Rules().LegalActions(state);
@@ -415,7 +399,6 @@ public sealed class InPlaceCaptureTest
         );
         GameState state = placed with
         {
-            Edition = Edition,
             Position = new Position(placed.Position.Occupants.Remove(Cell(7, 7))).Place(Cell(3, 3), YellowRaja),
         };
 
@@ -432,7 +415,6 @@ public sealed class InPlaceCaptureTest
         // Arrange - a Boat has captured in place this turn, one Boat die left
         GameState state = BlackToMove(BoatDie, (Cell(2, 2), Boat(10))) with
         {
-            Edition = Edition,
             InPlaceCaptors = [new PieceId(10)],
         };
 
@@ -462,7 +444,6 @@ public sealed class InPlaceCaptureTest
             (Cell(6, 3), Pawn(23))
         ) with
         {
-            Edition = Edition,
             Dice = [BoatDie, BoatDie],
         };
 

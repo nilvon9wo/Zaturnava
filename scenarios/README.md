@@ -49,9 +49,6 @@ any case: cells as `d4`, seats as `Black`, pieces as the seat then the kind,
 - `palaces`: each seat's palace, by the square at its centre (`"Black": "b2"`):
   that square and the eight about it, where a mercenary is placed and palace
   pieces stay; none, if left out.
-- `edition`: the edition of the ruleset's pieces and rules it is played by
-  (Grand Legions: 6 plays a chain of jumps jump by jump); the first, 0, if left
-  out.
 - `promotesAtSide`: `true` for pieces promoted at the far edge to be promoted
   at the edge to their right too, as a Grand Legions game's creator may ask;
   not, if left out.

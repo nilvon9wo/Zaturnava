@@ -317,7 +317,7 @@ public sealed class GrandLegionsRulesTest
         GameState initial = rules.CreateInitialState();
 
         // Act
-        GameState dealt = rules.Deal(initial, 9, edition: int.MaxValue, budget: budget);
+        GameState dealt = rules.Deal(initial, 9, budget: budget);
 
         // Assert - each army's score what its pieces and lifts left of the budget, unspent, earned by no one
         int whole = budget ?? QuickArmy.BudgetOf(QuickGame.Large);
@@ -348,12 +348,7 @@ public sealed class GrandLegionsRulesTest
         GameState initial = rules.CreateInitialState();
 
         // Act
-        GameState dealt = rules.Deal(
-            initial,
-            9,
-            edition: int.MaxValue,
-            families: [null, "Xiangqi", null, "Janggi"]
-        );
+        GameState dealt = rules.Deal(initial, 9, families: [null, "Xiangqi", null, "Janggi"]);
 
         // Assert - the purists' pieces unlifted, what they keep their score
         ImmutableDictionary<PieceKindId, int> prices = BoardPrices.On();
@@ -381,7 +376,7 @@ public sealed class GrandLegionsRulesTest
         ImmutableList<int> kept =
         [
             .. Enumerable.Range(0, 20)
-                .Select(seed => rules.Deal(rules.CreateInitialState(), seed, edition: int.MaxValue))
+                .Select(seed => rules.Deal(rules.CreateInitialState(), seed))
                 .SelectMany(dealt => dealt.Unspent.Values),
         ];
 
@@ -425,7 +420,7 @@ public sealed class GrandLegionsRulesTest
     [Fact]
     public void WorthOf_WhenAsked_IsThePiecesPriceOnTheGamesBoard()
     {
-        // Arrange - the Dragon King, 74 on 8 × 8 (78, a twentieth off as a mercenary since edition 28), and so on
+        // Arrange - the Dragon King, 74 on 8 × 8 (78, a twentieth off as a mercenary since 2026-12-19), and so on
         // 12 × 12 too (the user, 2026-11-29: "the 8x8 price on every board")
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Large);
 
@@ -1672,7 +1667,7 @@ public sealed class GrandLegionsRulesTest
     [InlineData("draughts-king")]
     public void GuideOf_WhenACheckersPiece_TellsItCapturesInPlaceAsTheManDoes(string kind)
     {
-        // Arrange - the Draughts pieces (edition 39) are Checkers pieces, so they hem in and capture as the Man does
+        // Arrange - the Draughts pieces (2026-12-23) are Checkers pieces, so they hem in and capture as the Man does
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 
         // Act
@@ -1805,8 +1800,8 @@ public sealed class GrandLegionsRulesTest
         // Arrange - from the centre, 40: the Checkers Man steps and jumps diagonally forward only; the Draughts Man
         // steps diagonally forward only, but jumps every way diagonally; the Checkers King steps and jumps every way
         // diagonally; the Draughts King slides and flies every way diagonally (the user's issue #742; apart since
-        // edition 39), taking a piece one, two or three squares out; the Turkish Man steps and jumps straight forward
-        // or sideways, never back, and the Turkish King slides and flies every way orthogonally (edition 40); an enemy
+        // 2026-12-23), taking a piece one, two or three squares out; the Turkish Man steps and jumps straight forward
+        // or sideways, never back, and the Turkish King slides and flies every way orthogonally (2026-12-23); an enemy
         // one and three squares out along each line it jumps; the Western King never jumps
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
 

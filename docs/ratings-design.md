@@ -216,7 +216,6 @@ was set up, so any future algorithm can recompute every rating from scratch. Wha
       DraftSecrecy        open | secret | secret-from-allies   (null if not drafted)
       Budget              per army
       PromotesAtSide      bool
-      CatalogueEdition    the pieces' edition the game used
 
     GameSeat              (four per game)
       GameId, Seat, Team
@@ -228,8 +227,8 @@ was set up, so any future algorithm can recompute every rating from scratch. Wha
     GameSeatPiece         (the army each seat started with)
       GameId, Seat, PieceKind, Count
 
-    PieceValue            (versioned: values change; old games keep theirs)
-      PieceKind, CatalogueEdition, Value
+    PieceValue            (as recorded when the game was played: prices change in place)
+      PieceKind, Value
 
     Rating                (current belief; recomputable from GameResult)
       PlayerOrBot, Family, Factor (base | dice | board-class:…), Level

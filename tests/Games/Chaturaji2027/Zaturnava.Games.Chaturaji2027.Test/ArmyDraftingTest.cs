@@ -99,7 +99,7 @@ public sealed class ArmyDraftingTest
         KeyValuePair<CellId, Piece> pawn = rules.CreateInitialState().Position.Occupants
             .First(occupant => occupant.Value.Kind == Chaturaji2027Pieces.Pawn);
         Piece boat = pawn.Value with { Kind = Chaturaji2027Pieces.Boat };
-        GameState state = drafting with { Edition = 2, Position = drafting.Position.Place(pawn.Key, boat) };
+        GameState state = drafting with { Position = drafting.Position.Place(pawn.Key, boat) };
 
         // Act
         bool isMercenary = rules.IsMercenary(state, boat);

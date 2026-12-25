@@ -13,9 +13,6 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test;
 /// </summary>
 public sealed class WeightedDealTest
 {
-    /// <summary>The edition a game dealt now records, for its bug reports only.</summary>
-    private const int Edition = int.MaxValue;
-
     private static readonly PieceClass[] Order =
         [PieceClass.Leader, PieceClass.Heavy, PieceClass.Artillery, PieceClass.Cavalry, PieceClass.Infantry];
 
@@ -236,7 +233,6 @@ public sealed class WeightedDealTest
                 true,
                 true,
                 true,
-                Edition,
                 400,
                 null,
                 families
@@ -309,7 +305,6 @@ public sealed class WeightedDealTest
                 true,
                 true,
                 true,
-                Edition,
                 400,
                 null,
                 null,
@@ -383,7 +378,6 @@ public sealed class WeightedDealTest
                     true,
                     true,
                     true,
-                    Edition,
                     400,
                     null,
                     [null, "Xiangqi", null, null],

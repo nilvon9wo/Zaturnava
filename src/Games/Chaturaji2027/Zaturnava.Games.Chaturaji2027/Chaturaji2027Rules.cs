@@ -304,9 +304,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// home; on its own terrain too, if <paramref name="dealsTerrain"/> and the variant deals terrain; each army with
     /// its palace about its throne, if <paramref name="dealsPalaces"/> and its kingdom has room for one
     /// (<see cref="ArmyDrafting.HasPalaces"/>), or, if <paramref name="dealsEdgePalaces"/>, room for one standing
-    /// partly outside it; and the pieces a palace holds in it, if <paramref name="dealsPalacePieces"/> too; recorded as
-    /// of <paramref name="edition"/> (<see cref="GameState.Edition"/>, so that a reported game can be understood); each
-    /// army spending <paramref name="budget"/>, if set; else as it is; each seat's of the family of pieces
+    /// partly outside it; and the pieces a palace holds in it, if <paramref name="dealsPalacePieces"/> too; each army
+    /// spending <paramref name="budget"/>, if set; else as it is; each seat's of the family of pieces
     /// <paramref name="families"/> names for it, if any; each keeping back from dearer pieces what
     /// <paramref name="reserves"/> says, for its dealer to leave as score once its lifts are bought (issue 675), never
     /// from the lifts.
@@ -319,7 +318,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         bool dealsPalaces = false,
         bool dealsPalacePieces = false,
         bool dealsEdgePalaces = false,
-        int edition = 0,
         int? budget = null,
         TerrainChoice? terrain = null,
         ImmutableList<string?>? families = null,
@@ -381,7 +379,6 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 : palaced.PalacesAbout(placed),
             HasPalacePieces = hasPalacePieces,
             HasEdgePalaces = palaced is not null && dealsEdgePalaces,
-            Edition = edition,
             Start = position,
             Terrain = dealtTerrain,
         };

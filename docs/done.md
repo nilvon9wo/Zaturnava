@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-25
 
+- **No rule editions** (the user: "Why are you still talking of rule editions? I thought we agreed you would use
+  feature flags and not use editions which are like flags that never get removed?"; "Please do the cleanup"). Gone:
+  `GameState.Edition`, `Scenario.Edition`, `ScenarioStart.Edition` and the "edition" argument a deal recorded, the
+  `edition` parameter of `IRulesApplying.Deal`, the scenarios' `edition` field, and every test setting one. A game
+  stored with an "edition" argument still loads, the argument ignored (a test). The docs state the rules as they are,
+  dated where history helps, and pieces.md's "Editions" section is now "Rule changes": rules change in place; a
+  short-lived feature flag only if a report could not otherwise be understood.
 - **A Rook captured in place though not hemmed in** (the user's report 6387f69a, game b072d22e, action 233: "I just
   watched Red capture a black rook as allegedly being hemmed in, but it was not hemmed in"). *Found*: Red's Turkish Man
   and Draughts Man stood on the two diagonals of the Rook inside the board, on its edge, which closed its diagonal ring

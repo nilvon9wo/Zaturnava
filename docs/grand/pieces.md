@@ -77,7 +77,7 @@ board alike since 2026-11-29 ([Prices for each game](#prices-for-each-game)):
 | Pawn (Berolina) | Queen | 25 | 3 | 5 | 6 |
 | Pawn (Makruk), Soldier (Xiangqi) | the far edge (Rook) | 12 | 2 | 4 | 4 |
 | Noble, Soldier (Janggi), Minister, Courtier, Courier | the far edge (Rook) | 6 to 11 | 1 | 6, 6, 5, 4, 9 | 7, 7, 6, 5, 9 |
-| Man | King (Checkers); the far edge (Rook), from edition 26 | 8 (0 before edition 35); 10 | 1 | 5 (4 before edition 35) | 13 |
+| Man | King (Checkers); the far edge (Rook) | 8; 10 | 1 | 5 | 13 |
 
 The gain is the promoted piece's value less a leader's 60 and less the piece's own value without its premium; the
 premium is the gain over 8, rounded. Every Infantry piece not confined to its palace may also promote at the far edge
@@ -205,14 +205,14 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Fairy General (custom) | One square in any direction, or leaps 2+1 | — | — | 76 | — / — |
 | King (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 68 | — / — |
 | King (Western) | One square in any direction | — | Castling | 70 | — / — |
-| King (Shogi) | One square in any direction | — | A mercenary, as every Shogi piece (from edition 28); no castling, so 2 less than the Western King | 68 | — / — |
+| King (Shogi) | One square in any direction | — | A mercenary, as every Shogi piece; no castling, so 2 less than the Western King | 68 | — / — |
 | General (Xiangqi) | One square orthogonally | Area: its 3 × 3 palace | Flying-general capture | 70 | — / 5 |
 | General (Janggi) | One square orthogonally, or diagonally along palace lines | Area: its 3 × 3 palace | Leader face-off; palace lines | 66 | — / 5 |
 | Gold General (Shogi) | One square orthogonally, or diagonally forward | — | — | 66 | — / — |
 | Silver General (Shogi) | One square diagonally, or straight forward | — | → Gold General in the far three ranks | 65 | — / — |
-| King (Checkers) | One square diagonally; takes only by [jumping](#jumping-and-custody) a piece next to it (flying from edition 35 till 38, as the Draughts King) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 63 | — / — |
-| King (Draughts) | Any distance diagonally; takes only by jumping, [flying](#jumping-and-custody) (from edition 39) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 72 | — / — |
-| King (Turkish) | Any distance orthogonally; takes only by jumping, [flying](#jumping-and-custody) (from edition 40) | — | [Jump chains](#jumping-and-custody) | 82 | — / — |
+| King (Checkers) | One square diagonally; takes only by [jumping](#jumping-and-custody) a piece next to it | One colour (by its move) | [Jump chains](#jumping-and-custody) | 63 | — / — |
+| King (Draughts) | Any distance diagonally; takes only by jumping, [flying](#jumping-and-custody) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 72 | — / — |
+| King (Turkish) | Any distance orthogonally; takes only by jumping, [flying](#jumping-and-custody) | — | [Jump chains](#jumping-and-custody) | 82 | — / — |
 | Evangelist | One square in any direction; never takes | — | [Conversion](#the-evangelist) | 70 | — / — |
 | Missionary | Any distance orthogonally; never takes | — | [Conversion](#the-evangelists-kin) | 76 | — / — |
 | Abbot | Any distance diagonally; never takes | One colour (by its move) | [Conversion](#the-evangelists-kin) | 74 | — / — |
@@ -235,15 +235,15 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Advisor (Xiangqi) | One square diagonally | Area: its 3 × 3 palace | — | 2 | — / 5 |
 | Courier | One square in any direction | — | — | 9 | — / — |
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
-| Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward (backward too from edition 35 till 38, as the Man (Draughts)) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 4 | — / — |
-| Man (Draughts) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward or backward (from edition 39) | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 5 | — / — |
-| Man (Turkish) | One square straight forward or sideways; captures by [jumping](#jumping-and-custody), straight forward or sideways, never back (from edition 40) | — | → King (Turkish) on the last rank | 8 | — / — |
+| Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 4 | — / — |
+| Man (Draughts) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward or backward | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 5 | — / — |
+| Man (Turkish) | One square straight forward or sideways; captures by [jumping](#jumping-and-custody), straight forward or sideways, never back | — | → King (Turkish) on the last rank | 8 | — / — |
 | Witness | One square in any direction; never takes | — | [Conversion, one piece each way](#the-witness) | 8 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
 Chaturaji 2027.
 
-The Man is infantry from [edition](#editions) 26, *Stated* (2026-12-18: "Maybe they should be infantry, as per their
+The Man is infantry, *Stated* (2026-12-18: "Maybe they should be infantry, as per their
 normal movement instead of cavalry/artillary as per their abnormal capture movement ... Let's make it infantry"):
 it moves as a Pawn does, and its capture, a hop over the piece taken, is a power, priced as one. So it moves on the
 infantry's die, stands with the infantry, and may be promoted at the far edge into a captured piece; that premium
@@ -267,18 +267,17 @@ infantry's die, stands with the infantry, and may be promoted at the far edge in
 | Bishop (Western) | Any distance diagonally | One colour (by its move) | — | 12 | — / — |
 | Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 7 | — / — |
 
-Shogi's own Rook and Bishop come with [edition](#editions) 28, *Stated* (the user, 2026-12-19, report 2e56492e: "If
+Shogi has its own Rook and Bishop, *Stated* (the user, 2026-12-19, report 2e56492e: "If
 shogi should have a rook-like piece and a bishop-like piece, we need to create additional pieces for this because
 all shogi pieces should be mercenaries but the ones we have should not be mercenaries"; and "include suitable
-promotions from Bishop (Shogi) to Dragon Horse and from Rook (Shogi) to Dragon King"). Before it, the Western Rook
-and Bishop counted as Shogi's too, and were dealt a Shogi army. Each is priced as the Western piece it moves as, with
+promotions from Bishop (Shogi) to Dragon Horse and from Rook (Shogi) to Dragon King"). Each is priced as the Western piece it moves as, with
 its premium: the Rook's gain, the Dragon King's 78 less a leader's 60 less 14, is 4, over 8 rounding to 1; the
-Bishop's, the Dragon Horse's 17 less 12, is 5, also 1. Shogi has its own King too, from the same edition, the Western
-King no longer Shogi's, *Stated* (the user, 2026-12-19: "If we need to be able to deal the piece, then it needs its
+Bishop's, the Dragon Horse's 17 less 12, is 5, also 1. Shogi has its own King too, the Western King not Shogi's,
+*Stated* (the user, 2026-12-19: "If we need to be able to deal the piece, then it needs its
 own since it needs to start as a mercenary and be valued accordingly"): see [Leaders](#leaders). A mercenary stays one
 whatever it is promoted into.
 
-From [edition](#editions) 29 the Shogi Rook and Bishop promote in an enemy kingdom, as the Makruk Pawn does, not in
+The Shogi Rook and Bishop promote in an enemy kingdom, as the Makruk Pawn does, not in
 the far three ranks, which on the small board are half of it; and a piece that has stood where its own promotion may
 be taken keeps it wherever it goes, from the move that took it there or away on: so it may promote on a move leaving
 its zone, as in Shogi, or at any later time. *Stated* (the user, 2026-12-19, open question Q1: "(b) an enemy kingdom,
@@ -288,15 +287,14 @@ gives its army one more, is intended, *Stated* (the same day: "We already stripp
 to promote to new leader. This is also consistent with Lance which is a cheap mercenary which can quickly become a new
 leader"). Their prices stay as they are.
 
-Janggi's own Chariot comes with [edition](#editions) 30, *Stated* (the user, 2026-12-20, open question Q3: "The Janggi
-Chariot needs its own piece"): it slides as the Rook does, and along a palace's lines too, wherever the throne stands
-([specification §5](specification.md)); from the same edition the Janggi Cannon hops along those lines as well.
-Before it, the Western Rook counted as Janggi's, and was dealt a Janggi army. *Proposed*: priced as the Rook, with 1
+Janggi has its own Chariot, *Stated* (the user, 2026-12-20, open question Q3: "The Janggi Chariot needs its own
+piece"): it slides as the Rook does, and along a palace's lines too, wherever the throne stands
+([specification §5](specification.md)); the Janggi Cannon hops along those lines as well. *Proposed*: priced as the Rook, with 1
 for the palace lines, which a piece uses only in a palace: 15. The Janggi Cannon's hops along the same lines went
 unpriced, leaving it at the Grasshopper's 8 (the user, 2026-12-20: "we added capability to the Cannon (J) --
-specifically moving on the diagonals -- but we didn't adjust its price which is still equal to grasshopper"); from
-edition 32 they are priced as the Chariot's, at 1: 9 (the sheet's R31). It stays core, between the Grasshopper (8)
-and the Xiangqi Cannon (10), strong from the same edition. The Janggi General, Guard and Soldier had their palace
+specifically moving on the diagonals -- but we didn't adjust its price which is still equal to grasshopper"); now
+they are priced as the Chariot's, at 1: 9 (the sheet's R31). It stays core, between the Grasshopper (8) and the
+Xiangqi Cannon (10), which is strong. The Janggi General, Guard and Soldier had their palace
 lines from the first; the Guard's were tried in play and found worth nothing more ([below](#the-guards-palace-lines)).
 
 ### Cavalry / Leaper
@@ -321,7 +319,7 @@ lines from the first; the Guard's were tried in play and found worth nothing mor
 | Piece | Moves | Captures | Restrictions | Value | Lifts |
 |---|---|---|---|---|---|
 | Cannon (Xiangqi) | Any distance orthogonally | By hopping one piece, at any distance beyond | — | 10 | — / — |
-| Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally, and along a palace's lines (edition 30) | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 9 (8 before edition 32) | 3 / — |
+| Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally, and along a palace's lines | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 9 | 3 / — |
 | Grasshopper | Along any line, over the first piece met, to the cell just beyond | Same | Move: must hop, landing just beyond | 8 | 9 / — |
 
 ### Jumping and custody
@@ -330,15 +328,13 @@ Four pieces, rows 41 to 44 of the sheet (added by the designer, 2026-11-13; the 
 by the program's rules, *Proposed*), come from Checkers and Tafl and take in ways no other piece does.
 
 **Two of each** (*Stated*, the user, 2026-12-23: "rather than complete replacing the old checker pieces with more
-power pieces ... we actually want to suppliment them"). From [edition 39](#editions), Checkers has two Men and two
-Kings: the Man (Checkers), core, and King (Checkers), cheap, as English Checkers has them; and the Man (Draughts) and
-King (Draughts), both strong, as International Draughts has them, which the Checkers pieces were from edition 35 till
-38. Either Man promotes into either King, its player choosing; a flying King strikes further, but is a dearer piece
+power pieces ... we actually want to suppliment them"). Checkers has two Men and two Kings: the Man (Checkers), core,
+and King (Checkers), cheap, as English Checkers has them; and the Man (Draughts) and King (Draughts), both strong, as
+International Draughts has them. Either Man promotes into either King, its player choosing; a flying King strikes further, but is a dearer piece
 to lose. Palamedes, the Checkers purist, may be dealt all four.
 
 **Turkish draughts** (*Stated*, the user, 2026-12-23: "Should we allow the checker player to also have checkers from
-Turkish checkers which I understand move orthogonally?"; "Please do"). From [edition 40](#editions), the Man
-(Turkish) steps and jumps straight forward or sideways, never back, and the King (Turkish) slides and flies along
+Turkish checkers which I understand move orthogonally?"; "Please do"). The Man (Turkish) steps and jumps straight forward or sideways, never back, and the King (Turkish) slides and flies along
 rows and columns. Moving orthogonally, they reach both colours, as no other Checkers piece does. The Man (Turkish)
 promotes into the King (Turkish) alone, and the diagonal Men never into it (the user, 2026-12-23: "somehow the
 Turkish variants seem too different... like going from janitor to CEO"). As with our other Checkers pieces, nothing forces a capture, though Turkish draughts' own rules force
@@ -349,27 +345,20 @@ to the empty cell just beyond; from there it may jump again, as often as it can.
 
 - nothing forces a capture (*Stated*, 2026-11-13): the piece may stop after any jump; it need not take all it
   could, nor take at all;
-- from [edition 6](#editions) (*Stated*, 2026-11-13: "The player needs to pick each jump individually"), each
-  jump is picked apart: the first uses a die, as any move does; then, while the piece can jump on, its player
-  picks the next jump, using no die, or stops (*Stop jumping*). So where two ways end on one cell, the player
-  picks which pieces are taken;
-- before edition 6, a chain was one move, ending wherever it may stop: of the chains that end on the same
-  cell, the one that takes the most was played (the first found, among those that take as many); a chain may
-  not end where it began;
+- each jump is picked apart (*Stated*, 2026-11-13: "The player needs to pick each jump individually"): the first
+  uses a die, as any move does; then, while the piece can jump on, its player picks the next jump, using no die, or
+  stops (*Stop jumping*). So where two ways end on one cell, the player picks which pieces are taken;
 - the Man (Draughts) jumps either way diagonally, forward or backward, though it steps only forward (*Stated*,
   the user's issue #742, 2026-12-22: "Ordinary checker men should be permitted to capture enemy pieces both forward
-  and backward", "Ordinary movement remains forward-only"); the Man (Checkers) only forward, as it steps, but
-  from [edition 35](#editions) till 38 either way.
+  and backward", "Ordinary movement remains forward-only"); the Man (Checkers) only forward, as it steps.
 
-**Flying** (the Draughts King; the Checkers King from edition 35 till 38; *Stated*, issue #742: "Checker kings
-should adopt the flying-king movement rules used in International Draughts"). Inspired by International Draughts'
+**Flying** (the Draughts King; *Stated*, issue #742: "Checker kings should adopt the flying-king movement rules used
+in International Draughts"). Inspired by International Draughts'
 king, as the game plays it: it slides any distance diagonally onto empty cells, and jumps the first piece on a
 diagonal, next to it or any number of empty cells away, landing on any empty cell beyond it, up to the next piece; then, as any jumper, it may jump again,
-changing direction. Within a chain of one move (before edition 6 only), the pieces jumped stand till it ends, so that
-none is jumped twice, as in International Draughts; from edition 6, each jump is a move of its own, and the piece it
-took is gone before the next. Where it could reach a cell both by sliding and by jumping, the move there jumps. The
-Checkers King steps one cell diagonally and jumps only a piece next to it, as it did before edition 35 and does again
-from 39.
+changing direction. Each jump is a move of its own, and the piece it took is gone before the next. Where it could
+reach a cell both by sliding and by jumping, the move there jumps. The Checkers King steps one cell diagonally and
+jumps only a piece next to it.
 
 **Custody** (the Tafl King and the Swede). Both capture, though not by landing on the piece taken: each needs a
 second piece to cooperate. Moving next to an enemy piece, orthogonally, with a cooperating piece just beyond that
@@ -377,16 +366,16 @@ one, it captures it; every piece so held about it at once. The cooperating piece
 
 - one of its player's own pieces;
 - a piece of an army they command;
-- from [edition 8](#editions), an ally's piece (*Stated*, playtest 2026-11-15, B7).
+- an ally's piece (*Stated*, playtest 2026-11-15, B7).
 
-**The edge and the corners**, from edition 36 (*Stated*, the user's issue #741, 2026-12-22: "An enemy piece can be
+**The edge and the corners** (*Stated*, the user's issue #741, 2026-12-22: "An enemy piece can be
 captured when it is trapped between a moving friendly Tafl piece and ... The board boundary on the opposite side";
 "Corners can also serve as hostile supporting positions"). A custodian that moves next to an enemy with the board's
 edge just beyond it, or an empty corner cell, takes it, as if a cooperating piece stood there. The edge holds only for
 the custodian that moves: it "does not become an independently hostile square", so a piece of its team closing on a
 custodian standing still needs the custodian on the far side.
 
-**The shieldwall**, from edition 37 (*Stated*, issue #741, "inspired by traditional Hnefatafl shieldwall
+**The shieldwall** (*Stated*, issue #741, "inspired by traditional Hnefatafl shieldwall
 captures"). A custodian that moves takes, all at once, two enemy pieces or more in an unbroken row along an edge
 when:
 
@@ -397,7 +386,7 @@ when:
 
 Its player takes them. A piece custody takes in the same move is taken once.
 
-**Capture in place**, from edition 38 (*Stated*, issues #741 and #742). Called *execution* until 2026-12-24, when
+**Capture in place** (*Stated*, issues #741 and #742). Called *execution* until 2026-12-24, when
 the user renamed it (*Stated*: "we are taking captives, not killing them. They can still ransom or be escaped";
 "'capture' offers the most clarity and offers the best consistancy. We can include the prepositional 'in place' when
 needed for clarity, but the UI should prefer being concise when this is unambiguous"; no outside bot needed the old
@@ -416,7 +405,18 @@ destroyed"; "allow for encirclement which is orthogonal as well as diagonal"). S
 of the two does not, nor does a ring at a distance, whose gaps the enemy could step into (*Proposed*). And four
 Checkers pieces about one enemy would be rare, so any pieces of the team close the ring, so long as two of it are
 Checkers pieces, and only those capture (*Stated*: "maybe we should count other pieces if at least 2 are checker
-pieces"). Neither needs an edition of its own, as both only add captures in place: a game kept replays as played.
+pieces").
+
+**Trapped.** Every take without moving, a capture in place, Tafl's or Checkers', or a conversion without moving
+([Othello](#converting-by-the-edge-converting-leaders-and-converting-without-moving)), is only of an enemy that is
+trapped: one with no move of its own to an empty cell next to it (*Stated*, the user, 2026-12-25, on report 6387f69a,
+where two Men on the inner diagonals of a Rook on the board's edge captured it though the cell beside it was empty:
+"the checker pieces shouldn't be able to somehow trap everyone; they should normally need to capture and work together
+to keep pieces safe. If they create or allow a hallway by which a rook can come in and take a King and haven't opened
+anywhere for the king to escape, I'm not sure we should create a rule to compensate for that"; and "we need comparable
+rules for Tafl and Othello pieces which can do moveless captures and conversions"). So a leaper, which never moves next
+to itself, is caught by a whole ring; a Rook, a Bishop or a leader beside an empty cell it could move to steps out,
+unless that cell too is held. A conversion by a move is unchanged.
 
 **Trapped.** Every take without moving, a capture in place, Tafl's or Checkers', or a conversion without moving
 ([Othello](#converting-by-the-edge-converting-leaders-and-converting-without-moving)), is only of an enemy that is
@@ -441,7 +441,7 @@ at most, so two dice may capture twice by two pieces. It is never automatic. The
 2026-12-24; the games kept were renamed by a migration, *Stated*: "a data migration or just scrapping the games")
 names the piece acting (`cell`) and the enemy (`target`).
 
-**Complete encirclement**, from edition 43 (*Stated*, issue #741, §4, and open question Q6, 2026-12-23: "as
+**Complete encirclement** (*Stated*, issue #741, §4, and open question Q6, 2026-12-23: "as
 Copenhagen Hnefatafl"). After a move, and after what custody and a shieldwall take in it, each region next to the
 piece that moved is looked at: its empty cells and the pieces of the mover's enemies, joined orthogonally. If no
 route through the region reaches a cell on the board's edge, the edge never part of the wall, and at least half the
@@ -452,7 +452,7 @@ in a region it is enclosed in (*Proposed*, as the user's "berserkers counting fo
 close the wall, as any may close on a custodian; it looks only at the regions next to the piece that moved, as only
 that move can have closed one.
 
-**Berserk**, from edition 8 (*Stated*, B7): while an enemy holds the custodian's throne, it captures any piece,
+**Berserk** (*Stated*, B7): while an enemy holds the custodian's throne, it captures any piece,
 friend or foe, held so between it and any other piece.
 
 **Closing on a custodian** (*Stated*, 2026-12-04): the custodian need not move itself. If one already flanks an
@@ -466,7 +466,7 @@ the far side of whatever stands next to a berserk custodian takes it.
 
 **Who takes** (*Stated*, 2026-12-04): a piece taken by custody is taken by the King Tafl or Swede, berserk or not,
 "not the piece which just moved". When the custodian stands, its player scores the piece and holds the prisoner,
-and the custodian's count towards defecting starts again. From edition 27, an ally whose move closed the custody
+and the custodian's count towards defecting starts again. An ally whose move closed the custody
 shares the points, the larger half to the one who moved ([rules.md](../rules.md#5-captures--scoring)).
 
 Their values, by the sheet's columns:
@@ -482,10 +482,10 @@ Their values, by the sheet's columns:
 | Man (Turkish) | 0 | 3 | 2 | +5 | −2 | 8 |
 | Swede | 0 | 14 | 0 | +4 | −11 | 7 |
 
-The limits are those [measured in play](#the-tafl-and-checkers-prices-measured), from edition 26; the reasoning below
-gave the ones before it. From edition 35 (*Proposed*, issue #742), the flying King reaches as the Bishop does, 13
-cells, not 4: 72, 63 before; the Man jumping backward too, +5 for its powers, not +4: 5, 4 before. From edition 39
-those are the King and Man (Draughts), and the King and Man (Checkers) are priced as before 35 again.
+The limits are those [measured in play](#the-tafl-and-checkers-prices-measured) (2026-12-18); the reasoning below
+gave the ones before. The flying King (Draughts) reaches as the Bishop does, 13 cells, not 4: 72, against the
+stepping King (Checkers)'s 63; the Man (Draughts), jumping backward too, +5 for its powers, not +4: 5, against the
+Man (Checkers)'s 4 (*Proposed*, issue #742).
 
 The Draughts King's tier comes from that price, not the other way round (*Proposed*; the user, 2026-12-23: "evaluate
 whether that makes sense if the piece is given a price which represents its abilities -- which we still need to
@@ -498,8 +498,8 @@ pieces). Each Man is tiered by its price too (*Stated*, the user, 2026-12-23: "I
 should stay core. If draughts man is 5, it should be stong ... to keep pricing and tiers consistent"): the Man
 (Checkers), 4, core, as the other core infantry; the Man (Draughts), 5, strong, beside the Minister (5).
 
-The Turkish pieces (*Proposed*, edition 40), by the same columns: neither keeps to one colour, so neither has that
-limit (−1). The King (Turkish) reaches as the Rook does, 14 cells. In edition 40 it was 74 and strong, two above the
+The Turkish pieces (*Proposed*, 2026-12-23), by the same columns: neither keeps to one colour, so neither has that
+limit (−1). The King (Turkish) reaches as the Rook does, 14 cells. At first it was 74 and strong, two above the
 King (Draughts). Since 2026-12-23 it is 82 and rare, *Stated* (the user, 2026-12-23: "it certainly should be higher
 than King (Draughts) which can't get to half the board ... one of the most expensive leaders (probably rare)"). Its
 powers are +13, not +5:
@@ -523,15 +523,15 @@ until measured in play (backlog: Checkers: measure the Draughts and Turkish piec
 - Limits: a Checkers piece keeps to one colour (−1, [Binding](#binding)) and takes only by jumping, which
   needs the cell beyond empty (−1). A custodian captures by custody, which needs a second piece. That costs
   what taking only by hopping costs the Xiangqi Cannon (−4).
-- The Man may promote into the Checkers King (from edition 39 either Man into either King), a leader, but with no
+- The Man may promote into the Checkers King (either Man into either King), a leader, but with no
   [leader promotion bonus](#leader-promotion-bonus). Its [premium](#promotion-premium) is what the King does
   more (67, less a leader's 60, less its own 4: 3) over 8: none. Before 2026-11-28, the 63 promotion would gain
   (67 less 4), over 7 rows: 9, and a value of 13.
 - The sheet also says the Tafl King "can permanently escape the game". **Escape**, *Stated* (2026-11-13): on its
   own army's far corner (the right-hand corner of the far row, as the army faces; z26 for Black on the largest board),
   and only there, the Tafl King may leave the board, by a deliberate move or on a die that moves it; and, *Stated*
-  (2026-11-19), at once, with no die, on the move it gets there (edition 15); and, *Stated* (2026-11-20), as a piece
-  is promoted: at any point of its own turn, with no die, the turn going on, staying the default (edition 16). Off the board
+  (2026-11-19), at once, with no die, on the move it gets there; and, *Stated* (2026-11-20), as a piece is promoted:
+  at any point of its own turn, with no die, the turn going on, staying the default. Off the board
   no one can take it. It comes back only as a prisoner escapes, on doubles that move it, to its home.
   *Proposed*: while it is away its army plays on as one whose leader was taken, and a fled King, like a prisoner,
   holds no ground: if it was its team's last piece on the board, the game ends as when a team is left alone.
@@ -552,17 +552,16 @@ adds, over the one piece a move takes:
 | Product | 4.0 | 5.4 | 3.6 |
 | Powers | +4 | +5 | +4 |
 
-From [edition 5](#editions):
+From 2026-11-13:
 
-| Piece | Value before | Value from edition 5 |
+| Piece | Value before | Value from 2026-11-13 |
 |---|---|---|
 | King (Tafl) | 71 | 74 |
 | Swede | 11 | 14 |
 | King (Checkers) | 64 | 67 |
 | Man | 54 | 56 (13 since 2026-11-25, 4 since 2026-11-28) |
 
-A game of an earlier edition still prices and scores them as before. The Man's later price, without the
-[leader promotion bonus](#leader-promotion-bonus), was changed in place.
+These were later measured in play (below).
 
 #### The Tafl and Checkers prices, measured
 
@@ -572,7 +571,7 @@ earned in 200 mixed games on the medium board (Ragnar, Palamedes, Philidor, Sage
 it was dealt in, the points it took, and how often it was taken; a piece taken by custody credited to the
 custodian that moved, the points of those whose partner moved, 1,607 in all, to neither):
 
-| Piece | Price before | Points taken | Lost | Earns as | Price from edition 26 |
+| Piece | Price before | Points taken | Lost | Earns as | Price from 2026-12-18 |
 |---|---|---|---|---|---|
 | Swede | 14 | 7.4 | 72% | the Noble (6), 6.2, and the Zebra (8), 8.4; the Rook, at 14, 58.6 | 7 |
 | King (Tafl) | 74 | 11.6 | 89% | the Western King (70), 10.3, lost 65% | 68 |
@@ -600,9 +599,7 @@ moves; the columns they left open filled in by the program, *Proposed*):
 All three are **Fairy** pieces, as the Chancellor, of Capablanca chess, is: each is of a chess variant, not of
 Western chess or Xiangqi itself, so a Western or Xiangqi purist (Philidor, Sun Tzu) is never dealt or drafts one
 (the user, 2026-12-12, report fe5753b8: "The only infantry a western purist should have is the Pawn (Western)";
-purists "should only have pieces from the EXACT game which inspire them"). Before edition 19 the Berolina Pawn and
-the Courier were counted Western, the Manchu Chariot Xiangqi, and a game dealt then replays so. The Berolina Pawn
-still promotes on the last rank, as the Western Pawn does.
+purists "should only have pieces from the EXACT game which inspire them"). The Berolina Pawn still promotes on the last rank, as the Western Pawn does.
 
 Their values, by the sheet's columns:
 
@@ -653,7 +650,7 @@ stay where they stand (*Stated*: the sheet). A line converts only if:
   faces as its new army does: a converted Pawn moves towards its new player's far edge.
 - **The quiet-game count:** a conversion resets the count of turns without a capture, as taking a piece does.
 
-Its symbol is a cross, its letters "Ev". It came with [edition 11](#editions).
+Its symbol is a cross, its letters "Ev". It came on 2026-11-19.
 
 Its value, by the sheet's columns:
 
@@ -675,7 +672,7 @@ Its value, by the sheet's columns:
 Four leaders added on 2026-12-17 at the designer's word: "variations on the Evangelist ... Both convert instead of
 capture. Both will also be leaders. (Everything the same as Evangelist except movement)", the first two sliding as the
 Rook and the Bishop do, and others that "combine jumping or leaping". All are Othello's, so Desdemona drafts and is
-dealt them, as the Evangelist; they came with [edition 24](#editions). Names and symbols are *Proposed*:
+dealt them, as the Evangelist. Names and symbols are *Proposed*:
 
 | Piece | Moves as | Symbol | Letters |
 |---|---|---|---|
@@ -705,8 +702,8 @@ Their values, by the sheet's columns:
 ### The Witness
 
 An infantry piece added on 2026-12-22 at the designer's word (issue #740): "some weak 'Othello' pieces, only able to
-convert one piece at a time". Othello-inspired, as the Evangelist is, so Desdemona drafts and is dealt it; it came
-with [edition](#editions) 34, row 58 of the sheet. *Stated*:
+convert one piece at a time". Othello-inspired, as the Evangelist is, so Desdemona drafts and is dealt it; it is row 58
+of the sheet. *Stated*:
 
 - it steps as the King does, onto an empty square, and never takes;
 - an enemy piece directly between it and a piece of its own player's is converted: one piece in each direction, never
@@ -815,28 +812,18 @@ General, in the far three ranks. The program filled in its columns, by the sheet
 
 Its symbol is the Knight's, with an arrow pointing ahead; its letters "Ke".
 
-### Editions
+### Rule changes
 
-Editions exist for one reason only: so that a game someone has reported can be replayed as it was played, to
-understand the report (the designer, 2026-12-23: "We only need editions so you can understand bug reports!"). Other
-games kept are never a reason: a game of an older edition need not replay at all. So:
-
-- an edition is bumped only when a change makes a game's recorded actions illegal or play out differently;
-- a gate is retired (its old branch deleted, the rule kept as it is now) once the reports that need it are
-  understood, whether or not they are closed ("If you understand the reports, you don't need to maintain the
-  edition"); ideally a gate lives a week or two;
-- no test preserves an old version of the game, "only functionality we want to preserve": a regression test built
-  from a reported game is rebuilt on the current rules, or dropped.
-
-Every game records the edition it was started in (0 for one started before editions were recorded), so that a
-report of it can be read against the history of editions (`ScenarioStart.Edition`). Since edition 44 (2026-12-23)
-no gate is left: every game, of any edition, is dealt, priced and played by the catalogue and the rules as they are
-now, and a piece carries no edition, nor an older price, class, tier or family.
+Rules and prices change in place: every game, whenever it was started, is dealt, priced and played by the catalogue
+and the rules as they are now (the user, 2026-12-25: "editions which are like flags that never get removed"). There
+are no rule editions. If a reported game could only be understood by its old rule, a short-lived feature flag may keep
+that rule while the report is diagnosed, and is removed once it is understood. No test preserves an old version of
+the game, "only functionality we want to preserve".
 
 ### Mercenaries' prices
 
 A mercenary (every Shogi piece, [specification §6.5](specification.md#65-mercenaries)) may be hired by whoever
-takes it, so it costs less than a loyal piece, from edition 28, *Stated* (the user, 2026-12-19: "I don't think it
+takes it, so it costs less than a loyal piece, *Stated* (the user, 2026-12-19: "I don't think it
 makes sense for there to be no change in cost between a piece which starts as a mercenary and a piece that does not.
 Why would someone ever choose the mercenary which is not guaranteed loyalty then?"). How much is *Proposed*: a
 twentieth of its price, to the nearest point, at least 1 (`BoardPrices.MercenaryShare`; the sheet's `MercenaryShare`
@@ -861,7 +848,7 @@ A mercenary moving as a loyal piece does costs at least 1 less than it, whatever
 (the user, 2026-12-19: "it still doesn't make great sense that these pieces should have identical prices to their
 western loyal counterparts. Perhaps their pieces should each drop by 1?"): the Rook (Shogi) 13 to the Rook's 14, the
 Bishop (Shogi) 11 to the Bishop's 12; the King (Shogi), 65, below the Western King's 70 already. So all three, below
-the core leaders and heavies, are cheap outliers in dealing (cheap from edition 31 too).
+the core leaders and heavies, are cheap outliers in dealing.
 
 ### The Guard's palace lines
 
@@ -875,8 +862,8 @@ Guards against armies with Ministers.
 |---|---|---|---|
 | 80 | 39 | 41 | 0 |
 
-They are worth the same. From edition 7 the lines add nothing (the sheet's R28, 0), and the Guard is worth 6,
-as the Minister is; a game of an earlier edition still prices and scores it at 7.
+They are worth the same. So the lines add nothing (the sheet's R28, 0), and the Guard is worth 6, as the
+Minister is.
 
 The Minister fell to 5 when the [premium](#promotion-premium) was capped (2026-11-28: its far-edge premium 2 to
 1), the Guard, which has none, staying at 6: dearer than the piece that roams the board and may promote (the
@@ -996,5 +983,5 @@ The grand **Horse** (blockable) and **Elephants** move differently from the Chat
 Knight) and Elephant (a Rook), and there are four Pawns and four Kings (`checkers-king`, `tafl-king`…). The program gives each its own key
 (`western-pawn`, `xiangqi-elephant`…), whatever the page calls it: `GrandLegionsPieces`, in
 `Zaturnava.Games.GrandLegions`, holds the whole catalogue, each piece with its class, its tradition
-(Western, Xiangqi, Janggi, Shogi, Makruk, Checkers, Tafl, or fairy), its edition, its value, its moves, its restrictions and their
+(Western, Xiangqi, Janggi, Shogi, Makruk, Checkers, Tafl, or fairy), its value, its moves, its restrictions and their
 lifts, and its promotions.

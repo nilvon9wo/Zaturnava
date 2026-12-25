@@ -174,7 +174,7 @@ Points are never subtracted or returned when a piece is given back.
 | Elephant | 4 |
 | Raja | 5 |
 
-**Shared captures** (from edition 27): when two allies both take part in a capture, they share its points. That
+**Shared captures**: when two allies both take part in a capture, they share its points. That
 happens when a player moves an ally's piece to take, or closes a custody on an ally's custodian. Each gets half;
 an odd point goes to the player who moved, so no point is made or lost and the team's total is the same. The
 captor still holds the prisoner. The user, 2026-12-18: "when both players are somehow involved in a capture, not
@@ -457,9 +457,7 @@ forced into either):
     enemy or naturalized by an ally, counts as its own starting square the
     square it stood on as it changed sides, if that is in its new army's
     kingdom or palace; if not, it goes to the free square of that kingdom
-    nearest it, as above. From edition 33; games dealt before replay as they
-    were played, the converted, defected and naturalized going back to where
-    they started.
+    nearest it, as above.
   - *(Stated 2026-10-26)* The escape is instead of the double move, and the
     player chooses between them: it uses both dice, and the turn ends. It is
     offered only while both dice of the doubles are unused. What the escaping

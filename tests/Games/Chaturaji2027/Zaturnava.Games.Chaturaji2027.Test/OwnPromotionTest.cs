@@ -171,7 +171,6 @@ public sealed class OwnPromotionTest
         CellId cell = new(26);
         GameState state = this.BlackDeciding(cell, Chaturaji2027Pieces.Elephant) with
         {
-            Edition = 1,
             PromotionsKept = [new PieceId(1)],
         };
 

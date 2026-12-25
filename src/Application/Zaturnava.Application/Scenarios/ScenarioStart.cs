@@ -56,64 +56,6 @@ public static class ScenarioStart
     /// </summary>
     private const string FaceOffPauseArgument = "face-off-pause";
 
-    /// <summary>
-    /// The edition of a ruleset's pieces and rules a game dealt now is dealt from (<see cref="GameState.Edition"/>): 1,
-    /// since Grand Legions gained the Checkers and Tafl pieces (2026-11-13); 2, since it gained mercenaries (the same
-    /// day); 3, since its quick armies spread their budget evenly (the same day); 4, since it gained the Berolina
-    /// Pawn, the Manchu Chariot and the Courier (the same day); 5, since its armies' budgets follow the designer's
-    /// formula, and the pieces that take several at once are priced for it (the same day); 6, since a chain of jumps
-    /// is played jump by jump (the same day); 7, since the Guard is priced as the Minister (the same day); 8, since a
-    /// Xiangqi Elephant's river is the one where it stands, palace-bound pieces go home within their palace, and the
-    /// Tafl custodians hold with allies and go berserk (2026-11-18); 9, since an army filled at random keeps the palace
-    /// its player placed (2026-11-19); 10, since an army aims at a composition and a budget for it, its pieces drawn
-    /// the rarer the further their price from their class's commonest (the same day); 11, since it gained the
-    /// Evangelist (the same day); 12, since a second leader a palace holds starts in its palace (the same day); 13,
-    /// since an army's palace is dealt anywhere in its kingdom, not always against the board's edge (the same day);
-    /// 14, since a palace standing partly outside its kingdom leaves out the squares another army's could share (the
-    /// same day); 15, since the Tafl King may leave the board on the move it reaches its far corner (the same day); 16,
-    /// since it may leave at any point of its turn, using no die, as a piece is promoted (the same day); 17, since a
-    /// hired mercenary goes home to where it was placed (2026-12-11; editions kept again so that games reported replay
-    /// as they were played, the user's word of the same day); 18, since the Evangelist is Othello's alone, never dealt
-    /// to a Fairy army (the same day); 19, since the Berolina Pawn, the Courier and the Manchu Chariot, pieces of
-    /// chess variants, are Fairy pieces, never dealt a Western or Xiangqi purist (2026-12-12, report fe5753b8); 20,
-    /// since an army dealt keeps its balance before it spends its budget, lifts before pieces turned into another
-    /// class, its infantry never below its share (2026-12-12, Yi Sun-sin dealt no Soldier); 21, since a purist's army
-    /// dealt buys no lifts but starts with what its pieces leave as score (2026-12-12, report 2629e224); 22, since an
-    /// army is dealt by weight, core pieces 80% of all and the dearest outliers 5%, on a budget that pays for its aim
-    /// at its classes' core prices and no more (2026-12-16, issue 668); 23, since an army fills its kingdom beyond its
-    /// aim with pieces of any class while any fits, its classes' shares the least it has (2026-12-17); 24, since it
-    /// gained the Evangelist's kin, the Missionary, the Abbot, the Apostle and the Prophet (the same day); 25, since an
-    /// army of one family's pieces draws each class's pieces evenly, none set apart as core (2026-12-18, report
-    /// 3b02ce43), has at least one of each of its pieces but its leaders where its kingdom holds them, on a budget that
-    /// pays for that, no piece is raised away unless another of its kind stays but in an army dealt for stronger
-    /// pieces, and every piece is at least a hundredth of its class's draws (the same day); 26, since the Man is
-    /// infantry, moving on the infantry's die and promoted at the far edge as they are, artillery before (the same
-    /// day); 27, since allies who both take part in a capture share its points (the same day); 28, since Shogi has a
-    /// King, a Rook and a Bishop of its own, mercenaries, the Rook and Bishop promoting into the Dragon King and the
-    /// Dragon Horse, and the Western King, Rook and Bishop are no longer Shogi's (2026-12-19, report 2e56492e); 29,
-    /// since the Shogi Rook and Bishop promote in an enemy kingdom, and a Shogi piece may be promoted on a move that
-    /// starts where it may be (the same day, open question Q1); 30, since Janggi has a Chariot of its own, the Rook no
-    /// longer Janggi's, and the Chariot and the Janggi Cannon follow a palace's lines (2026-12-20, open question Q3);
-    /// 31, since a class's pieces are dealt in tiers, core 45%, strong 25%, cheap 20%, rare 5%, weak 5% (that day); 32,
-    /// since the Xiangqi Cannon is strong, not core, the Janggi Chariot core, not cheap, and the Janggi Cannon 9, its
-    /// palace lines priced (that day); 33, since a piece that changed sides goes home to its new army's kingdom, and
-    /// one that has stood its turns on a throne keeps its promotion off it (2026-12-22, reports 38e3ee80 and 83f9b455,
-    /// open question Q4); 34, since the Witness, an Othello-inspired infantry piece converting one piece in each
-    /// direction (2026-12-22, #740); 35, since the Man jumps backward too and the Checkers King flies, as an
-    /// International Draughts king (2026-12-22, #742); 36, since a custodian that moves takes a piece against the
-    /// board's edge or an empty corner (2026-12-22, #741); 37, since it takes a shieldwall too (2026-12-22, #741); 38,
-    /// since the Checkers pieces capture an enemy they hem in (2026-12-22, #742); 39, since the Man and the Checkers
-    /// King move as before 35 again, the Draughts Man and King, added, as they did from it, either Man promoting into
-    /// either King (2026-12-23); 40, since Turkish draughts' Man and King may be dealt (2026-12-23); 41, since a piece
-    /// keeps its chance to become a captured piece once it has stood on the far edge, and its throne turns while taken
-    /// (2026-12-23, open question Q4); 42, since an army whose pieces on the board are all bound to a palace is in
-    /// Desperation, and may take them out (2026-12-23, #722); 43, since a move takes a group of enemies it completely
-    /// encircles, as in Copenhagen Hnefatafl, at least half its wall Tafl pieces (2026-12-23, #741); 44, since every
-    /// game, of any edition, is dealt and played by the rules and prices as they are now, the edition kept only so that
-    /// a report can be understood (2026-12-23, the user's word). A game dealt before says none, and is 0.
-    /// </summary>
-    public const int Edition = 44;
-
     private const string Argument = "scenario";
     private const string SeedArgument = "seed";
     private const string AlikeArgument = "alike";
@@ -121,7 +63,6 @@ public static class ScenarioStart
     private const string PalacesArgument = "palaces";
     private const string PalacePiecesArgument = "palace-pieces";
     private const string EdgePalacesArgument = "edge-palaces";
-    private const string EditionArgument = "edition";
     /// <summary>The argument of a game's first action saying its armies were drafted by its players.</summary>
     public const string DraftedArgument = "drafted";
     private const string BudgetArgument = "budget";
@@ -275,12 +216,11 @@ public static class ScenarioStart
     /// alike, if <paramref name="areAlike"/>, which a game dealt before armies could be alike never says; nor does one
     /// dealt before terrain was say that its terrain is, nor one dealt before palaces were that its palaces are, nor
     /// one dealt before they could be that its armies may hold the pieces a palace holds, nor one dealt before they
-    /// could that a palace may stand partly outside a kingdom too small for it; and the edition of the pieces it is
-    /// dealt from (<see cref="Edition"/>), which one dealt before there was another never says. Its
-    /// armies drafted by its players, not dealt, if <paramref name="drafting"/> says how
-    /// (<see cref="IRulesApplying.Drafted"/>): its budget and its one drafter, if it sets them. On a board of
-    /// <paramref name="board"/>'s size, if its creator set one (<see cref="IRulesApplying.Sized"/>). Its pieces
-    /// promoted at the far edge promoted at the edge to their right too, if <paramref name="promotesAtSide"/>
+    /// could that a palace may stand partly outside a kingdom too small for it. Its armies drafted by its players, not
+    /// dealt, if <paramref name="drafting"/> says how (<see cref="IRulesApplying.Drafted"/>): its budget and its one
+    /// drafter, if it sets them. On a board of <paramref name="board"/>'s size, if its creator set one
+    /// (<see cref="IRulesApplying.Sized"/>). Its pieces promoted at the far edge promoted at the edge to their right
+    /// too, if <paramref name="promotesAtSide"/>
     /// (<see cref="GameState.PromotesAtSide"/>). Its armies dealt, not drafted, each spending
     /// <paramref name="budget"/>, if its creator set one. Its terrain, as far as they chose it
     /// (<paramref name="terrain"/>), the rest dealt. Each seat's army of the family of pieces
@@ -414,8 +354,7 @@ public static class ScenarioStart
             .Add(TerrainArgument, ActionDescriptor.Flag(true))
             .Add(PalacesArgument, ActionDescriptor.Flag(true))
             .Add(PalacePiecesArgument, ActionDescriptor.Flag(true))
-            .Add(EdgePalacesArgument, ActionDescriptor.Flag(true))
-            .Add(EditionArgument, Edition.ToString(CultureInfo.InvariantCulture));
+            .Add(EdgePalacesArgument, ActionDescriptor.Flag(true));
         ImmutableSortedDictionary<string, string> alike =
             areAlike ? seeded.Add(AlikeArgument, ActionDescriptor.Flag(true)) : seeded;
         ImmutableSortedDictionary<string, string> sided =
@@ -730,9 +669,6 @@ public static class ScenarioStart
             actions[0].Arguments.ContainsKey(PalacesArgument),
             actions[0].Arguments.ContainsKey(PalacePiecesArgument),
             actions[0].Arguments.ContainsKey(EdgePalacesArgument),
-            actions[0].Arguments.TryGetValue(EditionArgument, out string? edition)
-                ? int.Parse(edition, CultureInfo.InvariantCulture)
-                : 0,
             ArmyBudgetOf(actions),
             TerrainOf(actions),
             FamiliesOf(actions),
@@ -783,7 +719,6 @@ public static class ScenarioStart
             RollOff = [],
             AwaitedDice = null,
             Dice = scenario.Dice,
-            Edition = scenario.Edition,
             PromotesAtSide = scenario.PromotesAtSide,
             Palaces = scenario.Palaces.IsEmpty
                 ? initial.Palaces
