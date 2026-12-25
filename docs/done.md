@@ -37,6 +37,16 @@ only in part, what is left is in the backlog, and its history here. The playtest
   (`scripts/sage-rounds.py`): a pass of `--train` from the weights shipped, then the tuned weights weighed against
   the shipped ones over 400 games (the runner's new `--weigh`), and shipped into `src/Bots/Zaturnava.Bots/Weights`
   only if they win clearly (by more than twice the square root of the games won or lost, as a nudge is kept).
+- **Othello pieces for every class** (the user's report bf4f745c, game 146423db: "at least one othello-piece for each
+  class (e.g. heavy, artillary, cavalary). If/as they are not leaders, like the witness they should only be able to
+  convert immediately adjacent pieces ... they should be priced as strong pieces; I leave the particulars of their
+  movement and exact pricing to you"). *Proposed*, built: the Witness's kin, each converting one piece next to where
+  it lands, never a line, and taking nothing: the Preacher (heavy, sliding any way, 26), the Pilgrim (cavalry, leaping
+  as the Knight, 7) and the Herald (artillery, sliding as the Rook, 13), priced by the sheet's columns, dealt as
+  strong, promoted in the field into the Evangelist, as the Witness is. Desdemona deals them (the user: "Desdemona
+  isn't using them"). Othello's army no longer sets the budget recommended, as Fairy's does not (the user: "I don't
+  think Othello should be driving prices. Like the Fairy Chess, there is no tradition to uphold"): the budgets stay
+  129, 137, 211 and 171, and an Othello army is balanced across its classes only as far as the Preacher fits.
 
 - **An Othello piece's field promotion** (the user: "The field promotion for an othello-piece who spends long enough
   on the throne should be to an Evangelist instead of a General"; and "the new othello-pieces which you are creating

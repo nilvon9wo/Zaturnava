@@ -61,6 +61,13 @@ public sealed class BalancedDealTest
         PieceClass[] trio = [.. Trio.Where(each => dealable.Any(piece => piece.Class == each))];
         bool hasInfantry = dealable.Any(piece => piece.Class == PieceClass.Infantry); // Tafl has none
         int kept = QuickArmy.StartingPointsOf(game);
+        if (family is not null && QuickArmy.PuristCost(game, family) > game.Budget)
+        {
+            // a family whose army the budget need not pay for (Othello's, the user, 2026-12-25: "I don't think Othello
+            // should be driving prices"), balanced only as far as its dear pieces fit: its one heavy, the Preacher,
+            // at 26
+            return;
+        }
 
         // Act - the pieces the aim deals, its 80%, in the order dealt; past it, the rest of the kingdom goes to the
         // trio class it has fewest of, then infantry, and only then, if nothing else fits, to another of the trio

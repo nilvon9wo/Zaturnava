@@ -625,8 +625,9 @@ public sealed class WeightedDealTest
             string.Join(' ', games.Select(game => $"{QuickArmy.TargetBudget(game)}/{QuickArmy.BudgetOf(game)}"));
 
         // Assert
-        // (the custom board's purists, their aim's odd trio piece a heavy since #781, need less than before)
-        Assert.Equal("102/129 115/137 173/211 143/171", budgets);
+        // (the custom board's purists, their aim's odd trio piece a heavy since #781, need less than before; a class
+        // draws a little dearer on average since the Witness's kin, the purists' still Western's)
+        Assert.Equal("102/129 116/137 175/211 144/171", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>

@@ -327,8 +327,9 @@ What the program does so far (2026-11-04), and the gaps against the above:
   space for pieces"; a purist, who gets no lifts, keeps its reserve whole. *Done* (2026-12-18): the
   budget recommended is the larger of a mixed army's (`QuickArmy.TargetBudget`) and what the dearest-needing family's
   army costs with one of each of its pieces but its leaders, where its kingdom holds them, else its class's dearest in
-  a slot, the rest of its kingdom filled to 80% at its classes' cheapest (`QuickArmy.PuristBudget`; Othello, all
-  leaders, left out, and Tafl, whose King and Swedes would have made the large board's 270, *Stated*: "It should
+  a slot, the rest of its kingdom filled to 80% at its classes' cheapest (`QuickArmy.PuristBudget`; Othello left out, all
+  leaders then, and since the Witness's kin, *Stated* (2026-12-25): "I don't think Othello should be driving prices.
+  Like the Fairy Chess, there is no tradition to uphold"; and Tafl, whose King and Swedes would have made the large board's 270, *Stated*: "It should
   probably be set aside", and Fairy, no one game's fixed army, *Stated*: "As long as the army is diverse and all the
   pieces show up at least 1% of the time, it is enough"): 129 on small, 137 on medium and 211 on large, all
   Western's. A family army is dealt

@@ -90,8 +90,8 @@ public static class QuickArmy
     /// the Draughts Man, at 5 dearer than the core infantry (the user, 2026-12-23: "If draughts man is 5, it should be
     /// stong ... to keep pricing and tiers consistent"); the Turkish Man, at 8 on the board, by its price (Proposed,
     /// till measured in play); and the Western Pawn, at 8 beside the Witness and the Turkish Man (the user, 2026-12-23:
-    /// "I would think they should both be strong"); and the Witness's kin, the Preacher, the Pilgrim and the Herald (the
-    /// user's report bf4f745c: "priced as strong pieces").
+    /// "I would think they should both be strong"); and the Witness's kin, the Preacher, the Pilgrim and the Herald
+    /// (the user's report bf4f745c: "priced as strong pieces").
     /// </summary>
     /// <remarks>
     /// A class's pieces are dealt in five tiers (<see cref="DealingTier"/>; the user, 2026-12-20: "the most expensive
@@ -292,8 +292,7 @@ public static class QuickArmy
 
     /// <summary>
     /// What the dearest-needing family's army costs at its least (<see cref="PuristCost"/>), of every family's but
-    /// those with nothing but leaders (Othello's, whose army of leaders no budget for the others' pays for; the user,
-    /// 2026-12-18: "except Desdemonia who may have budget problems") and those set aside (<see cref="SetAside"/>);
+    /// those with nothing but leaders and those set aside (<see cref="SetAside"/>);
     /// with no rivers, nor pieces a palace holds, as <see cref="TargetBudget"/>.
     /// </summary>
     public static int PuristBudget([Required] QuickGame game)
@@ -310,9 +309,12 @@ public static class QuickArmy
     /// <summary>
     /// The families whose armies the budget recommended need not pay for (<see cref="PuristBudget"/>): Fairy's, no
     /// one game's fixed army, its dearest pieces dear (the user, 2026-12-18: "As long as the army is diverse and all
-    /// the pieces show up at least 1% of the time, it is enough"), which had set the small and medium boards'.
+    /// the pieces show up at least 1% of the time, it is enough"), which had set the small and medium boards'; and
+    /// Othello's (2026-12-18, of each family's least army: "except Desdemonia who may have budget problems"), whose
+    /// pieces are ours too, the Witness's kin among them (the user, 2026-12-25: "I don't think Othello
+    /// should be driving prices. Like the Fairy Chess, there is no tradition to uphold").
     /// </summary>
-    private static readonly ImmutableHashSet<Tradition> SetAside = [Tradition.Fairy];
+    private static readonly ImmutableHashSet<Tradition> SetAside = [Tradition.Fairy, Tradition.Othello];
 
     /// <summary>
     /// What an army of <paramref name="family"/>'s pieces costs at its least, as the user set it (2026-12-18: each

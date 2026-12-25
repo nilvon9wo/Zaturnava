@@ -1423,7 +1423,9 @@ public sealed class GrandLegionsRulesTest
             (
                 guide.SpecialPowers.Single().Contains(told, StringComparison.Ordinal),
                 converting.Marks.Single(mark => mark.Mark == CellMark.Converted).Cells.Count,
-                guide.Diagram.Moves.Contains(converting.Marks.Single(mark => mark.Mark == CellMark.Lands).Cells.Single())
+                guide.Diagram.Moves.Contains(
+                    converting.Marks.Single(mark => mark.Mark == CellMark.Lands).Cells.Single()
+                )
             )
         );
     }
@@ -1459,14 +1461,16 @@ public sealed class GrandLegionsRulesTest
             (knight, new Piece(new PieceId(4), GrandLegionsPieces.Knight, yellow)),
             (pawn, new Piece(new PieceId(5), GrandLegionsPieces.WesternPawn, yellow))
         );
-        ImmutableList<MoveAction> moves = [.. rules.LegalActions(state).OfType<MoveAction>().Where(m => m.From == from)];
+        ImmutableList<MoveAction> moves =
+            [.. rules.LegalActions(state).OfType<MoveAction>().Where(move => move.From == from)];
 
         // Act
         GameState after = rules.ApplyLegal(state, moves.Single(move => move.To == to)).State;
 
-        // Assert - the Rook Black's, the Knight and Pawn still Yellow's, nothing taken, and no move onto an enemy
+        // Assert - the Rook Black's, the Knight and Pawn still Yellow's, nothing taken (as many pieces as before,
+        // with the one BlackDeciding adds), and no move onto an enemy
         Assert.Equal(
-            (black, yellow, yellow, 5, false),
+            (black, yellow, yellow, state.Position.Occupants.Count, false),
             (
                 after.Position.PieceAt(rook)!.Owner,
                 after.Position.PieceAt(knight)!.Owner,
@@ -2462,10 +2466,11 @@ public sealed class GrandLegionsRulesTest
 
         // Assert
         Assert.Equal(
-            (6, 3),
+            (6, 4),
             (dice.Sides, dice.KindsOf(1).Count)
         );
         Assert.Contains(GrandLegionsPieces.Grasshopper, dice.KindsOf(1));
+        Assert.Contains(GrandLegionsPieces.Herald, dice.KindsOf(1));
         Assert.Contains(GrandLegionsPieces.WesternKing, dice.KindsOf(6));
     }
 }
