@@ -1401,6 +1401,7 @@ public sealed class GrandLegionsRulesTest
     [InlineData("preacher", "each enemy next to it", 1)]
     [InlineData("pilgrim", "each enemy next to it", 1)]
     [InlineData("herald", "each enemy next to it", 1)]
+    [InlineData("friar", "each enemy next to it", 1)]
     [InlineData("evangelist", "every unbroken line of", 2)]
     [InlineData("apostle", "every unbroken line of", 2)]
     public void GuideOf_WhenAConverter_TellsAndDrawsHowFarItsConversionReaches(
@@ -1434,6 +1435,7 @@ public sealed class GrandLegionsRulesTest
     [InlineData("preacher", 2, 0)]
     [InlineData("pilgrim", 1, 1)]
     [InlineData("herald", 2, 0)]
+    [InlineData("friar", 1, 1)]
     public void ApplyLegal_WhenAWitnessKinMovesToHoldEnemies_ConvertsOneNeverALineAndTakesNothing(
         string kind,
         int fromRow,
@@ -1442,7 +1444,8 @@ public sealed class GrandLegionsRulesTest
     {
         // Arrange - the user's report bf4f745c: "at least one othello-piece for each class ... like the witness they
         // should only be able to convert immediately adjacent pieces". On the small board, Black's piece moves to a4
-        // (from a3, or, the Pilgrim, from b2 as the Knight leaps): Yellow's Rook on b4, Black's Minister beyond on c4,
+        // (from a3, or, the Pilgrim and the Friar, from b2 as the Knight leaps): Yellow's Rook on b4, Black's Minister
+        // beyond on c4,
         // converted; Yellow's Knight on a5 and Pawn on a6, against the edge, a line of two, not converted
         Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
         int side = QuickGame.Small.Width;

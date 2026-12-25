@@ -90,6 +90,7 @@ public static class GrandLegionsPieces
     public static readonly PieceKindId Preacher = new("preacher");
     public static readonly PieceKindId Pilgrim = new("pilgrim");
     public static readonly PieceKindId Herald = new("herald");
+    public static readonly PieceKindId Friar = new("friar");
 
     /// <summary>
     /// What each piece is worth, its price and what taking it scores, as the game's table of values has it
@@ -384,6 +385,11 @@ public static class GrandLegionsPieces
         Piece(Preacher, "Preacher", Heavy, Othello, MovementRule.Slide(DirectionSets.Any).MoveOnly()),
         Piece(Pilgrim, "Pilgrim", Cavalry, Othello, KnightLeap.MoveOnly()),
         Piece(Herald, "Herald", Artillery, Othello, OrthogonalSlide.MoveOnly()),
+        // A second heavy, cheaper than the Preacher, so that an Othello army may afford two (the user, 2026-12-25:
+        // "another heavy othello-piece with a price around 21 so Desdemonia might afford a second heavy; you can decide
+        // the appropriate weaknesses"): it moves as the Chancellor, never sliding diagonally as the Preacher does
+        // (Proposed)
+        Piece(Friar, "Friar", Heavy, Othello, OrthogonalSlide.MoveOnly(), KnightLeap.MoveOnly()),
     ];
 
     /// <summary>Every piece of the catalogue, by its key.</summary>
@@ -467,7 +473,8 @@ public static class GrandLegionsPieces
             .Add(TurkishKing, "king")
             .Add(Preacher, "radiant-eye")
             .Add(Pilgrim, "leaping-eye")
-            .Add(Herald, "cannon-eye");
+            .Add(Herald, "cannon-eye")
+            .Add(Friar, "chancellor-eye");
 
     /// <summary>
     /// The abbreviation every piece bears beneath its symbol, beside its class's emblem, each its own (Stated: an
@@ -540,7 +547,8 @@ public static class GrandLegionsPieces
             .Add(TurkishKing, "KTu")
             .Add(Preacher, "Pc")
             .Add(Pilgrim, "Pg")
-            .Add(Herald, "He");
+            .Add(Herald, "He")
+            .Add(Friar, "Fr");
 
     /// <summary>
     /// What sort of beast each Cavalry piece is, for people sorting them (Proposed): the Knight's kin, horses; the

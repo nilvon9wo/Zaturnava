@@ -90,7 +90,8 @@ public static partial class PieceStyle
     /// Apostle's the Evangelist's with the Knight's horseshoe; the Prophet's both crosses at once; an eye for the
     /// Witness, which converts what it sees held next to it, and for its kin an eye with the mark of how each moves:
     /// the Preacher's rays, as it slides every way; the Pilgrim's the Knight's horseshoe; the Herald's a small cannon,
-    /// as it moves as the Cannon does. A piece drawn as a
+    /// as it moves as the Cannon does; the Friar's rays along the lines it slides, with the Knight's horseshoe, as it
+    /// moves as the Chancellor does. A piece drawn as a
     /// chess piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon
     /// and Chancellor a small horseshoe, as they leap as a Knight does too, and the Manchu Chariot a small cannon
     /// besides, as it also takes as a Cannon does; the Janggi Chariot a small diagonal cross, a palace's lines, as it
@@ -235,7 +236,15 @@ public static partial class PieceStyle
                     + "M0.3 0.3L0.18 0.24L0.24 0.18Z"
             )
             .Add("leaping-eye", Eye + KnightsLeap)
-            .Add("cannon-eye", Eye + CannonsHop);
+            .Add("cannon-eye", Eye + CannonsHop)
+            .Add(
+                "chancellor-eye",
+                Eye
+                    + "M0 -0.36L0.04 -0.24H-0.04Z"
+                    + "M0 0.36L-0.04 0.24H0.04Z"
+                    + "M-0.42 0L-0.32 -0.04V0.04Z"
+                    + KnightsLeap
+            );
 
     /// <summary>
     /// SVG path data for each class's emblem (Proposed), drawn small beneath a piece's symbol, each unlike any

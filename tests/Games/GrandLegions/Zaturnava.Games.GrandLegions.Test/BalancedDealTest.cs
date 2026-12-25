@@ -64,8 +64,8 @@ public sealed class BalancedDealTest
         if (family is not null && QuickArmy.PuristCost(game, family) > game.Budget)
         {
             // a family whose army the budget need not pay for (Othello's, the user, 2026-12-25: "I don't think Othello
-            // should be driving prices"), balanced only as far as its dear pieces fit: its one heavy, the Preacher,
-            // at 26
+            // should be driving prices"), balanced only as far as its dear pieces fit: its heavies, the Preacher
+            // at 26 and the Friar at 21
             return;
         }
 

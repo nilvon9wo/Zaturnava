@@ -42,11 +42,15 @@ only in part, what is left is in the backlog, and its history here. The playtest
   convert immediately adjacent pieces ... they should be priced as strong pieces; I leave the particulars of their
   movement and exact pricing to you"). *Proposed*, built: the Witness's kin, each converting one piece next to where
   it lands, never a line, and taking nothing: the Preacher (heavy, sliding any way, 26), the Pilgrim (cavalry, leaping
-  as the Knight, 7) and the Herald (artillery, sliding as the Rook, 13), priced by the sheet's columns, dealt as
-  strong, promoted in the field into the Evangelist, as the Witness is. Desdemona deals them (the user: "Desdemona
-  isn't using them"). Othello's army no longer sets the budget recommended, as Fairy's does not (the user: "I don't
-  think Othello should be driving prices. Like the Fairy Chess, there is no tradition to uphold"): the budgets stay
-  129, 137, 211 and 171, and an Othello army is balanced across its classes only as far as the Preacher fits.
+  as the Knight, 7) and the Herald (artillery, sliding as the Rook, 13), priced by the sheet's columns, promoted in
+  the field into the Evangelist, as the Witness is. Desdemona deals them (the user: "Desdemona isn't using them").
+  Each is dealt in the tier its price falls in (the user: "if Pilgrim is 7, it should be core, not strong ... the
+  tier should follow the price"): the Pilgrim core, the others strong. And a second heavy, the Friar (the user:
+  "another heavy othello-piece with a price around 21 so Desdemonia might afford a second heavy; you can decide the
+  appropriate weaknesses"): it moves as the Chancellor, never sliding diagonally as the Preacher does, at 21, strong.
+  Othello's army no longer sets the budget recommended, as Fairy's does not (the user: "I don't think Othello should
+  be driving prices. Like the Fairy Chess, there is no tradition to uphold"): the budgets stay 129, 137, 211 and 171,
+  and an Othello army is balanced across its classes only as far as its heavies fit.
 
 - **An Othello piece's field promotion** (the user: "The field promotion for an othello-piece who spends long enough
   on the throne should be to an Evangelist instead of a General"; and "the new othello-pieces which you are creating

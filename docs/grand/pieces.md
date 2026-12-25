@@ -267,6 +267,7 @@ infantry's die, stands with the infantry, and may be promoted at the far edge in
 | Bishop (Western) | Any distance diagonally | One colour (by its move) | — | 12 | — / — |
 | Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 7 | — / — |
 | Preacher | Any distance in any direction; never takes | — | [Conversion, one piece each way](#the-witnesss-kin) | 26 | — / — |
+| Friar | Any distance orthogonally, or leaps 2+1; never takes | — | [Conversion, one piece each way](#the-witnesss-kin) | 21 | — / — |
 
 Shogi has its own Rook and Bishop, *Stated* (the user, 2026-12-19, report 2e56492e: "If
 shogi should have a rook-like piece and a bishop-like piece, we need to create additional pieces for this because
@@ -738,33 +739,40 @@ Three pieces added on 2026-12-25 at the designer's word (report bf4f745c): "at l
 (e.g. heavy, artillary, cavalary). If/as they are not leaders, like the witness they should only be able to convert
 immediately adjacent pieces ... they should be priced as strong pieces; I leave the particulars of their movement and
 exact pricing to you." Each converts as the Witness does, one piece in each direction, never takes, and is
-Othello's, so Desdemona drafts and is dealt it; rows 63 to 65 of the sheet. Each moves as its class's strong piece
-does, its name, move and symbol *Proposed*:
+Othello's, so Desdemona drafts and is dealt it; rows 63 to 66 of the sheet. Each moves as one of its class's
+pieces does, its name, move and symbol *Proposed*:
 
 | Piece | Class | Moves as | Symbol | Letters |
 |---|---|---|---|---|
 | Preacher | Heavy | the Queen | the Witness's eye, with rays every way | Pc |
+| Friar | Heavy | the Chancellor | the eye, with rays along its lines and the Knight's horseshoe | Fr |
 | Pilgrim | Cavalry | the Knight | the eye, with the Knight's horseshoe | Pg |
 | Herald | Artillery | the Xiangqi Cannon, sliding orthogonally; taking nothing, it never hops | the eye, with a small cannon | He |
+
+The Friar is a second, cheaper heavy, so that an Othello army may afford two (the designer, 2026-12-25: "another
+heavy othello-piece with a price around 21 so Desdemonia might afford a second heavy; you can decide the appropriate
+weaknesses"). Its weakness is that it never slides diagonally, as the Preacher does.
 
 Their values, by the sheet's columns:
 
 | Piece | Leader | Reach | Premium | Powers | Limits | Value |
 |---|---|---|---|---|---|---|
 | Preacher | 0 | 27 | 0 | +3 | −4 | 26 |
+| Friar | 0 | 22 | 0 | +3 | −4 | 21 |
 | Pilgrim | 0 | 8 | 0 | +3 | −4 | 7 |
 | Herald | 0 | 14 | 0 | +3 | −4 | 13 |
 
-- **Reach:** the Queen's, the Knight's and the Rook's, as each moves.
+- **Reach:** the Queen's, the Chancellor's, the Knight's and the Rook's, as each moves.
 - **Powers and limits:** the Witness's, conversion +3 and never taking −4, unchanged by the move, as the Evangelist's
   kin keep the Evangelist's. Only infantry has the far-edge premium.
 - So each costs a point less than the piece it moves as, which takes: the Preacher 26 against the Queen's 27, the
-  Pilgrim 7 against the Knight's 8. The Herald, 13, is dearer than the Xiangqi Cannon (10), which may take only by
-  hopping (−4), but less than the Rook (14), which slides as it does and takes.
-- All three are dealt as strong pieces (the designer: "priced as strong pieces", as the Witness was asked to be
-  "priced as a core (or maybe strong) infantry piece" and is dealt strong). The Preacher's 26 sits among the strong
-  heavies (21 to 27) and the Herald's 13 above the strong Xiangqi Cannon. The Pilgrim's 7 is the core cavalry's, below
-  the strong Zebra and Knight (8). It is dealt strong all the same, by the designer's word.
+  Friar 21 against the Chancellor's 22, the Pilgrim 7 against the Knight's 8. The Herald, 13, is dearer than the
+  Xiangqi Cannon (10), which may take only by hopping (−4), but less than the Rook (14), which slides as it does and
+  takes.
+- Each is dealt in the tier its price falls in (the designer, 2026-12-25: "the tier should follow the price"). The
+  Preacher's 26 and the Friar's 21 sit among the strong heavies (21 to 27), and the Herald's 13 above the strong
+  Xiangqi Cannon: all three strong. The Pilgrim's 7 is the core cavalry's, below the strong Zebra and Knight (8), so
+  it is core.
 
 ### Converting by the edge, converting leaders, and converting without moving
 
