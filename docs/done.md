@@ -8,6 +8,22 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-25
 
+- **The cannon in the corner** (report 9bbd92aa, game 146423db, Grand Legions large: "Shouldn't Green have been able
+  to use the edge to convert the cannon in the corner? And shouldn't black have known that to avoid it?"). *Found*
+  (replayed): Black's Janggi Cannon stood on l12 (143) from action 155 to 163, beside Green's Witnesses on k12 and,
+  from 160, k11; no move or conversion of Green's would convert it. Not a fault: Black (Sage) and Green (Desdemona)
+  are one team, seats 0 and 2, and only an enemy is converted. Against an enemy, a Witness stepping to k11 would have
+  converted it by the corner.
+- **A Turkish Man to j6** (report a504d099, game 146423db: "red should have moved a Turkish man into J6 to set Yellow
+  up to take a Witness on its next turn"). *Found* (replayed at Red's decision, action 43): the Turkish Man from k6 to
+  j6 was Palamedes' best sure move by Sage's look (−217.1, against −219.5 for most), the Witness on j7 then threatened
+  by the Man itself and held for Yellow's Swede to close on j8. Palamedes rolled instead, on every seed: its Checkers
+  King (63) was a prisoner, and only the dice free one. It rolled 6, 6 and the King escaped; a fair gamble, so left as
+  it is.
+- **Men in reach** (report cb1e6922, game 146423db: "Why is red moving its checkers where it can easily be taken by
+  black without any other piece ready to recapture?"). *Found* (replayed): Red's Man jumped from 30 to 4 to take
+  Black's Turkish Man (8), and Black took it back (Red's Man, 4); Red won 4 points on the exchange, so the bots
+  count it as a good one.
 - **Ragnar: set up custody** (report fa499e68, game b072d22e, action 187: "Ragnar seems to move its pieces randomly
   rather than think about whether it is creating a position which facilitates or tempts custody"). *Proposed*: what
   the bots' team could take next by custody or jump, beyond where a move goes, counted nowhere, so a Swede's move that
