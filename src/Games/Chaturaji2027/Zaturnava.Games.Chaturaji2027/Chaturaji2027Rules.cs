@@ -902,6 +902,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public bool IsMercenary([Required] GameState state, [Required] Piece piece) =>
         this._mercenaries.IsMercenary(state, piece);
 
+    public int? HireCostOf([Required] GameState state, [Required] Piece piece) =>
+        this._mercenaries.IsMercenary(state, piece) ? this._mercenaries.CostOf(state, piece) : null;
+
     /// <summary>
     /// How the piece on <paramref name="cell"/> moves with its lifts, its special powers drawn beside it as on its card
     /// (the user's report 30802921, #773: the Swap was gone once "With lifts" was ticked); none, if it has none.

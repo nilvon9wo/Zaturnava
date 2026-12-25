@@ -472,6 +472,12 @@ public interface IRulesApplying
     /// </summary>
     bool IsMercenary([Required] GameState state, [Required] Piece piece) => false;
 
+    /// <summary>
+    /// What hiring <paramref name="piece"/> would cost now, were it held prisoner: 110% of what it cost last, as the
+    /// ruleset prices a hire; none if it is no mercenary (<see cref="IsMercenary"/>), as where the ruleset has none.
+    /// </summary>
+    int? HireCostOf([Required] GameState state, [Required] Piece piece) => null;
+
     string NameOf(SeatId seat);
 
     /// <summary>What a die showing <paramref name="value"/> lets its roller do, for people: "Horse".</summary>

@@ -59,6 +59,15 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool Manpower { get; init; }
 
     /// <summary>
+    /// Whether mercenaries count for what a hire would gain (<see cref="Turncoats"/>): the team's own, taken, as lost
+    /// beyond their worth by what hiring them would gain an enemy who could afford it; and an enemy's, held prisoner,
+    /// as worth hiring whenever the hire gains and the team stays within a clear lead of its enemies, not only clearly
+    /// ahead (<see cref="Denial"/>). Unset, a mercenary counts as any piece, and is hired only to deny it, clearly
+    /// ahead.
+    /// </summary>
+    public bool Mercenaries { get; init; }
+
+    /// <summary>
     /// Whether a trap the team could set on its next move counts for it (<see cref="Careful.TrapChance"/>), at half
     /// (<see cref="Appraisal"/>), as the enemy may see it coming (the user, 2026-12-03: "bots that deliberately set
     /// traps rather than just luck into them"). A trap already set counts anyway, as a threat the enemy cannot flee.

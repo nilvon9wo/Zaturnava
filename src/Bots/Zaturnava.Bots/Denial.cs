@@ -16,7 +16,11 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// it scores (the user, 2026-11-29: "A Pawn(S) isn't really much of a threat, but a Dragon Horse is a big one"), and
 /// only one reaching <see cref="LeastThreat"/> squares or more; when its team's lead stays clear after paying
 /// (<see cref="Temper.Lead"/> times the ruleset's clear lead), and the move it takes costs no capture: none is to be
-/// had this turn.
+/// had this turn. Weighing what a hire gains (<see cref="Hunting.Mercenaries"/>; the user, 2026-12-25: "consider
+/// hiring the powerful mercenary pieces whenever possible both to gain resources and starve enemies of resources ...
+/// whether they can afford the hires"), it hires the one that gains most (<see cref="Turncoats.GainOf"/>), if any
+/// gains, not only clearly ahead but whenever its team is not clearly behind after paying (Proposed): what the hire
+/// spends comes back to it as a piece, where points spent clearly behind are hard to win back.
 /// </summary>
 internal static class Denial
 {
@@ -25,7 +29,7 @@ internal static class Denial
     /// </summary>
     internal const int LeastThreat = 8;
 
-    public static HireAction? HireOf(DecisionRequest request, Temper temper)
+    public static HireAction? HireOf(DecisionRequest request, Temper temper, bool weighsGain = false)
     {
         GameState state = request.State;
         bool mayTake = request.LegalActions.OfType<MoveAction>().Any(move =>
@@ -40,13 +44,26 @@ internal static class Denial
                     Prisoner: state.Prisoners.First(prisoner => prisoner.Piece.Id == hire.Piece),
                     After: request.Rules.ApplyLegal(state, hire).State
                 ))
+                .Select(hiring => (
+                    hiring.Hire,
+                    hiring.Prisoner,
+                    hiring.After,
+                    Gain: Turncoats.GainOf(request.Rules, state, hiring.Prisoner.Piece, SpentOn(request, hiring.After))
+                ))
                 .Where(hiring => !state.Teams.AreAllied(hiring.Prisoner.Piece.Owner, request.Seat))
                 .Where(hiring => ReachOf(request, hiring.Prisoner.Piece) >= LeastThreat)
-                .Where(hiring => LeadOf(request, hiring.After) >= clear)
-                .OrderByDescending(hiring => ReachOf(request, hiring.Prisoner.Piece))
+                .Where(hiring => weighsGain
+                    ? hiring.Gain > 0 && LeadOf(request, hiring.After) >= -clear
+                    : LeadOf(request, hiring.After) >= clear
+                )
+                .OrderByDescending(hiring => weighsGain ? hiring.Gain : ReachOf(request, hiring.Prisoner.Piece))
                 .Select(hiring => hiring.Hire)
                 .FirstOrDefault();
     }
+
+    /// <summary>The points the bot spent to come to <paramref name="after"/>: what a hire cost it.</summary>
+    private static int SpentOn(DecisionRequest request, GameState after) =>
+        request.State.Scores.GetValueOrDefault(request.Seat) - after.Scores.GetValueOrDefault(request.Seat);
 
     private static int ReachOf(DecisionRequest request, Piece piece) =>
         request.Rules.GuideOf(piece.Kind).Diagram.Moves.Count;
