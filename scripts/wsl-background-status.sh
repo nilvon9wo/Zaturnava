@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Whether the overnight run (scripts/wsl-overnight.sh) is alive and working, read from the processes themselves, so
+# Whether the background run (scripts/wsl-background.sh) is alive and working, read from the processes themselves, so
 # that a long silence can be told apart from a stall without its terminal (the user, 2026-12-12: "This process should
 # be something you can check"). It changes nothing: it lists the run and every process under it, with how long each
 # has run and the CPU time it has used, samples that CPU time twice a few seconds apart to say whether the step is
 # working or idle, and shows the control file and the arena queue.
 #
-#     wsl -d Ubuntu -- bash scripts/wsl-overnight-status.sh [seconds to sample, default 10]
+#     wsl -d Ubuntu -- bash scripts/wsl-background-status.sh [seconds to sample, default 10]
 #
 # Or it waits for a queued arena to end, so that a watcher run in the background is told the moment it does: it
 # returns when the arena's results are in done, or the arena is in failed or cancelled, or the run is gone, or the
 # hours given (default 12) have passed, and prints which.
 #
-#     wsl -d Ubuntu -- bash scripts/wsl-overnight-status.sh --wait <arena number or name> [hours, default 12]
+#     wsl -d Ubuntu -- bash scripts/wsl-background-status.sh --wait <arena number or name> [hours, default 12]
 set -u -o pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -20,7 +20,7 @@ say() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 if [ "${1:-}" = "--wait" ]; then
     arena="${2:?the arena number or name to wait for}"
     deadline=$(( $(date +%s) + ${3:-12} * 3600 ))
-    queue=artifacts/overnight/queue
+    queue=artifacts/background/queue
     while :; do
         for found in "$queue"/done/"$arena"*.results.json "$queue"/failed/"$arena"*.json \
             "$queue"/cancelled/"$arena"*.json; do
@@ -30,8 +30,8 @@ if [ "${1:-}" = "--wait" ]; then
                 exit 0
             fi
         done
-        if ! pgrep -f 'bash scripts/wsl-overnight.sh' > /dev/null; then
-            say "the overnight run is NOT running; arena $arena has not ended"
+        if ! pgrep -f 'bash scripts/wsl-background.sh' > /dev/null; then
+            say "the background run is NOT running; arena $arena has not ended"
             exit 3
         fi
         if [ "$(date +%s)" -ge "$deadline" ]; then
@@ -43,21 +43,21 @@ if [ "${1:-}" = "--wait" ]; then
 fi
 sample="${1:-10}"
 
-runs="$(pgrep -f 'bash scripts/wsl-overnight.sh' || true)"
+runs="$(pgrep -f 'bash scripts/wsl-background.sh' || true)"
 if [ -z "$runs" ]; then
-    say "the overnight run is NOT running"
+    say "the background run is NOT running"
 else
     for run in $runs; do
-        say "the overnight run is running: process $run, for $(ps -o etime= -p "$run" | tr -d ' ')"
+        say "the background run is running: process $run, for $(ps -o etime= -p "$run" | tr -d ' ')"
     done
 fi
 
-echo "control file: $(tr -d '[:space:]' < artifacts/overnight/control 2>/dev/null || echo '(none: run)')"
-echo "queued arenas: $(find artifacts/overnight/queue -maxdepth 1 -name '*.json' -printf '%f ' 2>/dev/null)"
+echo "control file: $(tr -d '[:space:]' < artifacts/background/control 2>/dev/null || echo '(none: run)')"
+echo "queued arenas: $(find artifacts/background/queue -maxdepth 1 -name '*.json' -printf '%f ' 2>/dev/null)"
 [ -e artifacts/arena/request.json ] && echo "arena request in play: $(tr -d '\n' < artifacts/arena/request.json)"
-echo "latest done: $(ls -t artifacts/overnight/queue/done 2>/dev/null | head -n 1)"
-echo "latest failed: $(ls -t artifacts/overnight/queue/failed 2>/dev/null | head -n 1)"
-echo "latest cancelled: $(ls -t artifacts/overnight/queue/cancelled 2>/dev/null | head -n 1)"
+echo "latest done: $(ls -t artifacts/background/queue/done 2>/dev/null | head -n 1)"
+echo "latest failed: $(ls -t artifacts/background/queue/failed 2>/dev/null | head -n 1)"
+echo "latest cancelled: $(ls -t artifacts/background/queue/cancelled 2>/dev/null | head -n 1)"
 [ -n "$runs" ] || exit 0
 
 # Every process under the run: its own, its step's, and theirs.

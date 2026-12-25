@@ -163,6 +163,47 @@ public sealed class SelfPlayCommandTest
     }
 
     [Fact]
+    public async Task Run_WhenWeighing_WritesHowManyGamesTheWeightsWonAndLostAgainstThoseShipped()
+    {
+        // Arrange - the weights shipped for Chaturaji 2027 themselves, a game a side, two steps a game
+        string file = Path.GetTempFileName();
+        await File.WriteAllTextAsync(
+            file,
+            JsonSerializer.Serialize(SageWeights.Learned["chaturaji-2027"], JsonSerializerOptions.Web),
+            this._cancellation
+        );
+        string[] args = ["--weigh", file, "--games", "1", "--max-steps", "2"];
+
+        // Act
+        int exitCode = await SelfPlayCommand.Run(args, this._output, this._errors, this._cancellation);
+
+        // Assert - two games, each won, lost or even
+        File.Delete(file);
+        using JsonDocument weighed = JsonDocument.Parse(this._output.ToString());
+        int won = weighed.RootElement.GetProperty("won").GetInt32();
+        int lost = weighed.RootElement.GetProperty("lost").GetInt32();
+        Assert.Equal((SelfPlayCommand.Succeeded, true), (exitCode, won + lost <= 2));
+    }
+
+    [Fact]
+    public async Task Run_WhenWeighingAFileOfNoWeights_SaysSoAndFails()
+    {
+        // Arrange
+        string file = Path.GetTempFileName();
+        await File.WriteAllTextAsync(file, "null", this._cancellation);
+
+        // Act
+        int exitCode = await SelfPlayCommand.Run(["--weigh", file], this._output, this._errors, this._cancellation);
+
+        // Assert
+        File.Delete(file);
+        Assert.Equal(
+            (SelfPlayCommand.Misused, true),
+            (exitCode, this._errors.ToString().Contains("no weights", StringComparison.Ordinal))
+        );
+    }
+
+    [Fact]
     public async Task Run_WhenLearning_WritesTheNetworkAndHowEachEpochWent()
     {
         // Arrange - a finished game, to learn from in two epochs
