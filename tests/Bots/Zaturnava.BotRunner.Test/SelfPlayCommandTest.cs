@@ -185,6 +185,29 @@ public sealed class SelfPlayCommandTest
         Assert.Equal((SelfPlayCommand.Succeeded, true), (exitCode, won + lost <= 2));
     }
 
+    [Theory]
+    [InlineData(true, "{ not weights")]
+    [InlineData(false, "")]
+    public async Task Run_WhenWeighingAFileUnreadable_SaysSoAndFails(bool exists, string content)
+    {
+        // Arrange - a file that is not JSON, or none at all
+        string file = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        if (exists)
+        {
+            await File.WriteAllTextAsync(file, content, this._cancellation);
+        }
+
+        // Act
+        int exitCode = await SelfPlayCommand.Run(["--weigh", file], this._output, this._errors, this._cancellation);
+
+        // Assert
+        File.Delete(file);
+        Assert.Equal(
+            (SelfPlayCommand.Misused, true),
+            (exitCode, this._errors.ToString().Contains("could not be read", StringComparison.Ordinal))
+        );
+    }
+
     [Fact]
     public async Task Run_WhenWeighingAFileOfNoWeights_SaysSoAndFails()
     {
