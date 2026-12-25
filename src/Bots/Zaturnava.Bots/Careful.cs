@@ -190,6 +190,44 @@ internal static class Careful
             );
 
     /// <summary>
+    /// The most each army of the bot's team could take of its enemies on its next turn beyond where its move goes
+    /// (<see cref="IRulesApplying.EffectsAt"/>: in custody, by a jump), one move an army, each piece at its worth, at
+    /// <see cref="ConversionShare"/>, as the enemy moves first: the mirror of <see cref="CustodyThreat"/>, as
+    /// <see cref="ConversionChance"/> mirrors <see cref="ConversionThreat"/>. Without it a Swede's move that sets up a
+    /// custody counted no more than any other, as the attacks (<paramref name="attacks"/>) never show it, so Ragnar
+    /// never set one up (the backlog row "Ragnar: set up custody", after report de10137f). Only moves to a cell beside
+    /// an enemy piece, or from one, are tried, and a piece the attacks threaten already is not counted twice. Nothing,
+    /// unless a piece on the board takes from afar (<see cref="IRulesApplying.TakesFromAfar"/>).
+    /// </summary>
+    internal static double CustodyChance(DecisionRequest request, GameState after, ILookup<CellId, Attack> attacks)
+    {
+        if (!request.Rules.TakesFromAfar(after))
+        {
+            return 0;
+        }
+
+        ImmutableHashSet<CellId> theirs =
+        [
+            .. after.Position.Occupants
+                .Where(occupant => !after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
+                .Select(occupant => occupant.Key),
+        ];
+        ImmutableHashSet<CellId> beside = Hope.BesideOf(request.Rules.Topology, theirs);
+        return ConversionShare
+            * after.Seats
+                .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat) && !after.Retired.Contains(seat.Id))
+                .Sum(seat => request.Rules.MovesOf(after, seat.Id)
+                    .Where(move => beside.Contains(move.Target) || beside.Contains(move.From))
+                    .Select(move => request.Rules.EffectsAt(after, move.From, [move.Target]).Taken
+                        .Where(cell => theirs.Contains(cell) && !attacks[cell].Any())
+                        .Sum(cell => request.Rules.KeepingWorthOf(after.Position.PieceAt(cell)!.Kind))
+                    )
+                    .DefaultIfEmpty(0)
+                    .Max()
+                );
+    }
+
+    /// <summary>
     /// The worst each enemy army could take of the bot's team in reply beyond where its move goes
     /// (<see cref="IRulesApplying.EffectsAt"/>: held in custody, jumped), one move an army, each piece at its
     /// worth: the attacks (<paramref name="threats"/>) never show it, so a piece among Swedes looked unattacked (the

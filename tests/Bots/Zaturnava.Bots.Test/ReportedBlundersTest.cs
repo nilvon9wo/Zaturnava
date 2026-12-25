@@ -1053,6 +1053,39 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public void CustodyChance_WhenAnAmazonTakesATaflKingAmongSwedes_CountsTheCustodyRagnarCouldClose()
+    {
+        // Arrange - the mirror of the user's report de10137f of 2026-12-25 (game 499eaacf, Grand Legions large): once
+        // Black's Amazon has taken Ragnar's Tafl King on 108, Ragnar's Swede on 84, stepping to 96, could hold it in
+        // custody against the Swede on 120, a chance for Ragnar's team; without the Swede on 120, it could not
+        SeatId black = new(0);
+        (IRulesApplying rules, GameState replayed) = Replayed("499eaacf.json", black, 96, 108);
+        GameState partnerless = replayed with
+        {
+            Position = new Position(replayed.Position.Occupants.Remove(new CellId(120))),
+        };
+        double amazon = Careful.ConversionShare * rules.KeepingWorthOf(replayed.Position.PieceAt(new CellId(96))!.Kind);
+
+        // Act
+        double chance = CustodyChanceAfterTheTaking(rules, replayed);
+        double unpartnered = CustodyChanceAfterTheTaking(rules, partnerless);
+
+        // Assert
+        Assert.Equal(amazon, chance);
+        Assert.InRange(unpartnered, 0, amazon - 1);
+    }
+
+    /// <summary>What custody could take for Ragnar's team once Black's Amazon has taken on 108 from 96.</summary>
+    private static double CustodyChanceAfterTheTaking(IRulesApplying rules, GameState before)
+    {
+        SeatId black = new(0);
+        GameState after = rules.ApplyLegal(before, new MoveAction(black, new CellId(96), new CellId(108))).State;
+        SeatId ragnar = after.Position.PieceAt(new CellId(84))!.Owner;
+        DecisionRequest request = new(rules, after, ragnar, rules.LegalActions(after));
+        return Careful.CustodyChance(request, after, Careful.AttacksBy(request, after, isAllied: true));
+    }
+
+    [Fact]
     public void ConversionChance_WhenAWitnessMayCloseALineOnSwedes_CountsOnlyWithItsPartner()
     {
         // Arrange - the user's report aa43889f of 2026-12-25 (game 499eaacf, Grand Legions large): Desdemona's

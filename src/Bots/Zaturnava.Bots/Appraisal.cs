@@ -178,6 +178,7 @@ internal static class Appraisal
                 * (Threats(request, state, ours, theirs)
                     + Promotions(request, state, theirs)
                     + Careful.ConversionChance(request, state)
+                    + Careful.CustodyChance(request, state, ours)
                     + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)))
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
             + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)

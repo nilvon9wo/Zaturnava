@@ -8,6 +8,13 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-25
 
+- **Ragnar: set up custody** (after report de10137f, game 499eaacf). *Proposed*: what the bots' team could take next
+  by custody or jump, beyond where a move goes, counted nowhere, so a Swede's move that sets up a custody was worth no
+  more than any other. Now it counts among Sage's chances (`Careful.CustodyChance`), the mirror of
+  `Careful.CustodyThreat`, at half (`Careful.ConversionShare`), as the enemy moves first: once Black's Amazon has taken
+  Ragnar's Tafl King on 108, Ragnar's Swede on 84, which could step to 96 and hold it against the Swede on 120, makes
+  half the Amazon's worth a chance; without the Swede on 120, it does not. Nothing, unless a piece on the board takes
+  from afar.
 - **A lone Witness** (report aa43889f, game 499eaacf, Grand Legions large, action 100: "Either the pieces are too
   afraid of conversion or there is a problem with the algorithm. The Witness moving towards the center of the board is
   just begging for capture and nobody is paying any attention to it... but there is nobody near it to help with any
