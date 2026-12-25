@@ -266,6 +266,7 @@ infantry's die, stands with the infantry, and may be promoted at the far edge in
 | Bishop (Shogi) | Any distance diagonally | One colour (by its move) | → Dragon Horse in an enemy kingdom | 13 | — / — |
 | Bishop (Western) | Any distance diagonally | One colour (by its move) | — | 12 | — / — |
 | Swede (Tafl) | Any distance orthogonally; captures by custody, with a second piece | — | [Custody](#jumping-and-custody) | 7 | — / — |
+| Preacher | Any distance in any direction; never takes | — | [Conversion, one piece each way](#the-witnesss-kin) | 26 | — / — |
 
 Shogi has its own Rook and Bishop, *Stated* (the user, 2026-12-19, report 2e56492e: "If
 shogi should have a rook-like piece and a bishop-like piece, we need to create additional pieces for this because
@@ -313,6 +314,7 @@ lines from the first; the Guard's were tried in play and found worth nothing mor
 | Threeleaper | Leaps three squares orthogonally | One cell in nine (by its move) | 2 | — / — |
 | Elephant (Xiangqi) | Two squares diagonally | Move: the square between must be empty; Area: may not cross the river; one cell in eight (by its move) | 1 | 2 / 3 |
 | War Engine | Leaps two squares orthogonally | One cell in four (by its move) | 2 | — / — |
+| Pilgrim | Leaps 2+1; never takes, [converting one piece each way](#the-witnesss-kin) | — | 7 | — / — |
 
 ### Specialty / Artillery
 
@@ -321,6 +323,7 @@ lines from the first; the Guard's were tried in play and found worth nothing mor
 | Cannon (Xiangqi) | Any distance orthogonally | By hopping one piece, at any distance beyond | — | 10 | — / — |
 | Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally, and along a palace's lines | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 9 | 3 / — |
 | Grasshopper | Along any line, over the first piece met, to the cell just beyond | Same | Move: must hop, landing just beyond | 8 | 9 / — |
+| Herald | Any distance orthogonally | Never: it [converts one piece each way](#the-witnesss-kin) | — | 13 | — / — |
 
 ### Jumping and custody
 
@@ -729,6 +732,40 @@ Its value, by the sheet's columns:
   dealt as a strong piece of the infantry (the designer: "a core (or maybe strong) infantry piece"), as dearer than the
   core's 3 to 4.
 
+### The Witness's kin
+
+Three pieces added on 2026-12-25 at the designer's word (report bf4f745c): "at least one othello-piece for each class
+(e.g. heavy, artillary, cavalary). If/as they are not leaders, like the witness they should only be able to convert
+immediately adjacent pieces ... they should be priced as strong pieces; I leave the particulars of their movement and
+exact pricing to you." Each converts as the Witness does, one piece in each direction, never takes, and is
+Othello's, so Desdemona drafts and is dealt it; rows 63 to 65 of the sheet. Each moves as its class's strong piece
+does, its name, move and symbol *Proposed*:
+
+| Piece | Class | Moves as | Symbol | Letters |
+|---|---|---|---|---|
+| Preacher | Heavy | the Queen | the Witness's eye, with rays every way | Pc |
+| Pilgrim | Cavalry | the Knight | the eye, with the Knight's horseshoe | Pg |
+| Herald | Artillery | the Xiangqi Cannon, sliding orthogonally; taking nothing, it never hops | the eye, with a small cannon | He |
+
+Their values, by the sheet's columns:
+
+| Piece | Leader | Reach | Premium | Powers | Limits | Value |
+|---|---|---|---|---|---|---|
+| Preacher | 0 | 27 | 0 | +3 | −4 | 26 |
+| Pilgrim | 0 | 8 | 0 | +3 | −4 | 7 |
+| Herald | 0 | 14 | 0 | +3 | −4 | 13 |
+
+- **Reach:** the Queen's, the Knight's and the Rook's, as each moves.
+- **Powers and limits:** the Witness's, conversion +3 and never taking −4, unchanged by the move, as the Evangelist's
+  kin keep the Evangelist's. Only infantry has the far-edge premium.
+- So each costs a point less than the piece it moves as, which takes: the Preacher 26 against the Queen's 27, the
+  Pilgrim 7 against the Knight's 8. The Herald, 13, is dearer than the Xiangqi Cannon (10), which may take only by
+  hopping (−4), but less than the Rook (14), which slides as it does and takes.
+- All three are dealt as strong pieces (the designer: "priced as strong pieces", as the Witness was asked to be
+  "priced as a core (or maybe strong) infantry piece" and is dealt strong). The Preacher's 26 sits among the strong
+  heavies (21 to 27) and the Herald's 13 above the strong Xiangqi Cannon. The Pilgrim's 7 is the core cavalry's, below
+  the strong Zebra and Knight (8). It is dealt strong all the same, by the designer's word.
+
 ### Converting by the edge, converting leaders, and converting without moving
 
 Asked in #759 (the user's report 4cbdd80b: "Like Tafl and Checkers capturing pieces without moving, othello pieces
@@ -736,7 +773,8 @@ also needs to be able perform to perform conversions when a piece is against an 
 2026-12-24, and built that day (`Conversion`; the action `convert`). *Stated*, unless marked:
 
 - **Terms:** an *Othello leader* is any of Othello's converting leaders (the Evangelist and its kin); an *Othello
-  piece* is any of them or a Witness. A piece is *adjacent* to a line on any of the eight cells around one of its
+  piece* is any of them, a Witness, or one of [the Witness's kin](#the-witnesss-kin), each of which converts as a
+  Witness does. A piece is *adjacent* to a line on any of the eight cells around one of its
   pieces, not on the line. The *edge* closes a line where the cell beyond its far end is off the board, at a side or
   a corner.
 - **What it takes**, each line from an Othello piece, or from an Othello leader where the table says so:

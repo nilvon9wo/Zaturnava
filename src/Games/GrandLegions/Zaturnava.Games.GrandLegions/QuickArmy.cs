@@ -90,7 +90,8 @@ public static class QuickArmy
     /// the Draughts Man, at 5 dearer than the core infantry (the user, 2026-12-23: "If draughts man is 5, it should be
     /// stong ... to keep pricing and tiers consistent"); the Turkish Man, at 8 on the board, by its price (Proposed,
     /// till measured in play); and the Western Pawn, at 8 beside the Witness and the Turkish Man (the user, 2026-12-23:
-    /// "I would think they should both be strong").
+    /// "I would think they should both be strong"); and the Witness's kin, the Preacher, the Pilgrim and the Herald (the
+    /// user's report bf4f745c: "priced as strong pieces").
     /// </summary>
     /// <remarks>
     /// A class's pieces are dealt in five tiers (<see cref="DealingTier"/>; the user, 2026-12-20: "the most expensive
@@ -114,6 +115,7 @@ public static class QuickArmy
         GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight,
         GrandLegionsPieces.XiangqiCannon,
         GrandLegionsPieces.Witness,
+        GrandLegionsPieces.Preacher, GrandLegionsPieces.Pilgrim, GrandLegionsPieces.Herald,
     ];
 
     /// <summary>

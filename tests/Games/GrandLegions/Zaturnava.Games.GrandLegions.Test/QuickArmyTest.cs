@@ -628,7 +628,7 @@ public sealed class QuickArmyTest
 
         // Assert
         Assert.Equal(
-            "abbot|apostle|evangelist|missionary|prophet|witness",
+            "abbot|apostle|evangelist|herald|missionary|pilgrim|preacher|prophet|witness",
             string.Join('|', pieces.Select(piece => piece.Id.Value).Order(StringComparer.Ordinal))
         );
     }
