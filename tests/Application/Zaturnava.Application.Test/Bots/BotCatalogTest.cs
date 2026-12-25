@@ -50,8 +50,8 @@ public sealed class BotCatalogTest
     [Fact]
     public void Bots_WhenRated_SayTheGradeEachIsOfferedAtByItsRatingThere()
     {
-        // Arrange - at chess, the zebra the strongest, the aardvark 1500 below it and 500 above Random's mark; at go,
-        // the zebra alone
+        // Arrange - at chess, the zebra far above the hard mark, the aardvark 500 Elo above Random's; at go, the zebra
+        // alone, on the hard mark, 1000 Elo above Random's, five performance deviations in TrueSkill
         BotCatalog catalog = new(
             [new NamedBot("zebra"), new NamedBot("aardvark")],
             ImmutableDictionary<string, ImmutableDictionary<string, int>>.Empty
@@ -93,7 +93,7 @@ public sealed class BotCatalogTest
         // Act
         catalog.Rate("chess", ImmutableDictionary<string, int>.Empty.Add("aardvark", 3000));
 
-        // Assert - the zebra still hard, as the strongest whose rating is confirmed
+        // Assert - the zebra still hard, as its own rating alone says
         BotProfile aardvark = catalog.Bots[0];
         BotProfile zebra = catalog.Bots[1];
         Assert.Equal(
@@ -123,7 +123,7 @@ public sealed class BotCatalogTest
         // Act
         catalog.Drifted(ImmutableDictionary<string, ImmutableHashSet<string>>.Empty.Add("chess", ["zebra"]));
 
-        // Assert - the aardvark, the strongest confirmed at chess, sets its hard mark
+        // Assert - the aardvark hard by its own rating
         BotProfile aardvark = catalog.Bots[0];
         BotProfile zebra = catalog.Bots[1];
         Assert.Equal(

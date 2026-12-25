@@ -6,21 +6,21 @@ namespace Net.NowhereAtAll.Zaturnava.Engine.Test.Decisions;
 public sealed class BotGradingTest
 {
     [Fact]
-    public void Graded_WhenRated_GradesEachByRandomsMarkAndTheStrongestNeverByAnotherBotsGrade()
+    public void Graded_WhenRated_GradesEachByRandomsTwoMarksNeverByAnotherBot()
     {
-        // Arrange - Random's own mark; 600 above it; 601 above it; 201 below the strongest; 200 below it; the strongest
-        // (the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be tested as hard
-        // and rated as hard")
-        ImmutableDictionary<string, int> ratings = ImmutableDictionary<string, int>.Empty
-            .Add("random", 1000)
-            .Add("near-random", 1600)
-            .Add("past-random", 1601)
-            .Add("short-of-hard", 2399)
-            .Add("hard-enough", 2400)
-            .Add("strongest", 2600);
+        // Arrange - in performance deviations above Random's skill: Random's own; 3; a little more; a little short of 5;
+        // 5; far stronger (the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must
+        // be tested as hard and rated as hard")
+        ImmutableDictionary<string, double> skills = ImmutableDictionary<string, double>.Empty
+            .Add("random", 2)
+            .Add("near-random", 5)
+            .Add("past-random", 5.01)
+            .Add("short-of-hard", 6.99)
+            .Add("hard-enough", 7)
+            .Add("strongest", 10);
 
         // Act
-        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded(ratings);
+        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded(skills, random: 2);
 
         // Assert
         Assert.Equal(
@@ -39,35 +39,29 @@ public sealed class BotGradingTest
 
         // Act
         ImmutableDictionary<string, BotGrade> graded =
-            BotGrading.Graded(ImmutableDictionary<string, int>.Empty.Add("random", 1000).Add("weak", 1300));
+            BotGrading.Graded(ImmutableDictionary<string, double>.Empty.Add("random", 0).Add("weak", 1.5), random: 0);
 
         // Assert
         Assert.Equal((BotGrade.Easy, BotGrade.Easy), (graded["random"], graded["weak"]));
     }
 
-    [Theory]
-    [InlineData("oberon", "sage Hard|oberon Hard|tactician Hard")]
-    [InlineData("oberon,sage,tactician", "sage Medium|oberon Hard|tactician Medium")]
-    public void Graded_WhenARatingIsUnconfirmed_SetsTheHardMarkByTheConfirmedAloneIfAnyAre(
-        string unconfirmed,
-        string expected
-    )
+    [Fact]
+    public void Graded_WhenOneBotIsRatedFarAboveTheRest_LeavesTheOthersHard()
     {
-        // Arrange - Oberon, above Sage on a few games alone, moves no other bot's grade (the user, 2026-12-04, of
-        // ratings "speculative, subject to confirmation"); where none is confirmed, the strongest of all sets it
-        ImmutableDictionary<string, int> ratings = ImmutableDictionary<string, int>.Empty
-            .Add("sage", 2614)
-            .Add("oberon", 2900)
-            .Add("tactician", 2450);
+        // Arrange - the medium board's ratings of 2026-12-25 in part, in performance deviations above Random's: Sage at
+        // the top (2614 Elo), then strong bots more than 200 Elo below it, Oberon, Metis and Argus (the user,
+        // 2026-12-25: "Having Sage as an absolute bar for [hard] disqualifies multiple other very strong bots")
+        ImmutableDictionary<string, double> skills = ImmutableDictionary<string, double>.Empty
+            .Add("sage", 8.07)
+            .Add("oberon", 7.05)
+            .Add("metis", 6.435)
+            .Add("argus", 6.06);
 
         // Act
-        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded(ratings, [.. unconfirmed.Split(',')]);
+        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded(skills, random: 0);
 
         // Assert
-        Assert.Equal(
-            expected,
-            $"sage {graded["sage"]}|oberon {graded["oberon"]}|tactician {graded["tactician"]}"
-        );
+        Assert.All(graded.Values, grade => Assert.Equal(BotGrade.Hard, grade));
     }
 
     [Theory]
@@ -94,7 +88,7 @@ public sealed class BotGradingTest
     public void Graded_WhenNoneIsRated_GradesNone()
     {
         // Act
-        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded([]);
+        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded([], random: 0);
 
         // Assert
         Assert.Empty(graded);

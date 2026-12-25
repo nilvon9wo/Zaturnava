@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
+using Net.NowhereAtAll.Zaturnava.Application.Players;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 
@@ -41,7 +42,10 @@ public sealed class BotCatalog(
             );
             ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded = ratings.ToImmutableDictionary(
                 ruleset => ruleset.Key,
-                ruleset => BotGrading.Graded(ruleset.Value, unconfirmed[ruleset.Key])
+                ruleset => BotGrading.Graded(
+                    ruleset.Value.ToImmutableDictionary(rated => rated.Key, rated => SkillOf(rated.Value)),
+                    SkillOf(BotGrading.RandomRating)
+                )
             );
             return
             [
@@ -51,6 +55,13 @@ public sealed class BotCatalog(
             ];
         }
     }
+
+    /// <summary>
+    /// A bot's skill, as its grade is measured (<see cref="BotGrading"/>): its TrueSkill as TrueSkill ranks, from its
+    /// Elo, sure of it, in performance deviations.
+    /// </summary>
+    private static double SkillOf(int elo) =>
+        TrueSkill.FromElo(elo, TrueSkill.BotDeviation).Conservative / TrueSkill.Beta;
 
     /// <summary>
     /// Marks as unconfirmed, by ruleset, the bots whose play in games there has drifted too far from the ratings they
