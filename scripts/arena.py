@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """An arena: does a challenger bot do better than a baseline? Played through the BotRunner, as the tournaments are.
 
-The request is a JSON file, as queued for the overnight run (artifacts/overnight/queue/*.json):
+The request is a JSON file, as queued for the background run (artifacts/background/queue/*.json):
 
     {"bots": ["sage-trap-wary", "sage"], "ruleset": "grand-legions-medium", "games": 400, "maxSteps": 4000,
      "botAssembly": "self", "starts": "games.jsonl", "pieces": 8}

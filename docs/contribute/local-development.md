@@ -191,19 +191,23 @@ runner ([self-play](../bots/self-play.md#learning)):
 wsl -d Ubuntu -- bash scripts/wsl-athena.sh --rounds 6
 ```
 
-To leave the machine training and rating the bots unattended, double-click `train-while-idle.cmd` in the
-repository's root (or type `train-while-idle` in a terminal there). No switches are needed. It runs both in
-turn, at the lowest priority, for every ruleset, cycle after cycle, until stopped with Ctrl+C or by closing
-its window. Started again, it goes on where it stopped. Every line it prints is timestamped. It is the same
-as:
+To leave the machine playing arenas, training the bots and rating them in the background, double-click
+`run-in-background.cmd` in the repository's root (or type `run-in-background` in a terminal there). No
+switches are needed. It runs at the lowest priority, for every ruleset, cycle after cycle, until stopped with
+Ctrl+C or by closing its window. Started again, it goes on where it stopped. Every line it prints is
+timestamped. It is the same as:
 
 ```shell
-wsl -d Ubuntu -- nice -n 19 bash scripts/wsl-overnight.sh
+wsl -d Ubuntu -- nice -n 19 bash scripts/wsl-background.sh
 ```
 
-Each cycle runs, for each ruleset, rounds of Athena's learning and then an Elo tournament of every
-bot. Athena's networks are kept in `artifacts/overnight/athena/<ruleset>/`, so each run carries on
-from the last. Each tournament's ratings go to `artifacts/overnight/<started>/<ruleset>-<cycle>.json`.
+Each cycle runs, for each ruleset, the arenas queued in `artifacts/background/queue/`, rounds of Athena's
+learning, a round of tuning Sage's weights (`scripts/sage-rounds.py`), and then an Elo tournament of every
+bot. Athena's networks are kept in `artifacts/background/athena/<ruleset>/` and Sage's weights in
+`artifacts/background/sage/<ruleset>/`, so each run carries on from the last. Each tournament's ratings go
+to `artifacts/background/<started>/<ruleset>-<cycle>.json`. Sage's tuned weights are shipped into
+`src/Bots/Zaturnava.Bots/Weights/` only when they beat those shipped clearly, over 400 games. Whether it is
+running, and what it is doing, is told by `wsl -d Ubuntu -- bash scripts/wsl-background-status.sh`.
 
 Options:
 
@@ -215,7 +219,7 @@ Options:
 | `--games N` | games per round, and per pairing in the tournament | 100 |
 | `--continue [DIR]` | go on in an earlier run's folder (the latest, if none is named), from the cycle it stopped in: a ruleset already rated is skipped, and one whose tournament had begun goes straight on with it, without Athena's rounds again | the latest run's folder, if any |
 | `--fresh` | start a new run's folder, rather than go on with the latest | off |
-| `--no-ship` | keep everything in `artifacts/`; otherwise it holds the shipped bots at their ratings, and ships what each tournament measures of the others into `src/Bots/Zaturnava.Bots/Ratings/`, each measurement kept in `docs/bots/rating-history.jsonl`, for the next commit | shipped |
+| `--no-ship` | keep everything in `artifacts/`; otherwise it holds the shipped bots at their ratings, and ships what each tournament measures of the others into `src/Bots/Zaturnava.Bots/Ratings/`, each measurement kept in `docs/bots/rating-history.jsonl`, and Athena's networks and Sage's weights that beat those shipped, for the next commit | shipped |
 
 A failed stage is reported, and the run goes on. Each tournament keeps every pairing's result as it
 ends, in `<ruleset>-<cycle>.json.pairs.json`, and prints it (`12/150 sage vs midas: ...`); with

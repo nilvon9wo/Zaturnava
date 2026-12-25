@@ -25,6 +25,18 @@ only in part, what is left is in the backlog, and its history here. The playtest
 - **Bots not offered as they should be** (reports 55ae23ef and 5db270b7, the lobby's warnings). The bots listed are
   those pinned in `GameApiTest.GradesNotYetBorneOut`, whose ratings do not yet bear out the grade they were built for.
   This is known and tracked in *Bots rated below their built grade*; each comes off the list as its bot is fixed.
+- **The background run, and training the other AI** (the user: rename the "overnight" script, "a perpetual
+  background process which should be both holding tournaments and training AI (or at least Athena... I think there
+  is still an important gap for training the other AI"; then "I'll take all your suggestions, including renaming the
+  folder, adding the step, and tuned weights that are self shipping"). *Stated*, built: `run-in-background.cmd` runs
+  `scripts/wsl-background.sh` (were `train-while-idle.cmd` and `scripts/wsl-overnight.sh`), its status told by
+  `scripts/wsl-background-status.sh`, its folder `artifacts/background` (moved from `artifacts/overnight` on its
+  first start, nothing lost). The gap: Athena's networks shipped by themselves, but Sage's weights, which Sage,
+  Tactician, Metis, every family bot, and Athena and Pythia wherever they have no network play by, were last tuned by
+  hand on 2026-12-03, and Grand Legions large had none. Each cycle now tunes them too, after Athena's rounds
+  (`scripts/sage-rounds.py`): a pass of `--train` from the weights shipped, then the tuned weights weighed against
+  the shipped ones over 400 games (the runner's new `--weigh`), and shipped into `src/Bots/Zaturnava.Bots/Weights`
+  only if they win clearly (by more than twice the square root of the games won or lost, as a nudge is kept).
 
 - **An Othello piece's field promotion** (the user: "The field promotion for an othello-piece who spends long enough
   on the throne should be to an Evangelist instead of a General"; and "the new othello-pieces which you are creating

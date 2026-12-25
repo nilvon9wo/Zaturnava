@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Train and rate the bots while no one is working, under Linux, from Windows through WSL, in this checkout itself.
-# The simplest way: double-click train-while-idle.cmd in the repository's root (or run it from a terminal). It runs
+# The perpetual background run: plays the arenas queued, trains the AI and rates the bots, at the lowest priority,
+# under Linux, from Windows through WSL, in this checkout itself (named so on 2026-12-25, the user: it is "a perpetual
+# background process which should be both holding tournaments and training AI"; it was wsl-overnight.sh, started by
+# train-while-idle.cmd, kept in artifacts/overnight, which it moves to artifacts/background on its first start).
+# The simplest way: double-click run-in-background.cmd in the repository's root (or run it from a terminal). It runs
 #
-#     wsl -d Ubuntu -- nice -n 19 bash scripts/wsl-overnight.sh
+#     wsl -d Ubuntu -- nice -n 19 bash scripts/wsl-background.sh
 #
 # with no switches at all. Stop it any time with Ctrl+C (or by closing its window); started again, it goes on where
 # it stopped. At the lowest priority, so that it yields to anything else the computer is doing.
 #
 # Options, none needed:
-#     [--fresh] [--cycles N] [--rulesets a,b] [--rounds N] [--games N] [--continue [artifacts/overnight/<started>]]
+#     [--fresh] [--cycles N] [--rulesets a,b] [--rounds N] [--games N] [--continue [artifacts/background/<started>]]
 #     [--no-ship]
 #
-# By default, it goes on with the latest run in artifacts/overnight (as --continue does), if there is one; with
+# By default, it goes on with the latest run in artifacts/background (as --continue does), if there is one; with
 # --fresh, it starts a new one. Going on, it writes into that run's folder, numbered on from the cycle it stopped
 # in: a ruleset whose tournament that cycle had finished is done; one whose tournament had begun goes on with it,
 # without Athena's rounds again, from the pairs of bots it had finished (M2) and the games it had played of the
@@ -20,19 +23,24 @@
 # Each tournament holds the bots already shipped at their shipped ratings and ships what it measures of the others
 # (scripts/rate-bots.py --hold-shipped --ship, M4): into src/Bots/Zaturnava.Bots/Ratings/<ruleset>.json, each
 # measurement kept in docs/bots/rating-history.jsonl, for whoever commits them next; that commit, deployed, is how
-# they reach the live site. Athena's networks, learned in artifacts/overnight/athena/<ruleset>/, are shipped the
+# they reach the live site. Athena's networks, learned in artifacts/background/athena/<ruleset>/, are shipped the
 # same way, into src/Bots/Zaturnava.Bots/Networks, once one meets the bar against Sage over 400 games and beats the
 # one shipped before (scripts/athena-rounds.py --ship); the bot runner is then rebuilt, so that the tournament rates
-# her by it. With --no-ship, nothing leaves artifacts/.
+# her by it. Sage's weights, tuned in artifacts/background/sage/<ruleset>/, are shipped into
+# src/Bots/Zaturnava.Bots/Weights once the tuned weights beat those shipped clearly (scripts/sage-rounds.py --ship),
+# and the runner rebuilt the same way. With --no-ship, nothing leaves artifacts/.
 #
 # Each cycle, for each ruleset in turn: rounds of Athena's learning (scripts/athena-rounds.py, kept in
-# artifacts/overnight/athena/<ruleset>/, so that each run goes on from the last), then an Elo tournament of every
-# bot (scripts/rate-bots.py), its ratings written to artifacts/overnight/<started>/<ruleset>-<cycle>.json. It goes on
+# artifacts/background/athena/<ruleset>/, so that each run goes on from the last), then a round of tuning Sage's
+# weights, which Sage, Tactician, Metis, every family bot, and Athena and Pythia wherever they have no network play by
+# (scripts/sage-rounds.py; the user, 2026-12-25: "there is still an important gap for training the other AI"), then
+# an Elo tournament of every
+# bot (scripts/rate-bots.py), its ratings written to artifacts/background/<started>/<ruleset>-<cycle>.json. It goes on
 # for --cycles cycles (0, the default: until stopped). Every line it prints says when; the tournaments and rounds
 # report as they go, so a long silence means it is stuck.
 #
 # It can be steered from elsewhere, from another terminal or by Claude, through the control file
-# artifacts/overnight/control, read every few seconds while a step runs and before each starts:
+# artifacts/background/control, read every few seconds while a step runs and before each starts:
 #     pause      stop the step going (as Ctrl+C would) and wait; it goes on where it stopped once the file says run
 #     restart    stop the step going and start this script again, read anew from disk, with the same options: it
 #                rebuilds the bot runner from the code checked out now and goes on where it stopped
@@ -49,7 +57,7 @@
 # the file can change under it), change it, then restart.
 #
 # Arenas come first (the user, 2026-12-12: "prioritizing the order in which tournaments run"): each request in
-# artifacts/overnight/queue/*.json, as scripts/arena.py takes one (400 paired games by
+# artifacts/background/queue/*.json, as scripts/arena.py takes one (400 paired games by
 # default; "starts" for scenarios), is played before the next step of the cycle, in the order of the files' names (so 10-a.json before
 # 20-b.json), through the test runner's Release build, from the code checked out now. Played, the request and its
 # results move to queue/done/<name>.json and <name>.results.json; one that left no results, to queue/failed/. One
@@ -73,7 +81,13 @@ args=("$@")
 
 say() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
-control="artifacts/overnight/control"
+# Its folder was artifacts/overnight until 2026-12-25: moved whole, the first time, so that the run goes on there
+# (its runs, Athena's rounds, the arenas queued and done, the control file); nothing in it is lost.
+if [ -d artifacts/overnight ] && [ ! -e artifacts/background ]; then
+    mv artifacts/overnight artifacts/background && say "moved artifacts/overnight to artifacts/background"
+fi
+
+control="artifacts/background/control"
 wanted() { [ -e "$control" ] && tr -d '[:space:]' < "$control"; }
 
 # The step going, run in a process group of its own (watched), so that it can be stopped whole; 0 if none.
@@ -149,7 +163,7 @@ watched() {
 }
 
 # Marks when the code was last built from, to see when it changes after.
-stamp="artifacts/overnight/.built"
+stamp="artifacts/background/.built"
 
 # The first file under src/ changed since the bot runner was built (none if it is up to date), leaving out the ratings
 # this run ships itself and any build output.
@@ -178,7 +192,7 @@ obey() {
         restart)
             say "restarting: rebuilding the bot runner from the code checked out now"
             echo run > "$control"
-            exec bash scripts/wsl-overnight.sh "${args[@]}"
+            exec bash scripts/wsl-background.sh "${args[@]}"
             ;;
         stop)
             say "stopped by the control file; started again, it goes on where it stopped"
@@ -194,7 +208,7 @@ obey() {
 
 # Plays the arenas queued, first to last by name, each after obeying the control file; stops at one the control file
 # interrupts, which stays queued (interrupted is then 1).
-queue="artifacts/overnight/queue"
+queue="artifacts/background/queue"
 play_queue() {
     local request name aside
     interrupted=0
@@ -272,7 +286,7 @@ done
 
 if [ -z "$out" ] && [ "$fresh" -eq 0 ]; then
     # the latest run's (its folders are named by when they started, so sort by name), if any
-    out="$(find artifacts/overnight -mindepth 1 -maxdepth 1 -type d -name '2*' 2>/dev/null | sort | tail -n 1)"
+    out="$(find artifacts/background -mindepth 1 -maxdepth 1 -type d -name '2*' 2>/dev/null | sort | tail -n 1)"
     [ -n "$out" ] && say "going on with $out (--fresh starts a new run)"
 fi
 
@@ -293,7 +307,7 @@ await_change() {
 # Builds the bot runner, again and again as the code changes, until it builds.
 build() {
     while true; do
-        mkdir -p artifacts/overnight
+        mkdir -p artifacts/background
         touch "$stamp"
         say "building the bot runner (Release)"
         dotnet build src/Bots/Zaturnava.BotRunner -c Release -p:UseArtifactsOutput=true \
@@ -308,7 +322,7 @@ build
 runner=artifacts/wsl-release/bin/Zaturnava.BotRunner/release/Net.NowhereAtAll.Zaturnava.BotRunner
 cycle=1
 if [ -z "$out" ]; then
-    out="artifacts/overnight/$(date +%Y%m%d-%H%M)"
+    out="artifacts/background/$(date +%Y%m%d-%H%M)"
     say "starting a new run in $out"
 else
     # on from the last cycle any tournament had begun: its kept pairs, if it stopped mid-way, are played no more
@@ -341,20 +355,36 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
             if [ -e "$rated.pairs.json" ] || [ -e "$rated.games" ]; then
                 say "cycle $cycle, $ruleset: going on with its tournament"
             else
-                say "cycle $cycle, $ruleset: Athena learns ($rounds rounds of $games games)"
-                # she learns from the ruleset's tournament games kept so far too, a sample of them, beside her own
-                # (the user, 2026-12-12: "data can be collected during testing and tournaments to feed the AI")
-                if watched python3 -u scripts/athena-rounds.py "$runner" --ruleset "$ruleset" --rounds "$rounds" \
-                    --games "$games" --folder "artifacts/overnight/athena/$ruleset" ${ship[@]:+--ship} \
-                    --seed "artifacts/overnight/*/$ruleset-*.json.games/*/*.jsonl" --seed-games 5000; then
-                    [ "$interrupted" -eq 0 ] && succeeded=1
-                else
-                    say "ERROR: Athena's rounds failed; going on"
+                # each of the cycle's learning steps marked done ($rated.learned, $rated.tuned) as it ends, so that one
+                # the control file stops later is not played again before it
+                if [ ! -e "$rated.learned" ]; then
+                    say "cycle $cycle, $ruleset: Athena learns ($rounds rounds of $games games)"
+                    # she learns from the ruleset's tournament games kept so far too, a sample of them, beside her own
+                    # (the user, 2026-12-12: "data can be collected during testing and tournaments to feed the AI")
+                    if watched python3 -u scripts/athena-rounds.py "$runner" --ruleset "$ruleset" --rounds "$rounds" \
+                        --games "$games" --folder "artifacts/background/athena/$ruleset" ${ship[@]:+--ship} \
+                        --seed "artifacts/background/*/$ruleset-*.json.games/*/*.jsonl" --seed-games 5000; then
+                        [ "$interrupted" -eq 0 ] && succeeded=1
+                    else
+                        say "ERROR: Athena's rounds failed; going on"
+                    fi
+                    [ "$interrupted" -eq 1 ] && continue
+                    touch "$rated.learned"
                 fi
-                [ "$interrupted" -eq 1 ] && continue
-                # a network shipped: the runner rebuilt with it, for the tournament to rate her by it
-                if [ -e artifacts/overnight/rebuild ]; then
-                    rm -f artifacts/overnight/rebuild
+                if [ ! -e "$rated.tuned" ]; then
+                    say "cycle $cycle, $ruleset: Sage's weights tuned, and weighed against those shipped"
+                    if watched python3 -u scripts/sage-rounds.py "$runner" --ruleset "$ruleset" \
+                        --folder "artifacts/background/sage/$ruleset" ${ship[@]:+--ship}; then
+                        [ "$interrupted" -eq 0 ] && succeeded=1
+                    else
+                        say "ERROR: the tuning of Sage's weights failed; going on"
+                    fi
+                    [ "$interrupted" -eq 1 ] && continue
+                    touch "$rated.tuned"
+                fi
+                # a network or weights shipped: the runner rebuilt with them, for the tournament to rate by them
+                if [ -e artifacts/background/rebuild ]; then
+                    rm -f artifacts/background/rebuild
                     build
                 fi
             fi

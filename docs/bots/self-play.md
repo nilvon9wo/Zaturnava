@@ -224,3 +224,11 @@ round's network, games and result go to `artifacts/athena/` (`rounds.jsonl`; the
 ```shell
 wsl -d Ubuntu -- bash scripts/wsl-athena.sh --rounds 6 --seed sage.jsonl,more.jsonl
 ```
+
+Sage's weights are tuned with `--train` (the number of passes over every weight): each weight in turn is
+nudged up, or else down, and the nudge kept only when Sage with it beats Sage without it clearly, over
+`--games` games a side. `--weigh`, a file of weights, then plays Sage by them against Sage by the weights
+shipped for the ruleset, over `--games` games a side, and writes `{"won": ..., "lost": ...}`, the
+file's. `scripts/sage-rounds.py` does both, and with `--ship` puts weights that win clearly into
+`src/Bots/Zaturnava.Bots/Weights/`; the [background run](../contribute/local-development.md) does so every
+cycle.

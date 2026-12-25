@@ -32,7 +32,7 @@ public sealed class BotRatingsTest
     {
         // Arrange - her medium and large ratings, shipped 2026-11-05 before she had networks, were Sage's play under
         // her name (the user, 2026-12-06: "why is she rated for all sizes if she only plays the small size?")
-        // (a network shipped by the overnight run is rated only once its tournament has played it)
+        // (a network shipped by the background run is rated only once its tournament has played it)
         ImmutableHashSet<string> networks = [.. ValueNetworks.Learned.Keys];
 
         // Act
