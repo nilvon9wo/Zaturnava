@@ -382,10 +382,8 @@ resharper_not_accessed_positional_property_global_highlighting = none
 generated_code = true
 
 # Local probes (tests/**/Probes/, ignored by git, scripts/delete-probe.py): throwaway
-# tests, never committed, kept in their project's namespace wherever they sit, and
-# held to no analyzer's style.
+# tests, never committed, kept in their project's namespace wherever they sit.
 [tests/**/Probes/*.cs]
-generated_code = true
 dotnet_style_namespace_match_folder = false
 dotnet_diagnostic.IDE0130.severity = none
 
