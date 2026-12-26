@@ -154,6 +154,18 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// </summary>
     public bool SavesFromConversion { get; init; }
 
+    /// <summary>
+    /// How much each cell the team controls counts, net of those its enemies control (<see cref="Appraisal.Control"/>):
+    /// a cell a side attacks where its cheapest attacker is no dearer than the other side's, so that the other side
+    /// may not safely go there. So bringing a piece into play, out of the army behind it, counts, and tucking a heavy
+    /// away behind its own does not (the user, 2026-12-26: "it is worth making movements so that pieces have greater
+    /// mobility and visibility, not just so they might make attacks based on where pieces now are, but to control
+    /// where enemy pieces may go, or at least may safely go, and thereby constrain the outcome of the game"; and "You
+    /// should prioritize developing moves and area control since that seems very sorely to be missing"; reports
+    /// aff40b96 and c462e3ed). None, unless set.
+    /// </summary>
+    public double Controls { get; init; }
+
     /// <summary>As the bots have hunted since the endgame came (2026-11-25): the enemy's leaders alone.</summary>
     public static Hunting OfLeaders { get; } = new(Leaders: 1, Heavies: 0, AlliedThrones: false);
 

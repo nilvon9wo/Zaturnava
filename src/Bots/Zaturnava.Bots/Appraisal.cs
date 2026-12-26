@@ -131,6 +131,38 @@ internal static class Appraisal
     }
 
     /// <summary>
+    /// How many cells each side controls (<see cref="Hunting.Controls"/>): a cell is the team's if it attacks it with
+    /// a piece no dearer than the cheapest of its enemies' attacking it, if any do, so that no enemy piece may safely
+    /// go there; the bot's own, if one of its own pieces is among the cheapest; its allies', else. A cell is its
+    /// enemies' alike. A cell both sides attack with pieces alike in worth is both sides': neither may go there freely.
+    /// </summary>
+    internal static Sided Control(DecisionRequest request, ILookup<CellId, Attack> ours, ILookup<CellId, Attack> theirs)
+    {
+        int own = 0;
+        int ally = 0;
+        foreach (IGrouping<CellId, Attack> cell in ours)
+        {
+            int cheapest = cell.Min(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind));
+            if (theirs[cell.Key].All(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind) >= cheapest))
+            {
+                bool isOwn = cell.Any(attack =>
+                    attack.Attacker.Owner == request.Seat
+                    && request.Rules.KeepingWorthOf(attack.Attacker.Kind) == cheapest
+                );
+                own += isOwn ? 1 : 0;
+                ally += isOwn ? 0 : 1;
+            }
+        }
+
+        int enemy = theirs.Count(cell =>
+        {
+            int cheapest = cell.Min(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind));
+            return ours[cell.Key].All(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind) >= cheapest);
+        });
+        return new Sided(own, ally, enemy);
+    }
+
+    /// <summary>
     /// The most the team could gain by promoting a piece before its enemies move again: the enemy's
     /// <see cref="Careful.PromotionThreat"/>, seen from an enemy's seat, the enemies' attacks
     /// (<paramref name="theirs"/>) guarding against it; nothing, with no enemy. So taking the enemy piece that blocks
@@ -191,6 +223,7 @@ internal static class Appraisal
                     + Careful.CustodyChance(request, state, ours)
                     + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)))
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
+            + (weights.Hunting.Controls > 0 ? weights.Hunting.Controls * Control(request, ours, theirs).Net : 0)
             - (weights.Hunting.Converges > 0 ? weights.Hunting.Converges * Careful.ConverterSteps(request, state) : 0)
             + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)
             + Measured(request, state, weights)

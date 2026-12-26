@@ -18,10 +18,12 @@ public sealed class BotAssemblyTest
         Assert.Equal(
             [
                 "athena-board", "athena-freeing", "athena-lenient", "athena-steady", "athena-striking",
-                "athena-untimed", "desdemona-converging", "desdemona-luring", "metis-armed", PlainOwnBot.BotId,
+                "athena-untimed", "desdemona-converging", "desdemona-luring", "metis-armed", "metis-controlling",
+                PlainOwnBot.BotId,
                 "pythia-escape-wary", "pythia-freeing", "pythia-striking", "pythia-throne-guard",
                 "pythia-untimed",
-                "sage-closing", "sage-commanding", "sage-double-points", "sage-forestalling", "sage-gambling",
+                "sage-closing", "sage-commanding", "sage-controlling", "sage-double-points", "sage-forestalling",
+                "sage-gambling",
                 "sage-guarding",
                 "sage-half-points", "sage-hunting", "sage-manpower", "sage-mercenaries", "sage-promoting",
                 "sage-prudent",
@@ -29,7 +31,7 @@ public sealed class BotAssemblyTest
                 "sage-restless", "sage-saving-surely", "sage-seizing",
                 "sage-throne-guard",
                 "sage-trap-wary", "sage-trap-wise", "sage-trapping", "sage-usurping", "sage-wary",
-                SeededOwnBot.BotId, "tactician-closing",
+                SeededOwnBot.BotId, "tactician-closing", "tactician-controlling",
                 "tactician-cornering", "tactician-forestalling", "tactician-gambling", "tactician-guarding",
                 "tactician-hunting", "tactician-planning",
                 "tactician-promoting", "tactician-saving-from-conversion",

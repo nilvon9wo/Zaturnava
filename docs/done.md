@@ -8,6 +8,21 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-26
 
+- **Desdemona's converters draw nearer** (the user's reports 32b59836 and f939cd61, "Desdemona still never moves.
+  Does she even know she can move the pieces she converted?"). Replayed f939cd61 (game f6faa162): she did move what
+  she converted (22 of her 57 moves, 18 by converted Rooks), but her Witnesses went back and forth and, late, she
+  passed; a converter's quiet move scored as standing still. *Proposed*, shipped: `Hunting.Converges` in Desdemona
+  (`FamilyBot.ConvergeStep`, one a step), on arena 116 (medium, 200 games: 73%, 95% from 66.5% to 78.7%, against
+  her as she was); the large arena was dropped, its games too slow to finish.
+- **Area control** (the user: "prioritize developing moves and area control since that seems very sorely to be
+  missing"; reports aff40b96 and c462e3ed). Found: on the large board nothing weighed reach; mobility weighs none
+  everywhere in Grand Legions. *Proposed*, built: `Hunting.Controls` (`Appraisal.Control`), pinned on both reports,
+  behind challengers `sage-controlling`, `tactician-controlling` and `metis-controlling`; the rest in the backlog's
+  "Area control".
+- **Not a bug: Red's Pawn and the Amazon** (report c7bbbc58: "Why did red use a pawn to block the green amazon
+  instead of just using a different pawn to take the green amazon?"). Red, Musashi, plays Shogi Pawns, which take
+  only straight ahead; none attacked the Amazon. The user: "Your right. My mistake."
+
 - **The piece a seat saves, saved for certain** (from the backlog's "Sage's King flees rather than take a free
   piece", report 8d8fc4f7: Naresuan fled with its King rather than take Green's Dragon Horse beside it). *Proposed*,
   built: `Hunting.SavesSurely`, under which the one piece a seat moves first to save counts as saved for certain, as

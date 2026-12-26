@@ -22,11 +22,6 @@ public sealed class FamilyBot : IBotPlaying
     private readonly SageBot _sage;
     private readonly string _family;
 
-    private FamilyBot(BotProfile profile, string family, Random random)
-        : this(profile, family, new SageBot(random))
-    {
-    }
-
     private FamilyBot(BotProfile profile, string family, SageBot sage)
     {
         this.Profile = profile;
@@ -61,10 +56,35 @@ public sealed class FamilyBot : IBotPlaying
                     Grade = BotGrade.Hard,
                 },
                 family.Family,
-                random
+                SageOf(family.Family, random)
             )
         ),
     ];
+
+    /// <summary>
+    /// What each step her converters and their partners need to hold an enemy between them counts against Desdemona
+    /// (<see cref="Hunting.Converges"/>): one (Proposed). Shipped 2026-12-26, as `desdemona-converging` won 73% of 200
+    /// games against her at Grand Legions medium (95% from 66.5% to 78.7%) and her converters no longer stand still
+    /// (the user's reports 32b59836, "Why are yellow and green both staying out of the game?", and f939cd61,
+    /// "Desdemona still never moves").
+    /// </summary>
+    internal const double ConvergeStep = 1;
+
+    /// <summary>
+    /// How the family's bot weighs a position: as Sage does; the Othello-inspired family's converters drawing nearer,
+    /// with help, to what they could convert (<see cref="ConvergeStep"/>).
+    /// </summary>
+    private static SageBot SageOf(string family, Random random) =>
+        family == "Othello"
+            ? new SageBot(
+                random,
+                Converging(SageWeights.Default),
+                SageWeights.Learned.ToImmutableDictionary(weights => weights.Key, weights => Converging(weights.Value))
+            )
+            : new SageBot(random);
+
+    private static SageWeights Converging(SageWeights weights) =>
+        weights with { Hunting = weights.Hunting with { Converges = ConvergeStep } };
 
     /// <summary>
     /// The family, for people: Othello's pieces are only inspired by Othello, which has no such pieces (the user,
