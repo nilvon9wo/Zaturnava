@@ -226,6 +226,27 @@ public sealed class ConvergingDesdemona(Random random) : Challenger(
 }
 
 /// <summary>
+/// Desdemona converging (<see cref="ConvergingDesdemona"/>), and counting a piece of her team whose taker her
+/// converters could convert as guarded (<see cref="Hunting.Lures"/>; the user, 2026-12-26: "bots should consider
+/// sacrificing some of these as bate so that they can use other pieces to perform the conversions").
+/// </summary>
+public sealed class LuringDesdemona(Random random) : Challenger(
+    FamilyBot.All(random).Single(bot => bot.Profile.Id == "desdemona").PlayingAs(
+        new SageBot(
+            random,
+            Luring(SageWeights.Default),
+            SageWeights.Learned.ToImmutableDictionary(weights => weights.Key, weights => Luring(weights.Value))
+        )
+    ),
+    "desdemona-luring",
+    "drawing her converters nearer and offering bait to convert its taker"
+)
+{
+    private static SageWeights Luring(SageWeights weights) =>
+        weights with { Hunting = weights.Hunting with { Converges = 1, Lures = true } };
+}
+
+/// <summary>
 /// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
 /// that deliberately set traps rather than just luck into them").
 /// </summary>

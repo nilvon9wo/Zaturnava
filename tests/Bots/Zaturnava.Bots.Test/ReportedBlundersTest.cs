@@ -1129,6 +1129,57 @@ public sealed class ReportedBlundersTest
         Assert.Equal((true, alone), (together < alone, apart));
     }
 
+    [Theory]
+    [InlineData(true, "green", 0)]
+    [InlineData(false, "green", 1)]
+    [InlineData(true, "black", 1)]
+    public void Exposure_WhenTheTakerOfBaitWouldBeConverted_CountsTheBaitGuardedOnlyIfLuring(
+        bool lures,
+        string closer,
+        int exposure
+    )
+    {
+        // Arrange - game 499eaacf's seats on a board otherwise empty: Desdemona's Witness, her Pawn beside it, an empty
+        // cell, and a second Witness, hers or her ally's, which could step in to close the line; Yellow's Rook three
+        // cells off, attacking the Pawn. Witnesses take nothing, so nothing takes back; but the Rook, taking, stands
+        // between Witnesses (the user, 2026-12-26: "bots should consider sacrificing some of these as bate so that
+        // they can use other pieces to perform the conversions"; and "conversion should not work between 2
+        // color-mismatched pieces even if they are allies")
+        (IRulesApplying rules, GameState before) = Replayed("499eaacf.json", Green, 78, 89);
+        CellId witness = new(89);
+        CellId pawn = rules.Topology.Step(witness, new Direction(1, 0))!.Value;
+        CellId gap = rules.Topology.Step(pawn, new Direction(1, 0))!.Value;
+        CellId partner = rules.Topology.Step(gap, new Direction(1, 0))!.Value;
+        CellId rook = Enumerable.Range(0, 3)
+            .Aggregate(pawn, (cell, _) => rules.Topology.Step(cell, new Direction(0, 1))!.Value);
+        GameState state = before with
+        {
+            Position = new Position(
+                ImmutableDictionary<CellId, Piece>.Empty
+                    .Add(witness, new Piece(new PieceId(991), GrandLegionsPieces.Witness, Green))
+                    .Add(pawn, new Piece(new PieceId(992), GrandLegionsPieces.WesternPawn, Green))
+                    .Add(
+                        partner,
+                        new Piece(new PieceId(993), GrandLegionsPieces.Witness, closer == "green" ? Green : new(0))
+                    )
+                    .Add(rook, new Piece(new PieceId(994), GrandLegionsPieces.Rook, Yellow))
+            ),
+        };
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+
+        // Act
+        int counted = Careful.Exposure(
+            request,
+            state,
+            Careful.AttacksBy(request, state, isAllied: false),
+            Careful.AttacksBy(request, state, isAllied: true),
+            lures: lures
+        );
+
+        // Assert
+        Assert.Equal(exposure * rules.KeepingWorthOf(GrandLegionsPieces.WesternPawn), counted);
+    }
+
     /// <summary>The steps Green's converters and their partners need to hold an enemy piece between them.</summary>
     private static int StepsOf(IRulesApplying rules, GameState state) =>
         Careful.ConverterSteps(new DecisionRequest(rules, state, Green, rules.LegalActions(state)), state);

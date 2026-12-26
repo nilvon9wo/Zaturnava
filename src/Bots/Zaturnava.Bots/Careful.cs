@@ -108,7 +108,8 @@ internal static class Careful
     /// the team's (<paramref name="guards"/>) counted already; a piece the team may strike first for, as likely as
     /// the strike is to fail, if <paramref name="forestalls"/> (<see cref="Hunting.Forestalls"/>); a mercenary of the
     /// team as lost beyond its worth by what hiring it would gain its taker, if <paramref name="turncoats"/>
-    /// (<see cref="Hunting.Mercenaries"/>).
+    /// (<see cref="Hunting.Mercenaries"/>); and a piece a converter of the team could win back by converting its
+    /// taker as guarded by that converter too, if <paramref name="lures"/> (<see cref="Hunting.Lures"/>).
     /// </summary>
     internal static int Exposure(
         DecisionRequest request,
@@ -116,9 +117,13 @@ internal static class Careful
         ILookup<CellId, Attack> threats,
         ILookup<CellId, Attack> guards,
         bool forestalls = false,
-        bool turncoats = false
+        bool turncoats = false,
+        bool lures = false
     )
     {
+        bool baits = lures && after.Position.Occupants.Any(occupant =>
+            after.Teams.AreAllied(occupant.Value.Owner, request.Seat) && request.Rules.IsConverter(occupant.Value.Kind)
+        );
         ImmutableDictionary<SeatId, int> seatTurns = TurnsOf(request, after);
         ImmutableDictionary<SeatId, int> turns = ArmyTurnsFrom(request, after, seatTurns);
         ImmutableList<Loss> losses =
@@ -127,7 +132,7 @@ internal static class Careful
                 .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
                 .GroupBy(occupant => occupant.Value.Owner)
                 .SelectMany(pieces =>
-                    LossesOfSeat(request, after, turns, pieces, threats, guards, forestalls, turncoats)
+                    LossesOfSeat(request, after, turns, pieces, threats, guards, forestalls, turncoats, baits)
                         .Select(loss => (Saver: SaverOf(request, after, pieces.Key, seatTurns), Loss: loss))
                 )
                 .GroupBy(loss => loss.Saver, loss => loss.Loss)
@@ -401,7 +406,9 @@ internal static class Careful
     /// the strike is to fail, its dice not letting it (<see cref="ForestallingOf"/>;
     /// the user's report b253f67c, 2026-12-13, #674: Yellow's Cannon, moved on Red's turn to attack Green's King, the
     /// user, moving before Yellow, able to take it). If <paramref name="turncoats"/>, a mercenary counts its worth and
-    /// what hiring it would gain an enemy that took it (<see cref="Turncoats.RiskOf"/>).
+    /// what hiring it would gain an enemy that took it (<see cref="Turncoats.RiskOf"/>). If <paramref name="baits"/>, a
+    /// converter of the team that could convert the taker where it lands takes back first, for nothing
+    /// (<see cref="ConvertingRetakers"/>).
     /// </summary>
     private static IEnumerable<SavableLoss> LossesOfSeat(
         DecisionRequest request,
@@ -411,16 +418,20 @@ internal static class Careful
         ILookup<CellId, Attack> threats,
         ILookup<CellId, Attack> guards,
         bool forestalls,
-        bool turncoats
+        bool turncoats,
+        bool baits
     )
     {
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
         return pieces.Select(occupant =>
             {
+                ImmutableList<Attack> seen = [.. threats[occupant.Key]];
                 ImmutableList<Retaker> retakers = IsSeatedOnAnEnemysThrone(request, after, occupant)
                     ? []
-                    : RetakersOf(request, guards[occupant.Key]);
-                ImmutableList<Attack> seen = [.. threats[occupant.Key]];
+                    : [
+                        .. baits && !seen.IsEmpty ? ConvertingRetakers(request, after, occupant.Key, seen) : [],
+                        .. RetakersOf(request, guards[occupant.Key]),
+                    ];
                 double unforestalled = forestalls
                     ? 1 - ForestallingOf(
                         seen,
@@ -624,7 +635,7 @@ internal static class Careful
     /// A piece of the bot's team that could take back on a cell: what it is worth keeping, and how likely it is to be
     /// let move when it must (<see cref="ChanceOf"/>).
     /// </summary>
-    private sealed record Retaker(int Worth, double Chance);
+    internal sealed record Retaker(int Worth, double Chance);
 
     /// <summary>
     /// The team's pieces that could take back, by their <paramref name="attacks"/>: the cheapest first.
@@ -638,6 +649,33 @@ internal static class Careful
             ))
             .OrderBy(retaker => retaker.Worth),
     ];
+
+    /// <summary>
+    /// The team's converter that could win back the piece on <paramref name="cell"/> by converting its taker, once the
+    /// cheapest of the enemy's <paramref name="threats"/> has taken there (<see cref="Hunting.Lures"/>): a retaker
+    /// risking nothing, as the converter does not step onto the cell, as likely as its dice let it convert; the
+    /// likeliest of them, or none. The conversion, as any, follows the rules: it must be of a converter's own colour,
+    /// never with an ally's pieces (the user, 2026-12-26: "conversion should not work between 2 color-mismatched
+    /// pieces even if they are allies").
+    /// </summary>
+    internal static IEnumerable<Retaker> ConvertingRetakers(
+        DecisionRequest request,
+        GameState after,
+        CellId cell,
+        ImmutableList<Attack> threats
+    )
+    {
+        Attack cheapest = threats.MinBy(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind))!;
+        GameState taken = after with { Position = after.Position.Relocate(cheapest.From, cell) };
+        return after.Seats
+            .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat))
+            .SelectMany(seat => request.Rules.ConvertingOf(taken, seat.Id))
+            .Where(converting => converting.Converted.Contains(cell))
+            .Select(converting => ChanceOf(request, converting.Mover.Kind))
+            .OrderDescending()
+            .Take(1)
+            .Select(chance => new Retaker(0, chance));
+    }
 
     /// <summary>
     /// How likely a piece of <paramref name="kind"/> is to be let move in its seat's turn: the moves it may expect
