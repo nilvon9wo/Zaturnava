@@ -211,6 +211,8 @@ public sealed class PlayableTest
 
     [Theory]
     [InlineData("raja", "horse", 1, true, false, true, "", true, false, "", "pass")]
+    [InlineData("raja", "horse", 1, true, false, true, "", true, false, "turn ends", "pass")]
+    [InlineData("raja", "horse", 1, true, false, true, "", true, false, "no one decides", "pass")]
     [InlineData("raja", "horse", 1, false, false, true, "", true, false, "", "pass,2")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "", "pass,2")]
     [InlineData("raja", "horse", 1, true, false, false, "", true, false, "", "pass,2")]
@@ -254,7 +256,8 @@ public sealed class PlayableTest
         // Raja for them a small one, made when ahead ("Losing a leader does not lose the game"), a Raja for two Pawns
         // not; "ahead", a Black Boat on 9 puts Black further ahead in material; "safe escape" and "attacked
         // escape", the piece on 1 may also step to 6, where Yellow attacks it in the latter; "other move", a piece on
-        // 7 may step to 6
+        // 7 may step to 6; "turn ends" and "no one decides", the taking hands the turn on or leaves no seat deciding,
+        // the taker not moving on in the turn (report 062a2612)
         DecisionRequest request = Trading(
             new Trade(mover, target, new SeatId(targetOwner), isRetaken, isAttackedAlready, isLeftThere, passing)
             {
@@ -351,6 +354,12 @@ public sealed class PlayableTest
             Position = trade.TargetOwner == Ransoms.Green
                 ? landed.Place(from, state.Position.PieceAt(to)!)
                 : landed,
+            DecidingSeat = trade.Scene switch
+            {
+                "turn ends" => Yellow,
+                "no one decides" => null,
+                _ => state.DecidingSeat,
+            },
         };
         GameState passed = state with
         {

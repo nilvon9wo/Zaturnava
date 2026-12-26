@@ -18,8 +18,11 @@ fi
 # Without --filter, the tools run through the test runner (ArenaRun, BlunderRun, ForkRun, NeglectRun, PositionsRun,
 # LiveEngineRun: every class whose name ends in Run) are left out, as CI, lacking their files, skips them: each plays
 # whatever its file under artifacts/ asks, and a request the overnight run left there, an arena of 200 games, kept a
-# whole suite going for seven hours (2026-12-20). A filter naming one runs it.
-filter=(--filter-not-class "*Run")
+# whole suite going for seven hours (2026-12-20). A filter naming one runs it. So too the throwaway probes in
+# tests/**/Probes/ (every class whose name ends in Probe), which play whatever position they look into for as long as
+# that takes: one kept a suite going for 56 minutes (the user, 2026-12-26: "It looks like your tests are failing and
+# they have been running for nearly an hour").
+filter=(--filter-not-class "*Run" --filter-not-class "*Probe")
 if [ "${1:-}" = "--filter" ]; then
     filter=(--filter-method "$2")
     shift 2

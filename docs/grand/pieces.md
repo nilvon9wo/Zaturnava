@@ -769,20 +769,22 @@ Their values, by the sheet's columns:
 |---|---|---|---|---|---|---|
 | Preacher | 0 | 27 | 0 | +3 | −4 | 26 |
 | Friar | 0 | 22 | 0 | +3 | −4 | 21 |
-| Pilgrim | 0 | 8 | 0 | +3 | −4 | 7 |
+| Pilgrim | 0 | 8 | 0 | +4 | −4 | 8 |
 | Herald | 0 | 14 | 0 | +3 | −4 | 13 |
 
 - **Reach:** the Queen's, the Chancellor's, the Knight's and the Rook's, as each moves.
 - **Powers and limits:** the Witness's, conversion +3 and never taking −4, unchanged by the move, as the Evangelist's
-  kin keep the Evangelist's. Only infantry has the far-edge premium.
-- So each costs a point less than the piece it moves as, which takes: the Preacher 26 against the Queen's 27, the
-  Friar 21 against the Chancellor's 22, the Pilgrim 7 against the Knight's 8. The Herald, 13, is dearer than the
+  kin keep the Evangelist's; but the Pilgrim's conversion +4 (the designer, 2026-12-26: "I think Pilgrim as core
+  makes them too common. Unless you really think 7 is the correct price for them, make them 8 and change them to
+  strong"): a leaper finds the cell beside an enemy, with a partner beyond, over any piece in between, and a
+  conversion gains a piece where a capture only takes one. Only infantry has the far-edge premium.
+- So the Preacher and the Friar cost a point less than the piece each moves as, which takes: the Preacher 26 against
+  the Queen's 27, the Friar 21 against the Chancellor's 22; the Pilgrim 8, as the Knight. The Herald, 13, is dearer than the
   Xiangqi Cannon (10), which may take only by hopping (−4), but less than the Rook (14), which slides as it does and
   takes.
 - Each is dealt in the tier its price falls in (the designer, 2026-12-25: "the tier should follow the price"). The
   Preacher's 26 and the Friar's 21 sit among the strong heavies (21 to 27), and the Herald's 13 above the strong
-  Xiangqi Cannon: all three strong. The Pilgrim's 7 is the core cavalry's, below the strong Zebra and Knight (8), so
-  it is core.
+  Xiangqi Cannon: all three strong; and the Pilgrim's 8, beside the strong Zebra and Knight, strong too.
 
 ### Converting by the edge, converting leaders, and converting without moving
 

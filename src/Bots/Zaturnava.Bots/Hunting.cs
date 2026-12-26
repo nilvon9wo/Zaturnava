@@ -166,6 +166,16 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// </summary>
     public double Controls { get; init; }
 
+    /// <summary>
+    /// Whether the team finishes off an enemy nearly gone (<see cref="Endgame.IsLopsided"/>): every enemy piece then
+    /// pressed as leaders are in an endgame, and each step towards it counting (<see cref="Endgame.FinishApproach"/>),
+    /// however many pieces are left on the board (the user's report da258131, 2026-12-26, game 9c2b9a7c: Black and
+    /// Green, Sage and Metis, 288 on the board against Yellow's 15, trailing on points, rolled while the quiet count
+    /// ran out on them; and "The intelligent bots don't know how to play end games or otherwise finish off their
+    /// opponents"). Unset, only an endgame by the count of pieces presses, and only leaders and heavies.
+    /// </summary>
+    public bool Finishes { get; init; }
+
     /// <summary>As the bots have hunted since the endgame came (2026-11-25): the enemy's leaders alone.</summary>
     public static Hunting OfLeaders { get; } = new(Leaders: 1, Heavies: 0, AlliedThrones: false);
 

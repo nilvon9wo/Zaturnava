@@ -27,7 +27,8 @@ namespace Net.NowhereAtAll.Zaturnava.BotRunner;
 /// (<see cref="Bots.Learning.PositionEncoder.SeesBoard"/>). With <c>--weigh</c>, a file of Sage's weights, it plays
 /// Sage by them against Sage by the weights shipped for the ruleset instead, over <c>--games</c> games with each on
 /// each side (<see cref="SageMatch"/>), and writes how many each won, as JSON: the background run's check before it
-/// ships weights it tuned.
+/// ships weights it tuned. With <c>--live</c>, a file, the games still playing are written there as they go, a line
+/// each (<see cref="SelfPlay.Progress"/>), and it is taken away once all have ended.
 /// </summary>
 internal sealed record SelfPlayOptions(
     string RulesetId,
@@ -49,7 +50,8 @@ internal sealed record SelfPlayOptions(
     string? StartsPath = null,
     int Pieces = 8,
     bool SeesBoard = false,
-    string? WeighingPath = null
+    string? WeighingPath = null,
+    string? LivePath = null
 )
 {
     public const string Usage =
@@ -57,7 +59,7 @@ internal sealed record SelfPlayOptions(
         + "[--max-steps 1000] [--out games.jsonl] [--train rounds] [--bot-assembly MyBots.dll] "
         + "[--network athena.json] [--learn games.jsonl,more.jsonl [--from athena.json] [--hidden 32] "
         + "[--epochs 8] [--lambda 1] [--rate 0.1] [--view board]] [--list bots] [--seed 1] "
-        + "[--starts games.jsonl [--pieces 8]] [--weigh weights.json]";
+        + "[--starts games.jsonl [--pieces 8]] [--weigh weights.json] [--live playing.txt]";
 
     private static readonly SelfPlayOptions Defaults = new("chaturaji-2027", null, 100, 1000, null);
 
@@ -94,6 +96,7 @@ internal sealed record SelfPlayOptions(
             "--starts" => this with { StartsPath = value },
             "--pieces" => this with { Pieces = Count(name, value) },
             "--weigh" => this with { WeighingPath = value },
+            "--live" => this with { LivePath = value },
             "--view" when value == "board" => this with { SeesBoard = true },
             "--view" when value == "summed" => this with { SeesBoard = false },
             "--view" => throw new ArgumentException($"--view is board or summed, not '{value}'. {Usage}"),

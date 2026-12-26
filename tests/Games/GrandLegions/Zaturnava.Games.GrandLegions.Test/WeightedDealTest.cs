@@ -92,6 +92,38 @@ public sealed class WeightedDealTest
     }
 
     [Theory]
+    [InlineData(4, 1, true)]
+    [InlineData(3, 3, false)]
+    public void TierWeights_WhenAStrongPieceWouldBeDealtMoreThanACorePiece_CapsItAtTheCores(
+        int core,
+        int strong,
+        bool isCapped
+    )
+    {
+        // Arrange - a class of so many core and strong pieces: one strong piece among four core, its tier's share
+        // more than each core piece's; or three of each, as the cavalry since the Pilgrim was made strong (the user,
+        // 2026-12-26), which no cap touches; any pieces will do
+        ImmutableList<GrandPiece> pieces = [.. BoardPrices.Catalogue().Take(core + strong)];
+        ImmutableList<IGrouping<QuickArmy.Group, GrandPiece>> groups =
+        [
+            .. pieces
+                .Select((piece, index) => (
+                    Piece: piece,
+                    Group: index < core ? QuickArmy.Group.Core : QuickArmy.Group.Strong
+                ))
+                .GroupBy(each => each.Group, each => each.Piece),
+        ];
+
+        // Act
+        ImmutableDictionary<QuickArmy.Group, double> weights = QuickArmy.TierWeights(groups, hasFloor: false);
+
+        // Assert - capped, each strong piece dealt as often as each core piece; otherwise less often
+        double eachCore = weights[QuickArmy.Group.Core] / core;
+        double eachStrong = weights[QuickArmy.Group.Strong] / strong;
+        Assert.Equal((isCapped, true), (Math.Abs(eachCore - eachStrong) < 1e-9, eachStrong <= eachCore + 1e-9));
+    }
+
+    [Theory]
     [InlineData("grand-legions-medium")]
     [InlineData("grand-legions-large")]
     public void Pick_ManyArmies_DealsEachTierItsShareNoOutlierAboveTheCore(string id)

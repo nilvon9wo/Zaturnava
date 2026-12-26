@@ -240,6 +240,86 @@ public sealed class EndgameTest
         );
     }
 
+    [Theory]
+    [InlineData(4, 1, true)]
+    [InlineData(3, 1, false)]
+    [InlineData(4, 0, false)]
+    public void IsLopsided_WhenTheEnemyHasSoMuchAgainstTheTeam_IsSoOnlyForAQuarterOrLessButSomething(
+        int ours,
+        int theirs,
+        bool expected
+    )
+    {
+        // Arrange - Pawns, all alike: ours from the line's start, theirs from its end
+        DecisionRequest request = LineRules.Request(
+            [],
+            [
+                .. Enumerable.Range(0, ours).Select(cell => (cell, LineRules.Pawn, LineRules.Seat)),
+                .. Enumerable.Range(0, theirs).Select(cell => (7 - cell, LineRules.Pawn, LineRules.Enemy)),
+            ]
+        );
+
+        // Act
+        bool isLopsided = Endgame.IsLopsided(request, request.State);
+
+        // Assert
+        Assert.Equal(expected, isLopsided);
+    }
+
+    [Theory]
+    [InlineData(false, 4, false)]
+    [InlineData(true, 4, true)]
+    [InlineData(true, 3, false)]
+    public void Pressure_WhenFinishingAnEnemyNearlyGone_PressesEvenItsLightPiecesOnlyIfLopsided(
+        bool finishes,
+        int ours,
+        bool isPressed
+    )
+    {
+        // Arrange - the enemy's last Pawn, no leader nor heavy, at the line's end; ours from its start (the user's
+        // report da258131, 2026-12-26: "The intelligent bots don't know how to play end games or otherwise finish off
+        // their opponents")
+        DecisionRequest request = LineRules.Request(
+            [],
+            [
+                (7, LineRules.Pawn, LineRules.Enemy),
+                .. Enumerable.Range(0, ours).Select(cell => (cell, LineRules.Pawn, LineRules.Seat)),
+            ]
+        );
+
+        // Act
+        double pressure = Pressure(request, Hunting.OfLeaders with { Finishes = finishes });
+
+        // Assert - pressed, its escapes and the steps to it count against the team
+        Assert.Equal(isPressed, pressure < 0);
+    }
+
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(3, false)]
+    public void ValueOf_WhenFinishingOffTheEndgame_JudgesItAsAnEndgameOnlyIfAnEnemyIsNearlyGone(int ours, bool differs)
+    {
+        // Arrange - four Pawns against one, too many on the line for an endgame, but lopsided; or three, not
+        DecisionRequest request = LineRules.Request(
+            [],
+            [
+                (7, LineRules.Pawn, LineRules.Enemy),
+                .. Enumerable.Range(0, ours).Select(cell => (cell, LineRules.Pawn, LineRules.Seat)),
+            ]
+        );
+        SageWeights finishing = SageWeights.Default with
+        {
+            Hunting = SageWeights.Default.Hunting with { Finishes = true },
+        };
+
+        // Act
+        double finished = Appraisal.ValueOf(request, request.State, finishing);
+        double judged = Appraisal.ValueOf(request, request.State, SageWeights.Default);
+
+        // Assert
+        Assert.Equal(differs, Math.Abs(judged - finished) > 1e-9);
+    }
+
     private static double Pressure(DecisionRequest request) => Pressure(request, Hunting.OfLeaders);
 
     private static double Pressure(DecisionRequest request, Hunting hunting) =>

@@ -52,6 +52,33 @@ internal static class Endgame
         && state.Position.Occupants.Values.Count(piece => IsPlaying(state, piece)) <= most;
 
     /// <summary>
+    /// How much of what the team has on the board its enemies may have, at most, for the team to finish them off, with
+    /// <see cref="Hunting.Finishes"/> (Proposed): a quarter.
+    /// </summary>
+    public const double Lopsided = 0.25;
+
+    /// <summary>
+    /// What each step between an enemy piece and the team's nearest counts against the team, finishing an enemy off,
+    /// by the weight of a point of material, if <see cref="Hunting.Approach"/> counts less (Proposed).
+    /// </summary>
+    public const double FinishApproach = 0.5;
+
+    /// <summary>
+    /// Whether the team's enemies have on the board, but retired seats, no more than <see cref="Lopsided"/> of what
+    /// the team has, and something: an enemy nearly gone, to be finished off.
+    /// </summary>
+    public static bool IsLopsided(DecisionRequest request, GameState state)
+    {
+        (int ours, int theirs) = state.Position.Occupants.Values
+            .Where(piece => IsPlaying(state, piece))
+            .Aggregate((Ours: 0, Theirs: 0), (sum, piece) => state.Teams.AreAllied(piece.Owner, request.Seat)
+                ? (sum.Ours + request.Rules.WorthOf(piece.Kind), sum.Theirs)
+                : (sum.Ours, sum.Theirs + request.Rules.WorthOf(piece.Kind))
+            );
+        return theirs > 0 && theirs <= Lopsided * ours;
+    }
+
+    /// <summary>
     /// How hard the team presses the enemy's leaders and heavy pieces, each by its share (<see cref="Hunting"/>): for
     /// each on the board, each cell it could move to that the team does not attack counts against, at
     /// <see cref="PerEscape"/>; and the piece attacked counts for, at <see cref="PerAttack"/>; scaled by
@@ -65,6 +92,7 @@ internal static class Endgame
         Hunting hunting
     )
     {
+        bool isFinishing = hunting.Finishes && IsLopsided(request, state);
         ImmutableList<(SeatId Seat, CellId Cell, double Share)> pressed =
         [
             .. state.Position.Occupants
@@ -78,6 +106,7 @@ internal static class Endgame
                         : request.Rules.IsHeavy(occupant.Value.Kind) ? hunting.Heavies
                         : 0
                 ))
+                .Select(piece => isFinishing ? piece with { Item3 = Math.Max(1, piece.Item3) } : piece)
                 .Where(piece => piece.Item3 > 0),
         ];
         ImmutableList<Chaser> chasers = hunting.Timed ? ChasersOf(request, state) : [];
@@ -95,8 +124,9 @@ internal static class Endgame
                 .Sum(same => same.Key.Share
                     * Pressed(request, state, same.Key.Seat, [.. same.Select(piece => piece.Cell)], ours)
                 );
-        double distance = hunting.Approach > 0
-            ? hunting.Approach * pressed.Sum(piece => piece.Share * StepsTo(request, state, piece.Cell))
+        double approach = isFinishing ? Math.Max(hunting.Approach, FinishApproach) : hunting.Approach;
+        double distance = approach > 0
+            ? approach * pressed.Sum(piece => piece.Share * StepsTo(request, state, piece.Cell))
             : 0;
         return scale * (pressure - distance);
     }

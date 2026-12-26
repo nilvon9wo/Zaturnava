@@ -45,6 +45,7 @@ from concurrent.futures import ThreadPoolExecutor
 CHUNK = 10
 # How often, in seconds, the arena says how far it has got (the user, 2026-12-12: "at least every five minutes")
 HEARTBEAT = 300
+LIVE_SHOWN = 12  # games still playing shown at each heartbeat, at most
 BASE_SEED = 1000
 
 
@@ -109,7 +110,7 @@ def play_chunk(runner, request, keep, chunk, half, size, drawn=None):
     part = path + ".part"
     command = [*runner, "--ruleset", request["ruleset"], "--bots", ",".join(seats), "--games", str(size),
                "--max-steps", str(request.get("maxSteps", 4000)), "--seed", str(BASE_SEED + chunk),
-               "--out", part]
+               "--out", part, "--live", path + ".live"]
     if request.get("starts"):
         command += ["--starts", request["starts"], "--pieces", str(request.get("pieces", 8))]
     if os.path.exists(part):
@@ -153,6 +154,48 @@ def playing(keep, chunks):
                 running += 1
                 games += len(read_games(part))
     return games, running
+
+
+def live(keep, chunks):
+    """How each game still playing stands, as its runner last told it in its chunk's .live file (the user, 2026-12-26:
+    the heartbeat "doesn't suggest anything ... it could be useful to see current scores, number of pieces left,
+    collective value of piece left for both each team and broken down per player"): its turn, the turns since a
+    capture, each team's points and pieces and their worth, and each seat's: the header's names, and a row of values
+    for each game, its chunk first."""
+    header, rows = None, []
+    for chunk in range(chunks):
+        for half in (0, 1):
+            path = chunk_path(keep, chunk, half) + ".live"
+            try:
+                with open(path, encoding="utf-8") as source:
+                    lines = [line.rstrip("\n").split("\t") for line in source if line.strip()]
+            except OSError:
+                continue
+            if lines:
+                header = header or ["chunk"] + lines[0]
+                rows += [[f"{chunk}.{half}"] + line for line in lines[1:]]
+    return header, rows
+
+
+def table(header, rows):
+    """The rows as a table, its columns lined up under a header of two lines (the user, 2026-12-26: "rows in a table
+    with headers saying which value is what"): above, the team or seat a column is of, said once over its columns;
+    below, what it is (pts, pcs, worth)."""
+    groups = [name.rsplit(" ", 1)[0] if name.startswith(("team ", "seat ")) else "" for name in header]
+    fields = [name.rsplit(" ", 1)[1] if group else name for name, group in zip(header, groups)]
+    widths = [max(len(field), *(len(row[at]) for row in rows if at < len(row))) for at, field in enumerate(fields)]
+    above = []
+    at = 0
+    while at < len(header):
+        span = 1
+        while at + span < len(header) and groups[at + span] == groups[at]:
+            span += 1
+        width = sum(widths[at:at + span]) + 2 * (span - 1)
+        above.append(groups[at].center(width))
+        at += span
+    lines = ["  ".join(above).rstrip(), "  ".join(field.rjust(width) for field, width in zip(fields, widths))]
+    lines += ["  ".join(value.rjust(width) for value, width in zip(row, widths)) for row in rows]
+    return lines
 
 
 def expected(ratings, team, other):
@@ -268,6 +311,12 @@ def main():
             print(f"   ... {time.strftime('%H:%M')}, {kept + ended}/{2 * pairs} games ended ({kept} kept, "
                   f"{ended} in the {running} chunks of {CHUNK} still playing){score}; "
                   f"{(time.monotonic() - started) / 60:.0f} min", flush=True)
+            header, rows = live(keep, chunks)
+            if header:
+                for line in table(header, rows[:LIVE_SHOWN]):
+                    print(f"       {line}", flush=True)
+            if len(rows) > LIVE_SHOWN:
+                print(f"       and {len(rows) - LIVE_SHOWN} more games playing", flush=True)
 
     threading.Thread(target=heartbeat, daemon=True).start()
     try:

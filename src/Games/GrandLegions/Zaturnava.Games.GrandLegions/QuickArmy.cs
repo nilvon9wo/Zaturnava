@@ -73,7 +73,6 @@ public static class QuickArmy
         GrandLegionsPieces.TaflKing, GrandLegionsPieces.WesternKing, GrandLegionsPieces.XiangqiGeneral,
         GrandLegionsPieces.Evangelist, GrandLegionsPieces.JanggiGeneral,
         GrandLegionsPieces.Camel, GrandLegionsPieces.Horse, GrandLegionsPieces.JanggiElephant,
-        GrandLegionsPieces.Pilgrim,
         GrandLegionsPieces.DragonHorse, GrandLegionsPieces.Rook, GrandLegionsPieces.JanggiChariot,
         GrandLegionsPieces.JanggiGuard, GrandLegionsPieces.JanggiSoldier, GrandLegionsPieces.Courtier,
         GrandLegionsPieces.MakrukPawn, GrandLegionsPieces.XiangqiSoldier, GrandLegionsPieces.Man,
@@ -92,9 +91,10 @@ public static class QuickArmy
     /// stong ... to keep pricing and tiers consistent"); the Turkish Man, at 8 on the board, by its price (Proposed,
     /// till measured in play); and the Western Pawn, at 8 beside the Witness and the Turkish Man (the user, 2026-12-23:
     /// "I would think they should both be strong"); and the Witness's kin, the Preacher, the Friar and the Herald
-    /// (the user's report bf4f745c: "priced as strong pieces"), each dearer than its class's core; but not the Pilgrim,
-    /// at 7 the core cavalry's price, so core (the user, 2026-12-25: "if Pilgrim is 7, it should be core, not strong
-    /// ... the tier should follow the price").
+    /// (the user's report bf4f745c: "priced as strong pieces"), each dearer than its class's core; and the Pilgrim, at
+    /// 8 beside the Knight it leaps as, a conversion gaining a piece where a capture only takes one (the user,
+    /// 2026-12-26: "I think Pilgrim as core makes them too common ... make them 8 and change them to strong"; the tier
+    /// following the price, as the user had it 2026-12-25).
     /// </summary>
     /// <remarks>
     /// A class's pieces are dealt in five tiers (<see cref="DealingTier"/>; the user, 2026-12-20: "the most expensive
@@ -115,7 +115,7 @@ public static class QuickArmy
         GrandLegionsPieces.Noble, GrandLegionsPieces.Minister, GrandLegionsPieces.BerolinaPawn,
         GrandLegionsPieces.WesternPawn,
         GrandLegionsPieces.DraughtsMan, GrandLegionsPieces.TurkishMan,
-        GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight,
+        GrandLegionsPieces.Zebra, GrandLegionsPieces.Knight, GrandLegionsPieces.Pilgrim,
         GrandLegionsPieces.XiangqiCannon,
         GrandLegionsPieces.Witness,
         GrandLegionsPieces.Preacher, GrandLegionsPieces.Friar, GrandLegionsPieces.Herald,
@@ -831,7 +831,7 @@ public static class QuickArmy
     /// tier's pieces each more than each core piece, the core taking what they would have past that, so that a tier of
     /// one piece, as the Noble's would be, is not a quarter of its class.
     /// </summary>
-    private static ImmutableDictionary<Group, double> TierWeights(
+    internal static ImmutableDictionary<Group, double> TierWeights(
         ImmutableList<IGrouping<Group, GrandPiece>> groups,
         bool hasFloor
     )
@@ -877,7 +877,7 @@ public static class QuickArmy
     }
 
     /// <summary>The groups a class's pieces are dealt by (<see cref="Weighted"/>).</summary>
-    private enum Group
+    internal enum Group
     {
         Core,
         Cheap,
