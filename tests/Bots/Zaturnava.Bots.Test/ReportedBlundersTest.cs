@@ -1410,6 +1410,26 @@ public sealed class ReportedBlundersTest
         Assert.True(feared - fled >= conversion / 2, $"feared {feared}, fled {fled}, the conversion {conversion}");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Decide_WhenATakingIsAttackedButItsTakerMovesOnInTheTurn_TakesBothPieces(bool isTactician)
+    {
+        // Arrange - the user's report 062a2612 of 2026-12-26 (game f4778b36, Chaturaji 2027): Green, Tactician, its
+        // Elephant on a7 and two moves to make, went a7 to a8 and took Yellow's Elephant on c8: "Green should have gone
+        // rook to c7 and then to c8 to take both the pawn and the rook, rather than just the rook". Taking the Pawn on
+        // c7, attacked, was dropped as trading down, though the Elephant would go on to c8 in the same turn
+        (IRulesApplying rules, GameState state) = Replayed("f4778b36.json", Green, 48, 56);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        IBotPlaying bot = isTactician ? new TacticianBot(new Random(1)) : new SageBot(new Random(1));
+
+        // Act
+        GameAction decided = await bot.Decide(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(new MoveAction(Green, new CellId(48), new CellId(50)), decided);
+    }
+
     [Fact]
     public void ValueOf_WhenControlling_RanksTuckingTheChancellorAwayBelowEveryOpenQuietMove()
     {
@@ -1472,14 +1492,13 @@ public sealed class ReportedBlundersTest
     }
 
     [Theory]
-    [InlineData(false, 33)]
+    [InlineData(false, 70)]
     [InlineData(true, 70)]
-    public async Task Decide_WhenTacticiansChancellorCouldTakeGreensRook_TakesItOnlyIfSavingFromConversion(
-        bool saves,
-        int expected
-    )
+    public async Task Decide_WhenTacticiansChancellorCouldTakeGreensRook_TakesIt(bool saves, int expected)
     {
-        // Arrange - report aff40b96, as above: Tactician, Red, moved its Chancellor 58 to 33 rather than take the Rook
+        // Arrange - report aff40b96, as above: Tactician, Red, moved its Chancellor 58 to 33 rather than take the Rook.
+        // It takes it now with or without saving from conversion: its taking was dropped as trading down, though the
+        // Chancellor could move on in the same turn (report 062a2612, `Playable.MovesOnInTurn`)
         SeatId red = new(3);
         (IRulesApplying rules, GameState state) = Replayed("f6faa162.json", red, 58, 33);
         DecisionRequest request = new(rules, state, red, rules.LegalActions(state));

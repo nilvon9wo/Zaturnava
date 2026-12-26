@@ -228,6 +228,7 @@ internal static class Appraisal
             + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)
             + Measured(request, state, weights)
             + (Endgame.IsEndgame(request.Rules, state)
+                || (weights.Hunting.Finishes && Endgame.IsLopsided(request, state))
                 ? Endgame.Pressure(request, state, ours, Endgame.ScaleOf(weights), weights.Hunting)
                 : 0);
 

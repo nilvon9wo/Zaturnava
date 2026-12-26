@@ -1,6 +1,13 @@
+using System.Collections.Immutable;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using Net.NowhereAtAll.Zaturnava.Application.Scenarios;
 using Net.NowhereAtAll.Zaturnava.Bots;
 using Net.NowhereAtAll.Zaturnava.Bots.Learning;
+using Net.NowhereAtAll.Zaturnava.Engine.Actions;
+using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Rules;
+using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 
 namespace Net.NowhereAtAll.Zaturnava.BotRunner.Test;
@@ -138,6 +145,128 @@ public sealed class SelfPlayCommandTest
         string[] lines = await File.ReadAllLinesAsync(file, this._cancellation);
         File.Delete(file);
         Assert.Equal((SelfPlayCommand.Succeeded, 2, string.Empty), (exitCode, lines.Length, this._output.ToString()));
+    }
+
+    [Fact]
+    public async Task Run_WhenToldWhereToSayHowGamesStand_WritesTheGamesAndTakesThatFileAwayOnceAllHaveEnded()
+    {
+        // Arrange - the user, 2026-12-26: an arena's heartbeat "doesn't suggest anything"; told often, so that the
+        // file is written while the games play
+        string live = Path.Combine(Path.GetTempPath(), $"zaturnava-{Guid.NewGuid():N}.live");
+        string[] args = ["--games", "2", "--max-steps", "300", "--seed", "7", "--live", live];
+        SelfPlay.LiveEvery = TimeSpan.FromMilliseconds(1);
+
+        // Act
+        int exitCode = await SelfPlayCommand.Run(args, this._output, this._errors, this._cancellation);
+
+        // Assert
+        string[] lines = this._output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal((SelfPlayCommand.Succeeded, 2, false), (exitCode, lines.Length, File.Exists(live)));
+    }
+
+    [Fact]
+    public void Progress_WhenAGameStarts_IsARowUnderTheHeaderOfEachTeamsAndSeatsPointsPiecesAndWorth()
+    {
+        // Arrange
+        Chaturaji2027Rules rules = new();
+        GameState state = ScenarioStart.StateOf([], rules);
+        int worth = state.Position.Occupants.Values
+            .Where(piece => piece.Owner.Value == 0)
+            .Sum(piece => rules.WorthOf(piece.Kind));
+
+        // Act
+        string[] header = SelfPlay.ProgressHeader(state).Split('\t');
+        string[] row = SelfPlay.Progress(rules, 3, state).Split('\t');
+
+        // Assert - a column for each name; the game's, its two teams', then its four seats'
+        string team = $"0\t16\t{2 * worth}";
+        string seat = $"0\t8\t{worth}";
+        Assert.Equal(
+            (
+                "game\tturn\tquiet\tteam 0 pts\tteam 0 pcs\tteam 0 worth\tteam 1 pts",
+                "seat 3 worth",
+                header.Length,
+                $"3\t{state.TurnNumber}\t0\t{team}\t{team}\t{seat}\t{seat}\t{seat}\t{seat}"
+            ),
+            (string.Join('\t', header.Take(7)), header[^1], row.Length, string.Join('\t', row))
+        );
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void Table_WhenSomeGamesArePlaying_IsTheHeaderAndARowEachOrNothingIfNone(int playing)
+    {
+        // Arrange
+        Chaturaji2027Rules rules = new();
+        GameState state = ScenarioStart.StateOf([], rules);
+        ImmutableList<KeyValuePair<int, GameState>> games =
+            [.. Enumerable.Range(4, playing).Select(game => KeyValuePair.Create(game, state))];
+
+        // Act
+        ImmutableList<string> table = SelfPlay.Table(rules, games);
+
+        // Assert
+        Assert.Equal(
+            playing == 0
+                ? []
+                :
+                [
+                    SelfPlay.ProgressHeader(state),
+                    SelfPlay.Progress(rules, 4, state),
+                    SelfPlay.Progress(rules, 5, state),
+                ],
+            table
+        );
+    }
+
+    [Fact]
+    public async Task Of_WhenWatchingABot_TellsEachPositionItDecidesInAndKeepsWhatTheBotIs()
+    {
+        // Arrange
+        Chaturaji2027Rules rules = new();
+        GameState state = ScenarioStart.StateOf([], rules);
+        SeatId seat = state.DecidingSeat!.Value;
+        DecisionRequest request = new(rules, state, seat, [new PassAction(seat)]);
+        RandomBot bot = new(new Random(1));
+        GameState? seen = null;
+        IDeciding watched = Watched.Of(bot, decided => seen = decided);
+
+        // Act
+        GameAction action = await watched.Decide(request, this._cancellation);
+        GameAction? seized = await watched.Seize(request with { LegalActions = [] }, this._cancellation);
+
+        // Assert
+        IBotPlaying asBot = Assert.IsType<IBotPlaying>(watched, exactMatch: false);
+        Assert.Equal(
+            (state, true, (GameAction?)null, bot.Profile, true),
+            (seen, request.LegalActions.Contains(action), seized, asBot.Profile, asBot.Knows(rules))
+        );
+    }
+
+    [Fact]
+    public async Task Of_WhenWatchingAPlayerNotABot_WatchesItAsAPlayerOnly()
+    {
+        // Arrange
+        Chaturaji2027Rules rules = new();
+        GameState state = ScenarioStart.StateOf([], rules);
+        SeatId seat = state.DecidingSeat!.Value;
+        DecisionRequest request = new(rules, state, seat, [new PassAction(seat)]);
+        GameState? seen = null;
+        IDeciding watched = Watched.Of(new FirstLegal(), decided => seen = decided);
+
+        // Act
+        GameAction action = await watched.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal((false, state, request.LegalActions[0]), (watched is IBotPlaying, seen, action));
+    }
+
+    /// <summary>A player, not a bot, that plays the first legal action.</summary>
+    private sealed class FirstLegal : IDeciding
+    {
+        public Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(request.LegalActions[0]);
     }
 
     [Fact]

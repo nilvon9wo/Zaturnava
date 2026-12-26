@@ -362,7 +362,8 @@ internal static class Playable
     /// dearer piece may go in first where the team has the more attackers and comes out ahead. Not a small loss, a
     /// quarter of the taker's worth at most, a leader's as any other's (the user, 2026-12-11: "Losing a leader does not
     /// lose the game"), while the team is ahead in material, which simplifies; nor
-    /// the taking of a piece that is lost anyway (<see cref="IsLostAnyway"/>). The user's report c09bd335, 2026-12-11:
+    /// the taking of a piece that is lost anyway (<see cref="IsLostAnyway"/>); nor a taking whose taker moves on in the
+    /// same turn (<see cref="MovesOnInTurn"/>). The user's report c09bd335, 2026-12-11:
     /// Metis took a Boat with its Elephant and a Horse with its Raja, each where Yellow could take it back; "even if it
     /// makes sense to go for points, it doesn't make sense to trade down"; but "the rule's not absolute": "it might
     /// make sense to attack the square with a more expensive piece, anticipating that your piece will be captured, but
@@ -381,11 +382,30 @@ internal static class Playable
         Piece mover = request.State.Position.PieceAt(move.From)!; // a move starts where its piece stands
         int worth = request.Rules.KeepingWorthOf(mover.Kind);
         GameState after = request.Rules.ApplyLegal(request.State, move).State;
+        if (MovesOnInTurn(request, after, mover))
+        {
+            return false;
+        }
+
         int lost = after.Position.PieceAt(move.To)?.Id == mover.Id ? EnemyWinAt(request, after, move.To, worth) : 0;
         int net = request.Rules.KeepingWorthOf(target.Kind) - lost;
         bool isSmall = -net * 4 <= worth && IsAhead(request);
         return net < 0 && !isSmall && !IsLostAnyway(request, move, worth);
     }
+
+    /// <summary>
+    /// Whether the taker may move again before the turn is over, its next move already the bot's (with dice awaited,
+    /// or the game over, no move is legal):
+    /// where it stands once the turn is done is what the bot's look ahead judges, not where the taking leaves it (the
+    /// user's report 062a2612, 2026-12-26, game f4778b36: Tactician, Green, its Elephant on a7 and two moves to make,
+    /// went a7 to a8 and took Yellow's Elephant on c8, rather than a7 to c7, taking the Pawn, and on to c8: "Green
+    /// should have gone rook to c7 and then to c8 to take both the pawn and the rook, rather than just the rook"; the
+    /// Pawn's cell attacked, the taking was dropped as trading down, though the Elephant would not stay there).
+    /// </summary>
+    private static bool MovesOnInTurn(DecisionRequest request, GameState after, Piece taker) =>
+        after.DecidingSeat == request.Seat
+        && request.Rules.LegalActions(after).OfType<MoveAction>()
+            .Any(next => after.Position.PieceAt(next.From)?.Id == taker.Id);
 
     /// <summary>
     /// What the enemies win starting an exchange for the team's piece worth <paramref name="worth"/> on

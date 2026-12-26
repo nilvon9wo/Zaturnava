@@ -20,4 +20,10 @@
     <EmbeddedResource Include="Values\*.json" LogicalName="Values/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- So that the dealer's cap on a tier's share (QuickArmy.TierWeights) can be tested on tiers today's prices never
+         make, for the prices of tomorrow. -->
+    <InternalsVisibleTo Include="Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test" />
+  </ItemGroup>
+
 </Project>

@@ -211,7 +211,8 @@ internal static class SelfPlayCommand
             [.. botIds.Select(bots.Find)],
             new RandomDice(Random.Shared),
             options.Seed,
-            options.StartsPath is { } starts ? StartsIn(starts, rules, options.Pieces) : null
+            options.StartsPath is { } starts ? StartsIn(starts, rules, options.Pieces) : null,
+            options.LivePath
         );
     }
 
