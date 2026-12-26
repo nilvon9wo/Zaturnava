@@ -8,6 +8,14 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-26
 
+- **Bait for a conversion** (the user: "bots should consider sacrificing some of these as bate so that they can use
+  other pieces to perform the conversions"; and of the ways: an ally's piece as bait, or Desdemona's piece as bait
+  for an ally's capture, "that is also good", a conversion only "if Desdemona has multiple pieces there ready to do
+  the conversion"). *Proposed*, built: `Hunting.Lures`, under which a piece of the team that an enemy could take
+  counts as guarded by a converter of the team that could then convert the taker where it lands, a retaker risking
+  nothing (`Careful.ConvertingRetakers`), so that bait cheaper than its taker costs nothing. The conversion follows
+  the rules, never with an ally's pieces. Pinned on a board set up from game 499eaacf; behind challenger
+  `desdemona-luring`, which converges too.
 - **The Witness's kin's eye, seen** (the user: "in principal, I like adding the eye to the pieces they move like but
   in practice the eye is too close to the border and too small to see clearly even on my 24 inch screen").
   *Proposed*, built: the eye is twice as wide, drawn unshrunk at the piece's upper left, well inside its rim, over

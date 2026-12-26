@@ -126,6 +126,14 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// </summary>
     public double Converges { get; init; }
 
+    /// <summary>
+    /// Whether a piece of the team an enemy could take counts as guarded by a converter of the team that could convert
+    /// the taker where it lands (<see cref="Careful.ConvertingRetakers"/>): bait, cheaper than what takes it, costs
+    /// nothing, so that the team may offer it (the user, 2026-12-26: "bots should consider sacrificing some of these as
+    /// bate so that they can use other pieces to perform the conversions"). Unset, only taking back guards.
+    /// </summary>
+    public bool Lures { get; init; }
+
     /// <summary>As the bots have hunted since the endgame came (2026-11-25): the enemy's leaders alone.</summary>
     public static Hunting OfLeaders { get; } = new(Leaders: 1, Heavies: 0, AlliedThrones: false);
 
