@@ -934,7 +934,10 @@ both the triumphing player and their ally may move each other's Boat.
       *(Stated 2026-11-06)* Fifty rounds, as chess counts fifty moves of each
       player: ample time for something to change, by choice or by chance, and
       players who tire of it may agree to end the game sooner. *(Proposed)*
-      Warned with ten rounds left, and with one.
+      Warned with ten rounds left, and with one. A conversion counts as a
+      capture. *(Stated 2026-12-26)* A promotion, a hire, a ransom accepted or
+      an escape is not a fresh start, but gives the players time to make use
+      of it: *(Proposed)* five rounds off the count, never below none.
   - Built: all three, each with its warnings, told in the game's log; their
     limits are `Games:SafetyNets` in the server's `appsettings.json`
     (`IdleRounds`, `QuietRounds`, `RepeatRounds`).

@@ -50,6 +50,14 @@ internal static class GameEnd
     public static readonly ImmutableList<int> QuietWarnings = [10, 1];
 
     /// <summary>
+    /// How many rounds a promotion, a hire, a ransom accepted or an escape takes off the count toward the quiet limit,
+    /// though not below none: not a fresh start, as a capture is, but time for the players to make use of what it
+    /// brought (the designer, 2026-12-26: "not a complete reset... maybe allow them several more moves (5? 10?) for the
+    /// players to do position and do something useful with this"; five, Proposed).
+    /// </summary>
+    public const int QuietGrace = 5;
+
+    /// <summary>
     /// The game ended before its first action, if its armies, as dealt or drafted, leave nothing to play for, as only
     /// leaders (the user's report of 2026-12-05: drawn only after Black's first move, which even took a leader);
     /// otherwise null. Asked only before the game opens (its seats still rolling for who goes first, or, without dice,
@@ -134,16 +142,26 @@ internal static class GameEnd
     /// <summary>
     /// The transition, with the turns since a piece was last taken (or converted, which counts as taking it)
     /// counted: the game ends on points once no piece has been taken for <paramref name="rounds"/> rounds, its
-    /// players warned as each of <see cref="QuietWarnings"/> rounds are left.
+    /// players warned as each of <see cref="QuietWarnings"/> rounds are left. A promotion, a hire, a ransom accepted
+    /// or an escape takes <see cref="QuietGrace"/> rounds off the count.
     /// </summary>
     public static Transition AfterQuietTurns(GameState before, Transition transition, int rounds)
     {
         GameState state = transition.State;
-        int turns = transition.Events.Any(happened => happened is PieceCaptured or PieceConverted)
-            ? 0
-            : before.TurnsSinceCapture + transition.Events.Count(happened => happened is TurnPassed);
-        Transition counted = transition with { State = state with { TurnsSinceCapture = turns } };
         int playing = state.Seats.Count(seat => IsPlaying(state, seat.Id));
+        int passed = before.TurnsSinceCapture + transition.Events.Count(happened => happened is TurnPassed);
+        int turns = (
+                transition.Events.Any(happened => happened is PieceCaptured or PieceConverted),
+                transition.Events.Any(happened =>
+                    happened is PiecePromoted or PieceHired or RansomAccepted or PieceEscaped
+                )
+            ) switch
+        {
+            (true, _) => 0,
+            (_, true) => Math.Max(0, passed - (QuietGrace * playing)),
+            _ => passed,
+        };
+        Transition counted = transition with { State = state with { TurnsSinceCapture = turns } };
         int? left = QuietWarnings
             .Where(warning => IsReached(before.TurnsSinceCapture, turns, (rounds - warning) * playing))
             .Cast<int?>()
