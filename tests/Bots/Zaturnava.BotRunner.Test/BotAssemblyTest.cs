@@ -26,7 +26,7 @@ public sealed class BotAssemblyTest
                 "sage-half-points", "sage-hunting", "sage-manpower", "sage-mercenaries", "sage-promoting",
                 "sage-prudent",
                 "sage-regent-wary",
-                "sage-restless", "sage-seizing",
+                "sage-restless", "sage-saving-surely", "sage-seizing",
                 "sage-throne-guard",
                 "sage-trap-wary", "sage-trap-wise", "sage-trapping", "sage-usurping", "sage-wary",
                 SeededOwnBot.BotId, "tactician-closing",

@@ -247,6 +247,20 @@ public sealed class LuringDesdemona(Random random) : Challenger(
 }
 
 /// <summary>
+/// Sage, counting the piece a seat moves first to save as saved for certain, by a deliberate move
+/// (<see cref="Hunting.SavesSurely"/>; the user's report 8d8fc4f7, 2026-12-05: Naresuan fled with its King rather than
+/// take a Dragon Horse beside it).
+/// </summary>
+public sealed class SurelySavingSage(Random random) : Challenger(
+    new SageBot(random, Fallback(Sure), Learned(Sure)),
+    "sage-saving-surely",
+    "counting the piece it saves first as saved"
+)
+{
+    private static Hunting Sure => Hunting.OfLeaders with { SavesSurely = true };
+}
+
+/// <summary>
 /// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
 /// that deliberately set traps rather than just luck into them").
 /// </summary>

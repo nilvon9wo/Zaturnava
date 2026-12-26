@@ -109,7 +109,9 @@ internal static class Careful
     /// the strike is to fail, if <paramref name="forestalls"/> (<see cref="Hunting.Forestalls"/>); a mercenary of the
     /// team as lost beyond its worth by what hiring it would gain its taker, if <paramref name="turncoats"/>
     /// (<see cref="Hunting.Mercenaries"/>); and a piece a converter of the team could win back by converting its
-    /// taker as guarded by that converter too, if <paramref name="lures"/> (<see cref="Hunting.Lures"/>).
+    /// taker as guarded by that converter too, if <paramref name="lures"/> (<see cref="Hunting.Lures"/>); and the piece
+    /// a seat moves first to save as saved for certain, if <paramref name="savesSurely"/>
+    /// (<see cref="Hunting.SavesSurely"/>).
     /// </summary>
     internal static int Exposure(
         DecisionRequest request,
@@ -118,7 +120,8 @@ internal static class Careful
         ILookup<CellId, Attack> guards,
         bool forestalls = false,
         bool turncoats = false,
-        bool lures = false
+        bool lures = false,
+        bool savesSurely = false
     )
     {
         bool baits = lures && after.Position.Occupants.Any(occupant =>
@@ -132,7 +135,14 @@ internal static class Careful
                 .Where(occupant => after.Teams.AreAllied(occupant.Value.Owner, request.Seat))
                 .GroupBy(occupant => occupant.Value.Owner)
                 .SelectMany(pieces =>
-                    LossesOfSeat(request, after, turns, pieces, threats, guards, forestalls, turncoats, baits)
+                    LossesOfSeat(
+                            request,
+                            after,
+                            turns,
+                            pieces,
+                            (threats, guards),
+                            new LossWays(forestalls, turncoats, baits, savesSurely)
+                        )
                         .Select(loss => (Saver: SaverOf(request, after, pieces.Key, seatTurns), Loss: loss))
                 )
                 .GroupBy(loss => loss.Saver, loss => loss.Loss)
@@ -401,27 +411,21 @@ internal static class Careful
     /// (<see cref="ArmyTurnsOf"/>; Proposed; the user's play of 2026-11-12, a Rook sent home beside an enemy Raja whose
     /// seat plays after its own): an enemy whose turn comes first may start any exchange; but against one whose turn
     /// comes later, the seat that moves it first may save it (by moving it, or by taking its attacker), so that only
-    /// what an earlier enemy could win from that piece counts, if it is the one saved (<see cref="Saving"/>). If
-    /// <paramref name="forestalls"/>, a piece another army of the team may strike first for counts only as likely as
-    /// the strike is to fail, its dice not letting it (<see cref="ForestallingOf"/>;
-    /// the user's report b253f67c, 2026-12-13, #674: Yellow's Cannon, moved on Red's turn to attack Green's King, the
-    /// user, moving before Yellow, able to take it). If <paramref name="turncoats"/>, a mercenary counts its worth and
-    /// what hiring it would gain an enemy that took it (<see cref="Turncoats.RiskOf"/>). If <paramref name="baits"/>, a
-    /// converter of the team that could convert the taker where it lands takes back first, for nothing
-    /// (<see cref="ConvertingRetakers"/>).
+    /// what an earlier enemy could win from that piece counts, if it is the one saved (<see cref="Saving"/>), as likely
+    /// as its dice let it move, or for certain (<see cref="LossWays"/>). The enemies' attacks and the team's are
+    /// <paramref name="attacks"/>.
     /// </summary>
     private static IEnumerable<SavableLoss> LossesOfSeat(
         DecisionRequest request,
         GameState after,
         ImmutableDictionary<SeatId, int> turns,
         IGrouping<SeatId, KeyValuePair<CellId, Piece>> pieces,
-        ILookup<CellId, Attack> threats,
-        ILookup<CellId, Attack> guards,
-        bool forestalls,
-        bool turncoats,
-        bool baits
+        (ILookup<CellId, Attack> Threats, ILookup<CellId, Attack> Guards) attacks,
+        LossWays ways
     )
     {
+        (ILookup<CellId, Attack> threats, ILookup<CellId, Attack> guards) = attacks;
+        (bool forestalls, bool turncoats, bool baits, bool savesSurely) = ways;
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
         return pieces.Select(occupant =>
             {
@@ -468,10 +472,22 @@ internal static class Careful
                         ),
                         ArmiesOf(all).Union(lucky.Select(strike => strike.Army))
                     ),
-                    ChanceOf(request, occupant.Value.Kind)
+                    savesSurely ? 1 : ChanceOf(request, occupant.Value.Kind)
                 );
             });
     }
+
+    /// <summary>
+    /// How <see cref="LossesOfSeat"/> counts what a seat's pieces may lose. If <see cref="Forestalls"/>, a piece
+    /// another army of the team may strike first for counts only as likely as the strike is to fail, its dice not
+    /// letting it (<see cref="ForestallingOf"/>; the user's report b253f67c, 2026-12-13, #674: Yellow's Cannon, moved
+    /// on Red's turn to attack Green's King, the user, moving before Yellow, able to take it). If
+    /// <see cref="Turncoats"/>, a mercenary counts its worth and what hiring it would gain an enemy that took it
+    /// (<see cref="Bots.Turncoats.RiskOf"/>). If <see cref="Baits"/>, a converter of the team that could convert the
+    /// taker where it lands takes back first, for nothing (<see cref="ConvertingRetakers"/>). If
+    /// <see cref="SavesSurely"/>, the piece the seat saves is saved for certain (<see cref="Hunting.SavesSurely"/>).
+    /// </summary>
+    private readonly record struct LossWays(bool Forestalls, bool Turncoats, bool Baits, bool SavesSurely);
 
     /// <summary>
     /// What one piece of the team may lose: <see cref="First"/>, if its saver moves first and saves it, to the enemies

@@ -134,6 +134,16 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// </summary>
     public bool Lures { get; init; }
 
+    /// <summary>
+    /// Whether the one piece a seat moves first to save counts as saved for certain, as a deliberate move, open at
+    /// every turn (rules.md §4), always may move it, not only as likely as the dice let it
+    /// (<see cref="Careful.Exposure(Engine.Decisions.DecisionRequest, Engine.Rules.GameState)"/>; the user's report
+    /// 8d8fc4f7, 2026-12-05: Naresuan, Red, fled with its King rather than take Green's Dragon Horse beside it, the
+    /// King left on the Horse's cell counted lost a third of the time to Black's Dragon King, though Red moved
+    /// first). Unset, as likely as the dice.
+    /// </summary>
+    public bool SavesSurely { get; init; }
+
     /// <summary>As the bots have hunted since the endgame came (2026-11-25): the enemy's leaders alone.</summary>
     public static Hunting OfLeaders { get; } = new(Leaders: 1, Heavies: 0, AlliedThrones: false);
 
