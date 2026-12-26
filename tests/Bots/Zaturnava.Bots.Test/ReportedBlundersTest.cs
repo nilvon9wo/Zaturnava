@@ -1352,6 +1352,33 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public void Exposure_WhenRedsKingTakesTheDragonHorseAndSavesSurely_CountsTheKingSavedFromBlacksDragonKing()
+    {
+        // Arrange - report 8d8fc4f7, as above: Red's King takes Green's Dragon Horse on 47; Black's reply foreseen,
+        // its Dragon King to 7, puts the King in its line, but Red moves before Black and may always move the King, by
+        // a deliberate move (rules.md §4), where the dice let it a third of the time less (70, the King)
+        SeatId red = new(3);
+        SeatId black = new(0);
+        (IRulesApplying rules, GameState state) = Replayed("01083099.json", red, 46, 45);
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        GameState moved =
+            Settled(rules, rules.ApplyLegal(state, new MoveAction(red, new CellId(46), new CellId(47))).State);
+        GameState replied =
+            Settled(rules, rules.ApplyLegal(moved, new MoveAction(black, new CellId(4), new CellId(7))).State);
+        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, replied, isAllied: false);
+        ILookup<CellId, Attack> ours = Careful.AttacksBy(request, replied, isAllied: true);
+
+        // Act
+        (int dice, int surely) = (
+            Careful.Exposure(request, replied, theirs, ours),
+            Careful.Exposure(request, replied, theirs, ours, savesSurely: true)
+        );
+
+        // Assert
+        Assert.True(dice - surely >= 20, $"by the dice {dice}, surely {surely}");
+    }
+
+    [Fact]
     public void Guarded_WhenTheTeamMovesFirstAndCouldTakeTheAttacker_KeepsTheMovesLiningARookUpWithAnEnemys()
     {
         // Arrange - the user's report fe7bb866 of 2026-12-15 (#677, game 5452e5ff, Chaturaji 2027): Pythia, Green, its

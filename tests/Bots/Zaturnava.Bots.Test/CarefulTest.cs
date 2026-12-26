@@ -64,6 +64,37 @@ public sealed class CarefulTest
         Assert.Equal(exposure, counted);
     }
 
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 0)]
+    public void Exposure_WhenTheArmyMovesBeforeTheTakerAndSavesSurely_CountsItsPieceSavedByADeliberateMove(
+        bool savesSurely,
+        int exposure
+    )
+    {
+        // Arrange - the ally's Horse on 4 (3), unguarded, attacked by a Pawn of the enemy moving after the ally, its
+        // dice letting it move half the time: a deliberate move, open at every turn (rules.md §4), always may move it
+        // (the user's report 8d8fc4f7, 2026-12-05)
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            (4, LineRules.Horse, Ally),
+            (5, LineRules.Pawn, Second)
+        );
+        request = request with { Rules = new LineRules([.. request.LegalActions]) { Pace = 0.5 } };
+
+        // Act
+        int counted = Careful.Exposure(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: false),
+            Careful.AttacksBy(request, request.State, isAllied: true),
+            savesSurely: savesSurely
+        );
+
+        // Assert
+        Assert.Equal(exposure, counted);
+    }
+
     [Fact]
     public void Exposure_WhenOneSeatMovesFirstForTwoArmiesWithAPieceThreatenedEach_CountsOnlyOneSaved()
     {

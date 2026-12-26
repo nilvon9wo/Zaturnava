@@ -8,6 +8,11 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-26
 
+- **The piece a seat saves, saved for certain** (from the backlog's "Sage's King flees rather than take a free
+  piece", report 8d8fc4f7: Naresuan fled with its King rather than take Green's Dragon Horse beside it). *Proposed*,
+  built: `Hunting.SavesSurely`, under which the one piece a seat moves first to save counts as saved for certain, as
+  a deliberate move, open at every turn (rules.md §4), always may move it, not only as likely as its dice. Pinned on
+  the game; behind challenger `sage-saving-surely`.
 - **Bait for a conversion** (the user: "bots should consider sacrificing some of these as bate so that they can use
   other pieces to perform the conversions"; and of the ways: an ally's piece as bait, or Desdemona's piece as bait
   for an ally's capture, "that is also good", a conversion only "if Desdemona has multiple pieces there ready to do
