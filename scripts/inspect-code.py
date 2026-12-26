@@ -29,7 +29,8 @@ Usage:
     inspect-code.py <project-or-solution>    # e.g. the canary project
 
 Prints `path:line: RuleId: message` per finding; exits 1 on any finding, or
-if inspectcode wrote no report.
+if inspectcode wrote no report. Findings in local probes (`tests/**/Probes/`,
+ignored by git, so never in CI) are left out.
 """
 import json
 import os
@@ -76,6 +77,8 @@ def findings_in(report: str) -> list:
         uri = location["artifactLocation"]["uri"]
         line = location["region"]["startLine"]
         message = result["message"]["text"].split("\n")[0]
+        if "/Probes/" in uri.replace("\\", "/"):
+            continue  # local throwaway probes, ignored by git: never in CI
         findings.append((uri, line, result["ruleId"], message))
     return sorted(findings)
 

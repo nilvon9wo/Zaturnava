@@ -261,6 +261,27 @@ public sealed class SurelySavingSage(Random random) : Challenger(
 }
 
 /// <summary>
+/// Tactician, counting a piece an enemy could convert as one its seat may save first, as from a capture, when the
+/// converter's army moves later (<see cref="Hunting.SavesFromConversion"/>), and the piece it saves as saved for
+/// certain, by a deliberate move (<see cref="Hunting.SavesSurely"/>; the user's report aff40b96, 2026-12-26:
+/// Tactician moved its Chancellor away from Green's Rook rather than take it, fearing a conversion it could flee).
+/// </summary>
+public sealed class ConversionSavingTactician(Random random) : Challenger(
+    new TacticianBot(
+        random,
+        TacticianBot.Budget,
+        TacticianBot.Width,
+        Fallback(Saving),
+        Learned(Saving)
+    ),
+    "tactician-saving-from-conversion",
+    "fleeing conversions in turn"
+)
+{
+    internal static Hunting Saving => Hunting.OfLeaders with { SavesFromConversion = true, SavesSurely = true };
+}
+
+/// <summary>
 /// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
 /// that deliberately set traps rather than just luck into them").
 /// </summary>

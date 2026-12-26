@@ -144,6 +144,16 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// </summary>
     public bool SavesSurely { get; init; }
 
+    /// <summary>
+    /// Whether a piece of the team an enemy could convert counts among what the team may lose as one it may take,
+    /// in turn (<see cref="Careful.Exposure(Engine.Decisions.DecisionRequest, Engine.Rules.GameState)"/>): a converter
+    /// whose army moves after the piece's, the seat moving it first may save it from, as from a capture (the user's
+    /// report aff40b96, 2026-12-26, game f6faa162: Tactician, Red, moved its Chancellor away from Green's Rook rather
+    /// than take it, as a Witness could then come beside it and the Pilgrim after it, though Red moved before Green
+    /// and could step aside). Unset, the worst conversion an enemy could make counts in full, whoever moves first.
+    /// </summary>
+    public bool SavesFromConversion { get; init; }
+
     /// <summary>As the bots have hunted since the endgame came (2026-11-25): the enemy's leaders alone.</summary>
     public static Hunting OfLeaders { get; } = new(Leaders: 1, Heavies: 0, AlliedThrones: false);
 
