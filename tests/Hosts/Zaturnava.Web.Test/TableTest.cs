@@ -5190,6 +5190,48 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
+    public void Board_WhenThePiecesAreTheWitnesssKin_DrawsEachAsThePieceItMovesAsWithAnEyeOverIt()
+    {
+        // Arrange - a Preacher, a Queen with the eye; a Herald, a cannon with it; and as a prisoner, a Pilgrim, a
+        // Knight with it (the user, 2026-12-26: the small eye was "too close to the border and too small to see
+        // clearly")
+        ImmutableList<SeatDto> seats = FakeGameServer.SeatZeroToMove.Seats;
+        this._page.Server.View = FakeGameServer.SeatZeroToMove with
+        {
+            Pieces =
+            [
+                new PieceDto(1, "preacher", "Preacher", 1, 0) { Mark = Marked("radiant-eye", "", "heavy") },
+                new PieceDto(2, "herald", "Herald", 0, 2) { Mark = Marked("cannon-eye", "", "artillery") },
+            ],
+            Seats = seats.SetItem(
+                0,
+                seats[0] with
+                {
+                    Prisoners =
+                    [
+                        new PrisonerDto(9, "pilgrim", "Pilgrim", 1) { Mark = Marked("leaping-eye", "", "cavalry") },
+                    ],
+                }
+            ),
+        };
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+
+        // Assert
+        AngleSharp.Dom.IElement held = table.FindAll("li.seat")[0];
+        Assert.Equal(
+            (2, 2, 1, 1),
+            (
+                table.FindAll("svg.board g.piece path.eye-badge").Count,
+                table.FindAll("svg.board g.piece path.eye-pupil").Count,
+                held.QuerySelectorAll("svg path.eye-badge").Length,
+                held.QuerySelectorAll("svg path.eye-pupil").Length
+            )
+        );
+    }
+
+    [Fact]
     public void Board_WhenAPieceIsMarkedBySymbolNotKnownHere_DrawsNoneButItsLetters()
     {
         // Arrange

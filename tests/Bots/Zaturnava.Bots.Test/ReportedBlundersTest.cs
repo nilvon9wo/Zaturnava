@@ -1106,6 +1106,33 @@ public sealed class ReportedBlundersTest
         Assert.Equal((Careful.ConversionShare * Careful.ConversionCost * swede, 0d), chances);
     }
 
+    [Fact]
+    public void ConverterSteps_WhenAPieceArrivesBesideTheSwedes_CountsItAPartnerOnlyIfDesdemonasOwn()
+    {
+        // Arrange - game 499eaacf, as above: Desdemona's Witness on 89, beside Ragnar's Swedes; on 74, beside them
+        // too, a piece of hers that is no Othello piece, which closes the line, or the same piece of her ally's, which
+        // does not (the user, 2026-12-26: "We allow conversions when the other piece is not an Othello piece, but it
+        // must be a piece of the same color"; "conversion should not work between 2 color-mismatched pieces even if
+        // they are allies")
+        (IRulesApplying rules, GameState before) = Replayed("499eaacf.json", Green, 78, 89);
+        GameState moved = rules.ApplyLegal(before, new MoveAction(Green, new CellId(78), new CellId(89))).State;
+        Piece swede = moved.Position.PieceAt(new CellId(88))!;
+        GameState partnered = Placed(moved, new CellId(74), swede with { Id = new PieceId(999), Owner = Green });
+        GameState mismatched =
+            Placed(moved, new CellId(74), swede with { Id = new PieceId(999), Owner = new SeatId(0) });
+
+        // Act
+        (int alone, int together, int apart) =
+            (StepsOf(rules, moved), StepsOf(rules, partnered), StepsOf(rules, mismatched));
+
+        // Assert
+        Assert.Equal((true, alone), (together < alone, apart));
+    }
+
+    /// <summary>The steps Green's converters and their partners need to hold an enemy piece between them.</summary>
+    private static int StepsOf(IRulesApplying rules, GameState state) =>
+        Careful.ConverterSteps(new DecisionRequest(rules, state, Green, rules.LegalActions(state)), state);
+
     [Theory]
     [InlineData(0d, false)]
     [InlineData(1d, true)]

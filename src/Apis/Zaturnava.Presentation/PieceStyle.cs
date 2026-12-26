@@ -80,12 +80,19 @@ public static partial class PieceStyle
             + "M-0.09 0A0.09 0.09 0 1 1 0.09 0A0.09 0.09 0 1 1 -0.09 0Z";
 
     /// <summary>
-    /// A small eye, at the upper left of a piece drawn as the piece it moves as, that converts as the Witness does.
+    /// The eye's almond, of the Witness's kin, about the piece's centre unscaled, at its upper left: twice the width
+    /// the first small eye had, and well inside the piece's rim (the user, 2026-12-26: it was "too close to the border
+    /// and too small to see clearly even on my 24 inch screen"). Drawn over the symbol, outlined in the piece's own
+    /// colour, so that it stands clear of what it overlaps.
     /// </summary>
-    private const string SmallEye =
-        "M-0.48 -0.2Q-0.37 -0.3 -0.26 -0.2Q-0.37 -0.26 -0.48 -0.2Z"
-            + "M-0.48 -0.2Q-0.37 -0.1 -0.26 -0.2Q-0.37 -0.14 -0.48 -0.2Z"
-            + "M-0.4 -0.2A0.03 0.03 0 1 1 -0.34 -0.2A0.03 0.03 0 1 1 -0.4 -0.2Z";
+    private const string EyeBadge = "M-0.31 -0.2Q-0.17 -0.38 -0.03 -0.2Q-0.17 -0.02 -0.31 -0.2Z";
+
+    /// <summary>The badge eye's pupil, in the piece's own colour.</summary>
+    private const string EyeBadgePupil = "M-0.22 -0.2A0.05 0.05 0 1 1 -0.12 -0.2A0.05 0.05 0 1 1 -0.22 -0.2Z";
+
+    /// <summary>The symbols of the Witness's kin, each drawn as the piece it moves as, with the badge eye.</summary>
+    private static readonly ImmutableHashSet<string> EyeBadged =
+        ["radiant-eye", "leaping-eye", "cannon-eye", "chancellor-eye"];
 
     /// <summary>
     /// SVG path data for each symbol a marked piece is drawn with (Proposed), about the piece's centre as a shape is,
@@ -96,8 +103,9 @@ public static partial class PieceStyle
     /// the Swede; a messenger's winged hat for the Courier; a cross for the Evangelist, and for its kin a cross of how
     /// each moves: the Missionary's arrow-tipped, along the lines it slides; the Abbot's a saltire, diagonal; the
     /// Apostle's the Evangelist's with the Knight's horseshoe; the Prophet's both crosses at once; an eye for the
-    /// Witness, which converts what it sees held next to it, and for its kin the piece each moves as, with a small eye
-    /// (the user, 2026-12-26: their icons "look almost the same even though their movement is ... quite different"):
+    /// Witness, which converts what it sees held next to it, and for its kin the piece each moves as, with an eye over
+    /// it (<see cref="EyeBadgeOf"/>; the user, 2026-12-26: their icons "look almost the same even though their
+    /// movement is ... quite different"):
     /// the Preacher the Queen, the Pilgrim the Knight, the Herald a cannon, the Friar the Chancellor. A piece drawn as
     /// a chess piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon
     /// and Chancellor a small horseshoe, as they leap as a Knight does too, and the Manchu Chariot a small cannon
@@ -232,15 +240,12 @@ public static partial class PieceStyle
                     + "M0.22 -0.07L0.28 -0.26L0.3 -0.25L0.25 -0.06Z"
             )
             .Add("eye", Eye)
-            .Add("radiant-eye", SmallEye)
-            .Add("leaping-eye", SmallEye)
             .Add(
                 "cannon-eye",
                 "M-0.2 0.06L0.24 -0.16L0.3 -0.04L-0.12 0.18Z"
                     + "M-0.12 0.18A0.11 0.11 0 1 1 0.1 0.18A0.11 0.11 0 1 1 -0.12 0.18Z"
-                    + SmallEye
             )
-            .Add("chancellor-eye", SmallEye + KnightsLeap);
+            .Add("chancellor-eye", KnightsLeap);
 
     /// <summary>
     /// SVG path data for each class's emblem (Proposed), drawn small beneath a piece's symbol, each unlike any
@@ -369,6 +374,13 @@ public static partial class PieceStyle
     /// </summary>
     public static string? EmblemGlyphOf([Required] string emblem) =>
         SymbolGlyphs.TryGetValue(emblem, out string? glyph) ? glyph + TextPresentation : null;
+
+    /// <summary>
+    /// The eye drawn over a symbol of the Witness's kin, as SVG path data about the piece's centre, unscaled: its
+    /// almond and its pupil; null for any other symbol.
+    /// </summary>
+    public static (string Almond, string Pupil)? EyeBadgeOf([Required] string emblem) =>
+        EyeBadged.Contains(emblem) ? (EyeBadge, EyeBadgePupil) : null;
 
     /// <summary>A class's emblem, as SVG path data; null for a class not known here.</summary>
     public static string? ClassEmblemOf([Required] string pieceClass) => ClassEmblems.GetValueOrDefault(pieceClass);

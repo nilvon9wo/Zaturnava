@@ -859,6 +859,16 @@ label.just-watch { display: flex; align-items: center; gap: 6px; margin-top: 8px
 .piece.seat-2 text, .piece.seat-2 path { fill: var(--seat-2-ink); }
 .piece.seat-3 circle { fill: var(--seat-3); }
 .piece.seat-3 text, .piece.seat-3 path { fill: var(--seat-3-ink); }
+/* The Witness's kin's eye, over the piece it moves as: outlined and pupilled in the piece's own colour (2026-12-26). */
+.piece path.eye-badge { stroke-width: 0.035; stroke-linejoin: round; }
+.piece.seat-0 path.eye-badge { stroke: var(--seat-0); }
+.piece.seat-1 path.eye-badge { stroke: var(--seat-1); }
+.piece.seat-2 path.eye-badge { stroke: var(--seat-2); }
+.piece.seat-3 path.eye-badge { stroke: var(--seat-3); }
+.piece.seat-0 path.eye-pupil { fill: var(--seat-0); }
+.piece.seat-1 path.eye-pupil { fill: var(--seat-1); }
+.piece.seat-2 path.eye-pupil { fill: var(--seat-2); }
+.piece.seat-3 path.eye-pupil { fill: var(--seat-3); }
 /* A mercenary's coin: gold, whoever's it is and however it is picked out (2026-11-20). */
 .piece[class] circle.mercenary-coin {
     fill: #f5c542;

@@ -8,6 +8,21 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-26
 
+- **The Witness's kin's eye, seen** (the user: "in principal, I like adding the eye to the pieces they move like but
+  in practice the eye is too close to the border and too small to see clearly even on my 24 inch screen").
+  *Proposed*, built: the eye is twice as wide, drawn unshrunk at the piece's upper left, well inside its rim, over
+  the piece it moves as, outlined and pupilled in the piece's own colour so that it stands clear of what it
+  overlaps (`PieceStyle.EyeBadgeOf`). Only the look changed.
+- **A folder for probes** (the user: "Would it be possible for you to create a specific directory where you create
+  temporary probes and I can give you permission to delete files which are in that directory"): `tests/**/Probes/`,
+  ignored by git, and `scripts/delete-probe.py`, which deletes only untracked files there
+  ([local development](contribute/local-development.md)).
+- **A converter's partner is a piece of its own army** (the user: "We allow conversions when the other piece is not
+  an Othello piece, but it must be a piece of the same color. It only needs to be an Othello piece on both sides when
+  you are trying to convert a leader"; "conversion should not work between 2 color-mismatched pieces even if they are
+  allies"). `Careful.ConverterSteps` already counted any other piece of Desdemona's army, and no ally's, as a
+  converter's partner; now pinned on game 499eaacf, where a piece of hers beside Ragnar's Swedes brings a conversion
+  nearer and the same piece of her ally's does not. Still behind challenger `desdemona-converging`.
 - **The Witness's kin's cards and icons** (the user: "Some of their cards have very verbose texts. Also some of their
   illustrations are confusing. In particular, Herald's illustrations looks like illustrations for a heavy, not for
   artillery. Also, their icons are too similar ... the icons for almost all the othello-piece non-leaders look almost
