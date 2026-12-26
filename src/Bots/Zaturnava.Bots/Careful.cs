@@ -1173,7 +1173,11 @@ internal static class Careful
     /// target, not its value as a weapon"): what it would leave the team to lose, and what it would save its own side
     /// from losing, beyond the Pawn standing there (<see cref="WeaponOf"/>). One promoting where the team attacks
     /// counts only if it has a move left to get away (the user, 2026-11-28: let it promote and take what it becomes;
-    /// but, 2026-11-29, a regent may move it away before the team can take it).
+    /// but, 2026-11-29, a regent may move it away before the team can take it). A piece already where it may promote,
+    /// none of its steps left, threatens most of all (the user's report 47d87e9a, 2026-12-26, game 863ad971: Athena,
+    /// Yellow, left its Elephant where Black's Pawn, waiting on its last row, promoted into a Boat and took it:
+    /// "yellow should have realized I had an unpromoted pawn that I could promote to a boat on my next move to capture
+    /// its rook"; such a Pawn was left out, as if it had already promoted).
     /// </summary>
     internal static double PromotionThreat(DecisionRequest request, GameState after, ILookup<CellId, Attack> guards)
     {
@@ -1186,7 +1190,7 @@ internal static class Careful
                     Piece: occupant.Value,
                     Steps: request.Rules.StepsToPromotion(after, occupant.Key) ?? int.MaxValue
                 ))
-                .Where(pawn => pawn.Steps is > 0 and <= FarthestSteps),
+                .Where(pawn => pawn.Steps <= FarthestSteps),
         ];
         if (near.IsEmpty)
         {
@@ -1206,7 +1210,8 @@ internal static class Careful
                     .Distinct()
                     .Count(seat => turns.GetValueOrDefault(seat, int.MaxValue) < next);
                 double pace = Math.Min(1, request.Rules.MovesPerTurn(pawn.Piece.Kind));
-                return pawn.Steps > MostMovesPerTurn * moving
+                // its army must move before the team does, to promote it: a Pawn waiting on its last row too
+                return moving == 0 || pawn.Steps > MostMovesPerTurn * moving
                     ? []
                     : LandingsOf(request, after, pawn.Cell, pawn.Piece, pawn.Steps)
                         .Select(landing => (
@@ -1280,21 +1285,21 @@ internal static class Careful
 
     /// <summary>
     /// What the piece on <paramref name="cell"/> would gain its side as a weapon, promoted on
-    /// <paramref name="landing"/> into the kind it may become that reaches the most: what the team could lose there
+    /// <paramref name="landing"/> into the kind it may become that gains it the most: what the team could lose there
     /// more than to the Pawn standing there, and what the team could win there less (Proposed: the attacks and
-    /// defences it makes at once, not those of the moves after).
+    /// defences it makes at once, not those of the moves after). The most, not the kind that reaches farthest (the
+    /// user's report 47d87e9a, 2026-12-26: Black's Pawn became a Boat, a short mover, to take Yellow's Elephant).
     /// </summary>
     private static double WeaponOf(DecisionRequest request, GameState after, CellId cell, Piece piece, CellId landing)
     {
         GameState pawn = Moved(after, cell, landing);
-        PieceKindId kind = request.Rules.PromotionsOf(pawn, landing)
-            .MaxBy(kind => request.Rules.GuideOf(kind).Diagram.Moves.Count); // a landing has some promotion
-        GameState promoted = pawn with { Position = pawn.Position.Place(landing, piece with { Kind = kind }) };
         DecisionRequest enemy = request with { Seat = piece.Owner };
-        return Math.Max(
-            0,
-            Exposure(request, promoted) - Exposure(request, pawn) + Exposure(enemy, pawn) - Exposure(enemy, promoted)
-        );
+        double before = Exposure(enemy, pawn) - Exposure(request, pawn);
+        return request.Rules.PromotionsOf(pawn, landing) // a landing has some promotion
+            .Select(kind => pawn with { Position = pawn.Position.Place(landing, piece with { Kind = kind }) })
+            .Select(promoted => Exposure(request, promoted) - Exposure(enemy, promoted) + before)
+            .Append(0)
+            .Max();
     }
 
     /// <summary>
