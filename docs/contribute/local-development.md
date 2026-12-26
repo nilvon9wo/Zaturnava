@@ -26,6 +26,11 @@ Every test run enforces 100% coverage, which a filtered run can't reach; pass
 report, a `coverage.cobertura.*.xml` under the test project's `bin/.../TestResults/`, shows which
 line or branch is missing.
 
+**Probes.** A throwaway test, written to look into a report or a question and never to be committed, goes in a
+`Probes/` folder inside its test project (for example `tests/Bots/Zaturnava.BotRunner.Test/Probes/`), which
+`.gitignore` ignores. Delete one once its question is answered with `python3 scripts/delete-probe.py FILE`: it
+deletes only untracked files inside such a folder, and refuses anything else.
+
 ---
 
 ## Running the game

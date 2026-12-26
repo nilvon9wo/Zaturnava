@@ -69,6 +69,56 @@ public sealed class PieceStyleTest
         );
     }
 
+    [Theory]
+    [InlineData("radiant-eye", true)]
+    [InlineData("leaping-eye", true)]
+    [InlineData("cannon-eye", true)]
+    [InlineData("chancellor-eye", true)]
+    [InlineData("eye", false)]
+    [InlineData("queen", false)]
+    public void EyeBadgeOf_WhenTheSymbolIsTheWitnesssKin_IsAnEyeWellInsideThePiece(string symbol, bool isBadged)
+    {
+        // Arrange - the user, 2026-12-26: the kin's small eye was "too close to the border and too small to see
+        // clearly even on my 24 inch screen"; a piece's disc is 0.4 across from its centre
+        // Act
+        (string Almond, string Pupil)? eye = PieceStyle.EyeBadgeOf(symbol);
+
+        // Assert
+        Assert.Equal(isBadged, eye is { } drawn && Inside(drawn.Almond, 0.38) && Inside(drawn.Pupil, 0.38));
+    }
+
+    /// <summary>
+    /// Whether the path lies within the distance of the piece's centre: a circle (M, then arcs) by its start and
+    /// radius, its start being on its rim; else a start and quadratic curves (M, then Qs), by each curve's end and
+    /// middle.
+    /// </summary>
+    private static bool Inside(string path, double distance)
+    {
+        double[] numbers =
+        [
+            .. path.Split(['M', 'Q', 'A', 'Z', ' '], StringSplitOptions.RemoveEmptyEntries)
+                .Select(number => double.Parse(number, System.Globalization.CultureInfo.InvariantCulture)),
+        ];
+        if (path.Contains('A', StringComparison.Ordinal))
+        {
+            return Far(numbers[0] + numbers[2], numbers[1]) + numbers[2] <= distance;
+        }
+
+        (double X, double Y) from = (numbers[0], numbers[1]);
+        bool inside = Far(from.X, from.Y) <= distance;
+        foreach (double[] curve in numbers.Skip(2).Chunk(4))
+        {
+            double middleX = (0.25 * from.X) + (0.5 * curve[0]) + (0.25 * curve[2]);
+            double middleY = (0.25 * from.Y) + (0.5 * curve[1]) + (0.25 * curve[3]);
+            inside = inside && Far(middleX, middleY) <= distance && Far(curve[2], curve[3]) <= distance;
+            from = (curve[2], curve[3]);
+        }
+
+        return inside;
+
+        static double Far(double x, double y) => Math.Sqrt((x * x) + (y * y));
+    }
+
     [Fact]
     public void EmblemOf_WhenTheSymbolIsNotKnownHere_IsNone()
     {

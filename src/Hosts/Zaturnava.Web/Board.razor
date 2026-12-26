@@ -302,6 +302,15 @@
                             >@glyph</text>
                     </g>
                 }
+                @if (PieceStyle.EyeBadgeOf(mark.Emblem) is { } eye)
+                {
+                    <path class="eye-badge"
+                          d="@eye.Almond"
+                          transform="@ShapeTransform(this.Turn, this.XOf(piece), this.YOf(piece))" />
+                    <path class="eye-pupil"
+                          d="@eye.Pupil"
+                          transform="@ShapeTransform(this.Turn, this.XOf(piece), this.YOf(piece))" />
+                }
                 @if (mark.Class is { } pieceClass && PieceStyle.ClassEmblemOf(pieceClass) is { } classEmblem)
                 {
                     <path class="class-emblem"

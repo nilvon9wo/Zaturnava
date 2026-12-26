@@ -491,3 +491,6 @@ $RECYCLE.BIN/
 *.jsonl
 # but the bots' rating measurements, kept with the repository (scripts/rate-bots.py --ship)
 !docs/bots/rating-history.jsonl
+
+# Zaturnava: local probes, never committed, deleted with scripts/delete-probe.py
+tests/**/Probes/

@@ -747,13 +747,15 @@ pieces does, its name, move and symbol *Proposed*:
 
 | Piece | Class | Moves as | Symbol | Letters |
 |---|---|---|---|---|
-| Preacher | Heavy | the Queen | the Queen, with a small eye | Pc |
-| Friar | Heavy | the Chancellor | the Rook, with a small eye and the Knight's horseshoe | Fr |
-| Pilgrim | Cavalry | the Knight | the Knight, with a small eye | Pg |
-| Herald | Artillery | the Xiangqi Cannon, sliding orthogonally; taking nothing, it never hops | a cannon, with a small eye | He |
+| Preacher | Heavy | the Queen | the Queen, with an eye | Pc |
+| Friar | Heavy | the Chancellor | the Rook, with an eye and the Knight's horseshoe | Fr |
+| Pilgrim | Cavalry | the Knight | the Knight, with an eye | Pg |
+| Herald | Artillery | the Xiangqi Cannon, sliding orthogonally; taking nothing, it never hops | a cannon, with an eye | He |
 
-Each is drawn as the piece it moves as, with a small eye for the Witness's conversion (the designer, 2026-12-26: the
-eyes they first had "look almost the same even though their movement is ... quite different"); the Herald as the
+Each is drawn as the piece it moves as, with an eye at its upper left for the Witness's conversion, outlined in the
+piece's colour over what it overlaps (the designer, 2026-12-26, of the first, smaller one: "too close to the border
+and too small to see clearly even on my 24 inch screen"; and before, when each was an eye alone, they "look almost
+the same even though their movement is ... quite different"); the Herald as the
 artillery it is, a cannon, not the Rook it slides as (the designer: its "illustrations looks like illustrations for a
 heavy, not for artillery").
 
@@ -830,7 +832,7 @@ also needs to be able perform to perform conversions when a piece is against an 
   pieces. A player with two actions may spend both on one piece, converting without moving and then moving on to
   convert more where it arrives: whatever is legal is allowed, and the enemy must watch for it.
 - **Throne bonus:** converting a leader on its own throne scores 20, on another's 10, as taking it there scores
-  and entering an enemy throne does; the one case where a conversion scores.
+  and entering an enemy throne does, on top of the half of its points that any conversion scores.
 - **A Witness converting a leader:** with the Witness on one side of the leader, the cell opposite holds:
   - an Othello leader; or
   - any Othello piece, with a third adjacent to the leader; or

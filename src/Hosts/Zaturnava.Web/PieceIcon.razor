@@ -15,6 +15,11 @@
                 <text class="symbol" x="0" y="@Svg.Number(-PieceStyle.GlyphRise)">@glyph</text>
             </g>
         }
+        @if (PieceStyle.EyeBadgeOf(mark.Emblem) is { } eye)
+        {
+            <path class="eye-badge" d="@eye.Almond" />
+            <path class="eye-pupil" d="@eye.Pupil" />
+        }
         @if (mark.Class is { } pieceClass && PieceStyle.ClassEmblemOf(pieceClass) is { } classEmblem)
         {
             <path class="class-emblem" d="@classEmblem" transform="@PieceStyle.ClassPlacementBeside(mark.Letters)" />
