@@ -1733,6 +1733,30 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Theory]
+    [InlineData(120, 100)]
+    [InlineData(12, 0)]
+    public void Apply_WhenAPawnIsPromoted_TakesFiveRoundsOffTheCountOfQuietTurns(int turns, int expected)
+    {
+        // Arrange - the designer, 2026-12-26: a promotion, a hire, a ransom or an escape is "not a complete reset",
+        // but time to make use of it; four seats playing: five rounds are 20 turns, and the count goes no lower than 0.
+        // Black's Pawn on b8, its far edge, becomes Black's Boat, held by Red
+        GameState state = this.WithRajas((Grid.CellAt(1, 7), Piece(5, Chaturaji2027Pieces.Pawn, Black))) with
+        {
+            Prisoners = [new Prisoner(Piece(1, Chaturaji2027Pieces.Boat, Black), Red)],
+            TurnsSinceCapture = turns,
+        };
+
+        // Act
+        Transition transition = this._rules.Apply(state, new PromoteAction(Black, Grid.CellAt(1, 7), new PieceId(1)));
+
+        // Assert
+        Assert.Equal(
+            (true, expected),
+            (transition.Events.OfType<PiecePromoted>().Any(), transition.State.TurnsSinceCapture)
+        );
+    }
+
+    [Theory]
     [InlineData(7, 1)]
     [InlineData(6, 0)]
     [InlineData(8, 0)]
