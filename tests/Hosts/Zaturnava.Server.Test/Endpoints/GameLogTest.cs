@@ -665,17 +665,20 @@ public sealed class GameLogTest
         );
     }
 
-    [Fact]
-    public void LatestOf_WhenAPieceIsConverted_TellsWhoseItWasAndWhoseItIsNow()
+    [Theory]
+    [InlineData(0, "")]
+    [InlineData(1, " (+1)")]
+    public void LatestOf_WhenAPieceIsConverted_TellsWhoseItWasAndWhoseItIsNowAndAnyPoints(int points, string scored)
     {
-        // Arrange
-        GameSnapshot snapshot = Snapshot(new PieceConverted(Horse, Red, Cell("h4")));
+        // Arrange - a conversion scores half what taking the piece would (the user, 2026-12-26), none for a retired
+        // seat's
+        GameSnapshot snapshot = Snapshot(new PieceConverted(Horse, Red, Cell("h4")) { Points = points });
 
         // Act
         ImmutableList<EventDto> log = GameLog.LatestOf(snapshot);
 
         // Assert - its cell named, so that the page marks it turned
-        const string expected = "captured 3: Red converted Black's Horse on h4: it is now theirs.";
+        string expected = $"captured 3: Red converted Black's Horse on h4: it is now theirs{scored}.";
         Assert.Equal(
             (1, expected, (int?)null, (int?)Cell("h4").Value),
             (log.Count, Told(log[0]), log[0].From, log[0].To)

@@ -115,6 +115,17 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// </summary>
     public double Approach { get; init; }
 
+    /// <summary>
+    /// What each step a converter of the bot's own army and a partner of its army need to hold an enemy piece between
+    /// them counts against it, at any time (<see cref="Careful.ConverterSteps"/>): so that a Witness, which attacks
+    /// nothing, draws nearer, with help, to what it could convert, where every move it made short of a conversion one
+    /// move off was worth standing still, and
+    /// Desdemona's army stayed home (the user's report 32b59836, 2026-12-25, game 17084401: "Why are yellow and green
+    /// both staying out of the game?"; the user, 2026-12-26: "they should still be able to move their own pieces
+    /// sometimes"). None, unless set.
+    /// </summary>
+    public double Converges { get; init; }
+
     /// <summary>As the bots have hunted since the endgame came (2026-11-25): the enemy's leaders alone.</summary>
     public static Hunting OfLeaders { get; } = new(Leaders: 1, Heavies: 0, AlliedThrones: false);
 

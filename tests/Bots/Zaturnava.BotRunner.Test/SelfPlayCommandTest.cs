@@ -273,13 +273,15 @@ public sealed class SelfPlayCommandTest
         Assert.Equal((SelfPlayCommand.Succeeded, 3), (exitCode, network?.Hidden));
     }
 
-    [Fact]
-    public async Task Run_WhenGivenANetwork_AthenaPlaysByIt()
+    [Theory]
+    [InlineData("athena,sage,athena,sage")]
+    [InlineData("pythia,sage,pythia,sage")]
+    public async Task Run_WhenGivenANetwork_AthenaAndPythiaPlayByIt(string seats)
     {
         // Arrange
         string file = Path.GetTempFileName();
         await File.WriteAllTextAsync(file, NetworkJson(Size), this._cancellation);
-        string[] args = ["--games", "1", "--max-steps", "6", "--bots", "athena,sage,athena,sage", "--network", file];
+        string[] args = ["--games", "1", "--max-steps", "6", "--bots", seats, "--network", file];
 
         // Act
         int exitCode = await SelfPlayCommand.Run(args, this._output, this._errors, this._cancellation);
@@ -288,7 +290,7 @@ public sealed class SelfPlayCommandTest
         File.Delete(file);
         JsonElement game = JsonElement.Parse(this._output.ToString());
         Assert.Equal(
-            (SelfPlayCommand.Succeeded, "athena,sage,athena,sage"),
+            (SelfPlayCommand.Succeeded, seats),
             (exitCode, string.Join(',', game.GetProperty("seats").EnumerateArray().Select(Player)))
         );
     }

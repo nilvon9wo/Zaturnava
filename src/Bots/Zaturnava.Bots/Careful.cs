@@ -194,6 +194,65 @@ internal static class Careful
             );
 
     /// <summary>
+    /// How many steps, as a King walks them, the converters of the bot's own army
+    /// (<see cref="IRulesApplying.IsConverter"/>) and their partners need, all told, to hold an enemy piece between
+    /// them: for each converter, the fewest over the enemy pieces of its own steps to stand beside one and those of
+    /// the nearest other piece of its army to stand beside it too, as a conversion needs both (the user, 2026-12-26:
+    /// "If there isn't another piece to help with the conversion, it will just get captured"); each converter counting
+    /// <see cref="MostConverterSteps"/> at most, so that one far off does not outweigh the rest: for
+    /// <see cref="Hunting.Converges"/>. None, with no converter, no partner or no enemy piece.
+    /// </summary>
+    internal static int ConverterSteps(DecisionRequest request, GameState state)
+    {
+        ImmutableList<CellLayout> enemies =
+        [
+            .. state.Position.Occupants
+                .Where(occupant => !state.Teams.AreAllied(occupant.Value.Owner, request.Seat))
+                .Select(occupant => request.Rules.Topology.LayoutOf(occupant.Key)),
+        ];
+        ImmutableList<(CellLayout At, bool IsConverter)> own =
+        [
+            .. state.Position.Occupants
+                .Where(occupant => occupant.Value.Owner == request.Seat)
+                .Select(occupant => (
+                    request.Rules.Topology.LayoutOf(occupant.Key),
+                    request.Rules.IsConverter(occupant.Value.Kind)
+                )),
+        ];
+        if (enemies.IsEmpty || own.Count < 2)
+        {
+            return 0;
+        }
+
+        // for each enemy, its own steps from every piece of the army, and the two nearest, so that a converter's
+        // partner is the nearest other than itself
+        ImmutableList<(int[] Steps, int Nearest, int Next)> held =
+        [
+            .. enemies.Select(enemy =>
+            {
+                int[] steps = [.. own.Select(piece => StepsBeside(piece.At, enemy))];
+                int nearest = Array.IndexOf(steps, steps.Min());
+                int next = Enumerable.Range(0, steps.Length)
+                    .Where(index => index != nearest)
+                    .MinBy(index => steps[index]);
+                return (steps, nearest, next);
+            }),
+        ];
+        return Enumerable.Range(0, own.Count)
+            .Where(index => own[index].IsConverter)
+            .Sum(index => Math.Min(
+                MostConverterSteps,
+                held.Min(enemy => enemy.Steps[index] + enemy.Steps[enemy.Nearest == index ? enemy.Next : enemy.Nearest])
+            ));
+
+        static int StepsBeside(CellLayout from, CellLayout to) =>
+            (int)Math.Max(Math.Abs(from.X - to.X), Math.Abs(from.Y - to.Y)) - 1;
+    }
+
+    /// <summary>The most steps a converter and its partner count in <see cref="ConverterSteps"/> (Proposed).</summary>
+    private const int MostConverterSteps = 12;
+
+    /// <summary>
     /// The most each army of the bot's team could take of its enemies on its next turn beyond where its move goes
     /// (<see cref="IRulesApplying.EffectsAt"/>: in custody, by a jump), one move an army, each piece at its worth, at
     /// <see cref="ConversionShare"/>, as the enemy moves first: the mirror of <see cref="CustodyThreat"/>, as

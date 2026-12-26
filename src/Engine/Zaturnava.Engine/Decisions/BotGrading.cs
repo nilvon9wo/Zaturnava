@@ -57,14 +57,33 @@ public static class BotGrading
     /// bot not rated is.
     /// </summary>
     public static ImmutableDictionary<string, BotGrade> Graded([Required] ImmutableDictionary<string, double> skills) =>
-        skills.TryGetValue(ReferenceBot, out double reference)
-            ? skills.ToImmutableDictionary(
-                rated => rated.Key,
-                rated => rated.Value - reference >= Margin - Rounding ? BotGrade.Hard
-                    : reference - rated.Value >= Margin - Rounding ? BotGrade.Easy
-                    : BotGrade.Medium
-            )
-            : skills.ToImmutableDictionary(rated => rated.Key, _ => BotGrade.Medium);
+        Graded(skills, hard: null);
+
+    /// <summary>
+    /// The grade of each bot by its id, as <see cref="Graded(ImmutableDictionary{string, double})"/> has it, but hard
+    /// at <paramref name="hard"/> or above, if given, in deviations as the skills are: the ruleset's own mark, set from
+    /// the bots the user judged hard there (the user, 2026-12-26: "Maybe we need a different interpretation of hard
+    /// depending on game and board size"). Easy stays measured from the reference.
+    /// </summary>
+    public static ImmutableDictionary<string, BotGrade> Graded(
+        [Required] ImmutableDictionary<string, double> skills,
+        double? hard
+    )
+    {
+        if (!skills.TryGetValue(ReferenceBot, out double reference))
+        {
+            return skills.ToImmutableDictionary(rated => rated.Key, _ => BotGrade.Medium);
+        }
+
+        double defaultMark = reference + Margin;
+        double hardMark = hard ?? defaultMark;
+        return skills.ToImmutableDictionary(
+            rated => rated.Key,
+            rated => rated.Value >= hardMark - Rounding ? BotGrade.Hard
+                : reference - rated.Value >= Margin - Rounding ? BotGrade.Easy
+                : BotGrade.Medium
+        );
+    }
 
     /// <summary>
     /// Whether a bot <paramref name="built"/> hard or easy is <paramref name="rated"/> otherwise: built for a grade

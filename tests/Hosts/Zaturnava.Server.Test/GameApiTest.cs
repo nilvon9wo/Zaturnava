@@ -16,19 +16,30 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     /// Ragnar, each held to one army's pieces, need a kingdom and budget of some critical mass, and the strategies
     /// to use them. Since 2026-12-25 hard and easy are 200 Elo either side of Solomon's (BotGrading), no longer within
     /// 200 of the strongest bot, so the medium and large boards' strong bots are hard; Icarus on the large board
-    /// (1579) falls 9 short of easy. Strike each off as it is fixed.
+    /// (1579) falls 9 short of easy. Since 2026-12-26 each ruleset has its own mark for hard, set from the bots the
+    /// user judged hard there (BotCatalog.HardMarks), which leaves out Metis, Musashi, Philidor and Pythia on the
+    /// medium board, Philidor on the large, and Athena, Pythia and Sun Tzu on the small. Strike each off as it is
+    /// fixed.
     /// </summary>
     private static readonly ImmutableList<string> GradesNotYetBorneOut =
     [
+        "athena at grand-legions-small: built hard, rated medium",
         "desdemona at grand-legions-medium: built hard, rated medium",
         "desdemona at grand-legions-small: built hard, rated easy",
         "epimetheus at grand-legions-small: built easy, rated medium",
         "icarus at grand-legions-large: built easy, rated medium",
+        "metis at grand-legions-medium: built hard, rated medium",
+        "musashi at grand-legions-medium: built hard, rated medium",
         "palamedes at grand-legions-medium: built hard, rated medium",
         "palamedes at grand-legions-small: built hard, rated easy",
+        "philidor at grand-legions-large: built hard, rated medium",
+        "philidor at grand-legions-medium: built hard, rated medium",
+        "pythia at grand-legions-medium: built hard, rated medium",
+        "pythia at grand-legions-small: built hard, rated medium",
         "ragnar at grand-legions-large: built hard, rated easy",
         "ragnar at grand-legions-medium: built hard, rated medium",
         "ragnar at grand-legions-small: built hard, rated easy",
+        "sun-tzu at grand-legions-small: built hard, rated medium",
     ];
 
     private readonly HttpGameClient _client = server.GameClient();
@@ -128,10 +139,10 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     public async Task Catalog_WhenAsked_OffersAsHardAtChaturaji2027OnlyBotsRatedHardThere()
     {
         // Arrange - the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be
-        // tested as hard and rated as hard"; the shipped ratings rate Athena, Pythia, Sage and Tactician there, and
-        // others newly rated hard may join them (the user, 2026-12-19: tests need only know "bots we expect to be hard
-        // are hard")
-        ImmutableList<string> expected = ["athena", "pythia", "sage", "tactician"];
+        // tested as hard and rated as hard"; the user, 2026-12-26: "On C2027, I might call Tactician, Athena, Sage,
+        // Metis, Pythia, and Argus hard", and others newly rated hard may join them (the user, 2026-12-19: tests need
+        // only know "bots we expect to be hard are hard")
+        ImmutableList<string> expected = ["argus", "athena", "metis", "pythia", "sage", "tactician"];
 
         // Act
         CatalogDto catalog = await this._client.Catalog(this._cancellation);
@@ -155,6 +166,36 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         ];
         // the whole list in the message, which xUnit cuts short in a comparison of collections
         Assert.True(unmet.SequenceEqual(GradesNotYetBorneOut), string.Join("; ", unmet));
+    }
+
+    [Theory]
+    [InlineData("grand-legions-large", "metis,musashi,naresuan,oberon,sage,sun-tzu,yi-sun-sin", "philidor")]
+    [InlineData("grand-legions-medium", "naresuan,oberon,sage,sun-tzu,tactician,yi-sun-sin", "philidor")]
+    [InlineData("grand-legions-small", "metis,musashi,naresuan,oberon,philidor,sage,tactician,yi-sun-sin", "pythia")]
+    public async Task Catalog_WhenAsked_OffersAsHardAtEachGrandLegionsSizeTheBotsTheUserJudgedHard(
+        string ruleset,
+        string expected,
+        string left
+    )
+    {
+        // Arrange - the user, 2026-12-26, judging which bots are "worthy of hard" at each size ("Maybe we need a
+        // different interpretation of hard depending on game and board size"): each ruleset's mark is set from them
+        // (BotCatalog.HardMarks). Tactician, named for the large board too, is not rated there yet, so medium
+
+        // Act
+        CatalogDto catalog = await this._client.Catalog(this._cancellation);
+
+        // Assert - every bot named hard, and not the strongest the user left out
+        ImmutableHashSet<string> hard =
+        [
+            .. catalog.Bots
+                .Where(bot => bot.Grades.GetValueOrDefault(ruleset) == BotGrades.Hard)
+                .Select(bot => bot.Id),
+        ];
+        Assert.Equal(
+            (string.Empty, false),
+            (string.Join(",", expected.Split(',').Where(bot => !hard.Contains(bot))), hard.Contains(left))
+        );
     }
 
     [Fact]

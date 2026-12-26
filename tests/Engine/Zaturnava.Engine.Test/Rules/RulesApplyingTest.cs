@@ -434,6 +434,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void IsConverter_WhenTheRulesetSaysNoOther_IsNot()
+    {
+        // Arrange - a ruleset with no conversions
+        OneSizeRules rules = new();
+
+        // Act
+        bool converter = IsConverter(rules, new PieceKindId("pawn"));
+
+        // Assert
+        Assert.False(converter);
+    }
+
+    [Fact]
     public void HomeOf_WhenTheRulesetSaysNoOther_IsNone()
     {
         // Arrange
@@ -652,6 +665,10 @@ public sealed class RulesApplyingTest
     private static PieceMark? MarkOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>
         rules.MarkOf(kind);
+
+    private static bool IsConverter<TRules>(TRules rules, PieceKindId kind)
+        where TRules : IRulesApplying =>
+        rules.IsConverter(kind);
 
     private static ImmutableList<PieceKindId> KindsOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>

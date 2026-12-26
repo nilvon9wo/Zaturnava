@@ -898,16 +898,17 @@ public sealed class ReportedBlundersTest
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");
 
     [Theory]
-    [InlineData(false, false)]
+    [InlineData(false, true)]
     [InlineData(true, true)]
-    public void ValueOf_WhenGreenMayConvertRedsNightriderOrTakeIt_RanksConvertingFirstOnlyWithManpower(
+    public void ValueOf_WhenGreenMayConvertRedsNightriderOrTakeIt_RanksConvertingFirstWithManpowerOrNot(
         bool manpower,
         bool isConvertingFirst
     )
     {
         // Arrange - the user's report 13a07656 of 2026-12-11 (game 31b0e042, Grand Legions large): Oberon took Red's
         // Nightrider on k11 with its Courtier from l10, when its Courtier i10 to j11 would have converted it ("a
-        // relatively powerful piece which would have been more useful as part of our army then sitting in prison")
+        // relatively powerful piece which would have been more useful as part of our army then sitting in prison");
+        // ranked first only with Manpower until a conversion scored half the points of the capture (2026-12-26)
         SeatId green = new(2);
         GameAction taken = new MoveAction(green, new CellId(119), new CellId(130));
         GameAction converting = new MoveAction(green, new CellId(116), new CellId(129));
@@ -1103,6 +1104,45 @@ public sealed class ReportedBlundersTest
 
         // Assert
         Assert.Equal((Careful.ConversionShare * Careful.ConversionCost * swede, 0d), chances);
+    }
+
+    [Theory]
+    [InlineData(0d, false)]
+    [InlineData(1d, true)]
+    public async Task Decide_WhenDesdemonaHasOnlyQuietWitnessMoves_DrawsThemNearerOnlyIfConverging(
+        double converges,
+        bool movesAWitness
+    )
+    {
+        // Arrange - the user's report 32b59836 of 2026-12-25 (game 17084401, Grand Legions large): "Why are yellow and
+        // green both staying out of the game?" By action 185 Green, Desdemona, had moved her own Witnesses twice; there
+        // she passed, every move of a Witness worth no more than standing still, as a Witness attacks nothing
+        (IRulesApplying rules, GameState before) = Replayed(
+            "17084401.json",
+            (rules, action) => action.Kind == "pass" && rules.Parse(action).Actor == Green
+        );
+        SageWeights Converging(SageWeights weights) =>
+            weights with { Hunting = weights.Hunting with { Converges = converges } };
+        FamilyBot desdemona = FamilyBot.All(new Random(1)).Single(bot => bot.Profile.Id == "desdemona").PlayingAs(
+            new SageBot(
+                new Random(1),
+                Converging(SageWeights.Default),
+                SageWeights.Learned.ToImmutableDictionary(learned => learned.Key, learned => Converging(learned.Value))
+            )
+        );
+
+        // Act
+        GameAction decided = await desdemona.Decide(
+            new DecisionRequest(rules, before, Green, rules.LegalActions(before)),
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        Assert.Equal(
+            movesAWitness,
+            decided is MoveAction move && before.Position.PieceAt(move.From) is { } piece && piece.Owner == Green
+                && rules.IsConverter(piece.Kind)
+        );
     }
 
     /// <summary>What Green's team could convert next, as a chance.</summary>

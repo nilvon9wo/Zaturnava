@@ -724,6 +724,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             .Where(attack => this.MayGo(state, new Move(attack.Attacker, attack.From, attack.Target, null))),
     ];
 
+    /// <inheritdoc/>
+    public bool IsConverter(PieceKindId kind) => this._variant.Converters.Contains(kind);
+
     /// <summary>
     /// The conversions <paramref name="army"/> could make (<see cref="Conversion"/>), the dice aside: each move of any
     /// of its pieces (<see cref="MovesOf"/>) that converts as it lands, by bringing the converter, the far cap or the
@@ -1181,15 +1184,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     + "A move of its team takes every enemy group it encircles, with no way to the edge in rows and "
                     + "columns, if at least half the pieces walling it in are Tafl pieces."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) == 1,
-                    "Converts instead of taking: after it moves, each enemy next to it, in any of the eight "
-                    + "directions, with another of its player's pieces or the board's edge just beyond, becomes its "
-                    + "player's where it stands; one piece a direction, never a line, though several directions at "
-                    + "once. A leader needs more: an Othello leader beyond it; or another Othello piece beyond and "
-                    + "one more beside it; or two beside it, each edge at it standing for one. Against the edge, a "
-                    + "piece in its own kingdom needs one more Othello piece beside it. Any other piece of its "
-                    + "player's, not an ally's, moving into place converts it too. Standing, it may convert an enemy "
-                    + "held so as its move, unless that enemy could move to an empty square next to it. Converting "
-                    + "comes before custody."),
+                    "Converts instead of taking: after it moves, each enemy next to it with another of its player's "
+                    + "pieces, or the edge, just beyond becomes its player's; one piece a direction, never a line. "
+                    + "A leader needs two more Othello pieces beside or beyond it, or an Othello leader beyond. "
+                    + "Standing, it may convert so as its move an enemy that cannot step away."),
                 (this._variant.Converters.Contains(kind) && this._variant.ConverterReaches.GetValueOrDefault(kind) != 1,
                     "Converts instead of taking: after it moves, every unbroken line of one enemy's pieces running "
                     + "from next to it, in any of the eight directions, to another of its player's pieces becomes "
@@ -3048,8 +3046,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// Each piece <paramref name="converts"/> names, still on the board, becomes its new player's where it stands,
-    /// billeted there. A leader converted on a throne scores its new player that throne's bonus, as taking it there
-    /// would: its own throne's, or another's (the user, 2026-12-24, #759).
+    /// billeted there, scoring its new player half what taking it would, rounded down (the user, 2026-12-26: "Maybe
+    /// there should be some points awarded, but not sure whether it should be equal, more, or less than capture"; half
+    /// agreed, as the piece itself is gained too, never to be ransomed back nor escape). A leader converted on a throne
+    /// scores its new player that throne's bonus too, as taking it there would: its own throne's, or another's (the
+    /// user, 2026-12-24, #759).
     /// </summary>
     private Transition Converted(Transition before, IEnumerable<(CellId Cell, SeatId To)> converts)
     {
@@ -3058,11 +3059,24 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         [
             .. converts
                 .Where(each => state.Position.PieceAt(each.Cell) is not null)
-                .Select(each => new PieceConverted(state.Position.PieceAt(each.Cell)!, each.To, each.Cell)),
+                .Select(each =>
+                {
+                    Piece piece = state.Position.PieceAt(each.Cell)!;
+                    bool isEnemy = !state.Teams.AreAllied(piece.Owner, each.To) && !state.Retired.Contains(piece.Owner);
+                    int points = isEnemy ? (this._variant.Points[piece.Kind] + this.LiftsPaidFor(state, piece)) / 2 : 0;
+                    return new PieceConverted(piece, each.To, each.Cell) { Points = points };
+                }),
         ];
         Transition placed = new(
             state with
             {
+                Scores = converted.Aggregate(
+                    state.Scores,
+                    (sofar, change) => sofar.SetItem(
+                        change.ConvertedTo,
+                        sofar.GetValueOrDefault(change.ConvertedTo) + change.Points
+                    )
+                ),
                 Position = converted.Aggregate(
                     state.Position,
                     (sofar, change) => sofar.Place(change.Cell, change.Piece with { Owner = change.ConvertedTo })

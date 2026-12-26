@@ -43,7 +43,8 @@ public sealed class BotCatalog(
             ImmutableDictionary<string, ImmutableDictionary<string, BotGrade>> graded = ratings.ToImmutableDictionary(
                 ruleset => ruleset.Key,
                 ruleset => BotGrading.Graded(
-                    ruleset.Value.ToImmutableDictionary(rated => rated.Key, rated => SkillOf(rated.Value))
+                    ruleset.Value.ToImmutableDictionary(rated => rated.Key, rated => SkillOf(rated.Value)),
+                    HardMarks.TryGetValue(ruleset.Key, out double mark) ? mark / TrueSkill.Beta : null
                 )
             );
             return
@@ -54,6 +55,25 @@ public sealed class BotCatalog(
             ];
         }
     }
+
+    /// <summary>
+    /// Each ruleset's mark for hard, as TrueSkill ranks (the leaderboard's TrueSkill), by its id: halfway between the
+    /// weakest bot the user named hard there and the strongest not named, by the ratings of 2026-12-26 (the user: "On
+    /// C2027, I might call Tactician, Athena, Sage, Metis, Pythia, and Argus hard"; large "Yi Sun-sin, Oberon,
+    /// Tactician, Sage, Metis, Sun Tzu, Naresuan, and Musashi"; medium "Sage, Tactician, Naresuan, Oberon, Yi Sun-sin,
+    /// Sun Tzu"; small "Oberon, Naresuan, Yi Sun-sin, Metis, Philidor, Sage, Tactician, Musashi"; "Not 100% sure about
+    /// the cutoffs"). A ruleset not here is graded from the reference bot, as <see cref="BotGrading"/> has it.
+    /// </summary>
+    internal static ImmutableDictionary<string, double> HardMarks { get; } =
+        ImmutableDictionary<string, double>.Empty
+            .Add("chaturaji-2027", HardMark(2496, 2996))
+            .Add("grand-legions-large", HardMark(2698, 2853))
+            .Add("grand-legions-medium", HardMark(2331, 2363))
+            .Add("grand-legions-small", HardMark(1987, 2002));
+
+    /// <summary>The mark halfway between two Elo ratings, the one not hard and the one hard, in TrueSkill.</summary>
+    private static double HardMark(int below, int above) =>
+        TrueSkill.FromElo((below + above) / 2.0, TrueSkill.BotDeviation).Conservative;
 
     /// <summary>
     /// A bot's skill, as its grade is measured (<see cref="BotGrading"/>): its TrueSkill as TrueSkill ranks, from its

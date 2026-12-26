@@ -80,6 +80,14 @@ public static partial class PieceStyle
             + "M-0.09 0A0.09 0.09 0 1 1 0.09 0A0.09 0.09 0 1 1 -0.09 0Z";
 
     /// <summary>
+    /// A small eye, at the upper left of a piece drawn as the piece it moves as, that converts as the Witness does.
+    /// </summary>
+    private const string SmallEye =
+        "M-0.48 -0.2Q-0.37 -0.3 -0.26 -0.2Q-0.37 -0.26 -0.48 -0.2Z"
+            + "M-0.48 -0.2Q-0.37 -0.1 -0.26 -0.2Q-0.37 -0.14 -0.48 -0.2Z"
+            + "M-0.4 -0.2A0.03 0.03 0 1 1 -0.34 -0.2A0.03 0.03 0 1 1 -0.4 -0.2Z";
+
+    /// <summary>
     /// SVG path data for each symbol a marked piece is drawn with (Proposed), about the piece's centre as a shape is,
     /// alike for pieces alike (Stated): a star for every General; a shield for the Guard, a fan for the Advisor, a
     /// scroll for the Minister, a tiara for the Noble, a plumed cap for the Courtier, a sword for a Soldier; a lance
@@ -88,11 +96,10 @@ public static partial class PieceStyle
     /// the Swede; a messenger's winged hat for the Courier; a cross for the Evangelist, and for its kin a cross of how
     /// each moves: the Missionary's arrow-tipped, along the lines it slides; the Abbot's a saltire, diagonal; the
     /// Apostle's the Evangelist's with the Knight's horseshoe; the Prophet's both crosses at once; an eye for the
-    /// Witness, which converts what it sees held next to it, and for its kin an eye with the mark of how each moves:
-    /// the Preacher's rays, as it slides every way; the Pilgrim's the Knight's horseshoe; the Herald's a small cannon,
-    /// as it moves as the Cannon does; the Friar's rays along the lines it slides, with the Knight's horseshoe, as it
-    /// moves as the Chancellor does. A piece drawn as a
-    /// chess piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon
+    /// Witness, which converts what it sees held next to it, and for its kin the piece each moves as, with a small eye
+    /// (the user, 2026-12-26: their icons "look almost the same even though their movement is ... quite different"):
+    /// the Preacher the Queen, the Pilgrim the Knight, the Herald a cannon, the Friar the Chancellor. A piece drawn as
+    /// a chess piece with more to it has here what it adds (<see cref="SymbolGlyphs"/>): a Dragon its wings; the Amazon
     /// and Chancellor a small horseshoe, as they leap as a Knight does too, and the Manchu Chariot a small cannon
     /// besides, as it also takes as a Cannon does; the Janggi Chariot a small diagonal cross, a palace's lines, as it
     /// also slides along them; and the Knight's kin the mark of how they differ: the Knightrider
@@ -225,26 +232,15 @@ public static partial class PieceStyle
                     + "M0.22 -0.07L0.28 -0.26L0.3 -0.25L0.25 -0.06Z"
             )
             .Add("eye", Eye)
+            .Add("radiant-eye", SmallEye)
+            .Add("leaping-eye", SmallEye)
             .Add(
-                "radiant-eye",
-                Eye
-                    + "M0 -0.36L0.04 -0.24H-0.04Z"
-                    + "M0 0.36L-0.04 0.24H0.04Z"
-                    + "M-0.3 -0.3L-0.18 -0.24L-0.24 -0.18Z"
-                    + "M0.3 -0.3L0.24 -0.18L0.18 -0.24Z"
-                    + "M-0.3 0.3L-0.24 0.18L-0.18 0.24Z"
-                    + "M0.3 0.3L0.18 0.24L0.24 0.18Z"
+                "cannon-eye",
+                "M-0.2 0.06L0.24 -0.16L0.3 -0.04L-0.12 0.18Z"
+                    + "M-0.12 0.18A0.11 0.11 0 1 1 0.1 0.18A0.11 0.11 0 1 1 -0.12 0.18Z"
+                    + SmallEye
             )
-            .Add("leaping-eye", Eye + KnightsLeap)
-            .Add("cannon-eye", Eye + CannonsHop)
-            .Add(
-                "chancellor-eye",
-                Eye
-                    + "M0 -0.36L0.04 -0.24H-0.04Z"
-                    + "M0 0.36L-0.04 0.24H0.04Z"
-                    + "M-0.42 0L-0.32 -0.04V0.04Z"
-                    + KnightsLeap
-            );
+            .Add("chancellor-eye", SmallEye + KnightsLeap);
 
     /// <summary>
     /// SVG path data for each class's emblem (Proposed), drawn small beneath a piece's symbol, each unlike any
@@ -300,6 +296,9 @@ public static partial class PieceStyle
             .Add("dragon-bishop", "♝")
             .Add("dragon-horse", "♞")
             .Add("amazon", "♛")
+            .Add("radiant-eye", "♛")
+            .Add("leaping-eye", "♞")
+            .Add("chancellor-eye", "♜")
             .Add("chancellor", "♜")
             .Add("manchu-chariot", "♜")
             .Add("janggi-chariot", "♜")

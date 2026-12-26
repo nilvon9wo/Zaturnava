@@ -127,7 +127,8 @@ file sealed record Teller(IRulesApplying Rules, ImmutableList<EventDto> Told, bo
                 converted.ConvertedTo,
                 $"{this.Name(converted.ConvertedTo)} converted {this.Name(converted.Piece.Owner)}'s "
                     + $"{this.Rules.NameOf(converted.Piece.Kind)} on "
-                    + $"{this.Rules.Topology.NameOf(converted.Cell)}: it is now theirs.",
+                    + $"{this.Rules.Topology.NameOf(converted.Cell)}: it is now theirs"
+                    + $"{(converted.Points > 0 ? $" ({Scored(converted.Points)})" : string.Empty)}.",
                 converted.Cell
             ),
             LeadersFacedOff faced => this.FacedOff(number, faced),

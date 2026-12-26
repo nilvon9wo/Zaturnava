@@ -34,6 +34,30 @@ public sealed class BotGradingTest
     }
 
     [Fact]
+    public void Graded_WhenGivenTheRulesetsHardMark_GradesHardByItAndEasyStillByTheReference()
+    {
+        // Arrange - the user, 2026-12-26: "Maybe we need a different interpretation of hard depending on game and
+        // board size"; the reference at 10, the ruleset's mark for hard at 12
+        ImmutableDictionary<string, double> skills = ImmutableDictionary<string, double>.Empty
+            .Add(BotGrading.ReferenceBot, 10)
+            .Add("easy-enough", 9)
+            .Add("once-hard", 11)
+            .Add("hard-enough", 12);
+
+        // Act
+        ImmutableDictionary<string, BotGrade> graded = BotGrading.Graded(skills, hard: 12);
+
+        // Assert
+        Assert.Equal(
+            "easy-enough Easy, hard-enough Hard, once-hard Medium, solomon Medium",
+            string.Join(
+                ", ",
+                graded.OrderBy(each => each.Key, StringComparer.Ordinal).Select(each => $"{each.Key} {each.Value}")
+            )
+        );
+    }
+
+    [Fact]
     public void Graded_WhenNearlyEveryBotBeatsRandom_StillTellsWeakFromStrong()
     {
         // Arrange - Chaturaji 2027 refitted from the overnight run's games of 2026-12-18, in Elo over 200 (a

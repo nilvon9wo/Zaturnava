@@ -100,8 +100,12 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
         // a converter of one piece that neither steps ahead nor diagonally leaps as the Knight does (the Pilgrim),
         // the line from where it lands straight ahead
         bool leaps = !drawn.Moves.Contains(ahead) && !drawn.Moves.Contains(At(1, 1));
-        int landsRight = leaps ? 1 : across;
-        int landsAhead = leaps ? 2 : 1;
+        // one that slides, landing two cells out along its line, the cell it slides past marked, so that the example
+        // reads as the slide it is (the user, 2026-12-26, of the Herald's card landing one step ahead: "poorly
+        // representing its movement possibilities")
+        bool slides = !leaps && drawn.Moves.Contains(At(2 * across, 2));
+        int landsRight = leaps ? 1 : slides ? 2 * across : across;
+        int landsAhead = leaps || slides ? 2 : 1;
         int onRight = leaps ? 0 : across;
         bool isSingle = variant.ConverterReaches.GetValueOrDefault(kind) == 1;
         yield return (variant.Converters.Contains(kind) && isSingle, Power(
@@ -110,6 +114,7 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
                 + "player's pieces just beyond becomes its player's: one in each of the eight directions, never two in "
                 + "a row.",
             new PlayedExample(At(landsRight, landsAhead), []),
+            new CellMark(CellMark.Trail, "it slides past here", slides ? [At(across, 1)] : []),
             new CellMark(CellMark.Lands, "it moves here", [At(landsRight, landsAhead)]),
             new CellMark(CellMark.Converted, "an enemy's piece, won over", [At(landsRight + onRight, landsAhead + 1)]),
             new CellMark(
@@ -199,7 +204,7 @@ internal sealed class PowerDiagrams(Chaturaji2027Variant variant, Func<PieceKind
 
     /// <summary>A power at work, named, told, its example played and its cells marked.</summary>
     private static NamedDiagram Power(string name, string told, PlayedExample? example, params CellMark[] marks) =>
-        new(name, Plain(example) with { Told = told, Marks = [.. marks] });
+        new(name, Plain(example) with { Told = told, Marks = [.. marks.Where(mark => !mark.Cells.IsEmpty)] });
 
     /// <summary>The board alone, the piece on its centre, no move nor capture drawn but the example's.</summary>
     private static MoveDiagram Plain(PlayedExample? example) => new(Side, [], [], []) { Example = example };

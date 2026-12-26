@@ -234,14 +234,21 @@ internal static class SelfPlayCommand
             : starts;
     }
 
-    /// <summary>Our bots, but Athena playing the ruleset by <paramref name="network"/>.</summary>
+    /// <summary>Our bots, but Athena and Pythia playing the ruleset by <paramref name="network"/>.</summary>
     private static ImmutableList<IBotPlaying> WithNetwork(ValueNetworkData network, IRulesApplying rules)
     {
-        AthenaBot athena = new(
-            Random.Shared,
-            ImmutableDictionary.Create<string, ValueNetworkData>(StringComparer.Ordinal).Add(rules.Id, network)
-        );
-        return [.. Bots.Select(bot => bot is AthenaBot ? athena : bot)];
+        ImmutableDictionary<string, ValueNetworkData> networks =
+            ImmutableDictionary.Create<string, ValueNetworkData>(StringComparer.Ordinal).Add(rules.Id, network);
+        AthenaBot athena = new(Random.Shared, networks);
+        // Pythia judges by the network too, so that her searches teach it (the user, 2026-12-26, asked whether
+        // Pythia should be trained as well: "Yes")
+        PythiaBot pythia = new(Random.Shared, PythiaBot.Iterations, PythiaBot.Horizon, networks);
+        return [.. Bots.Select(bot => bot switch
+        {
+            AthenaBot => athena,
+            PythiaBot => pythia,
+            _ => bot,
+        })];
     }
 
     /// <summary>The network kept in the file at <paramref name="path"/>, for the ruleset's positions.</summary>
