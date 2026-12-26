@@ -174,7 +174,8 @@ internal static class Appraisal
                         weights.Hunting.Forestalls,
                         weights.Hunting.Mercenaries,
                         weights.Hunting.Lures,
-                        weights.Hunting.SavesSurely
+                        weights.Hunting.SavesSurely,
+                        weights.Hunting.SavesFromConversion
                     )
                     + Careful.EscapeThreat(request, state)
                     + Careful.PromotionThreat(request, state, ours)

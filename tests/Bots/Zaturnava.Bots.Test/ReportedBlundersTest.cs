@@ -1379,6 +1379,64 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public void Exposure_WhenAWitnessComesBesideTheChancellorAndSavesFromConversion_CountsItFledFromGreen()
+    {
+        // Arrange - the user's report aff40b96 of 2026-12-26 (game f6faa162, Grand Legions large): "Why did red mov its
+        // chancellor away from the green rook, rather than taking the green rook?" Red's Chancellor takes the Rook on
+        // 70; Black and Yellow pass; Green's Witness to 83 leaves its Pilgrim, 80 to 57, to convert the Chancellor
+        // between them, on Green's next turn: but Red moves before then, and may step aside, by a deliberate move
+        // (rules.md §4), where the dice would let the Chancellor move but rarely
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed("f6faa162.json", red, 58, 33);
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        GameState replied = new[] { new SeatId(0), new SeatId(1) }.Aggregate(
+            Settled(rules, rules.ApplyLegal(state, new MoveAction(red, new CellId(58), new CellId(70))).State),
+            (sofar, seat) => Settled(rules, rules.ApplyLegal(sofar, new PassAction(seat)).State)
+        );
+        // judged as Green's move leaves it, Green's turn spent, as a search judges it, Red next
+        replied = rules.ApplyLegal(replied, new MoveAction(Green, new CellId(94), new CellId(83))).State;
+        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, replied, isAllied: false);
+        ILookup<CellId, Attack> ours = Careful.AttacksBy(request, replied, isAllied: true);
+        int conversion = Careful.ConversionCost * rules.KeepingWorthOf(replied.Position.PieceAt(new CellId(70))!.Kind);
+
+        // Act
+        (int feared, int fled) = (
+            Careful.Exposure(request, replied, theirs, ours),
+            Careful.Exposure(request, replied, theirs, ours, savesSurely: true, savesFromConversion: true)
+        );
+
+        // Assert
+        Assert.Equal(Green, replied.DecidingSeat);
+        Assert.True(feared - fled >= conversion / 2, $"feared {feared}, fled {fled}, the conversion {conversion}");
+    }
+
+    [Theory]
+    [InlineData(false, 33)]
+    [InlineData(true, 70)]
+    public async Task Decide_WhenTacticiansChancellorCouldTakeGreensRook_TakesItOnlyIfSavingFromConversion(
+        bool saves,
+        int expected
+    )
+    {
+        // Arrange - report aff40b96, as above: Tactician, Red, moved its Chancellor 58 to 33 rather than take the Rook
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed("f6faa162.json", red, 58, 33);
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        SageWeights learned = SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default);
+        SageWeights weights = learned with
+        {
+            Hunting = learned.Hunting with { SavesFromConversion = saves, SavesSurely = saves },
+        };
+
+        // Act
+        GameAction action = await new TacticianBot(new Random(1), TacticianBot.Budget, TacticianBot.Width, weights)
+            .Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(new MoveAction(red, new CellId(58), new CellId(expected)), action);
+    }
+
+    [Fact]
     public void Guarded_WhenTheTeamMovesFirstAndCouldTakeTheAttacker_KeepsTheMovesLiningARookUpWithAnEnemys()
     {
         // Arrange - the user's report fe7bb866 of 2026-12-15 (#677, game 5452e5ff, Chaturaji 2027): Pythia, Green, its
