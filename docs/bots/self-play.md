@@ -201,7 +201,10 @@ how many points. With `--lambda` below 1, each position is taught partly what th
 positions after it (temporal differences, as TD-Gammon learned). The network starts out judging as Sage
 does, so that what it learns corrects Sage; or from a network learned before (`--from`). It writes the
 network as JSON; put it in `src/Bots/Zaturnava.Bots/Networks/`, named for the ruleset, and Athena plays by
-it, or give it to `--network` to play her by it without building her again. The positions are given to the
+it, or give it to `--network` to play her by it without building her again; Pythia, who judges by Athena's
+network at the end of each search, plays by it too. `scripts/pythia-rounds.py` plays Pythia against Sage by the
+newest network Athena's rounds have learned and keeps the games beside Athena's, so that the network learns from
+Pythia's searches, as AlphaZero learns from its own. The positions are given to the
 network as `PositionEncoder` sums them up, which your own learner may use too. What did and did not work is
 in [done.md](../done.md#bots) and [the AI assessment](ai-assessment.md); what is still to try, in the
 [backlog](../backlog.md#1-bots-first-of-all).
@@ -214,7 +217,7 @@ in [done.md](../done.md#bots) and [the AI assessment](ai-assessment.md); what is
 | `--hidden` | How many hidden units a new network has (default 32) |
 | `--lambda` | How much each position is taught how the game went, rather than what follows it, from 0 to 1 (default 1) |
 | `--rate` | How big a step the network takes towards each position, from 0 to 1, shared out over how big its numbers are (default 0.1) |
-| `--network` | A network's file for Athena to play by, when playing games |
+| `--network` | A network's file for Athena and Pythia to play by, when playing games |
 
 `scripts/athena-rounds.py` runs all of it in rounds, each learning from every game so far, then playing
 Athena against Sage, 200 games with each team moving first, and keeping those games for the next round. Each

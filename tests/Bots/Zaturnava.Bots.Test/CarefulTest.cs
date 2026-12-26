@@ -23,6 +23,23 @@ public sealed class CarefulTest
     private static readonly (int, PieceKindId, SeatId)[] NoPieces = [];
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ConverterSteps_WhenNoEnemyOrNoPartner_CountsNone(bool hasEnemy)
+    {
+        // Arrange - a lone piece against an enemy, or two with no enemy: nothing to close in on together
+        DecisionRequest request = hasEnemy
+            ? LineRules.Request([new PassAction(Mine)], (1, LineRules.Pawn, Mine), EnemyPawn)
+            : LineRules.Request([new PassAction(Mine)], (1, LineRules.Pawn, Mine), (2, LineRules.Pawn, Mine));
+
+        // Act
+        int steps = Careful.ConverterSteps(request, request.State);
+
+        // Assert
+        Assert.Equal(0, steps);
+    }
+
+    [Theory]
     [InlineData(1, 0)]
     [InlineData(0.5, 2)]
     public void Exposure_WhenTheArmyMovesBeforeTheTaker_CountsItsPieceSavedOnlyAsSurelyAsItsDiceLetItMove(

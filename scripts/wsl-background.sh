@@ -30,7 +30,9 @@
 # src/Bots/Zaturnava.Bots/Weights once the tuned weights beat those shipped clearly (scripts/sage-rounds.py --ship),
 # and the runner rebuilt the same way. With --no-ship, nothing leaves artifacts/.
 #
-# Each cycle, for each ruleset in turn: rounds of Athena's learning (scripts/athena-rounds.py, kept in
+# Each cycle, for each ruleset in turn: a round of Pythia's games against Sage, by the newest network, kept beside
+# Athena's for her to learn from (scripts/pythia-rounds.py; the user, 2026-12-26, asked whether Pythia should be
+# trained too: "Yes"); rounds of Athena's learning (scripts/athena-rounds.py, kept in
 # artifacts/background/athena/<ruleset>/, so that each run goes on from the last), then a round of tuning Sage's
 # weights, which Sage, Tactician, Metis, every family bot, and Athena and Pythia wherever they have no network play by
 # (scripts/sage-rounds.py; the user, 2026-12-25: "there is still an important gap for training the other AI"), then
@@ -355,8 +357,23 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
             if [ -e "$rated.pairs.json" ] || [ -e "$rated.games" ]; then
                 say "cycle $cycle, $ruleset: going on with its tournament"
             else
-                # each of the cycle's learning steps marked done ($rated.learned, $rated.tuned) as it ends, so that one
+                # each of the cycle's learning steps marked done ($rated.searched, $rated.learned, $rated.tuned) as it
+                # ends, so that one
                 # the control file stops later is not played again before it
+                # Pythia's games first, by the newest network, so that Athena's rounds learn from her searches too
+                if [ ! -e "$rated.searched" ]; then
+                    say "cycle $cycle, $ruleset: Pythia plays Sage, for the network to learn from"
+                    # few games: each decision of hers is a thousand searches
+                    if watched python3 -u scripts/pythia-rounds.py "$runner" --ruleset "$ruleset" --games 8 \
+                        --athena "artifacts/background/athena/$ruleset" \
+                        --folder "artifacts/background/pythia/$ruleset"; then
+                        [ "$interrupted" -eq 0 ] && succeeded=1
+                    else
+                        say "ERROR: Pythia's rounds failed; going on"
+                    fi
+                    [ "$interrupted" -eq 1 ] && continue
+                    touch "$rated.searched"
+                fi
                 if [ ! -e "$rated.learned" ]; then
                     say "cycle $cycle, $ruleset: Athena learns ($rounds rounds of $games games)"
                     # she learns from the ruleset's tournament games kept so far too, a sample of them, beside her own

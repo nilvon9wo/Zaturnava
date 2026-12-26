@@ -201,9 +201,10 @@ timestamped. It is the same as:
 wsl -d Ubuntu -- nice -n 19 bash scripts/wsl-background.sh
 ```
 
-Each cycle runs, for each ruleset, the arenas queued in `artifacts/background/queue/`, rounds of Athena's
-learning, a round of tuning Sage's weights (`scripts/sage-rounds.py`), and then an Elo tournament of every
-bot. Athena's networks are kept in `artifacts/background/athena/<ruleset>/` and Sage's weights in
+Each cycle runs, for each ruleset, the arenas queued in `artifacts/background/queue/`, a round of Pythia's games
+against Sage by the newest network (`scripts/pythia-rounds.py`), kept with Athena's games so that she learns from
+Pythia's searches too, rounds of Athena's learning, a round of tuning Sage's weights (`scripts/sage-rounds.py`), and
+then an Elo tournament of every bot. Athena's networks are kept in `artifacts/background/athena/<ruleset>/` and Sage's weights in
 `artifacts/background/sage/<ruleset>/`, so each run carries on from the last. Each tournament's ratings go
 to `artifacts/background/<started>/<ruleset>-<cycle>.json`. Sage's tuned weights are shipped into
 `src/Bots/Zaturnava.Bots/Weights/` only when they beat those shipped clearly, over 400 games. Whether it is

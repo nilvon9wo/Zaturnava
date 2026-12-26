@@ -650,7 +650,9 @@ stay where they stand (*Stated*: the sheet). A line converts only if:
   player's.
 - **Conversion before custody:** where a piece would be both converted and taken by custody (an Evangelist with a
   King Tafl or a Swede), it is converted.
-- **No points:** a converted piece is no prisoner, and scores no one. It keeps its kind and its promotions. It now
+- **Half the points:** a converted piece is no prisoner. Converting an enemy's piece scores its new player half what
+  taking it would, rounded down (*Stated*, 2026-12-26: the piece itself is gained too, never to be ransomed back or
+  escape); a piece of a retired seat scores nothing, as taking it does. It keeps its kind and its promotions. It now
   faces as its new army does: a converted Pawn moves towards its new player's far edge.
 - **The quiet-game count:** a conversion resets the count of turns without a capture, as taking a piece does.
 
@@ -668,7 +670,8 @@ Its value, by the sheet's columns:
   cannot capture even then, so it is limited at least as much (−4).
 - **Powers:** worth what [taking several](#jumping-and-custody) is, by the same factors. The chance, in a move, of
   a line to convert is 1 in 8. The dice let it move 1 time in 2. Its player sees the line 4 times in 5. A line
-  converted averages 15 points, since it is gained as well as lost to the enemy, though it scores nothing. A
+  converted averages 15 points, since it is gained as well as lost to the enemy (valued before conversion scored
+  half its points). A
   leader risked so near the enemy has it about 8 times a game. The product is 6.0, so +6.
 
 ### The Evangelist's kin
@@ -744,10 +747,15 @@ pieces does, its name, move and symbol *Proposed*:
 
 | Piece | Class | Moves as | Symbol | Letters |
 |---|---|---|---|---|
-| Preacher | Heavy | the Queen | the Witness's eye, with rays every way | Pc |
-| Friar | Heavy | the Chancellor | the eye, with rays along its lines and the Knight's horseshoe | Fr |
-| Pilgrim | Cavalry | the Knight | the eye, with the Knight's horseshoe | Pg |
-| Herald | Artillery | the Xiangqi Cannon, sliding orthogonally; taking nothing, it never hops | the eye, with a small cannon | He |
+| Preacher | Heavy | the Queen | the Queen, with a small eye | Pc |
+| Friar | Heavy | the Chancellor | the Rook, with a small eye and the Knight's horseshoe | Fr |
+| Pilgrim | Cavalry | the Knight | the Knight, with a small eye | Pg |
+| Herald | Artillery | the Xiangqi Cannon, sliding orthogonally; taking nothing, it never hops | a cannon, with a small eye | He |
+
+Each is drawn as the piece it moves as, with a small eye for the Witness's conversion (the designer, 2026-12-26: the
+eyes they first had "look almost the same even though their movement is ... quite different"); the Herald as the
+artillery it is, a cannon, not the Rook it slides as (the designer: its "illustrations looks like illustrations for a
+heavy, not for artillery").
 
 The Friar is a second, cheaper heavy, so that an Othello army may afford two (the designer, 2026-12-25: "another
 heavy othello-piece with a price around 21 so Desdemonia might afford a second heavy; you can decide the appropriate

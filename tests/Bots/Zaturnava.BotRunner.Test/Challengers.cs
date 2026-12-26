@@ -203,6 +203,29 @@ public sealed class MercenarySage(Random random) : Challenger(
 }
 
 /// <summary>
+/// Desdemona, her converters drawing nearer to what they could convert (<see cref="Hunting.Converges"/>; the user's
+/// report 32b59836, 2026-12-25: "Why are yellow and green both staying out of the game?").
+/// </summary>
+public sealed class ConvergingDesdemona(Random random) : Challenger(
+    FamilyBot.All(random).Single(bot => bot.Profile.Id == "desdemona").PlayingAs(
+        new SageBot(
+            random,
+            SageWeights.Default with { Hunting = SageWeights.Default.Hunting with { Converges = Step } },
+            SageWeights.Learned.ToImmutableDictionary(
+                weights => weights.Key,
+                weights => weights.Value with { Hunting = weights.Value.Hunting with { Converges = Step } }
+            )
+        )
+    ),
+    "desdemona-converging",
+    "drawing her converters nearer to enemies"
+)
+{
+    /// <summary>What each step counts against her (Proposed).</summary>
+    private const double Step = 1;
+}
+
+/// <summary>
 /// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
 /// that deliberately set traps rather than just luck into them").
 /// </summary>

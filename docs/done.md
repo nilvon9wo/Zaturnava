@@ -6,6 +6,35 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-26
+
+- **The Witness's kin's cards and icons** (the user: "Some of their cards have very verbose texts. Also some of their
+  illustrations are confusing. In particular, Herald's illustrations looks like illustrations for a heavy, not for
+  artillery. Also, their icons are too similar ... the icons for almost all the othello-piece non-leaders look almost
+  the same even though their movement is (or should be) quite different"). *Proposed*, built: the card's conversion
+  text cut from some 120 words to 50, the full rule left to [pieces.md](grand/pieces.md); each kin drawn as the piece
+  it moves as, with a small eye for conversion (the Preacher the Queen, the Pilgrim the Knight, the Friar the
+  Chancellor's Rook and horseshoe, the Herald a cannon, as the artillery it is). The Herald's move and price stay as
+  they were (the user: "I was complaining about the illustration!").
+- **Hard, by game and size** (the user, of too many bots offered as hard: "I'm doubtful that Philidor, Pythia, or Argus
+  are hard instead of medium. Maybe you should set the bar for hard around 50"; then "Maybe we need a different
+  interpretation of hard depending on game and board size", naming the bots worthy of hard at Chaturaji 2027 and at
+  each Grand Legions size). *Stated*, built: each ruleset its own mark, halfway between the weakest bot named hard
+  there and the strongest left out: in TrueSkill as the leaderboard shows it, about 48 for Chaturaji 2027 and Grand
+  Legions large, 39.5 for medium, 32 for small (`BotCatalog.HardMarks`). Easy stays 200 Elo below Solomon.
+- **Points for a conversion** (the user: "Maybe there should be some points awarded, but not sure whether it should be
+  equal, more, or less than capture ... Open to suggestions"; half suggested, "Agreed."). *Stated*, built: converting an
+  enemy's piece scores half what taking it would, rounded down, besides any throne bonus; a retired seat's, nothing.
+- **The Herald's diagrams** (the user: "both its move and capture diagrams were poorly representing its movement
+  possibilities"; a redraw suggested, "This sounds like the correct solution"). Built: a converter that slides (the
+  Herald, the Preacher, the Friar) is drawn converting at the end of a two-cell slide, the cell passed marked, not one
+  step ahead. Its move is as it was; new Othello pieces only to make conversion more playable, never to mend a card
+  (the user: "not to fix confusing or misleading card texts and illustrations").
+- **Training Pythia** (asked whether Pythia should be trained too, the user: "Yes"). *Proposed*, built: the runner's
+  `--network` plays Pythia by the network as well as Athena; `scripts/pythia-rounds.py` plays her against Sage by the
+  newest network Athena's rounds have learned, keeping the games beside Athena's, so that the network learns from
+  Pythia's searches; the background run plays a round of 8 games of it for each ruleset each cycle, before Athena's.
+
 ## Asked 2026-12-25
 
 - **Yossarian's untaken Zebra and Grasshopper** (reports 6049b5c9 and dc6b30d7, game 17084401, Grand Legions large:

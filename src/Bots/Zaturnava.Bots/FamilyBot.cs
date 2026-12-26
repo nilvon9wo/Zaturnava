@@ -23,11 +23,19 @@ public sealed class FamilyBot : IBotPlaying
     private readonly string _family;
 
     private FamilyBot(BotProfile profile, string family, Random random)
+        : this(profile, family, new SageBot(random))
+    {
+    }
+
+    private FamilyBot(BotProfile profile, string family, SageBot sage)
     {
         this.Profile = profile;
         this._family = family;
-        this._sage = new SageBot(random);
+        this._sage = sage;
     }
+
+    /// <summary>This family's bot, playing as <paramref name="sage"/> does, for a challenger to try a way.</summary>
+    internal FamilyBot PlayingAs(SageBot sage) => new(this.Profile, this._family, sage);
 
     public BotProfile Profile { get; }
 

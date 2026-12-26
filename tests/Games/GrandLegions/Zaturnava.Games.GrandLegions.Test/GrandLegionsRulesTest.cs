@@ -1432,6 +1432,26 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
+    [InlineData("herald", 1)]
+    [InlineData("preacher", 1)]
+    [InlineData("friar", 1)]
+    [InlineData("pilgrim", 0)]
+    public void GuideOf_WhenAConverterSlides_DrawsItsConversionAtTheEndOfASlide(string kind, int passed)
+    {
+        // Arrange - the user, 2026-12-26, of the Herald's card landing one step ahead: "poorly representing its
+        // movement possibilities"; the Pilgrim leaps, passing nothing
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+
+        // Act
+        PieceGuide guide = rules.GuideOf(new PieceKindId(kind));
+
+        // Assert - the cells it slides past, each one it may move to
+        MoveDiagram converting = guide.Diagram.Alternates.Single(other => other.Name == "Converting").Diagram;
+        ImmutableList<int> past = converting.Marks.SingleOrDefault(mark => mark.Mark == CellMark.Trail)?.Cells ?? [];
+        Assert.Equal((passed, true), (past.Count, past.All(guide.Diagram.Moves.Contains)));
+    }
+
+    [Theory]
     [InlineData("preacher", 2, 0)]
     [InlineData("pilgrim", 1, 1)]
     [InlineData("herald", 2, 0)]

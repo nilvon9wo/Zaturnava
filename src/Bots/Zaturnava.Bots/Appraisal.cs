@@ -188,6 +188,7 @@ internal static class Appraisal
                     + Careful.CustodyChance(request, state, ours)
                     + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)))
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
+            - (weights.Hunting.Converges > 0 ? weights.Hunting.Converges * Careful.ConverterSteps(request, state) : 0)
             + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)
             + Measured(request, state, weights)
             + (Endgame.IsEndgame(request.Rules, state)

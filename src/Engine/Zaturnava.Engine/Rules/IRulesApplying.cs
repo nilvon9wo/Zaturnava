@@ -314,6 +314,12 @@ public interface IRulesApplying
     ImmutableList<Converting> ConvertingOf([Required] GameState state, SeatId army) => [];
 
     /// <summary>
+    /// Whether <paramref name="kind"/> converts the enemies it holds rather than taking them, as the Evangelist and the
+    /// Witness do: not, unless the ruleset converts.
+    /// </summary>
+    bool IsConverter(PieceKindId kind) => false;
+
+    /// <summary>
     /// The cells the pieces of <paramref name="seat"/>'s own army could move to, as it stands, the dice and whose turn
     /// it is aside: for one weighing where a threatened piece may flee (a Pawn moves straight on, though it attacks
     /// diagonally). Where it attacks, unless the ruleset says otherwise.
