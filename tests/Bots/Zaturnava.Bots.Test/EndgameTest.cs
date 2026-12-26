@@ -317,7 +317,7 @@ public sealed class EndgameTest
         double judged = Appraisal.ValueOf(request, request.State, SageWeights.Default);
 
         // Assert
-        Assert.Equal(differs, judged != finished);
+        Assert.Equal(differs, Math.Abs(judged - finished) > 1e-9);
     }
 
     private static double Pressure(DecisionRequest request) => Pressure(request, Hunting.OfLeaders);
