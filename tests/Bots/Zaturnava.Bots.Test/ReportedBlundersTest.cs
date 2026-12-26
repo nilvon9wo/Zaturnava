@@ -316,6 +316,29 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public void Of_WhenItsRookWouldBeLostAndASureMoveSavesIt_DoesNotRoll()
+    {
+        // Arrange - the user's report f371b3d3, game de39618e, 2026-12-26 (Chaturaji 2027): "why did green just ignore
+        // the horse aimed at its rook? Yes, it captured the red raja, but only because it ignored the threat to roll".
+        // Green, Metis, rolled with its Rook attacked by a Horse
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "de39618e.json",
+            (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "2"
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert - it could roll, and does not: a sure move saves the Rook
+        Assert.Equal(
+            (true, false),
+            (request.LegalActions.Any(action => action is RollAction), playable.Any(action => action is RollAction))
+        );
+    }
+
+    [Fact]
     public void Of_WhenItsLeaderIsAttackedAndASureMoveSavesIt_DoesNotRoll()
     {
         // Arrange - the user's report 8632ffcb, #763, game 1ef493d9, 2026-12-23: Tactician, Green, its Raja on 43

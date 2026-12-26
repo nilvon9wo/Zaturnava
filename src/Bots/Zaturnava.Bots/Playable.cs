@@ -119,7 +119,9 @@ internal static class Playable
     /// 2026-12-23: Tactician, Green, its Raja on 43 attacked by Yellow's Elephant on 41, rolled rather than step it
     /// away, rolled the Horse alone, took Red's Raja with it, and left its own to be taken "with tempo on my black
     /// king"; the user, 2026-12-03, on #434: "When you have at least one good move, rolling is probably not the best
-    /// idea").
+    /// idea"). So too for a heavy the bot may move that an enemy would win by an exchange (<see cref="Careful.LosingOf"/>),
+    /// when a sure move leaves none so: the user's report f371b3d3, 2026-12-26, game de39618e: "why did green just
+    /// ignore the horse aimed at its rook? ... it ignored the threat to roll".
     /// </summary>
     private static ImmutableList<GameAction> Unrolled(DecisionRequest request, ImmutableList<GameAction> playable)
     {
@@ -129,7 +131,15 @@ internal static class Playable
         }
 
         ILookup<CellId, Attack> threats = Careful.AttacksBy(request, request.State, isAllied: false);
-        ImmutableHashSet<PieceId> attacked =
+        ImmutableHashSet<PieceId> losing = Careful.LosingOf(request, request.State);
+        ImmutableList<Piece> movable =
+        [
+            .. playable.OfType<MoveAction>()
+                .Select(move => request.State.Position.PieceAt(move.From))
+                .OfType<Piece>()
+                .Distinct(),
+        ];
+        ImmutableHashSet<PieceId> leaders =
         [
             .. playable.OfType<MoveAction>()
                 .Where(move => threats[move.From].Any())
@@ -138,13 +148,23 @@ internal static class Playable
                 .Where(piece => request.Rules.IsLeader(piece.Kind))
                 .Select(piece => piece.Id),
         ];
-        bool isSaved = !attacked.IsEmpty
+        ImmutableHashSet<PieceId> heavies =
+        [
+            .. movable
+                .Where(piece => !request.Rules.IsLeader(piece.Kind)
+                    && request.Rules.IsHeavy(piece.Kind)
+                    && losing.Contains(piece.Id))
+                .Select(piece => piece.Id),
+        ];
+        bool isSaved = !(leaders.IsEmpty && heavies.IsEmpty)
             && playable.OfType<MoveAction>().Any(move =>
             {
                 GameState after = request.Rules.ApplyLegal(request.State, move).State;
                 ILookup<CellId, Attack> then = Careful.AttacksBy(request, after, isAllied: false);
+                ImmutableHashSet<PieceId> lost = heavies.IsEmpty ? [] : Careful.LosingOf(request, after);
                 return after.Position.Occupants.All(occupant =>
-                    !attacked.Contains(occupant.Value.Id) || !then[occupant.Key].Any()
+                    (!leaders.Contains(occupant.Value.Id) || !then[occupant.Key].Any())
+                    && !(heavies.Contains(occupant.Value.Id) && lost.Contains(occupant.Value.Id))
                 );
             });
         return isSaved ? [.. playable.Where(action => action is not RollAction)] : playable;
