@@ -1410,6 +1410,67 @@ public sealed class ReportedBlundersTest
         Assert.True(feared - fled >= conversion / 2, $"feared {feared}, fled {fled}, the conversion {conversion}");
     }
 
+    [Fact]
+    public void ValueOf_WhenControlling_RanksTuckingTheChancellorAwayBelowEveryOpenQuietMove()
+    {
+        // Arrange - report aff40b96, as above, and the user, 2026-12-26: Red's move "hid the chancellor away behind
+        // all its red pieces where it could no longer easily move to attack other pieces"; with area control
+        // (Hunting.Controls), 58 to 33 controls 29 cells, its open moves 33 to 39
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed("f6faa162.json", red, 58, 33);
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+        SageWeights learned = SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default);
+        SageWeights controlling = learned with { Hunting = learned.Hunting with { Controls = 1 } };
+        double ValueOf(int to, SageWeights weights) => Appraisal.ValueOf(
+            request,
+            rules.ApplyLegal(state, new MoveAction(red, new CellId(58), new CellId(to))).State,
+            weights
+        );
+        int[] open = [44, 54, 55, 57];
+
+        // Act
+        (double tucked, double opened) = (ValueOf(33, controlling), open.Min(to => ValueOf(to, controlling)));
+        (double tuckedBefore, double openedBefore) = (ValueOf(33, learned), open.Min(to => ValueOf(to, learned)));
+
+        // Assert
+        Assert.True(tucked < opened, $"tucked away {tucked}, open at least {opened}");
+        Assert.True(tuckedBefore > openedBefore, $"without control, tucked {tuckedBefore}, open {openedBefore}");
+    }
+
+    [Fact]
+    public void ValueOf_WhenMetisControls_RanksDevelopingItsOwnPiecesAboveShufflingItsAllysDragonHorse()
+    {
+        // Arrange - the user's report c462e3ed of 2026-12-26 (game 9c2b9a7c, Grand Legions large): "Why is Metis
+        // staying out of the game?" Metis, Green, commanding Black's army too, had made 10 of its 18 moves with
+        // Black's pieces, and 14 of its 16 pieces never left home: a quiet move of its own scored no more than one of
+        // Black's Dragon Horse. With area control, its own Amazon's and Cannon's best come first
+        ActionDescriptor? last = null;
+        (IRulesApplying rules, GameState before) = Replayed("9c2b9a7c.json", (_, _, action) =>
+        {
+            last = action;
+            return true;
+        });
+        GameState state = rules.ApplyLegal(before, rules.Parse(last!)).State;
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        SageWeights positional =
+            MetisBot.Positional(SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default));
+        SageWeights controlling = positional with { Hunting = positional.Hunting with { Controls = 1 } };
+        ImmutableList<MoveAction> moves = [.. request.LegalActions.OfType<MoveAction>()];
+        double Best(Func<MoveAction, bool> isOf, SageWeights weights) => moves
+            .Where(isOf)
+            .Max(move => Appraisal.ValueOf(request, rules.ApplyLegal(state, move).State, weights));
+        bool IsOwn(MoveAction move) => state.Position.PieceAt(move.From)!.Owner == Green;
+        bool IsDragonHorse(MoveAction move) => state.Position.PieceAt(move.From)!.Kind.Value == "dragon-horse";
+
+        // Act
+        (double own, double horse) = (Best(IsOwn, controlling), Best(IsDragonHorse, controlling));
+        (double ownBefore, double horseBefore) = (Best(IsOwn, positional), Best(IsDragonHorse, positional));
+
+        // Assert
+        Assert.True(own > horse, $"own {own}, Dragon Horse {horse}");
+        Assert.True(ownBefore < horseBefore, $"without control, own {ownBefore}, Dragon Horse {horseBefore}");
+    }
+
     [Theory]
     [InlineData(false, 33)]
     [InlineData(true, 70)]
