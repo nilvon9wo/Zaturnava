@@ -19,6 +19,8 @@
     <InternalsVisibleTo Include="Net.NowhereAtAll.Zaturnava.Bots.Test" />
     <!-- And so that Sage's endgame search, played to the end on a real board, ends by its budget alone. -->
     <InternalsVisibleTo Include="Net.NowhereAtAll.Zaturnava.BotRunner.Test" />
+    <!-- And so that throwaway probes (tests/Zaturnava.Probes.Test) may look into how a bot judged a position. -->
+    <InternalsVisibleTo Include="Net.NowhereAtAll.Zaturnava.Probes.Test" />
   </ItemGroup>
 
   <ItemGroup>

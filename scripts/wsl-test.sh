@@ -18,10 +18,10 @@ fi
 # Without --filter, the tools run through the test runner (ArenaRun, BlunderRun, ForkRun, NeglectRun, PositionsRun,
 # LiveEngineRun: every class whose name ends in Run) are left out, as CI, lacking their files, skips them: each plays
 # whatever its file under artifacts/ asks, and a request the overnight run left there, an arena of 200 games, kept a
-# whole suite going for seven hours (2026-12-20). A filter naming one runs it. So too the throwaway probes in
-# tests/**/Probes/ (every class whose name ends in Probe), which play whatever position they look into for as long as
-# that takes: one kept a suite going for 56 minutes (the user, 2026-12-26: "It looks like your tests are failing and
-# they have been running for nearly an hour").
+# whole suite going for seven hours (2026-12-20). A filter naming one runs it. Throwaway probes live apart, in
+# tests/Zaturnava.Probes.Test, outside the solution, so that no run of the suite builds or runs them (one kept a suite
+# going for 56 minutes, the user, 2026-12-26: "It looks like your tests are failing and they have been running for
+# nearly an hour"); a probe class left in a suite's project, its name ending in Probe, is still left out.
 filter=(--filter-not-class "*Run" --filter-not-class "*Probe")
 if [ "${1:-}" = "--filter" ]; then
     filter=(--filter-method "$2")
@@ -48,6 +48,10 @@ fi
 for project in "${projects[@]}"; do
     echo "== $project"
     path=$(dirname "$(find tests -name "$project.csproj" | head -1)")
+    # a project outside the solution (the probes) is built here, named
+    if ! grep -q "$project.csproj" Zaturnava.slnx; then
+        dotnet build "$path" "${artifacts[@]}" -nologo 2>&1 | grep -E "error|Build succeeded" | sort -u || exit 1
+    fi
     python3 -u scripts/run-tests.py --project "$path" "${artifacts[@]}" "${filter[@]}" --no-build "${report[@]}" 2>&1 \
         | grep --line-buffered -E "failed|[Ee]xit code|[Ee]rror|Assert\.|Expected:|Actual:|Exception|summary|total:|[Tt]hreshold|below|\| " \
         | sed -u -n '1,30p'

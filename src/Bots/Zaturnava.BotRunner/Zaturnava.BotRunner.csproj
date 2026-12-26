@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Net.NowhereAtAll.Zaturnava.BotRunner.Test" />
+    <!-- And so that throwaway probes (tests/Zaturnava.Probes.Test) may play as the runner does. -->
+    <InternalsVisibleTo Include="Net.NowhereAtAll.Zaturnava.Probes.Test" />
   </ItemGroup>
 
   <ItemGroup>

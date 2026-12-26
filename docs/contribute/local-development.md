@@ -26,10 +26,13 @@ Every test run enforces 100% coverage, which a filtered run can't reach; pass
 report, a `coverage.cobertura.*.xml` under the test project's `bin/.../TestResults/`, shows which
 line or branch is missing.
 
-**Probes.** A throwaway test, written to look into a report or a question and never to be committed, goes in a
-`Probes/` folder inside its test project (for example `tests/Bots/Zaturnava.BotRunner.Test/Probes/`), which
-`.gitignore` ignores. Delete one once its question is answered with `python3 scripts/delete-probe.py FILE`: it
-deletes only untracked files inside such a folder, and refuses anything else.
+**Probes.** A throwaway test, written to look into a report or a question and never to be committed, goes in
+`tests/Zaturnava.Probes.Test/Probes/`, which `.gitignore` ignores. That project is outside the solution, so no run
+of the suite, local or CI, builds it, runs it or measures its coverage, and a broken probe breaks nothing else; it
+sees the internals of the bots, the bot runner and Grand Legions. Run one by naming it and the project:
+`wsl -d Ubuntu -- bash scripts/wsl-test.sh --filter "*Probe_Name*" Zaturnava.Probes.Test`. Delete one once its
+question is answered with `python3 scripts/delete-probe.py FILE`: it deletes only untracked files inside a
+`Probes/` folder, and refuses anything else.
 
 ---
 

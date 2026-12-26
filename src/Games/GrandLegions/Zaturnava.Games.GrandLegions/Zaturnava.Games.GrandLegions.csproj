@@ -24,6 +24,8 @@
     <!-- So that the dealer's cap on a tier's share (QuickArmy.TierWeights) can be tested on tiers today's prices never
          make, for the prices of tomorrow. -->
     <InternalsVisibleTo Include="Net.NowhereAtAll.Zaturnava.Games.GrandLegions.Test" />
+    <!-- And throwaway probes (tests/Zaturnava.Probes.Test), to look into how armies are dealt. -->
+    <InternalsVisibleTo Include="Net.NowhereAtAll.Zaturnava.Probes.Test" />
   </ItemGroup>
 
 </Project>
