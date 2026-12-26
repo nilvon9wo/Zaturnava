@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Throwaway probes: a look into one position or game, to find out why a bot played as it did, never a test of the
+    suite (the user, 2026-12-26: "Would it make sense for Probes to live in entirely separate projects to avoid
+    confusion?"; "Please go ahead!"). Each lives in Probes/, which git ignores; this file alone is kept, so that
+    whoever probes has somewhere to probe. Not in the solution, so that neither CI nor a full run of the suite builds
+    or runs it, nor measures its coverage; run one by scripts/wsl-test.sh, its filter naming the probe's method and
+    this project named after it, and delete it with scripts/delete-probe.py. With no probe in it, it builds as nothing.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bots\Zaturnava.Bots\Zaturnava.Bots.csproj" />
+    <ProjectReference Include="..\..\src\Bots\Zaturnava.BotRunner\Zaturnava.BotRunner.csproj" />
+    <ProjectReference Include="..\..\src\Games\Chaturaji2027\Zaturnava.Games.Chaturaji2027\Zaturnava.Games.Chaturaji2027.csproj" />
+    <ProjectReference Include="..\..\src\Games\GrandLegions\Zaturnava.Games.GrandLegions\Zaturnava.Games.GrandLegions.csproj" />
+    <ProjectReference Include="..\..\src\Application\Zaturnava.Application\Zaturnava.Application.csproj" />
+  </ItemGroup>
+
+</Project>

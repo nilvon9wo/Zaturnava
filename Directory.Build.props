@@ -65,11 +65,12 @@
     - The include filter is derived from the project name (Zaturnava.Engine.Test measures
       Net.NowhereAtAll.Zaturnava.Engine); the arguments are composed in Directory.Build.targets.
     - Zaturnava.Architecture.Test checks how the other assemblies depend on one another; it
-      measures no one assembly, so it is not measured.
+      measures no one assembly, so it is not measured. Nor is Zaturnava.Probes.Test, throwaway
+      probes outside the solution, which test nothing.
     - Running a filtered subset (one class, say) cannot reach 100%: pass
       `-p:ZaturnavaCoverage=false` to `dotnet test` for those runs.
   -->
-  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Zaturnava.')) And $(MSBuildProjectName.EndsWith('.Test')) And '$(MSBuildProjectName)' != 'Zaturnava.Architecture.Test'">
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Zaturnava.')) And $(MSBuildProjectName.EndsWith('.Test')) And '$(MSBuildProjectName)' != 'Zaturnava.Architecture.Test' And '$(MSBuildProjectName)' != 'Zaturnava.Probes.Test'">
     <ZaturnavaCoverage Condition="'$(ZaturnavaCoverage)' == ''">true</ZaturnavaCoverage>
     <ZaturnavaCoveredAssembly>Net.NowhereAtAll.$(MSBuildProjectName.Substring(0, $(MSBuildProjectName.LastIndexOf('.Test'))))</ZaturnavaCoveredAssembly>
   </PropertyGroup>
