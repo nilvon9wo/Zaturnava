@@ -93,7 +93,7 @@ def main():
                         help="as --reports, but only the reports not saved already")
     parser.add_argument("--most", type=int, help="only the newest so many finished games")
     parser.add_argument("--test-history", action="store_true",
-                        help="with --report, keep its game for the bots' tests too")
+                        help="with --report or --game, keep its game for the bots' tests too")
     parser.add_argument("--open", type=int, metavar="N",
                         help="list the newest N games not over, to find a game a report from the lobby names")
     arguments = parser.parse_args()
@@ -123,6 +123,12 @@ def main():
         history = fetched(arguments.server, f"api/games/{arguments.game}/history")
         path = written(os.path.join(folder, arguments.game + ".json"), [history])
         print(f"{len(history['actions'])} actions written to {path}")
+        if arguments.test_history:
+            # a game the user names without a report (2026-12-27: "The game is finished; I don't have the id")
+            kept = os.path.join(TEST_HISTORIES, arguments.game[:8] + ".json")
+            with open(kept, "w", encoding="utf-8") as out:
+                json.dump(history, out, separators=(",", ":"))
+            print(f"  and for the bots' tests, to {kept}")
         return
     games = []
     for game_id in finished(arguments.server, arguments.most):

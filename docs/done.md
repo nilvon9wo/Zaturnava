@@ -6,6 +6,20 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-27
+
+- **The Herald hops, as artillery** (the user: "Artillary must hop or it is not artillary! And the conversion needs
+  to be by sandwiching a piece between another of its same colour ... it should be a strong piece and priced
+  accordingly"). It slides orthogonally, or hops one piece to any empty cell beyond, as the Janggi Cannon; it converts
+  by sandwiching, as the Witness. Priced 16 (was 13), the sheet and pieces.md in step; its card's text and diagram,
+  drawn from its moves, show the hop. An Othello army, short of budget for its aim at that price, now gives a spare
+  cavalry or artillery slot to infantry so that it still fills 80% of its kingdom.
+- **A promotion needs a reason this turn** (the user, of a Rook made a Dragon King "unnecessary, in danger, and didn't
+  really have many choices about where to go": "there should always be a reason, not 'just because I can'").
+  `Playable.UseOf` counts only an enemy the promoted piece may take safely this turn, an enemy throne it may reach this
+  turn, an attacked ally it newly guards, or a piece freed that reached nothing before; reach on empty cells no longer
+  counts, and before the roll nothing is sure. Pinned in `PlayableTest` and the reported positions.
+
 ## Asked 2026-12-26
 
 - **Desdemona's converters draw nearer** (the user's reports 32b59836 and f939cd61, "Desdemona still never moves.

@@ -69,7 +69,11 @@ internal sealed class ScoringRules(ImmutableDictionary<GameAction, int> points) 
 
     public GameState CreateInitialState() => State();
 
-    public ImmutableList<GameAction> LegalActions([Required] GameState state) => [.. this._points.Keys];
+    public ImmutableList<GameAction> LegalActions([Required] GameState state) =>
+        this.LegalIn?.Invoke(state) ?? [.. this._points.Keys];
+
+    /// <summary>The legal actions in each state, in place of the actions scored; those, unless set.</summary>
+    public Func<GameState, ImmutableList<GameAction>?>? LegalIn { get; init; }
 
     /// <summary>The state each action named leads to, its points added; any other leaves it as it was.</summary>
     public ImmutableDictionary<GameAction, GameState> Results { get; init; } = [];

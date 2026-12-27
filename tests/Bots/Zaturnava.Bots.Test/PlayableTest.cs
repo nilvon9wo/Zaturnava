@@ -155,6 +155,20 @@ public sealed class PlayableTest
     }
 
     [Fact]
+    public void Of_WhenAPromotedPieceWouldAttackButCouldNotTakeThisTurn_WaitsWithIt()
+    {
+        // Arrange - the Horse would attack Yellow's Pawn, but may not take it this turn (the user, 2026-12-27: "if the
+        // leader will be more useful on the next turn, better to wait for the next turn")
+        DecisionRequest request = Promoting([Pass, Horse, Elephant], takes: false);
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.Equal([Pass], playable);
+    }
+
+    [Fact]
     public void Of_WhenOnlyPromotionsAreLeftAndNoneIsOfUse_StillOffersThem()
     {
         // Arrange - the promotion is the bot's to make, nothing else left it; the Horse would attack nothing either
@@ -281,7 +295,7 @@ public sealed class PlayableTest
     /// Black's turn, its Pawn on cell 7 promotable, Yellow's Pawn on cell 8: a Horse there attacks it, if
     /// <paramref name="attacks"/>; nothing else attacks anything.
     /// </summary>
-    private static DecisionRequest Promoting(ImmutableList<GameAction> legal, bool attacks = true)
+    private static DecisionRequest Promoting(ImmutableList<GameAction> legal, bool attacks = true, bool takes = true)
     {
         Piece enemy = new(new PieceId(50), new PieceKindId("pawn"), Yellow);
         GameState state = ScoringRules.State() with
@@ -308,6 +322,10 @@ public sealed class PlayableTest
                 attacks && seat == Black && shown.Position.PieceAt(Promoted) is { Kind.Value: "horse" } horse
                     ? [new Attack(horse, Promoted, Enemy)]
                     : [],
+            // the Horse may take the Pawn this turn, the promotion made at the turn's start
+            LegalIn = shown => attacks && takes && shown.Position.PieceAt(Promoted) is { Kind.Value: "horse" }
+                ? [new MoveAction(Black, Promoted, Enemy)]
+                : null,
         };
         return new DecisionRequest(rules, state, Black, legal);
     }
