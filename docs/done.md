@@ -8,6 +8,10 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-27
 
+- **Yellow's early Gold General, report 55a886e8 (#856), is Solomon as built.** Yellow was Solomon, which plays the
+  board as greedily as Midas and so promotes whenever it may; the promotion rules of the thoughtful bots already
+  leave that promotion (a replay of game e23c0037 to its promotion on 93 passes on main as on #871).
+
 - **The Herald hops, as artillery** (the user: "Artillary must hop or it is not artillary! And the conversion needs
   to be by sandwiching a piece between another of its same colour ... it should be a strong piece and priced
   accordingly"). It slides orthogonally, or hops one piece to any empty cell beyond, as the Janggi Cannon; it converts
