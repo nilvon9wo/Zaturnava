@@ -178,8 +178,8 @@ internal static class Playable
         // cheaper Cannon")
         int exposed = Careful.Exposure(request, request.State);
         // only for the bot's own decision: the seats a search plays for are left their rolls, which a search judging
-        // them by today's weights would else foresee as taking (Tactician then left Green's Rook untaken again in report
-        // aff40b96's game)
+        // them by today's weights would else foresee as taking (Tactician then left Green's Rook untaken again in
+        // report aff40b96's game)
         bool isWinning = isOwn && !isSaved && playable.OfType<MoveAction>().Any(move =>
             request.State.Position.PieceAt(move.To) is { } target
             && !request.State.Teams.AreAllied(target.Owner, request.Seat)
