@@ -6558,6 +6558,28 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
+    public void Later_WhenThePawnIsPickedUpAgain_AsksNotAgainTillPromotingNowIsAsked()
+    {
+        // Arrange - the user's report 73632bc5 (issue 869): "I've already told the game 'Promote later' for this Pawn.
+        // I shouldn't need to tell it again."
+        this._page.Server.View = Promotions();
+        IRenderedComponent<Table> table = this.Render(SeatZero);
+        Cell(table, 2).Click();
+        table.Find(".promotion button.later").Click();
+        Cell(table, 2).Click();
+        Cell(table, 2).Click();
+        int asked = table.FindAll(".promotion").Count;
+
+        // Act
+        table.FindAll("button.at-cell")
+            .First(button => button.TextContent.Contains("Promote now", StringComparison.Ordinal))
+            .Click();
+
+        // Assert - not asked again, picked up; asked once promoting now is asked for
+        Assert.Equal((0, 1), (asked, table.FindAll(".promotion").Count));
+    }
+
+    [Fact]
     public void Submit_WhenThePlayerLosesDiceTheyCannotUse_SaysSoUntilDismissed()
     {
         // Arrange
