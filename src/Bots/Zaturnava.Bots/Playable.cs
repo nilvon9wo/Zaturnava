@@ -544,19 +544,45 @@ internal static class Playable
         return [.. playable.Where(action => action is not DeployAction deploy || !idle.Contains(deploy))];
     }
 
-    /// <summary>Whether the placing attacks an unguarded enemy, or leaves the team less exposed than now.</summary>
+    /// <summary>
+    /// Whether the placing attacks an unguarded enemy; or leaves the team less exposed than now; or, no more exposed,
+    /// holds ground, covering at least <see cref="HeldGround"/> cells enemy pieces could move to (the user,
+    /// 2026-12-27: "Be sure this also includes area control, not just attack and defense"); or the seat has no
+    /// leader on the board, so that its ally moves its army, and only its own seat may place a hire (rules.md §6.1,
+    /// §6.2: "placing it makes it available to the regent").
+    /// </summary>
     private static bool IsOfUse(DecisionRequest request, DeployAction deploy, int exposed)
     {
         GameState after = request.Rules.ApplyLegal(request.State, deploy).State;
         ILookup<CellId, Attack> guarding = Careful.AttacksBy(request, after, isAllied: false);
-        return Careful.AttacksBy(request, after, isAllied: true).Any(target =>
-                target.Any(attack => attack.From == deploy.Home)
-                && after.Position.PieceAt(target.Key) is { } piece
+        ImmutableList<CellId> covered =
+        [
+            .. Careful.AttacksBy(request, after, isAllied: true)
+                .Where(target => target.Any(attack => attack.From == deploy.Home))
+                .Select(target => target.Key),
+        ];
+        int exposure = Careful.Exposure(request, after);
+        ImmutableHashSet<CellId> open =
+        [
+            .. after.Seats
+                .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat))
+                .SelectMany(seat => request.Rules.MovesOf(after, seat.Id))
+                .Select(move => move.Target),
+        ];
+        return covered.Any(cell =>
+                after.Position.PieceAt(cell) is { } piece
                 && !after.Teams.AreAllied(piece.Owner, request.Seat)
-                && !guarding[target.Key].Any()
+                && !guarding[cell].Any()
             )
-            || Careful.Exposure(request, after) < exposed;
+            || exposure < exposed
+            || (exposure == exposed && covered.Count(open.Contains) >= HeldGround)
+            || !request.State.Position.Occupants.Values.Any(piece =>
+                piece.Owner == request.Seat && request.Rules.IsLeader(piece.Kind)
+            );
     }
+
+    /// <summary>How many cells open to the enemy a piece placed must cover, to be placed for its ground.</summary>
+    private const int HeldGround = 2;
 
     /// <summary>Of each piece's promotions, those of most use.</summary>
     private static IEnumerable<PromotionAction> Best(

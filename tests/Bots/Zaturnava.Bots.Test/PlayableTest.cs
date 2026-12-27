@@ -296,12 +296,17 @@ public sealed class PlayableTest
     [InlineData("attacking", true)]
     [InlineData("attacking the guarded", false)]
     [InlineData("blocking", true)]
+    [InlineData("holding ground", true)]
+    [InlineData("holding ground, attacked", false)]
+    [InlineData("leaderless", true)]
     public void Of_WhenAHiredPieceMayBePlaced_PlacesItOnlyForAUseNow(string scene, bool isOffered)
     {
         // Arrange - Black may place its hired Horse on 7: the only thing it may do; or there it attacks Yellow's Pawn
         // on 8; or that Pawn, guarded from 9; or it stands between that Pawn and Black's Elephant on 3, which the Pawn
-        // attacks till then (the user's report 989ad5fa, #858: "The general is now a target but is useless as a
-        // weapon")
+        // attacks till then; or it covers 5 and 6, where Yellow's Pawn may go, unattacked or attacked there; or Black
+        // has no Raja, its army moved by its ally (the user's report 989ad5fa, #858: "The general is now a target but
+        // is useless as a weapon"; the user, 2026-12-27: "Be sure this also includes area control", and "placing it
+        // makes it available to the regent")
         DeployAction placing = new(Black, new PieceId(60), Promoted);
         DecisionRequest request = Deploying(scene == "only" ? [placing] : [Pass, placing], scene);
 
@@ -325,12 +330,16 @@ public sealed class PlayableTest
         Piece horse = new(new PieceId(60), new PieceKindId("horse"), Black);
         Piece pawn = new(new PieceId(50), new PieceKindId("pawn"), Yellow);
         Piece guardian = new(new PieceId(51), new PieceKindId("pawn"), Yellow);
+        Position board = Position.Empty.Place(ally, elephant).Place(Enemy, pawn).Place(guard, guardian);
         GameState state = ScoringRules.State() with
         {
             Seats = [new Seat(Black, new Direction(1, 0)), new Seat(Yellow, new Direction(-1, 0))],
             Teams = TeamGraph.FromTeams([[Black], [Yellow]]),
-            Position = Position.Empty.Place(ally, elephant).Place(Enemy, pawn).Place(guard, guardian),
+            Position = scene == "leaderless"
+                ? board
+                : board.Place(new CellId(1), new Piece(new PieceId(42), new PieceKindId("raja"), Black)),
         };
+        CellId beyond = new(6);
         GameState placed = state with { Position = state.Position.Place(Promoted, horse) };
         ScoringRules rules = new(legal.ToImmutableDictionary(action => action, _ => 0))
         {
@@ -350,6 +359,14 @@ public sealed class PlayableTest
                     ],
                     (false, "attacking the guarded", _) => [new Attack(guardian, guard, Enemy)],
                     (false, "blocking", false) => [new Attack(pawn, Enemy, ally)],
+                    (true, "holding ground" or "holding ground, attacked", true) =>
+                        [new Attack(horse, Promoted, empty), new Attack(horse, Promoted, beyond)],
+                    (false, "holding ground", _) => [new Attack(pawn, Enemy, empty), new Attack(pawn, Enemy, beyond)],
+                    (false, "holding ground, attacked", true) =>
+                    [
+                        new Attack(pawn, Enemy, empty), new Attack(pawn, Enemy, beyond),
+                        new Attack(pawn, Enemy, Promoted),
+                    ],
                     _ => [],
                 };
             },
