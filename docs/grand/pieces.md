@@ -324,7 +324,7 @@ lines from the first; the Guard's were tried in play and found worth nothing mor
 | Cannon (Xiangqi) | Any distance orthogonally | By hopping one piece, at any distance beyond | — | 10 | — / — |
 | Cannon (Janggi) | Over exactly one piece, to any cell beyond, orthogonally, and along a palace's lines | Same | Move: must hop exactly one piece; may neither hop nor capture a Cannon of either kind | 9 | 3 / — |
 | Grasshopper | Along any line, over the first piece met, to the cell just beyond | Same | Move: must hop, landing just beyond | 8 | 9 / — |
-| Herald | Any distance orthogonally | Never: it [converts one piece each way](#the-witnesss-kin) | — | 13 | — / — |
+| Herald | Any distance orthogonally, or over one piece to any empty cell beyond | Never: it [converts one piece each way](#the-witnesss-kin) | — | 16 | — / — |
 
 ### Jumping and custody
 
@@ -750,7 +750,7 @@ pieces does, its name, move and symbol *Proposed*:
 | Preacher | Heavy | the Queen | the Queen, with an eye | Pc |
 | Friar | Heavy | the Chancellor | the Rook, with an eye and the Knight's horseshoe | Fr |
 | Pilgrim | Cavalry | the Knight | the Knight, with an eye | Pg |
-| Herald | Artillery | the Xiangqi Cannon, sliding orthogonally; taking nothing, it never hops | a cannon, with an eye | He |
+| Herald | Artillery | the Rook, sliding orthogonally, or the Janggi Cannon, hopping one piece to any empty cell beyond | a cannon, with an eye | He |
 
 Each is drawn as the piece it moves as, with an eye at its upper left for the Witness's conversion, outlined in the
 piece's colour over what it overlaps (the designer, 2026-12-26, of the first, smaller one: "too close to the border
@@ -770,7 +770,7 @@ Their values, by the sheet's columns:
 | Preacher | 0 | 27 | 0 | +3 | −4 | 26 |
 | Friar | 0 | 22 | 0 | +3 | −4 | 21 |
 | Pilgrim | 0 | 8 | 0 | +4 | −4 | 8 |
-| Herald | 0 | 14 | 0 | +3 | −4 | 13 |
+| Herald | 0 | 17 | 0 | +3 | −4 | 16 |
 
 - **Reach:** the Queen's, the Chancellor's, the Knight's and the Rook's, as each moves.
 - **Powers and limits:** the Witness's, conversion +3 and never taking −4, unchanged by the move, as the Evangelist's
@@ -779,11 +779,15 @@ Their values, by the sheet's columns:
   strong"): a leaper finds the cell beside an enemy, with a partner beyond, over any piece in between, and a
   conversion gains a piece where a capture only takes one. Only infantry has the far-edge premium.
 - So the Preacher and the Friar cost a point less than the piece each moves as, which takes: the Preacher 26 against
-  the Queen's 27, the Friar 21 against the Chancellor's 22; the Pilgrim 8, as the Knight. The Herald, 13, is dearer than the
-  Xiangqi Cannon (10), which may take only by hopping (−4), but less than the Rook (14), which slides as it does and
-  takes.
+  the Queen's 27, the Friar 21 against the Chancellor's 22; the Pilgrim 8, as the Knight.
+- The Herald hops, as artillery must (the designer, 2026-12-27: "Artillary must hop or it is not artillary! And the
+  conversion needs to be by sandwiching a piece between another of its same colour ... it should be a strong piece
+  and priced accordingly"): it slides orthogonally, or hops one piece of either side, a Cannon too, to any empty cell
+  beyond; then converts as the Witness does, an enemy sandwiched between it and another of its player's. Its reach,
+  17, is the Rook's slide with the Janggi Cannon's landings beyond a screen that a slide cannot reach; so 16, dearer
+  than the Rook (14), which takes but never hops, and than either Cannon (10 and 9).
 - Each is dealt in the tier its price falls in (the designer, 2026-12-25: "the tier should follow the price"). The
-  Preacher's 26 and the Friar's 21 sit among the strong heavies (21 to 27), and the Herald's 13 above the strong
+  Preacher's 26 and the Friar's 21 sit among the strong heavies (21 to 27), and the Herald's 16 above the strong
   Xiangqi Cannon: all three strong; and the Pilgrim's 8, beside the strong Zebra and Knight, strong too.
 
 ### Converting by the edge, converting leaders, and converting without moving

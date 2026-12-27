@@ -569,6 +569,18 @@ public static class QuickArmy
         ImmutableList<(PieceClass Class, GrandPiece? Pin)> slots = family is not null
             ? Pinned(game, ofFamily, classes, random)
             : [.. classes.Select(each => (each, (GrandPiece?)null))];
+        // a family's army whose aim the budget cannot pay for at its least gives up its last cavalry or artillery for
+        // infantry, so that it fills its 80% (the user, 2026-12-18: "it should still have at least 80% of its kingdom
+        // full"), the heavies kept ("err on the side of heavy"): an Othello army, its Herald artillery at 16 since
+        // 2026-12-27, fell a Witness short
+        while (family is not null
+               && ofFamily.Any(piece => piece.Class == Infantry)
+               && slots.Sum(each => each.Pin?.Value ?? Reserved(ofFamily, each.Class)) > game.Budget
+               && SpareOf(slots) is var last and >= 0)
+        {
+            slots = slots.SetItem(last, (Infantry, null));
+        }
+
         int room = RoomOf(game);
         bool isEven = family is not null;
         bool hasFloor = family is null;
@@ -685,6 +697,14 @@ public static class QuickArmy
     /// <summary>Whether <paramref name="piece"/> is among <paramref name="fitting"/>.</summary>
     private static bool Fits(ImmutableList<GrandPiece> fitting, GrandPiece piece) =>
         fitting.Any(each => each.Id == piece.Id);
+
+    /// <summary>
+    /// The last of <paramref name="slots"/> for a cavalry or artillery piece whose class has another slot; -1, if none.
+    /// </summary>
+    private static int SpareOf(ImmutableList<(PieceClass Class, GrandPiece? Pin)> slots) =>
+        slots.FindLastIndex(slot =>
+            slot.Class is Cavalry or Artillery && slots.Count(other => other.Class == slot.Class) > 1
+        );
 
     /// <summary>
     /// What a piece of the class still to come is kept for: the cheapest of <paramref name="fitting"/> no palace holds,

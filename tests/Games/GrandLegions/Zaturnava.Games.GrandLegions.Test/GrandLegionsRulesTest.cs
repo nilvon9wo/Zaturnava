@@ -1432,7 +1432,8 @@ public sealed class GrandLegionsRulesTest
     }
 
     [Theory]
-    [InlineData("herald", 1)]
+    // the Herald, artillery since 2026-12-27, drawn converting as it lands beyond its screen, passing nothing
+    [InlineData("herald", 0)]
     [InlineData("preacher", 1)]
     [InlineData("friar", 1)]
     [InlineData("pilgrim", 0)]
@@ -1501,6 +1502,74 @@ public sealed class GrandLegionsRulesTest
                 after.Position.Occupants.Count,
                 moves.Any(move => state.Position.PieceAt(move.To) is not null)
             )
+        );
+    }
+
+    [Fact]
+    public void GuideOf_WhenTheHerald_TellsAndDrawsItsHopAsArtillery()
+    {
+        // Arrange - the user, 2026-12-27: "Artillary must hop or it is not artillary!"; "Be sure to update the
+        // Herald's card as well"
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+
+        // Act
+        PieceGuide guide = rules.GuideOf(GrandLegionsPieces.Herald);
+
+        // Assert - its card tells the hop beside the slide, and draws a piece to hop in each of the four directions
+        Assert.Equal(
+            (true, true, 4),
+            (
+                guide.Kind.Movement.Any(rule => MovementText.Of(rule, kind => kind.Value).StartsWith(
+                    "Hops orthogonally",
+                    StringComparison.Ordinal
+                )),
+                guide.Kind.Movement.Any(rule => MovementText.Of(rule, kind => kind.Value).StartsWith(
+                    "Any distance orthogonally",
+                    StringComparison.Ordinal
+                )),
+                guide.Diagram.Screens.Count
+            )
+        );
+    }
+
+    [Fact]
+    public void ApplyLegal_WhenAHeraldHopsAScreen_LandsOnAnyEmptyCellBeyondAndConvertsWhatItSandwiches()
+    {
+        // Arrange - the user, 2026-12-27: "Artillary must hop or it is not artillary! And the conversion needs to be by
+        // sandwiching a piece between another of its same colour". On the small board, Black's Herald on a1, its own
+        // Pawn on a2 a screen; Yellow's Knight on a5 ending the line beyond; Yellow's Rook on b4, Black's Minister on
+        // c4
+        Chaturaji2027Rules rules = GrandLegionsRules.RulesOf(QuickGame.Small);
+        int side = QuickGame.Small.Width;
+        CellId from = new(0);
+        CellId screen = new(side);
+        CellId to = new(3 * side);
+        CellId rook = new((3 * side) + 1);
+        CellId knight = new(4 * side);
+        SeatId black = new(0);
+        SeatId yellow = new(1);
+        GameState state = BlackDeciding(
+            rules,
+            (from, BlackPiece(GrandLegionsPieces.Herald)),
+            (screen, new Piece(new PieceId(2), GrandLegionsPieces.WesternPawn, black)),
+            (rook, new Piece(new PieceId(3), GrandLegionsPieces.Rook, yellow)),
+            (new CellId((3 * side) + 2), new Piece(new PieceId(4), GrandLegionsPieces.Minister, black)),
+            (knight, new Piece(new PieceId(5), GrandLegionsPieces.Knight, yellow))
+        );
+        ImmutableHashSet<int> landings =
+        [
+            .. rules.LegalActions(state).OfType<MoveAction>()
+                .Where(move => move.From == from && move.To.Value % side == 0)
+                .Select(move => move.To.Value / side),
+        ];
+
+        // Act
+        GameState after = rules.ApplyLegal(state, new MoveAction(black, from, to)).State;
+
+        // Assert - over the Pawn to a3 or a4, neither onto the Pawn nor the Knight nor past it; the Rook converted
+        Assert.Equal(
+            (true, black, yellow),
+            (landings.SetEquals([2, 3]), after.Position.PieceAt(rook)!.Owner, after.Position.PieceAt(knight)!.Owner)
         );
     }
 
