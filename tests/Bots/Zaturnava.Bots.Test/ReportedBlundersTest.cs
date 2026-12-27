@@ -200,6 +200,27 @@ public sealed class ReportedBlundersTest
         Assert.False(playable.Contains(promotion), Playable.UseOf(request, promotion).ToString());
     }
 
+    [Fact]
+    public void Of_WhenAHiredGeneralPlacedWouldAttackNothingAndGuardNothing_KeepsItInHand()
+    {
+        // Arrange - the user's report 989ad5fa, #858, 2026-12-26, game e23c0037 (Grand Legions): Green, Metis, placed
+        // the General it had hired on 141; "Just because green hired the general, doesn't mean he needed to place it
+        // yet. The general is now a target but is useless as a weapon"
+        (IRulesApplying rules, GameState state) = Replayed(
+            "e23c0037.json",
+            (_, action) => action.Kind == "deploy" && action.Arguments["home"] == "141"
+        );
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        DeployAction placing = request.LegalActions.OfType<DeployAction>()
+            .First(action => action.Home.Value == 141 && action.Piece.Value == 27);
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.DoesNotContain(placing, playable);
+    }
+
     [Theory]
     [InlineData("level", false)]
     [InlineData("trailing", true)]

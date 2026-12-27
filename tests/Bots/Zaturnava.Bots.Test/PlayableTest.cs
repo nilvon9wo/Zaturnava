@@ -291,6 +291,72 @@ public sealed class PlayableTest
         );
     }
 
+    [Theory]
+    [InlineData("only", true)]
+    [InlineData("attacking", true)]
+    [InlineData("attacking the guarded", false)]
+    [InlineData("blocking", true)]
+    public void Of_WhenAHiredPieceMayBePlaced_PlacesItOnlyForAUseNow(string scene, bool isOffered)
+    {
+        // Arrange - Black may place its hired Horse on 7: the only thing it may do; or there it attacks Yellow's Pawn
+        // on 8; or that Pawn, guarded from 9; or it stands between that Pawn and Black's Elephant on 3, which the Pawn
+        // attacks till then (the user's report 989ad5fa, #858: "The general is now a target but is useless as a
+        // weapon")
+        DeployAction placing = new(Black, new PieceId(60), Promoted);
+        DecisionRequest request = Deploying(scene == "only" ? [placing] : [Pass, placing], scene);
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.Equal(isOffered, playable.Contains(placing));
+    }
+
+    /// <summary>
+    /// Black's turn, its Elephant on cell 3, Yellow's Pawn on 8 and another on 9; Black's hired Horse placed on 7 (cell
+    /// <see cref="Promoted"/>) attacks what <paramref name="scene"/> says.
+    /// </summary>
+    private static DecisionRequest Deploying(ImmutableList<GameAction> legal, string scene)
+    {
+        CellId ally = new(3);
+        CellId empty = new(5);
+        CellId guard = new(9);
+        Piece elephant = new(new PieceId(41), new PieceKindId("elephant"), Black);
+        Piece horse = new(new PieceId(60), new PieceKindId("horse"), Black);
+        Piece pawn = new(new PieceId(50), new PieceKindId("pawn"), Yellow);
+        Piece guardian = new(new PieceId(51), new PieceKindId("pawn"), Yellow);
+        GameState state = ScoringRules.State() with
+        {
+            Seats = [new Seat(Black, new Direction(1, 0)), new Seat(Yellow, new Direction(-1, 0))],
+            Teams = TeamGraph.FromTeams([[Black], [Yellow]]),
+            Position = Position.Empty.Place(ally, elephant).Place(Enemy, pawn).Place(guard, guardian),
+        };
+        GameState placed = state with { Position = state.Position.Place(Promoted, horse) };
+        ScoringRules rules = new(legal.ToImmutableDictionary(action => action, _ => 0))
+        {
+            Results = legal.OfType<DeployAction>().ToImmutableDictionary(GameAction (deploy) => deploy, _ => placed),
+            AttacksIn = (shown, seat) =>
+            {
+                bool isPlaced = shown.Position.PieceAt(Promoted) is not null;
+                return (seat == Black, scene, isPlaced) switch
+                {
+                    (true, "attacking", true) => [new Attack(horse, Promoted, Enemy)],
+                    // the Horse's attacks no use: on a guarded Pawn, an empty cell, its own Elephant; the Elephant's
+                    // on the Pawn, not the Horse's
+                    (true, "attacking the guarded", true) =>
+                    [
+                        new Attack(horse, Promoted, Enemy), new Attack(horse, Promoted, empty),
+                        new Attack(horse, Promoted, ally), new Attack(elephant, ally, Enemy),
+                    ],
+                    (false, "attacking the guarded", _) => [new Attack(guardian, guard, Enemy)],
+                    (false, "blocking", false) => [new Attack(pawn, Enemy, ally)],
+                    _ => [],
+                };
+            },
+        };
+        return new DecisionRequest(rules, state, Black, legal);
+    }
+
     /// <summary>
     /// Black's turn, its Pawn on cell 7 promotable, Yellow's Pawn on cell 8: a Horse there attacks it, if
     /// <paramref name="attacks"/>; nothing else attacks anything.

@@ -44,7 +44,7 @@ internal static class Playable
                 && !TakesOwnTeam(request, action)
             ),
         ];
-        return isThoughtful ? Timed(request, Kept(request, playable, isOwn)) : playable;
+        return isThoughtful ? Timed(request, Placed(request, Kept(request, playable, isOwn))) : playable;
     }
 
     /// <summary>
@@ -522,6 +522,40 @@ internal static class Playable
         bool isForced = timely.IsEmpty && promotions.Count == playable.Count;
         ImmutableHashSet<PromotionAction> kept = [.. Best(isForced ? promotions : timely, uses)];
         return [.. playable.Where(action => action is not PromotionAction promotion || kept.Contains(promotion))];
+    }
+
+    /// <summary>
+    /// <paramref name="playable"/>, each placing of a hired mercenary only when it is of use now: the piece placed
+    /// attacks an enemy no enemy guards, or the team stands less exposed for it, as by blocking an attack (the user's
+    /// report 989ad5fa, #858, game e23c0037: "Just because green hired the general, doesn't mean he needed to place it
+    /// yet. The general is now a target but is useless as a weapon"). One the bot must make, nothing else left it, it
+    /// still makes.
+    /// </summary>
+    private static ImmutableList<GameAction> Placed(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        ImmutableList<DeployAction> deploys = [.. playable.OfType<DeployAction>()];
+        if (deploys.IsEmpty || deploys.Count == playable.Count)
+        {
+            return playable;
+        }
+
+        int exposed = Careful.Exposure(request, request.State);
+        ImmutableHashSet<DeployAction> idle = [.. deploys.Where(deploy => !IsOfUse(request, deploy, exposed))];
+        return [.. playable.Where(action => action is not DeployAction deploy || !idle.Contains(deploy))];
+    }
+
+    /// <summary>Whether the placing attacks an unguarded enemy, or leaves the team less exposed than now.</summary>
+    private static bool IsOfUse(DecisionRequest request, DeployAction deploy, int exposed)
+    {
+        GameState after = request.Rules.ApplyLegal(request.State, deploy).State;
+        ILookup<CellId, Attack> guarding = Careful.AttacksBy(request, after, isAllied: false);
+        return Careful.AttacksBy(request, after, isAllied: true).Any(target =>
+                target.Any(attack => attack.From == deploy.Home)
+                && after.Position.PieceAt(target.Key) is { } piece
+                && !after.Teams.AreAllied(piece.Owner, request.Seat)
+                && !guarding[target.Key].Any()
+            )
+            || Careful.Exposure(request, after) < exposed;
     }
 
     /// <summary>Of each piece's promotions, those of most use.</summary>
