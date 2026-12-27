@@ -11,6 +11,9 @@ only in part, what is left is in the backlog, and its history here. The playtest
 - **Yellow's early Gold General, report 55a886e8 (#856), is Solomon as built.** Yellow was Solomon, which plays the
   board as greedily as Midas and so promotes whenever it may; the promotion rules of the thoughtful bots already
   leave that promotion (a replay of game e23c0037 to its promotion on 93 passes on main as on #871).
+- **Yellow's Courtier stepping at the Grasshopper, report 54247df1 (#855), is Solomon as built too.** The backlog
+  blamed `Hunting.Forestalls`, which Solomon never consults: it plays `Greedy` with `Teamwork`, moving at random when
+  nothing scores.
 
 - **The Herald hops, as artillery** (the user: "Artillary must hop or it is not artillary! And the conversion needs
   to be by sandwiching a piece between another of its same colour ... it should be a strong piece and priced
