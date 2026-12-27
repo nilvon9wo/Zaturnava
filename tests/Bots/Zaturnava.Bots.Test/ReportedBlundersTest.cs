@@ -1005,6 +1005,29 @@ public sealed class ReportedBlundersTest
         Assert.IsNotType<ProposeEndAction>(action);
     }
 
+    [Fact]
+    public void PromotionThreat_WhenAnEnemyPawnWaitsOnItsLastRowToPromote_CountsWhatItWouldTake()
+    {
+        // Arrange - the user's report 47d87e9a of 2026-12-26 (game 863ad971, Chaturaji 2027): "yellow should have
+        // realized I had an unpromoted pawn that I could promote to a boat on my next move to capture its rook".
+        // Yellow, Athena, stepped a Pawn 44 to 45, its Elephant left on 42; Black's Pawn on 56, on its last row with
+        // five promotions open, became a Boat and took the Elephant. Red, Sage, Yellow's ally, passed just before
+        // Black moved: Black would move before either moved again
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "863ad971.json",
+            (_, action) => action.Kind == "pass" && action.Arguments[ActionDescriptor.ActorArgument] == "3"
+        );
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+
+        // Act
+        double threat = Careful.PromotionThreat(request, state, Careful.AttacksBy(request, state, isAllied: true));
+
+        // Assert - the Elephant, which a Boat would take; it was none, the Pawn left out as if it had promoted
+        // already, and a Pawn promoting was judged only as the kind reaching farthest
+        Assert.Equal(4, threat, 9);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
