@@ -131,6 +131,157 @@ internal static class Appraisal
     }
 
     /// <summary>
+    /// What the bot's development is worth (<see cref="Hunting.Develops"/>), what its pieces developed
+    /// (<see cref="Developed"/>) are worth counted as d of its army's n: 2d - d²/n, so that a piece brought out counts
+    /// twice its worth to an army none of whose pieces are, once to an army half out, and next to nothing to one all
+    /// out; by worth, so that it weighs alike in games whose pieces are dear and cheap (the user,
+    /// 2026-12-27: whether a sure developing move beats a long shot depends on "How well developed is the army
+    /// already?", and once it is mature, "movement for movement's sake should not be worth anything").
+    /// </summary>
+    internal static double Development(
+        DecisionRequest request,
+        GameState state,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs
+    )
+    {
+        double army = ArmyOf(request, state).Sum(occupant => request.Rules.WorthOf(occupant.Value.Kind));
+        double developed = Developed(request, state, ours, theirs)
+            .Sum(occupant => request.Rules.WorthOf(occupant.Value.Kind));
+        return army == 0 ? 0 : (2 * developed) - (developed * developed / army);
+    }
+
+    /// <summary>
+    /// How many rows in from its army's own edge count as home (<see cref="Developed"/>), where neither the game
+    /// nor its ruleset says how many an army starts in (<see cref="GameState.StartRows"/>).
+    /// </summary>
+    internal const int HomeRows = 2;
+
+    /// <summary>
+    /// How many of the bot's own pieces, its leaders aside (<see cref="ArmyOf"/>), are developed
+    /// (<see cref="Hunting.Develops"/>): at work where they stand, attacking an enemy piece, guarding one of the
+    /// team's that is attacked, a leader, or out in the field (a home block guarding itself is not at work),
+    /// screening a leader of the team or one of its thrones from beside it, in an enemy's way, or the hurdle
+    /// the team's artillery jumps to attack (<see cref="HurdlesOf"/>), as a piece may be by staying put (the user,
+    /// 2026-12-27); or out of its <see cref="HomeRows"/> and not stranded there, guarded by the team
+    /// or where no enemy attacks it (the user, 2026-12-27: "a movement that leaves a piece isolated and helpless
+    /// might be development, but that's not good development"). So the count stops growing once the army is out and
+    /// working: moving then gains nothing by it.
+    /// </summary>
+    internal static IEnumerable<KeyValuePair<CellId, Piece>> Developed(
+        DecisionRequest request,
+        GameState state,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs
+    )
+    {
+        if (state.Seats.FirstOrDefault(each => each.Id == request.Seat) is not { } seat)
+        {
+            return [];
+        }
+
+        Direction back = new(-seat.Forward.First, -seat.Forward.Second);
+        int home = state.StartRows ?? request.Rules.StartRows ?? HomeRows;
+        ImmutableHashSet<CellId> working =
+        [
+            .. ours
+                .Where(attacked => state.Position.Occupants.TryGetValue(attacked.Key, out Piece? target)
+                    && (!state.Teams.AreAllied(target.Owner, request.Seat)
+                        || theirs.Contains(attacked.Key)
+                        || request.Rules.IsLeader(target.Kind)
+                        || RowsBehind(request, attacked.Key, back) >= home)
+                )
+                .SelectMany(attacked => attacked)
+                .Where(attack => attack.Attacker.Owner == request.Seat && attack.From != attack.Target)
+                .Select(attack => attack.From),
+        ];
+        ImmutableList<CellLayout> leaders =
+        [
+            .. state.Position.Occupants
+                .Where(occupant => state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                    && request.Rules.IsLeader(occupant.Value.Kind)
+                )
+                .Select(occupant => request.Rules.Topology.LayoutOf(occupant.Key)),
+            .. request.Rules.ThronesOf(state)
+                .Where(throne => state.Teams.AreAllied(throne.Key, request.Seat))
+                .Select(throne => request.Rules.Topology.LayoutOf(throne.Value)),
+        ];
+        ImmutableHashSet<CellLayout> hurdles = HurdlesOf(request, state, ours);
+        return ArmyOf(request, state).Where(occupant => working.Contains(occupant.Key)
+                || hurdles.Contains(request.Rules.Topology.LayoutOf(occupant.Key))
+                || (theirs.Contains(occupant.Key)
+                    && IsBeside(request.Rules.Topology.LayoutOf(occupant.Key), leaders))
+                || (RowsBehind(request, occupant.Key, back) >= home
+                    && (!theirs.Contains(occupant.Key)
+                        || ours[occupant.Key].Any(guard => guard.From != occupant.Key)))
+        );
+    }
+
+    /// <summary>
+    /// The bot's own pieces that may be developed: all but its leaders, whose wandering off is no development (the
+    /// user: the trouble with a Raja is "suicide runs and vacations while the army idles").
+    /// </summary>
+    private static IEnumerable<KeyValuePair<CellId, Piece>> ArmyOf(DecisionRequest request, GameState state) =>
+        state.Position.Occupants.Where(occupant => occupant.Value.Owner == request.Seat
+            && !request.Rules.IsLeader(occupant.Value.Kind)
+        );
+
+    /// <summary>
+    /// Where the team's artillery finds the pieces it jumps over to attack an enemy piece (the user, 2026-12-27:
+    /// "artillary needs pieces to jump over"): each cell, on the line between the gun and its target, that a piece
+    /// stands on.
+    /// </summary>
+    private static ImmutableHashSet<CellLayout> HurdlesOf(
+        DecisionRequest request,
+        GameState state,
+        ILookup<CellId, Attack> ours
+    )
+    {
+        ImmutableHashSet<CellLayout> occupied =
+            [.. state.Position.Occupants.Keys.Select(request.Rules.Topology.LayoutOf)];
+        return
+        [
+            .. ours
+                .Where(attacked => state.Position.Occupants.TryGetValue(attacked.Key, out Piece? target)
+                    && !state.Teams.AreAllied(target.Owner, request.Seat)
+                )
+                .SelectMany(attacked => attacked)
+                .Where(attack => request.Rules.IsArtillery(attack.Attacker.Kind))
+                .SelectMany(attack => Between(
+                    request.Rules.Topology.LayoutOf(attack.From),
+                    request.Rules.Topology.LayoutOf(attack.Target)
+                ))
+                .Where(occupied.Contains),
+        ];
+    }
+
+    /// <summary>The cells strictly between two on one straight line, as laid out; none, if not on one.</summary>
+    private static IEnumerable<CellLayout> Between(CellLayout from, CellLayout to)
+    {
+        double dx = to.X - from.X;
+        double dy = to.Y - from.Y;
+        int steps = (int)Math.Max(Math.Abs(dx), Math.Abs(dy));
+        return dx != 0 && dy != 0 && Math.Abs(dx) != Math.Abs(dy)
+            ? []
+            : Enumerable.Range(1, Math.Max(0, steps - 1))
+                .Select(step => new CellLayout(
+                    from.X + (Math.Sign(dx) * step),
+                    from.Y + (Math.Sign(dy) * step),
+                    from.Shape
+                ));
+    }
+
+    /// <summary>Whether <paramref name="cell"/> stands next to one of <paramref name="leaders"/>, not on it.</summary>
+    private static bool IsBeside(CellLayout cell, ImmutableList<CellLayout> leaders) =>
+        leaders.Any(leader => cell != leader
+            && Math.Max(Math.Abs(cell.X - leader.X), Math.Abs(cell.Y - leader.Y)) <= 1
+        );
+
+    /// <summary>How many cells lie behind <paramref name="cell"/>, stepping <paramref name="back"/>.</summary>
+    private static int RowsBehind(DecisionRequest request, CellId cell, Direction back) =>
+        request.Rules.Topology.Step(cell, back) is { } behind ? 1 + RowsBehind(request, behind, back) : 0;
+
+    /// <summary>
     /// How many cells each side controls (<see cref="Hunting.Controls"/>): a cell is the team's if it attacks it with
     /// a piece no dearer than the cheapest of its enemies' attacking it, if any do, so that no enemy piece may safely
     /// go there; the bot's own, if one of its own pieces is among the cheapest; its allies', else. A cell is its
@@ -224,6 +375,7 @@ internal static class Appraisal
                     + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)))
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
             + (weights.Hunting.Controls > 0 ? weights.Hunting.Controls * Control(request, ours, theirs).Net : 0)
+            + (weights.Hunting.Develops > 0 ? weights.Hunting.Develops * Development(request, state, ours, theirs) : 0)
             - (weights.Hunting.Converges > 0 ? weights.Hunting.Converges * Careful.ConverterSteps(request, state) : 0)
             + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)
             + Measured(request, state, weights)

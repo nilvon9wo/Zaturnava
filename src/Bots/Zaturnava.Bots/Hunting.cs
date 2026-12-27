@@ -167,6 +167,22 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public double Controls { get; init; }
 
     /// <summary>
+    /// How much each of the bot's own pieces counts that is developed (<see cref="Appraisal.Developed"/>): out of its
+    /// home rows, or at work in them. Development, not movement for its own sake: once the army is out and working,
+    /// moving gains nothing by it, and a roll for a good capture may then be worth more than a sure move (the user,
+    /// 2026-12-27, on #874: "At the point where there isn't really anything/much to gain by moving, then it makes
+    /// sense to roll"). For every bot, whoever's pieces they are, dealt, converted or commanded (report 765fca91,
+    /// game 427e17fb: Palamedes' Checkers Men rolled for a one-in-nine capture and passed, never developing); each
+    /// bot may weigh it its own way. A tenth, unless set (Proposed), times what
+    /// <see cref="Appraisal.Development"/> counts: a fifth of a piece's worth for the first brought out, a tenth at
+    /// half, little once all are.
+    /// </summary>
+    public double Develops { get; init; } = DevelopStep;
+
+    /// <summary>What <see cref="Develops"/> is, unless set.</summary>
+    public const double DevelopStep = 0.1;
+
+    /// <summary>
     /// Whether the team finishes off an enemy nearly gone (<see cref="Endgame.IsLopsided"/>): every enemy piece then
     /// pressed as leaders are in an endgame, and each step towards it counting (<see cref="Endgame.FinishApproach"/>),
     /// however many pieces are left on the board (the user's report da258131, 2026-12-26, game 9c2b9a7c: Black and

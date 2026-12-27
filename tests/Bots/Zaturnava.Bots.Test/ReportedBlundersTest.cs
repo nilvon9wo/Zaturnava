@@ -200,6 +200,31 @@ public sealed class ReportedBlundersTest
         Assert.False(playable.Contains(promotion), Playable.UseOf(request, promotion).ToString());
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Palamedes_WhenItsMenMayAdvanceOrItMayRoll_DevelopsAMan(int seed)
+    {
+        // Arrange - the user's report 765fca91, #874, 2026-12-27, game 427e17fb (Grand Legions): Red, Palamedes, its
+        // Checkers army undeveloped, rolled with fifteen sure moves open for a one-in-nine capture two moves off,
+        // could use no die, and passed, as it did through the game; "neither ever developed their pieces". The
+        // user: development is not movement for its own sake, and a long shot is worth it once development is mature
+        (IRulesApplying rules, GameState state) = Replayed(
+            "427e17fb.json",
+            (_, _, action) => action.Kind == "roll" && action.Arguments["actor"] == "3",
+            isFirst: true
+        );
+        DecisionRequest request = new(rules, state, new SeatId(3), rules.LegalActions(state));
+        FamilyBot palamedes = FamilyBot.All(new Random(seed)).Single(bot => bot.Profile.Id == "palamedes");
+
+        // Act
+        GameAction action = await palamedes.Decide(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        _ = Assert.IsType<MoveAction>(action);
+    }
+
     [Fact]
     public void Of_WhenAHiredGeneralPlacedWouldAttackNothingAndGuardNothing_KeepsItInHand()
     {
@@ -1338,8 +1363,9 @@ public sealed class ReportedBlundersTest
             "17084401.json",
             (rules, action) => action.Kind == "pass" && rules.Parse(action).Actor == Green
         );
+        // converging alone: development, which draws them out too, aside
         SageWeights Converging(SageWeights weights) =>
-            weights with { Hunting = weights.Hunting with { Converges = converges } };
+            weights with { Hunting = weights.Hunting with { Converges = converges, Develops = 0 } };
         FamilyBot desdemona = FamilyBot.All(new Random(1)).Single(bot => bot.Profile.Id == "desdemona").PlayingAs(
             new SageBot(
                 new Random(1),
