@@ -121,10 +121,14 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
                 valuing,
                 this._random,
                 Endgame.SageLimit,
-                this.Hand
+                this.Hand,
+                this._plans
             )
         );
     }
+
+    /// <summary>What it planned for its own later decisions (<see cref="TurnPlans"/>).</summary>
+    private readonly TurnPlans _plans = new();
 
     private NetworkValuing? LearnedFor(IRulesApplying rules) =>
         this._valuings.GetOrAdd(rules.Id, _ => this.Valuing(rules));

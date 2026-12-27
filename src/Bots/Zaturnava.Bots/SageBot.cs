@@ -80,9 +80,13 @@ public sealed class SageBot(
                     this._random,
                     Endgame.SageLimit,
                     this.Hand,
+                    this._plans,
                     this.IsRestless
                 )
             );
+
+    /// <summary>What it planned for its own later decisions (<see cref="TurnPlans"/>).</summary>
+    private readonly TurnPlans _plans = new();
 
     /// <summary>
     /// Sage's play, with positions judged by <paramref name="valuing"/>: <paramref name="ending"/>, if it has
@@ -103,9 +107,15 @@ public sealed class SageBot(
         Random random,
         TimeSpan endgameLimit,
         double hand,
+        TurnPlans plans,
         bool isRestless = false
     ) =>
-        Play(request, ending, valuing, deciding => OnBoard(deciding, valuing, random, endgameLimit, hand, isRestless));
+        Play(
+            request,
+            ending,
+            valuing,
+            deciding => OnBoard(deciding, valuing, random, endgameLimit, hand, plans, isRestless)
+        );
 
     /// <summary>
     /// Sage's play on the board: in an endgame, Tactician's search, as long as <paramref name="endgameLimit"/> allows;
@@ -118,15 +128,23 @@ public sealed class SageBot(
         Random random,
         TimeSpan endgameLimit,
         double hand,
+        TurnPlans plans,
         bool isRestless = false
     ) =>
-        Endgame.IsEndgame(deciding.Rules, deciding.State)
+        plans.PlannedFor(deciding)
+        ?? (Endgame.IsEndgame(deciding.Rules, deciding.State)
             ? new Tactics(valuing, Endgame.Budget, Endgame.Width, endgameLimit)
             {
                 Hand = hand,
                 IsRestless = isRestless,
+                Plans = plans,
             }.Choose(deciding, random)
-            : new Foresight(valuing, Depth, Beam) { Hand = hand, IsRestless = isRestless }.Choose(deciding, random);
+            : new Foresight(valuing, Depth, Beam)
+            {
+                Hand = hand,
+                IsRestless = isRestless,
+                Plans = plans,
+            }.Choose(deciding, random));
 
     /// <summary>
     /// Sage's play, but for the board, where it plays as <paramref name="choose"/> does (Tactician's search, say).
