@@ -26,9 +26,10 @@ internal static class Playable
 
     /// <summary>
     /// What the bot may choose; a promotion out of its time too, unless <paramref name="isThoughtful"/>: Midas,
-    /// greedy, and Random promote whenever they may.
+    /// greedy, and Random promote whenever they may. <paramref name="isOwn"/>, for the bot's own decision, not one a
+    /// search foresees for another seat.
     /// </summary>
-    public static ImmutableList<GameAction> Of(DecisionRequest request, bool isThoughtful = true)
+    public static ImmutableList<GameAction> Of(DecisionRequest request, bool isThoughtful = true, bool isOwn = false)
     {
         RetireAction? retiring = request.LegalActions.OfType<RetireAction>().FirstOrDefault();
         if (retiring is not null && SavesDraw(request, retiring))
@@ -43,7 +44,7 @@ internal static class Playable
                 && !TakesOwnTeam(request, action)
             ),
         ];
-        return isThoughtful ? Timed(request, Kept(request, playable)) : playable;
+        return isThoughtful ? Timed(request, Kept(request, playable, isOwn)) : playable;
     }
 
     /// <summary>
@@ -54,11 +55,15 @@ internal static class Playable
     /// sit in a corner waiting to be taken"), nor one that gives the team a second leader
     /// (<see cref="SplitsCommand"/>), nor a capture that trades down (<see cref="TradesDown"/>).
     /// </summary>
-    private static ImmutableList<GameAction> Kept(DecisionRequest request, ImmutableList<GameAction> playable)
+    private static ImmutableList<GameAction> Kept(
+        DecisionRequest request,
+        ImmutableList<GameAction> playable,
+        bool isOwn
+    )
     {
         ImmutableList<GameAction> useful =
         [
-            .. Undefected(request, Unrolled(request, Unmasked(request, playable))).Where(action =>
+            .. Undefected(request, Unrolled(request, Unmasked(request, playable), isOwn)).Where(action =>
                 !FreesForTheOccupier(request, action)
                 && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
                 && !SplitsCommand(request, action)
@@ -121,9 +126,15 @@ internal static class Playable
     /// king"; the user, 2026-12-03, on #434: "When you have at least one good move, rolling is probably not the best
     /// idea"). So too for a heavy the bot may move that an enemy would win by an exchange
     /// (<see cref="Careful.LosingOf"/>), when a sure move leaves none so: the user's report f371b3d3, 2026-12-26,
-    /// game de39618e: "why did green just ignore the horse aimed at its rook? ... it ignored the threat to roll".
+    /// game de39618e: "why did green just ignore the horse aimed at its rook? ... it ignored the threat to roll". And
+    /// none while a sure capture wins more than it exposes, when the decision <paramref name="isOwn"/> (report
+    /// 346ccd70).
     /// </summary>
-    private static ImmutableList<GameAction> Unrolled(DecisionRequest request, ImmutableList<GameAction> playable)
+    private static ImmutableList<GameAction> Unrolled(
+        DecisionRequest request,
+        ImmutableList<GameAction> playable,
+        bool isOwn
+    )
     {
         if (!playable.Any(action => action is RollAction))
         {
@@ -161,7 +172,22 @@ internal static class Playable
                     && !(heavies.Contains(occupant.Value.Id) && lost.Contains(occupant.Value.Id))
                 );
             });
-        return isSaved ? [.. playable.Where(action => action is not RollAction)] : playable;
+        // nor while a sure move takes an enemy piece worth more than the team then stands to lose: a capture in hand
+        // beats the dice (the user's report 346ccd70, 2026-12-26, game 2da3a56f: Green, Tactician, rolled with its
+        // Janggi Cannon's and its Rook's captures of Black's Knight open, "Green should have taken the Knight with the
+        // cheaper Cannon")
+        int exposed = Careful.Exposure(request, request.State);
+        // only for the bot's own decision: the seats a search plays for are left their rolls, which a search judging
+        // them by today's weights would else foresee as taking (Tactician then left Green's Rook untaken again in
+        // report aff40b96's game)
+        bool isWinning = isOwn && !isSaved && playable.OfType<MoveAction>().Any(move =>
+            request.State.Position.PieceAt(move.To) is { } target
+            && !request.State.Teams.AreAllied(target.Owner, request.Seat)
+            && !TradesDown(request, move)
+            && request.Rules.KeepingWorthOf(target.Kind)
+                > Careful.Exposure(request, request.Rules.ApplyLegal(request.State, move).State) - exposed
+        );
+        return isSaved || isWinning ? [.. playable.Where(action => action is not RollAction)] : playable;
     }
 
     /// <summary>

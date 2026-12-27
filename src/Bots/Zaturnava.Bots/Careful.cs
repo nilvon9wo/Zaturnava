@@ -30,7 +30,7 @@ internal static class Careful
     {
         int allied = Teamwork.ThreatOf(request, request.State);
         ImmutableList<(GameAction Action, int Worth)> worths =
-            [.. Playable.Of(request).Select(action => (action, WorthOf(request, action, allied)))];
+            [.. Playable.Of(request, isOwn: true).Select(action => (action, WorthOf(request, action, allied)))];
         int best = worths.Max(worth => worth.Worth);
         ImmutableList<GameAction> top = [.. worths.Where(worth => worth.Worth == best).Select(worth => worth.Action)];
         return StandingIfAsGood(request, top, random);

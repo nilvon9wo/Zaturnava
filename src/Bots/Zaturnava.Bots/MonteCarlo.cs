@@ -56,7 +56,7 @@ internal sealed class MonteCarlo(
 
     public GameAction Choose(DecisionRequest request, Random random)
     {
-        ImmutableList<GameAction> playable = Playable.Of(request);
+        ImmutableList<GameAction> playable = Playable.Of(request, isOwn: true);
         return playable.Count == 1
             ? playable[0]
             : this.Searched(request, playable, random);

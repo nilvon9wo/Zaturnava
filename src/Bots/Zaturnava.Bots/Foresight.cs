@@ -67,7 +67,7 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
         Deadline deadline = new(this._limit);
         ImmutableList<(GameAction Action, ImmutableList<(double Chance, double Worth)> Outcomes)> played =
         [
-            .. Playable.Of(request).Select(action => (
+            .. Playable.Of(request, isOwn: true).Select(action => (
                 action,
                 this.OutcomesOf(request, Apply(request, request.State, action), this._depth - 1, deadline)
             )),

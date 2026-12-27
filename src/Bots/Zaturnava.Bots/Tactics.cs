@@ -75,13 +75,21 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
 
     public GameAction Choose(DecisionRequest request, Random random)
     {
-        ImmutableList<GameAction> playable = Playable.Of(request);
-        return playable.Count == 1
-            ? playable[0]
-            : this.Searched(request, playable, random);
+        // searched with the roll its rules leave the bot, chosen from those its own decision allows: the roll judged
+        // beside them keeps the search's look where it was, for with it gone Tactician looked a ply deeper and left a
+        // safe take of an enemy Raja to guard a Pawn (report 346ccd70's rule, StrategicPositionsTest)
+        ImmutableList<GameAction> allowed = Playable.Of(request, isOwn: true);
+        return allowed.Count == 1
+            ? allowed[0]
+            : this.Searched(request, Playable.Of(request), allowed, random);
     }
 
-    private GameAction Searched(DecisionRequest request, ImmutableList<GameAction> playable, Random random)
+    private GameAction Searched(
+        DecisionRequest request,
+        ImmutableList<GameAction> playable,
+        ImmutableList<GameAction> allowed,
+        Random random
+    )
     {
         Search search = new(request, this._valuing, this._budget, this._width, new Deadline(this._limit))
         {
@@ -109,6 +117,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             isCut = search.IsCut;
         }
 
+        worths = [.. worths.Where(worth => allowed.Contains(worth.Action))];
         double best = worths.Max(worth => worth.Worth);
         ImmutableList<GameAction> top =
             [.. worths.Where(worth => worth.Worth >= best - Tolerance).Select(worth => worth.Action)];
