@@ -304,7 +304,10 @@
                 }
                 @if (this._turn is { } turn)
                 {
-                    ImmutableList<ActionDto> promotions = [.. this.AtSelection(turn).Where(IsPromotion)];
+                    bool isLater = this.IsPromotingLater(view);
+                    ImmutableList<ActionDto> promotions =
+                        isLater ? [] : [.. this.AtSelection(turn).Where(IsPromotion)];
+                    bool mayPromoteNow = isLater && this.AtSelection(turn).Any(IsPromotion);
                     ImmutableList<ActionDto> flights = [.. this.AtSelection(turn).Where(IsFlight)];
                     ImmutableList<ActionDto> atPiece =
                         [.. this.AtSelection(turn).Where(action => !IsPromotion(action) && !IsFlight(action))];
@@ -357,6 +360,15 @@
                             }
                         </div>
                     }
+                    @if (mayPromoteNow)
+                    {
+                        @* the piece put down with "Promote later" keeps its moves, and the choice, till asked for
+                           (the user's report 73632bc5, issue 869: "I've already told the game 'Promote later' for
+                           this Pawn. I shouldn't need to tell it again.") *@
+                        <div class="at-piece">
+                            <button class="action at-cell" @onclick="() => this.PromoteNow(view)">Promote now</button>
+                        </div>
+                    }
                     @if (!promotions.IsEmpty)
                     {
                         ImmutableList<ActionDto> own = [.. promotions.Where(IsOwnPromotion)];
@@ -405,7 +417,7 @@
                             }
                             @if (view.PromotionDue is null)
                             {
-                                <button class="action later" @onclick="this.PutDown">Promote later</button>
+                                <button class="action later" @onclick="() => this.PromoteLater(view)">Promote later</button>
                             }
                             else
                             {
@@ -1342,6 +1354,27 @@
         $"held by {(holder.Id == seat ? "you" : Who(holder))}";
 
     private void PutDown() => this._selection = BoardSelection.None;
+
+    /// <summary>
+    /// The pieces the player put down with "Promote later": picked up again, each shows its moves, not the promotion
+    /// asked once already, till the player asks for it (issue 869).
+    /// </summary>
+    private readonly HashSet<int> _promotingLater = [];
+
+    /// <summary>The piece selected, if any, of those put down with "Promote later".</summary>
+    private bool IsPromotingLater(GameViewDto view) =>
+        this.SelectedPieceOf(view) is { } piece && this._promotingLater.Contains(piece.Id);
+
+    private PieceDto? SelectedPieceOf(GameViewDto view) =>
+        this._selection.Selected is { } cell ? view.Pieces.FirstOrDefault(piece => piece.Cell == cell) : null;
+
+    /// <summary>The piece selected: its promotion is only offered while it is.</summary>
+    private int SelectedIdOf(GameViewDto view) =>
+        view.Pieces.First(piece => piece.Cell == this._selection.Selected!.Value).Id;
+
+    private void PromoteLater(GameViewDto view) => _ = this._promotingLater.Add(this.SelectedIdOf(view));
+
+    private void PromoteNow(GameViewDto view) => _ = this._promotingLater.Remove(this.SelectedIdOf(view));
 
     private void PutAway() => this._inspected = null;
 
