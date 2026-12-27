@@ -380,11 +380,22 @@ public static class GrandLegionsPieces
         // least one othello-piece for each class ... like the witness they should only be able to convert immediately
         // adjacent pieces ... priced as strong pieces; I leave the particulars of their movement and exact pricing to
         // you"): each converts as the Witness does, one piece in each direction, never takes, and moves as its class's
-        // strong piece does (Proposed): the Preacher as the Queen, the Pilgrim as the Knight, the Herald as the
-        // Xiangqi Cannon, which, taking nothing, never hops.
+        // strong piece does (Proposed): the Preacher as the Queen, the Pilgrim as the Knight. The Herald, artillery,
+        // hops (the user, 2026-12-27: "Artillary must hop or it is not artillary! And the conversion needs to be by
+        // sandwiching a piece between another of its same colour. The rest of the particulars, I leave to you but it
+        // should be a strong piece and priced accordingly"): it slides orthogonally, or hops one piece of either side
+        // to any empty cell beyond, as the Janggi Cannon moves, though it may hop a Cannon; then converts as the
+        // Witness.
         Piece(Preacher, "Preacher", Heavy, Othello, MovementRule.Slide(DirectionSets.Any).MoveOnly()),
         Piece(Pilgrim, "Pilgrim", Cavalry, Othello, KnightLeap.MoveOnly()),
-        Piece(Herald, "Herald", Artillery, Othello, OrthogonalSlide.MoveOnly()),
+        Piece(
+            Herald,
+            "Herald",
+            Artillery,
+            Othello,
+            OrthogonalSlide.MoveOnly(),
+            MovementRule.Hop(DirectionSets.Orthogonal, int.MaxValue).MoveOnly()
+        ),
         // A second heavy, cheaper than the Preacher, so that an Othello army may afford two (the user, 2026-12-25:
         // "another heavy othello-piece with a price around 21 so Desdemonia might afford a second heavy; you can decide
         // the appropriate weaknesses"): it moves as the Chancellor, never sliding diagonally as the Preacher does

@@ -660,7 +660,8 @@ public sealed class WeightedDealTest
         // Assert
         // (the custom board's purists, their aim's odd trio piece a heavy since #781, need less than before; a class
         // draws a little dearer on average since the Witness's kin, the purists' still Western's)
-        Assert.Equal("102/129 116/137 175/211 144/171", budgets);
+        // (the Herald, artillery at 16 since 2026-12-27, a class's average a point dearer on the medium and large)
+        Assert.Equal("102/129 117/137 176/211 144/171", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>
