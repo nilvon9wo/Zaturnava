@@ -568,8 +568,6 @@ internal static class Playable
                 .Where(target => target.Any(attack => attack.From == promotion.Cell))
                 .Select(target => target.Key),
         ];
-        int reached = Careful.AttacksBy(request, request.State, isAllied: true)
-            .Count(target => target.Any(attack => attack.From == promotion.Cell));
         // an enemy counts only if taking it would not lose the exchange: unguarded, or worth as much as the piece
         // that takes it (the user's report fa689c74, #710: a Rook made a Dragon King to attack a guarded General,
         // "the dragon king is worth more than the general")
@@ -582,8 +580,47 @@ internal static class Playable
             && guarding[cell].Any(guard => guard.From != cell)
             && request.Rules.KeepingWorthOf(after.Position.PieceAt(cell)!.Kind) < worth;
         int enemies = reach.Count(IsEnemy);
-        int threats = reach.Count(cell => IsEnemy(cell) && !IsLosing(cell));
-        int further = reach.Count(cell => !IsLosing(cell)) - reached;
+        // and only if the piece may take it this turn: a promotion made at the start of a turn can wait for the next,
+        // one more turn of the team coordinated and the enemy less rewarded for taking it (the user, 2026-12-27: "if
+        // the leader will be more useful on the next turn, better to wait for the next turn"); dice rolled, the
+        // moves left show what it may do with them ("if you rolled the dice before you moved it ... you can use it
+        // again on your second movement"); before the roll, its sure moves (a promotion never ends the turn)
+        ImmutableHashSet<CellId> takable =
+        [
+            .. request.Rules.LegalActions(after).OfType<MoveAction>()
+                .Where(move => move.From == promotion.Cell)
+                .Select(move => move.To),
+        ];
+        // an enemy throne it may take this turn counts too ("It might be worth taking on the same turn if you can take
+        // control of a throne when you do it")
+        int thrones = request.Rules.ThronesOf(after)
+            .Count(throne => !after.Teams.AreAllied(throne.Key, request.Seat) && takable.Contains(throne.Value));
+        int threats = thrones
+            + reach.Count(cell => IsEnemy(cell) && !IsLosing(cell) && takable.Contains(cell));
+        // reach counts only as attacked allies newly guarded: empty cells are no reason to promote now (the user,
+        // 2026-12-27: a Rook made a Dragon King "unnecessary, in danger, and didn't really have many choices about
+        // where to go"; "Unless there are pieces I might want to attack or defend immediately surrounding the Dragon
+        // King it is better to wait until it is needed rather than put an expensive target on the board and break
+        // team coordination and tempo")
+        ImmutableHashSet<CellId> guardedBefore =
+        [
+            .. Careful.AttacksBy(request, request.State, isAllied: true)
+                .Where(target => target.Any(attack => attack.From == promotion.Cell))
+                .Select(target => target.Key),
+        ];
+        // a piece that reached nothing before, stuck as a Draughts man on the last row, is freed by its promotion: its
+        // reach counts where no enemy covers it, an enemy counting only as above (the user's report ceaf381a, #771:
+        // "Why hasn't yellow moved its draught man into the promotion zone and promoted to a heavy?")
+        bool isFreed = guardedBefore.IsEmpty;
+        int further = reach.Count(cell =>
+            cell != promotion.Cell
+            && (isFreed
+                ? !IsEnemy(cell) && (after.Position.PieceAt(cell) is not null || !guarding[cell].Any())
+                : after.Position.PieceAt(cell) is { } ally
+                    && after.Teams.AreAllied(ally.Owner, request.Seat)
+                    && !guardedBefore.Contains(cell)
+                    && guarding[cell].Any())
+        );
         // attacked only by an enemy army moving before the piece's own does: a piece of an ally moving first gets away
         // (the designer's plan of 2026-11-26: promoting into a Green piece, which moves before Red attacking it)
         ImmutableDictionary<SeatId, int> turns = Careful.ArmyTurnsOf(request, after);

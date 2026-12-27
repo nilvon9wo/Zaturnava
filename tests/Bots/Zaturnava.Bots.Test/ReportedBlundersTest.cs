@@ -179,6 +179,27 @@ public sealed class ReportedBlundersTest
         Assert.False(playable.Contains(promotion), Playable.UseOf(request, promotion).ToString());
     }
 
+    [Fact]
+    public void Of_WhenARookJustMovedCouldBecomeADragonKingWithNothingToTakeOrGuard_WaitsWithIt()
+    {
+        // Arrange - the user, 2026-12-27, of game a43de6c9 (Grand Legions, no report): Green moved its Rook to 31 and
+        // made it a Dragon King, "unnecessary, in danger, and didn't really have many choices about where to go";
+        // "there should always be a reason, not 'just because I can'"
+        (IRulesApplying rules, GameState state) = Replayed(
+            "a43de6c9.json",
+            (_, action) => action.Kind == "promote-own" && action.Arguments["cell"] == "31"
+        );
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        PromoteOwnAction promotion = request.LegalActions.OfType<PromoteOwnAction>()
+            .First(action => action.Cell.Value == 31 && action.Becomes.Value == "dragon-king");
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.False(playable.Contains(promotion), Playable.UseOf(request, promotion).ToString());
+    }
+
     [Theory]
     [InlineData("level", false)]
     [InlineData("trailing", true)]
@@ -564,10 +585,11 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
-    public void Of_WhenAPromotedPieceWouldReachFurtherAndBeNoMoreExposed_OffersThePromotion()
+    public void Of_WhenAPromotedPieceWouldOnlyReachFurther_WaitsWithIt()
     {
         // Arrange - the small game of 2026-12-04: Musashi, Green, its Shogi Pawn just stepped onto d3, may make it a
-        // Gold General, which reaches further, the user's pieces no nearer
+        // Gold General, which reaches further, the user's pieces no nearer: no reason to promote now (the user,
+        // 2026-12-27: "there should always be a reason, not 'just because I can'")
         SeatId green = new(2);
         (IRulesApplying rules, GameState state) = Replayed(
             "0b62c823.json",
@@ -579,7 +601,7 @@ public sealed class ReportedBlundersTest
         ImmutableList<GameAction> playable = Playable.Of(request);
 
         // Assert
-        Assert.Contains(playable, action => action is PromoteOwnAction { Cell.Value: 15 });
+        Assert.DoesNotContain(playable, action => action is PromoteOwnAction { Cell.Value: 15 });
     }
 
     [Fact]
