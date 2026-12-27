@@ -73,6 +73,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     /// </summary>
     public bool PlansTheTurn { get; init; }
 
+    /// <summary>Where it keeps what it plans for its own later decisions (<see cref="TurnPlans"/>).</summary>
+    public TurnPlans Plans { get; init; } = new();
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         // searched with the roll its rules leave the bot, chosen from those its own decision allows: the roll judged
@@ -96,6 +99,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             Remembered = this.Remembered,
             Hand = this.Hand,
             IsTurnWise = this.IsTurnWise || this.PlansTheTurn,
+            Plans = this.Plans,
         };
         ImmutableList<(GameAction Action, GameState After)> children =
         [
@@ -209,6 +213,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
 
         /// <summary>Whether a seat's further decisions in its turn take the look no further.</summary>
         public bool IsTurnWise { get; init; }
+
+        /// <summary>Where the bot's plans for its own later decisions in the turn are kept.</summary>
+        public required TurnPlans Plans { get; init; }
 
         public bool IsSpent => this._spent >= this._budget || this._deadline.IsPast;
 
@@ -341,9 +348,22 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
                 State = state,
                 LegalActions = this._request.Rules.LegalActions(state),
             };
-            ImmutableList<GameState> next =
-                [.. Playable.Of(deciding).Where(IsPlay).Select(action => this.Apply(state, action))];
-            return next.Select(this.TurnEnd).Append(this.Judge(state)).Max();
+            ImmutableList<(GameAction Action, double Worth)> next =
+            [
+                .. Playable.Of(deciding)
+                    .Where(IsPlay)
+                    .Select(action => (action, this.TurnEnd(this.Apply(state, action)))),
+            ];
+            double standing = this.Judge(state);
+            // the best, should it beat standing as it is; else none planned, and decided afresh once there
+            GameAction? planned = next
+                .Where(step => step.Worth >= standing)
+                .OrderByDescending(step => step.Worth)
+                .Select(step => step.Action)
+                .FirstOrDefault();
+            this.Plans.Plan(state, planned, 1);
+
+            return next.Select(step => step.Worth).Append(standing).Max();
         }
 
         /// <summary>What the state is worth to the seat deciding <paramref name="deciding"/>, as it stands.</summary>

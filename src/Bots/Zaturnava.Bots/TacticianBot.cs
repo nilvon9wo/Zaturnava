@@ -112,12 +112,16 @@ public sealed class TacticianBot(
             Hand = this.Hand,
             IsTurnWise = this.IsTurnWise,
             PlansTheTurn = this.PlansTheTurn,
+            Plans = this._plans,
         };
         return SageBot.Play(
             request,
             Ending.AnswerTo(request, Temper.Realist),
             valuing,
-            deciding => tactics.Choose(deciding, this._random)
+            deciding => this._plans.PlannedFor(deciding) ?? tactics.Choose(deciding, this._random)
         );
     }
+
+    /// <summary>What it planned for its own later decisions (<see cref="TurnPlans"/>).</summary>
+    private readonly TurnPlans _plans = new();
 }

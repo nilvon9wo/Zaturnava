@@ -47,6 +47,9 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
     /// <summary>Whether it moves rather than pass on any tie (<see cref="Careful.StandingIfAsGood"/>).</summary>
     public bool IsRestless { get; init; }
 
+    /// <summary>Where it keeps what it plans for its own later decisions (<see cref="TurnPlans"/>).</summary>
+    public TurnPlans Plans { get; init; } = new();
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         ImmutableList<(GameAction Action, double Worth)> worths = this.Worths(request);
@@ -170,21 +173,31 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
     private double BestOf(DecisionRequest request, GameState state, int stepsLeft, Deadline deadline)
     {
         DecisionRequest now = request with { State = state, LegalActions = request.Rules.LegalActions(state) };
-        ImmutableList<(GameState After, double Worth)> next =
+        ImmutableList<(GameAction Action, GameState After, double Worth)> next =
         [
             .. Playable.Of(now)
-                .Select(action => Apply(request, state, action))
-                .Select(after => (after, this._valuing.ValueOf(request, after)))
-                .OrderByDescending(step => step.Item2),
+                .Select(action => (action, After: Apply(request, state, action)))
+                .Select(step => (step.action, step.After, this._valuing.ValueOf(request, step.After)))
+                .OrderByDescending(step => step.Item3),
         ];
-        IEnumerable<double> further = stepsLeft > 1
-            ? next.Take(this._beam).Select(step => this.WorthOf(request, step.After, stepsLeft - 1, deadline))
-            : [];
-        return next
-            .Select(step => step.Worth)
-            .Concat(further)
-            .Append(this._valuing.ValueOf(request, state))
-            .Max();
+        ImmutableList<(GameAction Action, double Worth)> weighed =
+        [
+            .. next.Select(step => (step.Action, step.Worth)),
+            .. stepsLeft > 1
+                ? next.Take(this._beam)
+                    .Select(step => (step.Action, this.WorthOf(request, step.After, stepsLeft - 1, deadline)))
+                : [],
+        ];
+        double standing = this._valuing.ValueOf(request, state);
+        // the best, should it beat standing as it is; else none planned, and decided afresh once there
+        GameAction? planned = weighed
+            .Where(step => step.Worth >= standing)
+            .OrderByDescending(step => step.Worth)
+            .Select(step => step.Action)
+            .FirstOrDefault();
+        this.Plans.Plan(state, planned, stepsLeft);
+
+        return weighed.Select(step => step.Worth).Append(standing).Max();
     }
 
     /// <summary>

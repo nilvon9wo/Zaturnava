@@ -2023,7 +2023,7 @@ public sealed class ReportedBlundersTest
     /// taken as played, legal when it was, not judged again by today's rules: a reported game is kept for its
     /// position, not to replay an old version of the game (the designer, 2026-12-23).
     /// </summary>
-    private static (IRulesApplying Rules, GameState State) Replayed(
+    internal static (IRulesApplying Rules, GameState State) Replayed(
         string file,
         Func<IRulesApplying, GameState, ActionDescriptor, bool> isMade,
         bool isFirst = false
