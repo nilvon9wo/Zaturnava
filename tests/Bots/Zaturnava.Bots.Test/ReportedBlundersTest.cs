@@ -339,6 +339,56 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public void Of_WhenASureCaptureWinsMoreThanItExposes_DoesNotRoll()
+    {
+        // Arrange - the user's report 346ccd70, game 2da3a56f, 2026-12-26 (Grand Legions large): Green, Tactician,
+        // rolled with its Janggi Cannon on 122 and its Rook on 97 both able to take Black's Knight on 98 ("Green should
+        // have taken the Knight with the cheaper Cannon")
+        SeatId green = new(2);
+        MoveAction cannon = new(green, new CellId(122), new CellId(98));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "2da3a56f-346ccd70.json",
+            (rules, state, action) => action.Kind == "roll" && action.Arguments["actor"] == "2"
+                && rules.LegalActions(state).Contains(cannon)
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request, isOwn: true);
+
+        // Assert - it could roll, and does not; the Cannon's capture is still there to weigh
+        Assert.Equal(
+            (true, false, true),
+            (
+                request.LegalActions.Any(action => action is RollAction),
+                playable.Any(action => action is RollAction),
+                playable.Contains(cannon)
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Tactician_WhenItsCannonAndItsRookMayTakeTheKnight_TakesWithTheCannon()
+    {
+        // Arrange - the same position: "green should have taken the knight with the cheaper cannon instead of the rook
+        // since yellow could take back with the draught"
+        SeatId green = new(2);
+        MoveAction cannon = new(green, new CellId(122), new CellId(98));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "2da3a56f-346ccd70.json",
+            (rules, state, action) => action.Kind == "roll" && action.Arguments["actor"] == "2"
+                && rules.LegalActions(state).Contains(cannon)
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new TacticianBot(new Random(1)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal(cannon, action);
+    }
+
+    [Fact]
     public void Of_WhenItsLeaderIsAttackedAndASureMoveSavesIt_DoesNotRoll()
     {
         // Arrange - the user's report 8632ffcb, #763, game 1ef493d9, 2026-12-23: Tactician, Green, its Raja on 43
