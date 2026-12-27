@@ -44,7 +44,7 @@ internal static class Playable
                 && !TakesOwnTeam(request, action)
             ),
         ];
-        return isThoughtful ? Timed(request, Kept(request, playable, isOwn)) : playable;
+        return isThoughtful ? Timed(request, Placed(request, Kept(request, playable, isOwn))) : playable;
     }
 
     /// <summary>
@@ -523,6 +523,66 @@ internal static class Playable
         ImmutableHashSet<PromotionAction> kept = [.. Best(isForced ? promotions : timely, uses)];
         return [.. playable.Where(action => action is not PromotionAction promotion || kept.Contains(promotion))];
     }
+
+    /// <summary>
+    /// <paramref name="playable"/>, each placing of a hired mercenary only when it is of use now: the piece placed
+    /// attacks an enemy no enemy guards, or the team stands less exposed for it, as by blocking an attack (the user's
+    /// report 989ad5fa, #858, game e23c0037: "Just because green hired the general, doesn't mean he needed to place it
+    /// yet. The general is now a target but is useless as a weapon"). One the bot must make, nothing else left it, it
+    /// still makes.
+    /// </summary>
+    private static ImmutableList<GameAction> Placed(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        ImmutableList<DeployAction> deploys = [.. playable.OfType<DeployAction>()];
+        if (deploys.IsEmpty || deploys.Count == playable.Count)
+        {
+            return playable;
+        }
+
+        int exposed = Careful.Exposure(request, request.State);
+        ImmutableHashSet<DeployAction> idle = [.. deploys.Where(deploy => !IsOfUse(request, deploy, exposed))];
+        return [.. playable.Where(action => action is not DeployAction deploy || !idle.Contains(deploy))];
+    }
+
+    /// <summary>
+    /// Whether the placing attacks an unguarded enemy; or leaves the team less exposed than now; or, no more exposed,
+    /// holds ground, covering at least <see cref="HeldGround"/> cells enemy pieces could move to (the user,
+    /// 2026-12-27: "Be sure this also includes area control, not just attack and defense"); or the seat has no
+    /// leader on the board, so that its ally moves its army, and only its own seat may place a hire (rules.md §6.1,
+    /// §6.2: "placing it makes it available to the regent").
+    /// </summary>
+    private static bool IsOfUse(DecisionRequest request, DeployAction deploy, int exposed)
+    {
+        GameState after = request.Rules.ApplyLegal(request.State, deploy).State;
+        ILookup<CellId, Attack> guarding = Careful.AttacksBy(request, after, isAllied: false);
+        ImmutableList<CellId> covered =
+        [
+            .. Careful.AttacksBy(request, after, isAllied: true)
+                .Where(target => target.Any(attack => attack.From == deploy.Home))
+                .Select(target => target.Key),
+        ];
+        int exposure = Careful.Exposure(request, after);
+        ImmutableHashSet<CellId> open =
+        [
+            .. after.Seats
+                .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat))
+                .SelectMany(seat => request.Rules.MovesOf(after, seat.Id))
+                .Select(move => move.Target),
+        ];
+        return covered.Any(cell =>
+                after.Position.PieceAt(cell) is { } piece
+                && !after.Teams.AreAllied(piece.Owner, request.Seat)
+                && !guarding[cell].Any()
+            )
+            || exposure < exposed
+            || (exposure == exposed && covered.Count(open.Contains) >= HeldGround)
+            || !request.State.Position.Occupants.Values.Any(piece =>
+                piece.Owner == request.Seat && request.Rules.IsLeader(piece.Kind)
+            );
+    }
+
+    /// <summary>How many cells open to the enemy a piece placed must cover, to be placed for its ground.</summary>
+    private const int HeldGround = 2;
 
     /// <summary>Of each piece's promotions, those of most use.</summary>
     private static IEnumerable<PromotionAction> Best(

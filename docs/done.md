@@ -8,6 +8,18 @@ only in part, what is left is in the backlog, and its history here. The playtest
 
 ## Asked 2026-12-27
 
+- **Yellow's early Gold General, report 55a886e8 (#856), is Solomon as built.** Yellow was Solomon, which plays the
+  board as greedily as Midas and so promotes whenever it may; the promotion rules of the thoughtful bots already
+  leave that promotion (a replay of game e23c0037 to its promotion on 93 passes on main as on #871).
+- **A hire is placed only for a use now** (report 989ad5fa, #858, game e23c0037: "Just because green hired the
+  general, doesn't mean he needed to place it yet. The general is now a target but is useless as a weapon").
+  `Playable.Placed` keeps a placing only when the piece placed attacks an enemy no enemy guards, or the team stands
+  less exposed for it, as by blocking an attack; one the bot must make, nothing else left it, it still makes. Pinned
+  by a replay of the game to Green's placing on 141, and `PlayableTest`.
+- **Yellow's Courtier stepping at the Grasshopper, report 54247df1 (#855), is Solomon as built too.** The backlog
+  blamed `Hunting.Forestalls`, which Solomon never consults: it plays `Greedy` with `Teamwork`, moving at random when
+  nothing scores.
+
 - **The Herald hops, as artillery** (the user: "Artillary must hop or it is not artillary! And the conversion needs
   to be by sandwiching a piece between another of its same colour ... it should be a strong piece and priced
   accordingly"). It slides orthogonally, or hops one piece to any empty cell beyond, as the Janggi Cannon; it converts
