@@ -584,15 +584,13 @@ internal static class Playable
         // one more turn of the team coordinated and the enemy less rewarded for taking it (the user, 2026-12-27: "if
         // the leader will be more useful on the next turn, better to wait for the next turn"); dice rolled, the
         // moves left show what it may do with them ("if you rolled the dice before you moved it ... you can use it
-        // again on your second movement"), but before the roll nothing is sure, and it waits for the roll
-        ImmutableHashSet<CellId> takable = after.DecidingSeat == request.Seat && after.AwaitedDice is null
-            ?
-            [
-                .. request.Rules.LegalActions(after).OfType<MoveAction>()
-                    .Where(move => move.From == promotion.Cell)
-                    .Select(move => move.To),
-            ]
-            : [];
+        // again on your second movement"); before the roll, its sure moves (a promotion never ends the turn)
+        ImmutableHashSet<CellId> takable =
+        [
+            .. request.Rules.LegalActions(after).OfType<MoveAction>()
+                .Where(move => move.From == promotion.Cell)
+                .Select(move => move.To),
+        ];
         // an enemy throne it may take this turn counts too ("It might be worth taking on the same turn if you can take
         // control of a throne when you do it")
         int thrones = request.Rules.ThronesOf(after)
