@@ -1182,6 +1182,24 @@ public sealed class ReportedBlundersTest
         Assert.IsNotType<ProposeEndAction>(action);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Athena_WhenAnEnemyPawnMayPromoteToTakeItsElephant_DoesNotLeaveItThere(int seed)
+    {
+        // Arrange - the user's report 47d87e9a, as below: Athena, Yellow, stepped a Pawn 44 to 45, its Elephant left
+        // on 42, where Black's Pawn on 56, promoting to a Boat, took it
+        SeatId yellow = new(1);
+        (IRulesApplying rules, GameState state) = Replayed("863ad971.json", yellow, 44, 45);
+        DecisionRequest request = new(rules, state, yellow, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new AthenaBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(new MoveAction(yellow, new CellId(44), new CellId(45)), action);
+    }
+
     [Fact]
     public void PromotionThreat_WhenAnEnemyPawnWaitsOnItsLastRowToPromote_CountsWhatItWouldTake()
     {

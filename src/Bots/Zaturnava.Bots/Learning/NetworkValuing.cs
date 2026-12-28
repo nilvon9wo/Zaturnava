@@ -89,6 +89,11 @@ public sealed class NetworkValuing(PositionEncoder encoder, ValueNetwork network
                     : 0)
                 + (this.Strikes ? Wariness * Careful.Initiative(request, state) : 0)
                 - (this.Escapes ? Wariness * Careful.EscapeThreat(request, state) : 0)
+                - (Wariness * Careful.PromotionThreat(
+                    request,
+                    state,
+                    Careful.AttacksBy(request, state, isAllied: true)
+                ))
                 + (Wariness * (LeadOf(request.Seat, state) - LeadOf(request.Seat, request.State)))
                 + (this.Steadied * Appraisal.ValueOf(request, state, this._weights))
                 - (Blocking * Blocked(request, state));

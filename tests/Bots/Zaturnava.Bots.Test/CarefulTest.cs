@@ -291,7 +291,7 @@ public sealed class CarefulTest
     [InlineData(1, 2, 5, 1, 1, 1)]
     [InlineData(1, 3, 5, 1, 1, 0)]
     [InlineData(1, 1, 3, 3, 1, 0)]
-    [InlineData(3, 1, 5, 1, 1, 0)]
+    [InlineData(3, 1, 5, 1, 1, 3)]
     [InlineData(1, 0, 5, 1, 1, 3)]
     [InlineData(1, 1, 5, 1, 0, 0)]
     public void PromotionThreat_WhenAnEnemyPawnCouldPromote_IsWhatItWouldDoAsLikelyAsItGetsThere(
@@ -308,7 +308,9 @@ public sealed class CarefulTest
         // reaching 3 cells each way, guarding 0, where it would take the Boat (4) for nothing, but the Pawn only (1).
         // Two steps away, a lucky roll's (a third); three, out of reach in a turn (the user, 2026-11-29: what it would
         // do as a weapon, not what it scores; and two steps away "with a lucky roll ... shares the threat"); on 0
-        // already, waiting to promote, as sure as one a step away (report 47d87e9a, 2026-12-26)
+        // already, waiting to promote, as sure as one a step away (report 47d87e9a, 2026-12-26); and as much after
+        // our ally moves as before, as only we can move our Horse out of the way (the same report: Red, Yellow's
+        // ally, moved first and passed)
         DecisionRequest request = LineRules.Request(
             [new PassAction(Mine)],
             (pawn, LineRules.Pawn, new SeatId(owner)),
@@ -322,6 +324,42 @@ public sealed class CarefulTest
                 PromotesTo = LineRules.Boat,
                 Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, reach),
             },
+        };
+
+        // Act
+        double threat = Careful.PromotionThreat(
+            request,
+            request.State,
+            Careful.AttacksBy(request, request.State, isAllied: true)
+        );
+
+        // Assert
+        Assert.Equal(expected, threat, 9);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 3)]
+    [InlineData(1, 0.5, 1.5)]
+    [InlineData(3, 0.5, 0.5)]
+    public void PromotionThreat_WhenOurAllyMovesFirstAndAttacksThePawn_IsSparedAsLikelyAsItTakesIt(
+        int owner,
+        double pace,
+        double expected
+    )
+    {
+        // Arrange - an enemy Pawn on 1, a step from promoting into a Boat on 0 that would attack our ally's Horse on
+        // 2, which attacks the Pawn: of the enemy moving before our ally (1), the threat whole; after it (3), less as
+        // the Horse may flee (counted before) and, now, as likely as it takes the Pawn first: at half a move a turn,
+        // half of what was left, 1 before (the user, 2026-12-28: "Will our ally have an chance to move before the
+        // pawn? Which piece is being attacked? Is any piece ready to recapture")
+        DecisionRequest request = LineRules.Request(
+            [new PassAction(Mine)],
+            (1, LineRules.Pawn, new SeatId(owner)),
+            (2, LineRules.Horse, Ally)
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions]) { Pace = pace, PromotesTo = LineRules.Boat },
         };
 
         // Act
