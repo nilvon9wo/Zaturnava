@@ -158,10 +158,19 @@ internal static class Appraisal
     internal const int HomeRows = 2;
 
     /// <summary>
+    /// How many of the cheapest pieces beside the team's leaders and thrones count as their shields
+    /// (<see cref="Developed"/>), attacked yet or not: the dealt infantry starts as a screen, which development must
+    /// partly dismantle, letting the heavies out, while it keeps somewhere the leader can hide (the user, 2026-12-28:
+    /// "you might want preserve a couple shields and wait until later to figure out where your leader will take
+    /// shelter").
+    /// </summary>
+    internal const int ShieldsKept = 2;
+
+    /// <summary>
     /// How many of the bot's own pieces, its leaders aside (<see cref="ArmyOf"/>), are developed
     /// (<see cref="Hunting.Develops"/>): at work where they stand, attacking an enemy piece, guarding one of the
     /// team's that is attacked, a leader, or out in the field (a home block guarding itself is not at work),
-    /// screening a leader of the team or one of its thrones from beside it, in an enemy's way, or the hurdle
+    /// one of the <see cref="ShieldsKept"/> beside a leader of the team or one of its thrones, or the hurdle
     /// the team's artillery jumps to attack (<see cref="HurdlesOf"/>), as a piece may be by staying put (the user,
     /// 2026-12-27); or out of its <see cref="HomeRows"/> and not stranded there, guarded by the team
     /// or where no enemy attacks it (the user, 2026-12-27: "a movement that leaves a piece isolated and helpless
@@ -207,10 +216,17 @@ internal static class Appraisal
                 .Select(throne => request.Rules.Topology.LayoutOf(throne.Value)),
         ];
         ImmutableHashSet<CellLayout> hurdles = HurdlesOf(request, state, ours);
+        ImmutableHashSet<CellId> shields =
+        [
+            .. ArmyOf(request, state)
+                .Where(occupant => IsBeside(request.Rules.Topology.LayoutOf(occupant.Key), leaders))
+                .OrderBy(occupant => request.Rules.WorthOf(occupant.Value.Kind))
+                .Take(ShieldsKept)
+                .Select(occupant => occupant.Key),
+        ];
         return ArmyOf(request, state).Where(occupant => working.Contains(occupant.Key)
                 || hurdles.Contains(request.Rules.Topology.LayoutOf(occupant.Key))
-                || (theirs.Contains(occupant.Key)
-                    && IsBeside(request.Rules.Topology.LayoutOf(occupant.Key), leaders))
+                || shields.Contains(occupant.Key)
                 || (RowsBehind(request, occupant.Key, back) >= home
                     && (!theirs.Contains(occupant.Key)
                         || ours[occupant.Key].Any(guard => guard.From != occupant.Key)))
@@ -255,15 +271,15 @@ internal static class Appraisal
         ];
     }
 
-    /// <summary>The cells strictly between two on one straight line, as laid out; none, if not on one.</summary>
+    /// <summary>
+    /// The cells strictly between two on one straight line, as laid out, as artillery attacks along one.
+    /// </summary>
     private static IEnumerable<CellLayout> Between(CellLayout from, CellLayout to)
     {
         double dx = to.X - from.X;
         double dy = to.Y - from.Y;
         int steps = (int)Math.Max(Math.Abs(dx), Math.Abs(dy));
-        return dx != 0 && dy != 0 && Math.Abs(dx) != Math.Abs(dy)
-            ? []
-            : Enumerable.Range(1, Math.Max(0, steps - 1))
+        return Enumerable.Range(1, Math.Max(0, steps - 1))
                 .Select(step => new CellLayout(
                     from.X + (Math.Sign(dx) * step),
                     from.Y + (Math.Sign(dy) * step),

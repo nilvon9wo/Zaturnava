@@ -173,14 +173,14 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// 2026-12-27, on #874: "At the point where there isn't really anything/much to gain by moving, then it makes
     /// sense to roll"). For every bot, whoever's pieces they are, dealt, converted or commanded (report 765fca91,
     /// game 427e17fb: Palamedes' Checkers Men rolled for a one-in-nine capture and passed, never developing); each
-    /// bot may weigh it its own way. A tenth, unless set (Proposed), times what
-    /// <see cref="Appraisal.Development"/> counts: a fifth of a piece's worth for the first brought out, a tenth at
-    /// half, little once all are.
+    /// bot may weigh it its own way. A quarter, unless set (Proposed), times what
+    /// <see cref="Appraisal.Development"/> counts: half a piece's worth for the first brought out, a quarter at half,
+    /// little once all are.
     /// </summary>
     public double Develops { get; init; } = DevelopStep;
 
     /// <summary>What <see cref="Develops"/> is, unless set.</summary>
-    public const double DevelopStep = 0.1;
+    public const double DevelopStep = 0.25;
 
     /// <summary>
     /// Whether the team finishes off an enemy nearly gone (<see cref="Endgame.IsLopsided"/>): every enemy piece then
