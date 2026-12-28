@@ -62,11 +62,13 @@ public sealed class BotCatalog(
     /// C2027, I might call Tactician, Athena, Sage, Metis, Pythia, and Argus hard"; large "Yi Sun-sin, Oberon,
     /// Tactician, Sage, Metis, Sun Tzu, Naresuan, and Musashi"; medium "Sage, Tactician, Naresuan, Oberon, Yi Sun-sin,
     /// Sun Tzu"; small "Oberon, Naresuan, Yi Sun-sin, Metis, Philidor, Sage, Tactician, Musashi"; "Not 100% sure about
-    /// the cutoffs"). A ruleset not here is graded from the reference bot, as <see cref="BotGrading"/> has it.
+    /// the cutoffs"); on C2027, Pythia and Argus medium since (the user, 2026-12-28: "We should change both Pythia and
+    /// Argus to medium"), the mark between Pythia and Metis. A ruleset not here is graded from the reference bot, as
+    /// <see cref="BotGrading"/> has it.
     /// </summary>
     internal static ImmutableDictionary<string, double> HardMarks { get; } =
         ImmutableDictionary<string, double>.Empty
-            .Add("chaturaji-2027", HardMark(2496, 2996))
+            .Add("chaturaji-2027", HardMark(3142, 3274))
             .Add("grand-legions-large", HardMark(2698, 2853))
             .Add("grand-legions-medium", HardMark(2331, 2363))
             .Add("grand-legions-small", HardMark(1987, 2002));

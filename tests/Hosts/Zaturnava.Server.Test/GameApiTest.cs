@@ -17,9 +17,9 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
     /// to use them. Since 2026-12-25 hard and easy are 200 Elo either side of Solomon's (BotGrading), no longer within
     /// 200 of the strongest bot, so the medium and large boards' strong bots are hard; Icarus on the large board
     /// (1579) falls 9 short of easy. Since 2026-12-26 each ruleset has its own mark for hard, set from the bots the
-    /// user judged hard there (BotCatalog.HardMarks), which leaves out Metis, Musashi, Philidor and Pythia on the
-    /// medium board, Philidor on the large, and Athena, Pythia and Sun Tzu on the small. Strike each off as it is
-    /// fixed.
+    /// user judged hard there (BotCatalog.HardMarks), which leaves out Metis, Musashi and Philidor on the medium
+    /// board, Philidor on the large, and Athena and Sun Tzu on the small; Pythia built medium since 2026-12-28. Strike
+    /// each off as it is fixed.
     /// </summary>
     private static readonly ImmutableList<string> GradesNotYetBorneOut =
     [
@@ -34,8 +34,6 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         "palamedes at grand-legions-small: built hard, rated easy",
         "philidor at grand-legions-large: built hard, rated medium",
         "philidor at grand-legions-medium: built hard, rated medium",
-        "pythia at grand-legions-medium: built hard, rated medium",
-        "pythia at grand-legions-small: built hard, rated medium",
         "ragnar at grand-legions-large: built hard, rated easy",
         "ragnar at grand-legions-medium: built hard, rated medium",
         "ragnar at grand-legions-small: built hard, rated easy",
@@ -141,8 +139,8 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         // Arrange - the user, 2026-12-04: "It's not enough that a hard bot is built for hard, but also it must be
         // tested as hard and rated as hard"; the user, 2026-12-26: "On C2027, I might call Tactician, Athena, Sage,
         // Metis, Pythia, and Argus hard", and others newly rated hard may join them (the user, 2026-12-19: tests need
-        // only know "bots we expect to be hard are hard")
-        ImmutableList<string> expected = ["argus", "athena", "metis", "pythia", "sage", "tactician"];
+        // only know "bots we expect to be hard are hard"); Pythia and Argus medium since (the user, 2026-12-28)
+        ImmutableList<string> expected = ["athena", "metis", "sage", "tactician"];
 
         // Act
         CatalogDto catalog = await this._client.Catalog(this._cancellation);
