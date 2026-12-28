@@ -1204,19 +1204,25 @@ internal static class Careful
         return near
             .SelectMany(pawn =>
             {
-                int moving = request.Rules.MoversOf(after, pawn.Piece.Owner)
-                    .Where(seat => after.Teams.AreAllied(seat, pawn.Piece.Owner))
-                    .Append(pawn.Piece.Owner)
-                    .Distinct()
-                    .Count(seat => turns.GetValueOrDefault(seat, int.MaxValue) < next);
+                ImmutableList<int> moves =
+                [
+                    .. request.Rules.MoversOf(after, pawn.Piece.Owner)
+                        .Where(seat => after.Teams.AreAllied(seat, pawn.Piece.Owner))
+                        .Append(pawn.Piece.Owner)
+                        .Distinct()
+                        .Select(seat => turns.GetValueOrDefault(seat, int.MaxValue))
+                        .Where(turn => turn < next),
+                ];
+                int moving = moves.Count;
                 double pace = Math.Min(1, request.Rules.MovesPerTurn(pawn.Piece.Kind));
+                double spared = 1 - TakenFirst(request, after, turns, pawn.Cell, moves.Append(next).Min());
                 // its army must move before the team does, to promote it: a Pawn waiting on its last row too
                 return moving == 0 || pawn.Steps > MostMovesPerTurn * moving
                     ? []
                     : LandingsOf(request, after, pawn.Cell, pawn.Piece, pawn.Steps)
                         .Select(landing => (
                             Landing: landing,
-                            Chance: AtLeast(pawn.Steps + (guards.Contains(landing) ? 1 : 0), moving, pace)
+                            Chance: spared * AtLeast(pawn.Steps + (guards.Contains(landing) ? 1 : 0), moving, pace)
                         ))
                         .Where(landing => landing.Chance > 0)
                         .Select(landing =>
@@ -1226,6 +1232,43 @@ internal static class Careful
             .Append(0)
             .Max();
     }
+
+    /// <summary>
+    /// How likely the enemy piece on <paramref name="cell"/> is to be taken by an ally of the bot before its own army
+    /// moves (on turn <paramref name="before"/>): by a piece of the team attacking it, moved by an ally of the bot,
+    /// not the bot itself, whose turn comes first, as likely as its dice let it move (the user, 2026-12-28, of a
+    /// promotion threat counted nothing once an ally moved first: "Will our ally have an chance to move before the
+    /// pawn? ... Is any piece ready to recapture"); the likeliest such taker, or none.
+    /// </summary>
+    private static double TakenFirst(
+        DecisionRequest request,
+        GameState after,
+        ImmutableDictionary<SeatId, int> turns,
+        CellId cell,
+        int before
+    ) =>
+        AttacksBy(request, after, isAllied: true)[cell]
+            .Where(attack => request.Rules.MoversOf(after, attack.Attacker.Owner)
+                .Append(attack.Attacker.Owner)
+                .Any(seat => IsAllyFirst(request, after, turns, seat, before))
+            )
+            .Select(attack => Math.Min(1, request.Rules.MovesPerTurn(attack.Attacker.Kind)))
+            .Append(0)
+            .Max();
+
+    /// <summary>
+    /// Whether the seat is an ally of the bot, not the bot itself, moving before turn <paramref name="before"/>.
+    /// </summary>
+    private static bool IsAllyFirst(
+        DecisionRequest request,
+        GameState after,
+        ImmutableDictionary<SeatId, int> turns,
+        SeatId seat,
+        int before
+    ) =>
+        seat != request.Seat
+        && after.Teams.AreAllied(seat, request.Seat)
+        && turns.GetValueOrDefault(seat, int.MaxValue) < before;
 
     /// <summary>
     /// Where the piece on <paramref name="cell"/>, <paramref name="steps"/> from promotion, could be promoted: by its
