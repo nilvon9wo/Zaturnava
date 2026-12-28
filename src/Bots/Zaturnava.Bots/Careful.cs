@@ -1164,9 +1164,9 @@ internal static class Careful
     private const int FarthestSteps = 4;
 
     /// <summary>
-    /// The most an enemy could gain by promoting a piece before the team moves again (the user, 2026-11-28: Green's
+    /// The most an enemy could gain by promoting a piece before the bot moves again (the user, 2026-11-28: Green's
     /// Rook took a lone Horse rather than the enemy Pawn about to promote). The piece's army moves on the turns, before
-    /// the team's next, of its own seat and of each ally commanding it (a regency); each turn a move, as likely as its
+    /// the bot's next, of its own seat and of each ally commanding it (a regency); each turn a move, as likely as its
     /// dice let it, and a second one besides, as likely as a lucky roll (<see cref="SecondMoveChance"/>), so a Pawn two
     /// steps away shares the threat, and one four away, with a regency (the user, 2026-11-29). What promotion gains it
     /// is what the piece it becomes does, not what it scores taken (the same day: "the point value is its value as a
@@ -1197,10 +1197,10 @@ internal static class Careful
             return 0;
         }
 
+        // before the bot's own next turn: an ally moving first cannot move the bot's pieces out of the way (report
+        // 47d87e9a: Red, Yellow's ally, passed before Black promoted and took Yellow's Elephant)
         ImmutableDictionary<SeatId, int> turns = TurnsOf(request, after);
-        int next = after.Seats
-            .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat))
-            .Min(seat => turns.GetValueOrDefault(seat.Id, int.MaxValue));
+        int next = turns.GetValueOrDefault(request.Seat, int.MaxValue);
         return near
             .SelectMany(pawn =>
             {

@@ -291,7 +291,7 @@ public sealed class CarefulTest
     [InlineData(1, 2, 5, 1, 1, 1)]
     [InlineData(1, 3, 5, 1, 1, 0)]
     [InlineData(1, 1, 3, 3, 1, 0)]
-    [InlineData(3, 1, 5, 1, 1, 0)]
+    [InlineData(3, 1, 5, 1, 1, 3)]
     [InlineData(1, 0, 5, 1, 1, 3)]
     [InlineData(1, 1, 5, 1, 0, 0)]
     public void PromotionThreat_WhenAnEnemyPawnCouldPromote_IsWhatItWouldDoAsLikelyAsItGetsThere(
@@ -308,7 +308,9 @@ public sealed class CarefulTest
         // reaching 3 cells each way, guarding 0, where it would take the Boat (4) for nothing, but the Pawn only (1).
         // Two steps away, a lucky roll's (a third); three, out of reach in a turn (the user, 2026-11-29: what it would
         // do as a weapon, not what it scores; and two steps away "with a lucky roll ... shares the threat"); on 0
-        // already, waiting to promote, as sure as one a step away (report 47d87e9a, 2026-12-26)
+        // already, waiting to promote, as sure as one a step away (report 47d87e9a, 2026-12-26); and as much after
+        // our ally moves as before, as only we can move our Horse out of the way (the same report: Red, Yellow's
+        // ally, moved first and passed)
         DecisionRequest request = LineRules.Request(
             [new PassAction(Mine)],
             (pawn, LineRules.Pawn, new SeatId(owner)),
