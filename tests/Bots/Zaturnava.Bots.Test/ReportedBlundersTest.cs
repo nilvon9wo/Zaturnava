@@ -225,6 +225,42 @@ public sealed class ReportedBlundersTest
         _ = Assert.IsType<MoveAction>(action);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Ragnar_WhenItsSwedeMayStepOffAndBackToCloseCustody_TakesWithItsTwoMoves(int seed)
+    {
+        // Arrange - the user's report 765fca91, #874, 2026-12-27, game 427e17fb (Grand Legions): Yellow, Ragnar, with
+        // 3 and 3, took seat 2's Dragon Horse on 120 by moving its Swede 108 to 109 and back, closing custody with the
+        // same piece twice (the user, 2026-12-27: bots must see "the same piece moving twice to complete custody")
+        SeatId yellow = new(1);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "427e17fb.json",
+            (rules, before, action) => action.Kind == "move"
+                && before.Dice.SequenceEqual([3, 3])
+                && rules.Parse(action) == new MoveAction(yellow, new CellId(108), new CellId(109)),
+            isFirst: true
+        );
+        FamilyBot ragnar = FamilyBot.All(new Random(seed)).Single(bot => bot.Profile.Id == "ragnar");
+
+        // Act - its whole turn; any offer it makes declined
+        GameState after = state;
+        for (int decisions = 0; decisions < 8 && after.TurnNumber == state.TurnNumber; decisions++)
+        {
+            GameAction action = after.DecidingSeat == yellow
+                ? await ragnar.Decide(
+                    new DecisionRequest(rules, after, yellow, rules.LegalActions(after)),
+                    this._cancellation
+                )
+                : rules.LegalActions(after).OfType<DeclineAction>().First();
+            after = rules.ApplyLegal(after, action).State;
+        }
+
+        // Assert
+        Assert.False(after.Position.Occupants.ContainsKey(new CellId(120)));
+    }
+
     [Fact]
     public void Of_WhenAHiredGeneralPlacedWouldAttackNothingAndGuardNothing_KeepsItInHand()
     {
