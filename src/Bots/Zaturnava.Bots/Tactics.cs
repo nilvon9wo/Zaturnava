@@ -25,6 +25,14 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     private const double Tolerance = 1e-9;
 
     /// <summary>
+    /// What share of the best a move's searched worth may fall short of it and still count as coming to the same,
+    /// the move that gains sooner then chosen (<see cref="Sooner"/>): so that a sliver of development, deep in the
+    /// search, does not outweigh taking a Rook now (report aff40b96: the side ahead should simplify the board rather
+    /// than leave an enemy Rook loose, the user, 2026-12-28). Proposed.
+    /// </summary>
+    private const double Even = 1e-2;
+
+    /// <summary>
     /// How many decisions with only one thing to do a line may pass through without the look growing any shorter;
     /// past that, each counts as any other does, so that a line of nothing but passing ends.
     /// </summary>
@@ -123,8 +131,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
 
         worths = [.. worths.Where(worth => allowed.Contains(worth.Action))];
         double best = worths.Max(worth => worth.Worth);
+        double even = Math.Max(Tolerance, Math.Abs(best) * Even);
         ImmutableList<GameAction> top =
-            [.. worths.Where(worth => worth.Worth >= best - Tolerance).Select(worth => worth.Action)];
+            [.. worths.Where(worth => worth.Worth >= best - even).Select(worth => worth.Action)];
         return Careful.StandingIfAsGood(request, Sooner(top, now), random, this.IsRestless);
     }
 

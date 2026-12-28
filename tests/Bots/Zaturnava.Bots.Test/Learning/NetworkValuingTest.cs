@@ -13,7 +13,10 @@ public sealed class NetworkValuingTest
     private static readonly SeatId Ally = new(2);
     private static readonly LineRules Rules = new([]);
     private static readonly DecisionRequest Request = LineRules.Request([], (0, LineRules.Pawn, LineRules.Seat));
-    private static readonly SageWeights Unweighed = new(0, 0, 0, 0, 0, 0, 0);
+    private static readonly SageWeights Unweighed = new(0, 0, 0, 0, 0, 0, 0)
+    {
+        Hunting = Hunting.OfLeaders with { Develops = 0 },
+    };
 
     [Theory]
     [InlineData("won", 10 + (0.1 * 15 / 30))]
