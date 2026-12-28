@@ -98,7 +98,9 @@ public sealed class PythiaBot(
     {
         AsAlly = "Looks deep along the lines that matter.",
         AsEnemy = "Can find a plan many moves long, but may overlook a line it did not sample.",
-        Grade = BotGrade.Hard,
+        // medium (the user, 2026-12-28: "I've never seen a game where she didn't preform badly and cost me the game if
+        // she was my ally. We should change both Pythia and Argus to medium")
+        Grade = BotGrade.Medium,
     };
 
     /// <summary>A chance that gains its team points (<see cref="Chances"/>).</summary>

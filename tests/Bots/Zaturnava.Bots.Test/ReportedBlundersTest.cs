@@ -1185,6 +1185,25 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    public async Task Pythia_WhenItCommandsItsAllysBoat_DoesNotPutItWhereAnEnemyTakesItFree(int seed)
+    {
+        // Arrange - the user's report 3fec1fe8, #883, 2026-12-28, game 8185258f (Chaturaji 2027): Green, Pythia,
+        // moving Black's army, put Black's Boat 36 to 18, where Yellow's Elephant on 16, which Red then commanded,
+        // took it for nothing: "Why ... did green just put my boat back where yellow would take it for free"
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed("8185258f.json", green, 36, 18);
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(new MoveAction(green, new CellId(36), new CellId(18)), action);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
     public async Task Athena_WhenAnEnemyPawnMayPromoteToTakeItsElephant_DoesNotLeaveItThere(int seed)
     {
         // Arrange - the user's report 47d87e9a, as below: Athena, Yellow, stepped a Pawn 44 to 45, its Elephant left

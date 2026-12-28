@@ -84,6 +84,9 @@ def main():
     athena_folder = options.athena or athena_rounds.folder_for(options.ruleset)
     os.makedirs(athena_folder, exist_ok=True)
     runner = [options.runner, "--ruleset", options.ruleset]
+    # a network learned before the ruleset's pieces changed cannot be played by (2026-12-28: every Grand Legions
+    # round of hers failed so): Athena's rounds set aside, to start afresh, and she plays by the network shipped
+    athena_rounds.set_aside_if_stale(runner, athena_folder)
     for _ in range(options.rounds):
         number = round_number(athena_folder)
         network = newest_network(athena_folder)

@@ -67,6 +67,44 @@ def rounds_done(folder):
     return len([path for path in glob.glob(os.path.join(folder, "round-*.json")) if os.path.getsize(path) > 0])
 
 
+def newest_round(folder):
+    """The network of the folder's last round, or nothing, if it holds none."""
+    rounds = [
+        (int(name[len("round-"):-len(".json")]), path)
+        for path in glob.glob(os.path.join(folder, "round-*.json"))
+        if (name := os.path.basename(path))[len("round-"):-len(".json")].isdigit() and os.path.getsize(path) > 0
+    ]
+    return max(rounds)[1] if rounds else None
+
+
+def set_aside_if_stale(runner, folder):
+    """Moves the folder's rounds (networks, best.json, rounds.jsonl and their games) into stale-TIME/, if the last
+    round's network no longer fits the ruleset's positions (2026-12-28: Grand Legions' catalog grew after rounds
+    there were learned, so every round after failed to go on from them, and Pythia's to play by them), so that the
+    rounds start afresh; nothing is deleted. Tells whether it did."""
+    newest = newest_round(folder)
+    if newest is None:
+        return False
+    probe = os.path.join(folder, "fits.probe.jsonl")
+    tried = subprocess.run(
+        [*runner, "--network", newest, "--bots", "sage,sage,sage,sage", "--games", "1", "--max-steps", "1",
+         "--out", probe],
+        capture_output=True, text=True,
+    )
+    if os.path.exists(probe):
+        os.replace(probe, probe + ".done")
+    if tried.returncode == 0 or "holds no network judging" not in tried.stdout + tried.stderr:
+        return False
+    aside = os.path.join(folder, "stale-" + time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(aside)
+    for pattern in ("round-*.json", "best.json", "rounds.jsonl", "games-*.jsonl"):
+        for path in glob.glob(os.path.join(folder, pattern)):
+            os.replace(path, os.path.join(aside, os.path.basename(path)))
+    print(f"{newest} no longer fits the ruleset's positions: its rounds set aside in {aside}, to start afresh",
+          flush=True)
+    return True
+
+
 def learn(runner, folder, number, options):
     """The round's network, learned from every game played so far, going on from the last round's."""
     games = sorted(glob.glob(os.path.join(folder, "games-*.jsonl")))
@@ -253,6 +291,7 @@ def main():
     options.folder = options.folder or folder_for(options.ruleset)
     os.makedirs(options.folder, exist_ok=True)
     runner = [options.runner, "--ruleset", options.ruleset]
+    set_aside_if_stale(runner, options.folder)
     for _ in range(options.rounds):
         number = rounds_done(options.folder) + 1
         print(f"round {number}: Athena learns from the games played so far", flush=True)

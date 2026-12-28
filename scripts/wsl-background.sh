@@ -354,9 +354,10 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
             obey
             play_queue
             [ "$interrupted" -eq 1 ] && continue
-            if [ -e "$rated.pairs.json" ] || [ -e "$rated.games" ]; then
-                say "cycle $cycle, $ruleset: going on with its tournament"
-            else
+            # the cycle's learning steps before its tournament, and before going on with one begun: a tournament takes
+            # many hours, and one taken up again skipped them, so Pythia's games were never played (the user,
+            # 2026-12-28: "so far as I can tell that never happened")
+            {
                 # each of the cycle's learning steps marked done ($rated.searched, $rated.learned, $rated.tuned) as it
                 # ends, so that one
                 # the control file stops later is not played again before it
@@ -404,6 +405,9 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
                     rm -f artifacts/background/rebuild
                     build
                 fi
+            }
+            if [ -e "$rated.pairs.json" ] || [ -e "$rated.games" ]; then
+                say "cycle $cycle, $ruleset: going on with its tournament"
             fi
             say "cycle $cycle, $ruleset: Elo tournament ($games games)"
             if watched python3 -u scripts/rate-bots.py "$runner" --ruleset "$ruleset" --games "$games" \

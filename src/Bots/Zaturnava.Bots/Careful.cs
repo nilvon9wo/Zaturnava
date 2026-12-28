@@ -1560,9 +1560,44 @@ internal static class Careful
                 && !Doubles(request, action, trapped, threats)
             ),
         ];
-        return kept.IsEmpty
+        ImmutableList<GameAction> unfled = onlyTheMoved ? kept : Unfled(request, kept, losing, isTimed);
+        return unfled.IsEmpty
             ? request
-            : request with { LegalActions = kept };
+            : request with { LegalActions = unfled };
+    }
+
+    /// <summary>
+    /// The <paramref name="kept"/> actions, but those moving a piece the team is losing where it stands
+    /// (<paramref name="losing"/>) to where it is lost all the same, while another of them saves it: a piece in danger
+    /// moved from one cell it is lost on to another is no flight (the user's report 3fec1fe8, #883, 2026-12-28, game
+    /// 8185258f: Pythia, Green, moving Black's army, put Black's Boat, attacked on 36, on 18, where Yellow's Elephant
+    /// took it "for free", when stepping a Pawn 53 to 45 saved it). A piece the team chooses to give up for
+    /// something else is not moved, and stays a choice.
+    /// </summary>
+    private static ImmutableList<GameAction> Unfled(
+        DecisionRequest request,
+        ImmutableList<GameAction> kept,
+        ImmutableHashSet<PieceId> losing,
+        bool isTimed
+    )
+    {
+        ImmutableList<(GameAction Action, ImmutableHashSet<PieceId> Lost)> judged =
+        [
+            .. kept.Select(action => (
+                action,
+                LosingOf(request, request.Rules.ApplyLegal(request.State, action).State, isTimed)
+            )),
+        ];
+        return
+        [
+            .. judged
+                .Where(each => !(each.Action is MoveAction move
+                    && request.State.Position.PieceAt(move.From) is { } moved
+                    && losing.Contains(moved.Id)
+                    && each.Lost.Contains(moved.Id)
+                    && judged.Any(other => !other.Lost.Contains(moved.Id))))
+                .Select(each => each.Action),
+        ];
     }
 
     /// <summary>
