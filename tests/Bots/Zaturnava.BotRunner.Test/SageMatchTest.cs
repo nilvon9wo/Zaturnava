@@ -62,4 +62,43 @@ public sealed class SageMatchTest
         // Assert
         Assert.InRange(won + lost, 0, 4);
     }
+
+    [Fact]
+    public async Task Play_WhenGivenProgress_SaysHowFarItHasGotWhileItPlays()
+    {
+        // Arrange - games long enough for a heartbeat every millisecond to come while they play
+        StringWriter progress = new();
+        SageMatch match = new(
+            new Chaturaji2027Rules(),
+            new RandomDice(new Random(3)),
+            1,
+            60,
+            progress,
+            TimeSpan.FromMilliseconds(1)
+        );
+
+        // Act
+        _ = await match.Play(
+            SageWeights.Default.With(0, 9),
+            SageWeights.Default,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        Assert.Contains(" of 2 games, won ", progress.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Heartbeat_WhenAWeightIsTried_SaysWhichAndHowTheGamesGo()
+    {
+        // Arrange
+        SageWeights candidate = SageWeights.Default.With(1, 2.5);
+
+        // Act
+        string beat = SageMatch.Heartbeat(candidate, SageWeights.Default, 7, 60, 4, 2, TimeSpan.FromMinutes(10));
+
+        // Assert
+        string was = SageWeights.Default.Values[1].ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal($"   ... {SageWeights.Default.Names[1]} {was} to 2.5: 7 of 60 games, won 4, lost 2, 10 min", beat);
+    }
 }
