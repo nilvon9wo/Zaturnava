@@ -3538,7 +3538,8 @@ public sealed class TableTest : IDisposable
         _ = this._page.Services.AddSingleton(
             new TableSettings(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan)
             {
-                WatchNextAfter = TimeSpan.FromMilliseconds(50),
+                // ticking every half of it: once before it is due, then once after, on however slow a machine
+                WatchNextAfter = TimeSpan.FromSeconds(1),
             }
         );
         this._page.Server.View = WatchedOver();
@@ -3547,7 +3548,7 @@ public sealed class TableTest : IDisposable
         IRenderedComponent<Table> table = this.Render(Seating.Watching(FakeGameServer.GameId));
 
         // Assert
-        table.WaitForAssertion(() => Assert.NotNull(this._page.Server.Created));
+        table.WaitForAssertion(() => Assert.NotNull(this._page.Server.Created), TimeSpan.FromSeconds(5));
     }
 
     [Theory]
