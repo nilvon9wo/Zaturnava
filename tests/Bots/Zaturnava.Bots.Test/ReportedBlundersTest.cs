@@ -54,6 +54,32 @@ public sealed class ReportedBlundersTest
         Assert.Equal(new PassAction(Yellow), action);
     }
 
+    [Fact]
+    public void Allowed_WhenTheDeeperLookReachedNoMoveTheBotAllows_JudgesThemByTheirFirstLook()
+    {
+        // Arrange - report 44938478's position, as below: the bot's own decision allows only the moves saving the
+        // Elephant, but a deeper look whose budget ran out had judged only the Boat's take of the Pawn on 41 (the
+        // background run's arena, 2026-12-29, grand-legions-medium, "Sequence contains no elements")
+        (IRulesApplying rules, GameState state) = Replayed("77791167.json", Green, 60, 59);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        ImmutableList<GameAction> allowed = Playable.Of(request, isOwn: true);
+        ImmutableList<(GameAction Action, GameState After, double Worth)> now =
+        [
+            .. Playable.Of(request).Select((action, at) =>
+                (action, rules.ApplyLegal(state, action).State, (double)at)
+            ),
+        ];
+        GameAction take = new MoveAction(Green, new CellId(27), new CellId(41));
+        ImmutableList<(GameAction Action, GameState After, double Worth)> deep =
+            [.. now.Where(worth => worth.Action.Equals(take))];
+
+        // Act
+        ImmutableList<(GameAction Action, GameState After, double Worth)> judged = Tactics.Allowed(deep, now, allowed);
+
+        // Assert
+        Assert.True(allowed.ToImmutableHashSet().SetEquals(judged.Select(worth => worth.Action)));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
