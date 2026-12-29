@@ -103,7 +103,7 @@ internal static class SelfPlayCommand
                 rounds,
                 tuningFrom,
                 output,
-                standardError,
+                new StampedWriter(standardError, TimeProvider.System),
                 cancellationToken
             ),
             (_, _, { } files) => Learn(rules, options, files, start, output, standardError, cancellationToken),
