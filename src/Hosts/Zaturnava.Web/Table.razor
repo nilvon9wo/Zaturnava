@@ -1874,7 +1874,7 @@
     /// Counts down to the next game to watch, once a game only watched is over, unless the person chose to stay: from
     /// <see cref="TableSettings.WatchNextAfter"/>, every second, or every half of it, should that be shorter.
     /// </summary>
-    private void WatchNextOnceOver(GameViewDto view)
+    internal void WatchNextOnceOver(GameViewDto view)
     {
         if (view.Outcome is null || !this.IsWatchedOnly(view) || this._isStaying || this.IsCountingDown)
         {

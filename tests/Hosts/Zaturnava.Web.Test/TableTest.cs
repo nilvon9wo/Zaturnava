@@ -3583,6 +3583,27 @@ public sealed class TableTest : IDisposable
         Assert.Equal((0, null), (table.FindAll("p.watch-next").Count, this._page.Server.Created));
     }
 
+    [Fact]
+    public async Task WatchNextOnceOver_WhenShownAgain_NeitherRestartsTheCountdownNorStartsItAfterStay()
+    {
+        // Arrange - the game over shown again, as a look at it may show it: the countdown goes on from where it was
+        GameViewDto over = WatchedOver();
+        this._page.Server.View = over;
+        IRenderedComponent<Table> table = this.Render(Seating.Watching(FakeGameServer.GameId));
+        await table.InvokeAsync(() => table.Instance.WatchNextOnceOver(over));
+        string counting = table.Find("p.watch-next").FirstChild!.TextContent.Trim();
+        table.Find("p.watch-next button").Click();
+
+        // Act
+        await table.InvokeAsync(() => table.Instance.WatchNextOnceOver(over));
+
+        // Assert
+        Assert.Equal(
+            ("Next game in 30 s", 0),
+            (counting, table.FindAll("p.watch-next").Count)
+        );
+    }
+
     /// <summary>A game of bots alone, over.</summary>
     private static GameViewDto WatchedOver()
     {
