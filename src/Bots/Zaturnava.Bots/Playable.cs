@@ -550,21 +550,48 @@ internal static class Playable
     /// the board and the ally still has at least one leader", which is why bots bringing leaders back is disliked;
     /// the user's report 3a9df20e, 2026-12-29, game e0b40238: Metis, Green, escaped the user's Fairy General, "worse
     /// than useless, an expensive piece I've had to protect and keep on the run... while breaking coordination of
-    /// pieces").
+    /// pieces"). Not, though, a leader of use back at once (the user, 2026-12-29: "a good general rule, but there
+    /// should be exceptions"): one that could take an enemy piece no enemy guards, or one whose army's regents are
+    /// all about to be lost, the regency ending anyway.
     /// </summary>
     private static bool EndsRegency(DecisionRequest request, EscapeAction escape)
     {
         GameState after = request.Rules.ApplyLegal(request.State, escape).State;
         Piece piece = after.Position.PieceAt(escape.Home)!;
-        ImmutableList<SeatId> leading =
+        ImmutableList<Piece> leaders =
+            [.. request.State.Position.Occupants.Values.Where(other => request.Rules.IsLeader(other.Kind))];
+        int own = leaders.Count(other => other.Owner == piece.Owner);
+        ImmutableList<Piece> regents =
         [
-            .. request.State.Position.Occupants.Values
-                .Where(other => request.Rules.IsLeader(other.Kind))
-                .Select(other => other.Owner),
+            .. leaders.Where(other => other.Owner != piece.Owner
+                && request.State.Teams.AreAllied(other.Owner, piece.Owner)
+            ),
         ];
-        int own = leading.Count(seat => seat == piece.Owner);
-        int allied = leading.Count(seat => seat != piece.Owner && request.State.Teams.AreAllied(seat, piece.Owner));
-        return request.Rules.IsLeader(piece.Kind) & (own == 0) & (allied > 0);
+        bool isRegency = request.Rules.IsLeader(piece.Kind) & (own == 0) & !regents.IsEmpty;
+        return isRegency && !IsOfUseBack(request, after, piece, regents);
+    }
+
+    /// <summary>
+    /// Whether a leader escaped to <paramref name="after"/> could take an enemy piece no enemy guards, or every
+    /// regent commanding its army is one the enemies win by exchange.
+    /// </summary>
+    private static bool IsOfUseBack(
+        DecisionRequest request,
+        GameState after,
+        Piece piece,
+        ImmutableList<Piece> regents
+    )
+    {
+        ImmutableHashSet<PieceId> losing = Careful.LosingOf(request, after);
+        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, after, isAllied: false);
+        bool strikes = request.Rules.AttacksOf(after, piece.Owner)
+            .Where(attack => attack.Attacker.Id == piece.Id)
+            .Any(attack => after.Position.PieceAt(attack.Target) is { } target
+                && !after.Teams.AreAllied(target.Owner, piece.Owner)
+                && !theirs[attack.Target].Any()
+            );
+        bool isFalling = regents.All(regent => losing.Contains(regent.Id));
+        return strikes | isFalling;
     }
 
     /// <summary>

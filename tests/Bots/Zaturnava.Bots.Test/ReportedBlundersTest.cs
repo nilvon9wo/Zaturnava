@@ -152,6 +152,30 @@ public sealed class ReportedBlundersTest
         Assert.IsNotType<EscapeAction>(action);
     }
 
+    [Theory]
+    [InlineData(44, 16)]
+    [InlineData(74, 138)]
+    public void Of_WhenTheEscapedLeaderIsOfUseBackAtOnce_KeepsTheEscape(int from, int to)
+    {
+        // Arrange - the escape of report 3a9df20e, as above, but the user, 2026-12-29, on keeping leaders captive
+        // under a regency: "a good general rule, but there should be exceptions". Red's Camel on 44 moved to 16, for
+        // the Fairy General back on 15 to take with no enemy guarding it; or Yellow's Soldier on 74 to 138, beside
+        // Green's Evangelist on 139, the regent, to be lost, the regency ending anyway
+        (IRulesApplying rules, GameState played) =
+            Replayed("e0b40238-3a9df20e.json", (_, action) => action.Kind == "escape");
+        GameState state = played with { Position = played.Position.Relocate(new CellId(from), new CellId(to)) };
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        EscapeAction escape = rules.LegalActions(state).OfType<EscapeAction>().First(each => each.Home.Value == 15
+            && rules.ApplyLegal(state, each).State.Position.PieceAt(each.Home)!.Kind.Value == "fairy-general"
+        );
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request);
+
+        // Assert
+        Assert.Contains(escape, playable);
+    }
+
     [Fact]
     public void HandOver_WhenAnEnemyHoldsTheThrone_LeavesTheEnemyItsMovesOnceTheAllyPasses()
     {
