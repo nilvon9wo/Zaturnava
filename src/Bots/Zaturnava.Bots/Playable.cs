@@ -53,7 +53,8 @@ internal static class Playable
     /// unless nothing else is left (the user, of the Boat let escape into the corner in cc0c5f71, 2026-12-05:
     /// "escaping the boat was entirely useless and just gave the enemy points"; "there is nothing for it to do except
     /// sit in a corner waiting to be taken"), nor one that gives the team a second leader
-    /// (<see cref="SplitsCommand"/>), nor a capture that trades down (<see cref="TradesDown"/>).
+    /// (<see cref="SplitsCommand"/>), nor a capture that trades down (<see cref="TradesDown"/>), nor, while a heavy
+    /// of the bot's may be saved, an action leaving it lost (<see cref="Rescuing"/>).
     /// </summary>
     private static ImmutableList<GameAction> Kept(
         DecisionRequest request,
@@ -65,11 +66,14 @@ internal static class Playable
         [
             .. Undefected(request, Unrolled(request, Unmasked(request, playable), isOwn)).Where(action =>
                 !FreesForTheOccupier(request, action)
-                && (action is not EscapeAction escape || EscapeUseOf(request, escape) > 0)
+                && (action is not EscapeAction escape
+                    || (EscapeUseOf(request, escape) > 0 && !EndsRegency(request, escape)))
                 && !SplitsCommand(request, action)
             ),
         ];
-        ImmutableList<GameAction> kept = [.. useful.Where(action => !TradesDown(request, action))];
+        ImmutableList<GameAction> traded = [.. useful.Where(action => !TradesDown(request, action))];
+        // the bot's own decision only: a search foreseeing another seat's leaves it every reply
+        ImmutableList<GameAction> kept = isOwn ? Rescuing(request, traded) : traded;
         bool isOnlyPassing = kept.All(action => action is PassAction);
         return (kept.IsEmpty, isOnlyPassing && kept.Count < useful.Count && PassingLoses(request, kept)) switch
         {
@@ -77,6 +81,61 @@ internal static class Playable
             (_, true) => useful,
             _ => kept,
         };
+    }
+
+    /// <summary>
+    /// <paramref name="playable"/>, but, while a heavy of the bot's own stands where an enemy would win it by an
+    /// exchange (<see cref="Careful.LosingOf"/>) and some action leaves no such heavy so, only those actions, or a
+    /// capture of an enemy leader or of a piece worth as much as the least of those heavies: a heavy is worth far
+    /// more on the board than its points, and a pawn taken while it is lost is no bargain (the user's report 44938478,
+    /// #886, game 77791167, 2026-12-28: Argus, Green, its Elephant on 60 attacked by Yellow's Boat on 42, would take
+    /// a Yellow Pawn with its Boat or its Elephant, leaving the Elephant to be taken, rather than move it away, as the
+    /// Pawn's point weighed as much as the Elephant's danger; the user, 2026-12-28, #882: "having an elephant on the
+    /// board is more valuable than a king on the board").
+    /// </summary>
+    private static ImmutableList<GameAction> Rescuing(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        ImmutableHashSet<PieceId> losing = Careful.LosingOf(request, request.State);
+        ImmutableHashSet<PieceId> heavies =
+        [
+            .. request.State.Position.Occupants.Values
+                .Where(piece => piece.Owner == request.Seat
+                    && !request.Rules.IsLeader(piece.Kind)
+                    && request.Rules.IsHeavy(piece.Kind)
+                    && losing.Contains(piece.Id)
+                )
+                .Select(piece => piece.Id),
+        ];
+        if (heavies.IsEmpty)
+        {
+            return playable;
+        }
+
+        ImmutableHashSet<GameAction> saving =
+        [
+            .. playable.Where(action => action is not RollAction
+                && !Careful.LosingOf(request, request.Rules.ApplyLegal(request.State, action).State).Overlaps(heavies)
+            ),
+        ];
+        int least = request.State.Position.Occupants.Values
+            .Where(piece => heavies.Contains(piece.Id))
+            .Min(piece => request.Rules.KeepingWorthOf(piece.Kind));
+        return saving.IsEmpty
+            ? playable
+            : [.. playable.Where(action => saving.Contains(action) || TakesAsMuch(request, action, least))];
+    }
+
+    /// <summary>Whether the action takes an enemy leader, or a piece worth at least <paramref name="least"/>.</summary>
+    private static bool TakesAsMuch(DecisionRequest request, GameAction action, int least)
+    {
+        if (action is not MoveAction move || request.State.Position.PieceAt(move.To) is not { } taken)
+        {
+            return false;
+        }
+
+        bool isLeader = request.Rules.IsLeader(taken.Kind);
+        bool isDear = request.Rules.KeepingWorthOf(taken.Kind) >= least;
+        return isLeader | isDear;
     }
 
     /// <summary>
@@ -482,6 +541,30 @@ internal static class Playable
             .Where(piece => request.State.Teams.AreAllied(piece.Owner, request.Seat) == isAllied)
             .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind));
         return Sum(isAllied: true) > Sum(isAllied: false);
+    }
+
+    /// <summary>
+    /// Whether the escape brings a leader back to an army that has none on the board while an ally of its still has
+    /// one, commanding it: a dear target made, to be guarded and kept on the run, for what the regent already gave
+    /// the army (the user, 2026-12-11: sacrificing a leader helps "if and only if the player has no other leaders on
+    /// the board and the ally still has at least one leader", which is why bots bringing leaders back is disliked;
+    /// the user's report 3a9df20e, 2026-12-29, game e0b40238: Metis, Green, escaped the user's Fairy General, "worse
+    /// than useless, an expensive piece I've had to protect and keep on the run... while breaking coordination of
+    /// pieces").
+    /// </summary>
+    private static bool EndsRegency(DecisionRequest request, EscapeAction escape)
+    {
+        GameState after = request.Rules.ApplyLegal(request.State, escape).State;
+        Piece piece = after.Position.PieceAt(escape.Home)!;
+        ImmutableList<SeatId> leading =
+        [
+            .. request.State.Position.Occupants.Values
+                .Where(other => request.Rules.IsLeader(other.Kind))
+                .Select(other => other.Owner),
+        ];
+        int own = leading.Count(seat => seat == piece.Owner);
+        int allied = leading.Count(seat => seat != piece.Owner && request.State.Teams.AreAllied(seat, piece.Owner));
+        return request.Rules.IsLeader(piece.Kind) & (own == 0) & (allied > 0);
     }
 
     /// <summary>

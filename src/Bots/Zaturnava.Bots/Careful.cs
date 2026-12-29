@@ -4,6 +4,7 @@ using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 
@@ -1801,12 +1802,71 @@ internal static class Careful
         && AttacksBy(request, state, isAllied: false).Contains(cell)
         && AttacksBy(request, state, isAllied: true)[cell].All(guard => guard.From == cell);
 
-    /// <summary>The attacks of the bot's team (<paramref name="isAllied"/>) or of its enemies, by target.</summary>
+    /// <summary>How many jumps on from the first a chain of jumps is followed (<see cref="Chained"/>).</summary>
+    private const int ChainJumps = 4;
+
+    /// <summary>
+    /// The attacks of the bot's team (<paramref name="isAllied"/>) or of its enemies, by target, a chain of jumps's
+    /// too (<see cref="Chained"/>).
+    /// </summary>
     internal static ILookup<CellId, Attack> AttacksBy(DecisionRequest request, GameState after, bool isAllied) =>
         after.Seats
             .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat) == isAllied)
-            .SelectMany(seat => request.Rules.AttacksOf(after, seat.Id))
+            .SelectMany(seat => Chained(request, after, seat.Id, request.Rules.AttacksOf(after, seat.Id), ChainJumps))
             .ToLookup(attack => attack.Target);
+
+    /// <summary>
+    /// The attacks, and, for each that jumps a piece of another side's, landing beyond it, the attacks its piece
+    /// would have from where it lands, the piece jumped gone, on up to <paramref name="jumps"/> jumps more: a piece
+    /// that has jumped and taken may jump again in the same turn (the user's report f90a0fc8, 2026-12-29, game
+    /// e0b40238: Metis, Green, moved its Camel from 101 to 66, before Red's checker on 79, which jumped it, then the
+    /// user's King on 40 and Chariot on 14 behind it, 79 to 53 to 27 to 1: "Green's camel movement was a
+    /// disaster!!!! It allowed a red checker to take the camel, my king, and my chariot!"; only the Camel was seen
+    /// attacked). A jump is an attack whose piece may move to the cell beyond its target in line, empty, but not onto
+    /// the target itself: a Chancellor taking on 21 from 15 that could move to 27 too takes by landing on 21.
+    /// </summary>
+    private static IEnumerable<Attack> Chained(
+        DecisionRequest request,
+        GameState state,
+        SeatId seat,
+        ImmutableList<Attack> attacks,
+        int jumps
+    )
+    {
+        ImmutableHashSet<(CellId From, CellId To)> moves =
+            [.. request.Rules.MovesOf(state, seat).Select(move => (move.From, move.Target))];
+        foreach (Attack attack in attacks)
+        {
+            yield return attack;
+            CellId landing = new((2 * attack.Target.Value) - attack.From.Value);
+            if (jumps == 0
+                || !moves.Contains((attack.From, landing))
+                || moves.Contains((attack.From, attack.Target))
+                || state.Position.PieceAt(landing) is not null
+                || state.Position.PieceAt(attack.Target) is not { } jumped
+                || state.Teams.AreAllied(jumped.Owner, seat))
+            {
+                continue;
+            }
+
+            GameState landed = state with
+            {
+                Position = new Position(state.Position.Occupants.Remove(attack.Target)).Relocate(attack.From, landing),
+            };
+            ImmutableList<Attack> next =
+            [
+                .. request.Rules.AttacksOf(landed, seat).Where(then => then.From == landing
+                    && landed.Position.PieceAt(then.Target) is { } taken
+                    && !landed.Teams.AreAllied(taken.Owner, seat)
+                ),
+            ];
+            // from where its piece stands now, as every attack is: the rest of the chain is its own to make
+            foreach (Attack chained in Chained(request, landed, seat, next, jumps - 1))
+            {
+                yield return chained with { From = attack.From };
+            }
+        }
+    }
 
     /// <summary>
     /// What the attackers are worth keeping (<see cref="IRulesApplying.KeepingWorthOf"/>), as each may be lost
