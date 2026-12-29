@@ -9,11 +9,27 @@ merges into.
 2. `dotnet format --verify-no-changes --severity info`.
 3. `scripts/inspect-code.py`: ReSharper's `inspectcode`; every finding fails.
 4. `scripts/check-line-layout.py`: line length and wrapped `)`.
-5. `scripts/run-tests.py`: every test project, each with its 100% coverage gate.
+5. `scripts/run-tests.py`: the affected test projects, each with its 100% coverage gate.
 6. The same build and tests in Release: optimized IL branches differently, so Debug coverage
    doesn't imply Release coverage.
 7. `scripts/verify-doc-links.py`.
 8. `scripts/verify-gates.py`.
+
+## Which tests run
+
+`scripts/affected-tests.py` picks the test projects a pull request can affect, judged by where its changes
+are. Each changed file belongs to the project whose folder holds it. A test project runs if it, or any project
+it depends on (references, or links a file from), changed.
+
+- A change to the bots runs the bots' tests, the server's and the architecture tests, not the games'.
+- A change to a game runs its tests and those of everything built on it, the bots included.
+- A file in no project (a script, the build props, the workflow) runs everything.
+- Docs, Markdown, spreadsheets and the samples run no tests.
+- A push to `main` runs everything.
+
+Every project is still built and checked by every gate.
+
+To see what a branch would run: `py -3 scripts/affected-tests.py origin/main`.
 
 ## The Windows job
 
