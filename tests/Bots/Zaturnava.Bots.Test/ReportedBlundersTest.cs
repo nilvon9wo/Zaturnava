@@ -55,6 +55,104 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public void Allowed_WhenTheDeeperLookReachedNoMoveTheBotAllows_JudgesThemByTheirFirstLook()
+    {
+        // Arrange - report 44938478's position, as below: the bot's own decision allows only the moves saving the
+        // Elephant, but a deeper look whose budget ran out had judged only the Boat's take of the Pawn on 41 (the
+        // background run's arena, 2026-12-29, grand-legions-medium, "Sequence contains no elements")
+        (IRulesApplying rules, GameState state) = Replayed("77791167.json", Green, 60, 59);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        ImmutableList<GameAction> allowed = Playable.Of(request, isOwn: true);
+        ImmutableList<(GameAction Action, GameState After, double Worth)> now =
+        [
+            .. Playable.Of(request).Select((action, at) =>
+                (action, rules.ApplyLegal(state, action).State, (double)at)
+            ),
+        ];
+        GameAction take = new MoveAction(Green, new CellId(27), new CellId(41));
+        ImmutableList<(GameAction Action, GameState After, double Worth)> deep =
+            [.. now.Where(worth => worth.Action.Equals(take))];
+
+        // Act
+        ImmutableList<(GameAction Action, GameState After, double Worth)> judged = Tactics.Allowed(deep, now, allowed);
+
+        // Assert
+        Assert.True(allowed.ToImmutableHashSet().SetEquals(judged.Select(worth => worth.Action)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public async Task Argus_WhenItsElephantIsAttackedAndAPawnIsFreeToTake_SavesTheElephant(int seed)
+    {
+        // Arrange - the user's report 44938478, #886, 2026-12-28: Green, Argus, its Elephant on 60 attacked by Yellow's
+        // Boat on 42; "why didn't green use the boat to take the free yellow pawn?" on 41 - which would have left the
+        // Elephant to be taken. Argus moved it to 59 then; it came to take a Pawn instead, by Boat or by Elephant to
+        // 58, in reach of Yellow's Elephant on 50
+        (IRulesApplying rules, GameState state) = Replayed("77791167.json", Green, 60, 59);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new ArgusBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert - the Elephant moved where nothing reaches it, or took the Pawn on 58, where Yellow's Elephant could
+        // only trade itself for it, the Pawn gained besides
+        Assert.Contains(
+            action,
+            new GameAction[]
+            {
+                new MoveAction(Green, new CellId(60), new CellId(59)),
+                new MoveAction(Green, new CellId(60), new CellId(62)),
+                new MoveAction(Green, new CellId(60), new CellId(58)),
+            }
+        );
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Metis_WhenItsCamelWouldOpenACheckersChainOverItsAllysLeader_KeepsItOut(int seed)
+    {
+        // Arrange - the user's report f90a0fc8, 2026-12-29, game e0b40238, the large game: Metis, Green, moved its
+        // Camel from 101 to 66, before Red's checker on 79, which jumped it, then the user's King on 40 and Chariot on
+        // 14, 79 to 53 to 27 to 1: "Green's camel movement was a disaster!!!! It allowed a red checker to take the
+        // camel, my king, and my chariot!"
+        (IRulesApplying rules, GameState state) = Replayed("e0b40238.json", Green, 101, 66);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new MetisBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(new MoveAction(Green, new CellId(101), new CellId(66)), action);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Metis_WhenItsAllysArmyIsInItsRegency_LeavesItsLeaderCaptive(int seed)
+    {
+        // Arrange - the user's report 3a9df20e, 2026-12-29, game e0b40238, later: Metis, Green, still leading, escaped
+        // the user's Fairy General, taken by Red's checker before, "worse than useless, an expensive piece I've had to
+        // protect and keep on the run... while breaking coordination of pieces"
+        (IRulesApplying rules, GameState state) =
+            Replayed("e0b40238-3a9df20e.json", (_, action) => action.Kind == "escape");
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new MetisBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.IsNotType<EscapeAction>(action);
+    }
+
+    [Fact]
     public void HandOver_WhenAnEnemyHoldsTheThrone_LeavesTheEnemyItsMovesOnceTheAllyPasses()
     {
         // Arrange - the same turn: Black's leader on Yellow's throne (the user, 2026-12-04: "Letting an ally take

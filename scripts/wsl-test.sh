@@ -52,7 +52,16 @@ for project in "${projects[@]}"; do
     if ! grep -q "$project.csproj" Zaturnava.slnx; then
         dotnet build "$path" "${artifacts[@]}" -nologo 2>&1 | grep -E "error|Build succeeded" | sort -u || exit 1
     fi
-    python3 -u scripts/run-tests.py --project "$path" "${artifacts[@]}" "${filter[@]}" --no-build "${report[@]}" 2>&1 \
+    # A probe runs ten minutes at most, whatever it asks, and is stopped there (the user, 2026-12-29, after a probe ran
+    # nearly an hour: "would you actually remember to use it" - so the limit is here, not in each probe)
+    limit=()
+    if [ "$project" = "Zaturnava.Probes.Test" ]; then
+        limit=(timeout --kill-after=30 600)
+    fi
+    "${limit[@]}" python3 -u scripts/run-tests.py --project "$path" "${artifacts[@]}" "${filter[@]}" --no-build "${report[@]}" 2>&1 \
         | grep --line-buffered -E "failed|[Ee]xit code|[Ee]rror|Assert\.|Expected:|Actual:|Exception|summary|total:|[Tt]hreshold|below|\| " \
         | sed -u -n '1,30p'
+    if [ "${PIPESTATUS[0]}" = "124" ]; then
+        echo "STOPPED: the probe ran past its ten minutes"
+    fi
 done

@@ -129,12 +129,31 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             isCut = search.IsCut;
         }
 
-        worths = [.. worths.Where(worth => allowed.Contains(worth.Action))];
+        worths = Allowed(worths, now, allowed);
         double best = worths.Max(worth => worth.Worth);
         double even = Math.Max(Tolerance, Math.Abs(best) * Even);
         ImmutableList<GameAction> top =
             [.. worths.Where(worth => worth.Worth >= best - even).Select(worth => worth.Action)];
         return Careful.StandingIfAsGood(request, Sooner(top, now), random, this.IsRestless);
+    }
+
+    /// <summary>
+    /// Of the moves the search judged (<paramref name="deep"/>), those the bot's own decision allows; if none of them
+    /// is, those allowed by their first look (<paramref name="now"/>): a deeper look spent its budget on the best few
+    /// before reaching them, as a heavy to rescue (Playable.Rescuing) may leave only moves judged worse at first (the
+    /// background run's arena, 2026-12-29, grand-legions-medium: "Sequence contains no elements").
+    /// </summary>
+    internal static ImmutableList<(GameAction Action, GameState After, double Worth)> Allowed(
+        ImmutableList<(GameAction Action, GameState After, double Worth)> deep,
+        ImmutableList<(GameAction Action, GameState After, double Worth)> now,
+        ImmutableList<GameAction> allowed
+    )
+    {
+        ImmutableList<(GameAction Action, GameState After, double Worth)> deepest =
+            [.. deep.Where(worth => allowed.Contains(worth.Action))];
+        return deepest.IsEmpty
+            ? [.. now.Where(worth => allowed.Contains(worth.Action))]
+            : deepest;
     }
 
     /// <summary>
