@@ -110,6 +110,37 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void TurnRoll_WhenTheRulesetSaysNoOther_IsNoDiceAndNoFalls()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        TurnRoll roll = TurnRollOf(rules);
+
+        // Assert
+        Assert.Equal((TurnRoll.None, 0), (roll, roll.Falls.Count()));
+    }
+
+    [Fact]
+    public void Falls_WhenTwoDiceOfTwoFacesAreRolled_AreTheFourWaysTheyFall()
+    {
+        // Arrange
+        PieceKindId pawn = new("pawn");
+        PieceKindId rook = new("rook");
+        TurnRoll roll = new(2, [[pawn], [rook]]);
+
+        // Act
+        ImmutableList<string> falls =
+        [
+            .. roll.Falls.Select(fall => string.Join('+', fall.Select(face => face.Single().Value))),
+        ];
+
+        // Assert
+        Assert.Equal(["pawn+pawn", "pawn+rook", "rook+pawn", "rook+rook"], falls);
+    }
+
+    [Fact]
     public void DoublesChance_WhenTheRulesetSaysNoOther_IsNone()
     {
         // Arrange
@@ -745,6 +776,10 @@ public sealed class RulesApplyingTest
     private static bool IsArtilleryOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>
         rules.IsArtillery(kind);
+
+    private static TurnRoll TurnRollOf<TRules>(TRules rules)
+        where TRules : IRulesApplying =>
+        rules.TurnRoll;
 
     private static double DoublesChanceOf<TRules>(TRules rules, PieceKindId kind)
         where TRules : IRulesApplying =>

@@ -817,6 +817,10 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// Both dice of a turn showing one same value naming the kind (rules.md §7): with the weighted dice a Raja's 5-5
     /// or 6-6, one in eighteen, where 5-6 lets it move twice but frees no prisoner.
     /// </summary>
+    /// <summary>Two dice, each face letting move the kinds the dice profile names for it (rules.md §4).</summary>
+    public TurnRoll TurnRoll =>
+        new(TurnDice, [.. Enumerable.Range(1, this._dice.Sides).Select(this._dice.KindsOf)]);
+
     public double DoublesChance(PieceKindId kind) =>
         (double)this._dice.Kinds.Count(face => face.Value.Contains(kind)) / (this._dice.Sides * this._dice.Sides);
 
