@@ -24,6 +24,7 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
     private const string TerrainKey = "terrain";
     private const string LeadersKey = "leaders";
     private const string TurnTimeKey = "turn-time";
+    private const string BotTimeKey = "bot-time";
     private const string StartRowsKey = "start-rows";
     private const string FaceOffPauseKey = "face-off-pause";
     private const string RatedOnlyKey = "rated-only";
@@ -85,6 +86,9 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
     /// <summary>How many seconds each player may be idle on their turn before it passes; none, no limit.</summary>
     public int? IdleSeconds { get; init; }
 
+    /// <summary>How many seconds each bot has for each decision; none, the server's default.</summary>
+    public int? BotSeconds { get; init; }
+
     /// <summary>How many of each army's rows are its start rows; the game's own, if none.</summary>
     public int? StartRows { get; init; }
 
@@ -144,6 +148,7 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
             this.IdleSeconds is { } seconds
                 ? $"{TurnTimeKey}={seconds.ToString(CultureInfo.InvariantCulture)}"
                 : null,
+            this.BotSeconds is { } bot ? $"{BotTimeKey}={bot.ToString(CultureInfo.InvariantCulture)}" : null,
             this.StartRows is { } rows ? $"{StartRowsKey}={rows.ToString(CultureInfo.InvariantCulture)}" : null,
             this.FaceOffPause is { } pause
                 ? $"{FaceOffPauseKey}={pause.ToString(CultureInfo.InvariantCulture)}"
@@ -203,6 +208,9 @@ internal sealed record GameSetup(string RulesetId, int Colour, ImmutableList<int
                 Strengths = choices.TryGetValue(StrengthsKey, out string? strengths) ? [.. strengths.Split('/')] : [],
                 IdleSeconds = choices.TryGetValue(TurnTimeKey, out string? time) && Number(time) is > 0 and var seconds
                     ? seconds
+                    : null,
+                BotSeconds = choices.TryGetValue(BotTimeKey, out string? bot) && Number(bot) is > 0 and var given
+                    ? given
                     : null,
                 StartRows = choices.TryGetValue(StartRowsKey, out string? start) && Number(start) is > 0 and var rows
                     ? rows

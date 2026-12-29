@@ -1411,6 +1411,27 @@ public sealed class LobbyTest : IDisposable
     }
 
     [Theory]
+    [InlineData("", null)]
+    [InlineData("45", 45)]
+    [InlineData("0", 1)]
+    [InlineData("999999", 86400)]
+    public void Play_WhenItsCreatorTypesABotsTime_AsksForItWithinWhatTheServerAllows(string typed, int? expected)
+    {
+        // Arrange - the bots' own time, apart from a person's (the user, 2026-12-29)
+        IRenderedComponent<Lobby> lobby = this.ByStrength();
+        if (typed.Length > 0)
+        {
+            lobby.Find("input.bot-seconds").Change(typed);
+        }
+
+        // Act
+        lobby.Find("button.create").Click();
+
+        // Assert
+        Assert.Equal(expected, this._page.Server.Created?.BotSeconds);
+    }
+
+    [Theory]
     [InlineData(2, "", 1, null)]
     [InlineData(2, "3", 1, 3)]
     [InlineData(2, "0", 1, 1)]

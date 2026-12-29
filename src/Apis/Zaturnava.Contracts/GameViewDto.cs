@@ -140,6 +140,12 @@ public sealed record GameViewDto(
     public int? IdleSeconds { get; init; }
 
     /// <summary>
+    /// How many seconds each bot, the server's or an AI over the API, has for each decision
+    /// (<see cref="CreateGameRequest.BotSeconds"/>): as its creator set it, or the default.
+    /// </summary>
+    public int BotSeconds { get; init; } = CreateGameRequest.DefaultBotSeconds;
+
+    /// <summary>
     /// How many of each army's rows are its start rows, as its creator set it
     /// (<see cref="CreateGameRequest.StartRows"/>); null, for the ruleset's own.
     /// </summary>

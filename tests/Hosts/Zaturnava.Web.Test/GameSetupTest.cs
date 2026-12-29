@@ -47,6 +47,7 @@ public sealed class GameSetupTest
             Unconfirmed = UnconfirmedBots.LeftOut,
             Strengths = ["", "Hard", "Hard", "Medium"],
             IdleSeconds = 90,
+            BotSeconds = 45,
             StartRows = 3,
             FaceOffPause = 30,
             Board = new BoardSizeDto(12, 10, 4, 3),
@@ -63,7 +64,7 @@ public sealed class GameSetupTest
                 "grand-legions-custom;0;1,1,1,1;,,,;armies=draft-own,budget=150,surplus=surprise,starting-points=12,"
                     + "secret=1,hidden=1,players=1,side=1,"
                     + "dice-off=1,idle=5,opener=2,leaders=1,rated-only=1,strengths=/Hard/Hard/Medium,turn-time=90,"
-                    + "start-rows=3,face-off-pause=30,terrain=7:5,"
+                    + "bot-time=45,start-rows=3,face-off-pause=30,terrain=7:5,"
                     + "board=12x10x4x3",
                 setup with { Levels = parsed!.Levels, Picks = parsed.Picks, Strengths = parsed.Strengths },
                 "|Hard|Hard|Medium"
@@ -101,6 +102,8 @@ public sealed class GameSetupTest
     [InlineData("a;0;1;;terrain=many:7")]
     [InlineData("a;0;1;;turn-time=0")]
     [InlineData("a;0;1;;turn-time=many")]
+    [InlineData("a;0;1;;bot-time=0")]
+    [InlineData("a;0;1;;bot-time=many")]
     [InlineData("a;0;1;;start-rows=0")]
     [InlineData("a;0;1;;start-rows=many")]
     [InlineData("a;0;1;;face-off-pause=0")]
@@ -112,10 +115,10 @@ public sealed class GameSetupTest
 
         // Assert
         Assert.Equal(
-            (null, null, null, null, 0, 0, null, null, null, null),
+            (null, null, null, null, 0, 0, null, null, null, null, null),
             (parsed?.Board, parsed?.Budget, parsed?.IdleRounds, parsed?.Opener, parsed?.TerrainMask,
                 parsed?.TerrainValue, parsed?.IdleSeconds, parsed?.StartRows, parsed?.FaceOffPause,
-                parsed?.MostStartingPoints)
+                parsed?.MostStartingPoints, parsed?.BotSeconds)
         );
     }
 

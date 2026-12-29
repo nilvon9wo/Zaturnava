@@ -139,7 +139,8 @@ public sealed class HttpGameClientTest
                     + "\"isDraftSecret\":false,"
                     + "\"isDraftHiddenFromAllies\":false,\"board\":null,\"promotesAtSide\":false,"
                     + "\"isForPlayers\":false,\"areDiceOff\":false,\"idleRounds\":null,\"opener\":null,"
-                    + "\"isLostWithoutLeaders\":false,\"idleSeconds\":null,\"startRows\":null,\"faceOffPause\":null,"
+                    + "\"isLostWithoutLeaders\":false,\"idleSeconds\":null,\"botSeconds\":null,"
+                    + "\"startRows\":null,\"faceOffPause\":null,"
                     + "\"terrainMask\":0,"
                     + "\"terrainValue\":0}",
                 "g"

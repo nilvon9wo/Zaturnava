@@ -2926,6 +2926,56 @@ public sealed class GameServiceTest
         Assert.Contains("idle", refused.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData(12, 12)]
+    public async Task Get_WhenAnAiOverTheApiDecides_GivesItABotsTimeThoughNoIdleTimeIsSet(int? given, int seconds)
+    {
+        // Arrange - an AI at the first seat, a person at the second, no idle time set; the bots' time set, or not
+        GameId id = await this._paced.Create(
+            TinyRules.RulesetId,
+            [SeatPlan.Open, SeatPlan.Open],
+            null,
+            new Dealing { BotSeconds = given },
+            this._cancellation
+        );
+        _ = await this._paced.Claim(id, First, null, "Hal", true, this._cancellation);
+        _ = await this._paced.Claim(id, Second, this._cancellation);
+        _ = await this._paced.Get(id, this._cancellation);
+        this._time.Pass(TimeSpan.FromSeconds(2));
+
+        // Act
+        GameSnapshot snapshot = await this._paced.Get(id, this._cancellation);
+
+        // Assert
+        Assert.Equal(
+            (TimeSpan.FromSeconds(seconds - 2), TimeSpan.FromSeconds(seconds)),
+            (snapshot.TimeLeft, ScenarioStart.BotTimeOf(snapshot.Record.Actions))
+        );
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(86401)]
+    public async Task Create_WhenTheBotsTimeIsOutOfBounds_RefusesIt(int seconds)
+    {
+        // Arrange - nothing beyond the service
+
+        // Act
+        InvalidGameSetupException refused = await Assert.ThrowsAsync<InvalidGameSetupException>(() =>
+            this._paced.Create(
+                TinyRules.RulesetId,
+                [SeatPlan.Open, SeatPlan.Open],
+                null,
+                new Dealing { BotSeconds = seconds },
+                this._cancellation
+            )
+        );
+
+        // Assert
+        Assert.Contains("bot", refused.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Advance_WhenEveryoneHasStoppedWaitingForASeatAway_PassesForIt()
     {

@@ -223,6 +223,7 @@ internal static class GameViews
             IdleRounds = snapshot.State.IdleRounds,
             IsLostWithoutLeaders = snapshot.State.IsLostWithoutLeaders,
             IdleSeconds = ScenarioStart.IdleTimeOf(snapshot.Record.Actions) is { } idle ? (int)idle.TotalSeconds : null,
+            BotSeconds = (int)ScenarioStart.BotTimeOf(snapshot.Record.Actions).TotalSeconds,
             StartRows = snapshot.State.StartRows,
             FaceOffPause = ScenarioStart.FaceOffPauseOf(snapshot.Record.Actions) is { } pause
                 ? (int)pause.TotalSeconds

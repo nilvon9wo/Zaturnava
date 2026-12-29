@@ -47,6 +47,15 @@ public static class ScenarioStart
     /// <summary>The argument of a game's first action saying how many seconds idle pass a player's turn.</summary>
     private const string IdleTimeArgument = "idle-seconds";
 
+    /// <summary>The argument of a game's first action saying how many seconds a bot has for each decision.</summary>
+    private const string BotTimeArgument = "bot-seconds";
+
+    /// <summary>
+    /// How long a bot, the server's or an AI over the API, has for each decision in a game whose creator set none (the
+    /// user, 2026-12-29: "30 seconds should be the default bot limit", a person's staying unlimited).
+    /// </summary>
+    public static readonly TimeSpan DefaultBotTime = TimeSpan.FromSeconds(30);
+
     /// <summary>The argument of a game's first action saying how many of each army's rows are its start rows.</summary>
     private const string StartRowsArgument = "start-rows";
 
@@ -140,6 +149,7 @@ public static class ScenarioStart
                 (IdleTimeArgument, choices.IdleSeconds?.ToString(CultureInfo.InvariantCulture)),
                 (StartRowsArgument, choices.StartRows?.ToString(CultureInfo.InvariantCulture)),
                 (FaceOffPauseArgument, choices.FaceOffPause?.ToString(CultureInfo.InvariantCulture)),
+                (BotTimeArgument, choices.BotSeconds?.ToString(CultureInfo.InvariantCulture)),
             }.Aggregate(deal.Arguments, (arguments, chosen) => Set(arguments, chosen.Name, chosen.Value)),
         };
 
@@ -172,6 +182,16 @@ public static class ScenarioStart
         && first.Arguments.TryGetValue(IdleTimeArgument, out string? seconds)
             ? TimeSpan.FromSeconds(int.Parse(seconds, CultureInfo.InvariantCulture))
             : null;
+
+    /// <summary>
+    /// How long a bot, the server's or an AI over the API, has for each decision in the game the first of
+    /// <paramref name="actions"/> began: as its creator set it, or <see cref="DefaultBotTime"/>.
+    /// </summary>
+    public static TimeSpan BotTimeOf([Required] ImmutableList<ActionDescriptor> actions) =>
+        actions.FirstOrDefault() is { Kind: DealKind or SetupKind } first
+        && first.Arguments.TryGetValue(BotTimeArgument, out string? seconds)
+            ? TimeSpan.FromSeconds(int.Parse(seconds, CultureInfo.InvariantCulture))
+            : DefaultBotTime;
 
     /// <summary>Whether the first of <paramref name="actions"/> began a game a leaderless team loses.</summary>
     public static bool IsLostWithoutLeaders([Required] ImmutableList<ActionDescriptor> actions) =>

@@ -126,7 +126,8 @@ public sealed class GameService(
             dealing.IsLostWithoutLeaders,
             IdleSecondsOf(dealing),
             offered.StartRows is null ? null : StartRowsOf(dealing),
-            offered.HasFaceOff ? FaceOffPauseOf(dealing) : null
+            offered.HasFaceOff ? FaceOffPauseOf(dealing) : null,
+            BotSecondsOf(dealing)
         );
         ImmutableList<ActionDescriptor> start = (scenarioId, offered.IsDealt) switch
         {
@@ -318,6 +319,24 @@ public sealed class GameService(
                 )
             )
             : dealing.IdleSeconds;
+
+    /// <summary>The fewest seconds a game's creator may give a bot for each decision (Proposed).</summary>
+    public const int LeastBotSeconds = 1;
+
+    /// <summary>
+    /// The seconds the creator gave each bot for a decision, if any: from <see cref="LeastBotSeconds"/> to
+    /// <see cref="MostIdleSeconds"/>.
+    /// </summary>
+    /// <exception cref="InvalidGameSetupException">They are fewer or more.</exception>
+    private static int? BotSecondsOf(Dealing dealing) =>
+        dealing.BotSeconds is < LeastBotSeconds or > MostIdleSeconds
+            ? throw new InvalidGameSetupException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"A bot may be given from {LeastBotSeconds} to {MostIdleSeconds} seconds a decision."
+                )
+            )
+            : dealing.BotSeconds;
 
     /// <summary>The fewest of an army's rows a game's creator may make its start rows.</summary>
     public const int LeastStartRows = 1;
@@ -1449,11 +1468,17 @@ public sealed class GameService(
     /// before its turn passes, if the game's creator set how long a player may be idle; it runs from when this host
     /// first saw the game as it is, so from the seat's last decision, or from its turn's start. None, if not set, or
     /// if no one is deciding (as no one is in a game over). Dice asked for are rolled at once, so never awaited here.
+    /// An AI over the API has a bot's time (<see cref="ScenarioStart.BotTimeOf"/>), always limited, as the server's
+    /// own bots are (the user, 2026-12-29: "enforced for both internal and external bots").
     /// </summary>
     private TimeSpan? IdleLeft(GameSnapshot snapshot) =>
-        ScenarioStart.IdleTimeOf(snapshot.Record.Actions) is { } idle
-        && snapshot.State.DecidingSeat is { } seat
-        && snapshot.Record.Controllers[seat.Value] is not BotSeat
+        snapshot.State.DecidingSeat is { } seat
+        && snapshot.Record.Controllers[seat.Value] switch
+        {
+            BotSeat => null,
+            HumanSeat { IsAi: true } => ScenarioStart.BotTimeOf(snapshot.Record.Actions),
+            _ => ScenarioStart.IdleTimeOf(snapshot.Record.Actions),
+        } is { } idle
             ? this.Left(this._clock.Since(snapshot.Record.Id, snapshot.Record.Version) + idle)
             : null;
 
@@ -1777,8 +1802,9 @@ public sealed class GameService(
                 .Where(held => held.controller is HumanSeat)
                 .Select(held => new SeatId(held.seat)),
         ];
+        TimeSpan limit = ScenarioStart.BotTimeOf(record.Actions);
         return seat => record.Controllers[seat.Value].DeciderFrom(this._bots) is { } bot
-            ? new AmongPeople(new FillingArmies(bot), people)
+            ? new TimeBound(new AmongPeople(new FillingArmies(bot), people), limit)
             : null;
     }
 

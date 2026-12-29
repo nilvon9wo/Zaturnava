@@ -396,6 +396,7 @@ internal static class GameStarter
             Opener = armies?.Opener,
             IsLostWithoutLeaders = armies?.IsLostWithoutLeaders ?? false,
             IdleSeconds = armies?.IdleSeconds,
+            BotSeconds = armies?.BotSeconds,
             StartRows = armies?.StartRows,
             FaceOffPause = armies?.FaceOffPause,
             TerrainMask = armies?.TerrainMask ?? 0,

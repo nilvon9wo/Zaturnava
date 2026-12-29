@@ -384,6 +384,7 @@ internal static class GameEndpoints
             IdleSeconds = request.IdleSeconds,
             StartRows = request.StartRows,
             FaceOffPause = request.FaceOffPause,
+            BotSeconds = request.BotSeconds,
             Terrain = request.TerrainMask is not 0
                 ? new TerrainChoice(request.TerrainMask, request.TerrainValue)
                 : null,
