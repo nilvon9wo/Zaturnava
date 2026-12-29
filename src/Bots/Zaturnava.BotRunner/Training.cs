@@ -26,7 +26,7 @@ internal sealed class Training(
     private const double FromNothing = 0.3;
 
     private readonly Func<SageWeights, SageWeights, CancellationToken, Task<(int Won, int Lost)>> _match = match;
-    private readonly TextWriter _progress = progress;
+    private readonly TextWriter _progress = TextWriter.Synchronized(progress);
 
     public Task<SageWeights> Tune(SageWeights start, int rounds, CancellationToken cancellationToken) =>
         Enumerable
@@ -48,9 +48,13 @@ internal sealed class Training(
         double value = current.Values[index];
         SageWeights up = current.With(index, value > 0 ? value * Up : FromNothing);
         SageWeights down = current.With(index, value * Down);
-        return await this.Kept(current, up, round, index, cancellationToken)
-            ?? (value == 0 ? null : await this.Kept(current, down, round, index, cancellationToken)) // none lower
-            ?? current;
+        // both played at once, the up kept first, as before: one nudge's games alone left most cores idle while
+        // its slowest games ended (2026-12-29: 3 of 16 busy, eleven hours into a Grand Legions round)
+        Task<SageWeights?> upKept = this.Kept(current, up, round, index, cancellationToken);
+        Task<SageWeights?> downKept = value == 0 // none lower
+            ? Task.FromResult<SageWeights?>(null)
+            : this.Kept(current, down, round, index, cancellationToken);
+        return await upKept ?? await downKept ?? current;
     }
 
     /// <summary>The candidate, if it beats the current weights clearly enough; else null.</summary>

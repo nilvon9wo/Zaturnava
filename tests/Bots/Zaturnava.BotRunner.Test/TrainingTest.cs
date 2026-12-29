@@ -76,6 +76,35 @@ public sealed class TrainingTest
         Assert.Equal(0.3, tuned.Chances);
     }
 
+    [Fact]
+    public async Task Tune_EachWeight_PlaysItsUpAndDownNudgesAtOnce()
+    {
+        // Arrange - the up nudge's match ends only once the down nudge's has begun
+        SageWeights start = SageWeights.Default;
+        TaskCompletionSource downBegun = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Training training = new(
+            async (candidate, current, cancellation) =>
+            {
+                if (candidate.Values[0] < current.Values[0])
+                {
+                    _ = downBegun.TrySetResult();
+                    return (1, 9);
+                }
+
+                bool isAtOnce = await Task.WhenAny(downBegun.Task, Task.Delay(2000, cancellation))
+                    == downBegun.Task;
+                return isAtOnce ? (1, 9) : (90, 10);
+            },
+            this._progress
+        );
+
+        // Act
+        SageWeights tuned = await training.Tune(start, 1, this._cancellation);
+
+        // Assert - the first weight was not raised, as it would be had the up nudge been played alone first
+        Assert.Equal(start.Values[0], tuned.Values[0]);
+    }
+
     private string[] Lines() =>
         this._progress.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 }

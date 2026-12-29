@@ -83,7 +83,8 @@ internal sealed class SelfPlay(
                 await Task.Delay(LiveEvery, cancellationToken);
                 await File.WriteAllLinesAsync(
                     path,
-                    Table(this._rules, [.. this._playing.OrderBy(game => game.Key)]),
+                    // a snapshot first: copied as games came and went, it threw (a suite run, 2026-12-29)
+                    Table(this._rules, [.. this._playing.ToArray().OrderBy(game => game.Key)]),
                     cancellationToken
                 );
             }

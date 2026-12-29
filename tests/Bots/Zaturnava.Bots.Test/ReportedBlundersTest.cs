@@ -1204,6 +1204,25 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    public async Task Pythia_WhenItsAllysElephantCanTakeARajaAndBeTakenBack_DoesNotSpendIt(int seed)
+    {
+        // Arrange - the user's report #882, game 8185258f (Chaturaji 2027): Green, Pythia, moving Black's army, took
+        // Yellow's Raja on 16 with Black's Elephant from 0; Red, Yellow's regent then, moved first and took the
+        // Elephant back: "having an elephant on the board is more valuable than a king on the board"
+        SeatId green = new(2);
+        (IRulesApplying rules, GameState state) = Replayed("8185258f.json", green, 0, 16);
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(new MoveAction(green, new CellId(0), new CellId(16)), action);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
     public async Task Athena_WhenAnEnemyPawnMayPromoteToTakeItsElephant_DoesNotLeaveItThere(int seed)
     {
         // Arrange - the user's report 47d87e9a, as below: Athena, Yellow, stepped a Pawn 44 to 45, its Elephant left

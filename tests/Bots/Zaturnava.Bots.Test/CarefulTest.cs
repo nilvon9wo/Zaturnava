@@ -824,6 +824,41 @@ public sealed class CarefulTest
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void Guarded_WhenAnAttackedPieceMovesWhereItIsLostStill_KeepsItOnlyWhereItCanBeTakenBack(
+        bool isRetaken,
+        bool isKept
+    )
+    {
+        // Arrange - the bot's Horse, on 4 beside the enemy Pawn on 5, leaps to 6, beside it still, or to 2, safe; its
+        // Elephant on 7 guards 6, to take back the Pawn that takes the Horse there
+        GameAction lost = LineRules.Move(4, 6);
+        GameAction safe = LineRules.Move(4, 2);
+        DecisionRequest request = LineRules.Request(
+            [lost, safe],
+            [
+                (4, LineRules.Horse, Mine),
+                EnemyPawn,
+                .. isRetaken ? [(7, LineRules.Elephant, Mine)] : NoPieces,
+            ]
+        );
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions])
+            {
+                Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, 2),
+            },
+        };
+
+        // Act
+        DecisionRequest guarded = Careful.Guarded(request);
+
+        // Assert
+        Assert.Equal(isKept, guarded.LegalActions.Contains(lost));
+    }
+
+    [Theory]
     [InlineData("into attack", true)]
     [InlineData("guarded, losing", true)]
     [InlineData("guarded, even", false)]
