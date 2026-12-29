@@ -3592,7 +3592,7 @@ public sealed class TableTest : IDisposable
         IRenderedComponent<Table> table = this.Render(Seating.Watching(FakeGameServer.GameId));
         await table.InvokeAsync(() => table.Instance.WatchNextOnceOver(over));
         string counting = table.Find("p.watch-next").FirstChild!.TextContent.Trim();
-        table.Find("p.watch-next button").Click();
+        await table.Find("p.watch-next button").ClickAsync(new MouseEventArgs());
 
         // Act
         await table.InvokeAsync(() => table.Instance.WatchNextOnceOver(over));
