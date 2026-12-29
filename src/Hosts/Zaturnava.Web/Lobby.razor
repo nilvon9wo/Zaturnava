@@ -794,6 +794,17 @@
                                @bind="this._idleSeconds"
                                placeholder="∞ s" />
                     </label>
+                    @* bots have their own limit, the server's and AIs over the API alike (the user, 2026-12-29) *@
+                    <label class="bot-time"
+                           title="Seconds each bot has for each decision before it passes; empty, the default">
+                        <span class="choice-name">Bot time 🤖</span>
+                        <input type="number"
+                               class="bot-seconds"
+                               min="@CreateGameRequest.LeastBotSeconds"
+                               max="@CreateGameRequest.MostIdleSeconds"
+                               @bind="this._botSeconds"
+                               placeholder="@($"{CreateGameRequest.DefaultBotSeconds} s")" />
+                    </label>
                 </div>
                 </div>
                 @* who may play, apart from the rules (the user's word of 2026-11-20) *@
@@ -1230,6 +1241,9 @@
     /// </summary>
     private int? _idleSeconds;
 
+    /// <summary>How many seconds each bot has for each decision (the user, 2026-12-29); none, the server's default.</summary>
+    private int? _botSeconds;
+
     /// <summary>
     /// For a game whose armies have start rows, how many of each army's rows they are (Grand Legions specification §3,
     /// Stated); the game's own, if none.
@@ -1378,6 +1392,7 @@
             IsLostWithoutLeaders = this._isLostWithoutLeaders,
             Unconfirmed = this._unconfirmed,
             IdleSeconds = this.IdleSecondsAsked(),
+            BotSeconds = this.BotSecondsAsked(),
             StartRows = this.StartRowsAsked(catalog),
             FaceOffPause = this.FaceOffPauseAsked(catalog),
             Board = this.BoardAsked(catalog),
@@ -1655,6 +1670,7 @@
         this._isLostWithoutLeaders = setup.IsLostWithoutLeaders;
         this._unconfirmed = this._unconfirmedChosen ?? setup.Unconfirmed;
         this._idleSeconds = setup.IdleSeconds;
+        this._botSeconds = setup.BotSeconds;
         this._startRows = ruleset.StartRows is null ? null : setup.StartRows;
         this._faceOffPause = ruleset.HasFaceOff ? setup.FaceOffPause : null;
         this._terrain = ruleset.TerrainAxes
@@ -2394,6 +2410,7 @@
         this._opener = null;
         this._isLostWithoutLeaders = false;
         this._idleSeconds = null;
+        this._botSeconds = null;
         this._startRows = null;
         this._faceOffPause = null;
         this._terrain = ImmutableDictionary<int, int>.Empty;
@@ -2405,6 +2422,14 @@
     private int? IdleSecondsAsked() =>
         this._idleSeconds is { } seconds
             ? Math.Clamp(seconds, CreateGameRequest.LeastIdleSeconds, CreateGameRequest.MostIdleSeconds)
+            : null;
+
+    /// <summary>
+    /// The seconds each bot has for a decision, as typed, kept within what the server allows; none, if none was typed.
+    /// </summary>
+    private int? BotSecondsAsked() =>
+        this._botSeconds is { } seconds
+            ? Math.Clamp(seconds, CreateGameRequest.LeastBotSeconds, CreateGameRequest.MostIdleSeconds)
             : null;
 
     /// <summary>
@@ -2893,6 +2918,7 @@
             Opener = this._areDiceOff ? this._opener : null,
             IsLostWithoutLeaders = this._isLostWithoutLeaders,
             IdleSeconds = this.IdleSecondsAsked(),
+            BotSeconds = this.BotSecondsAsked(),
             StartRows = this.StartRowsAsked(catalog),
             FaceOffPause = this.FaceOffPauseAsked(catalog),
             TerrainMask = this.TerrainAsked(catalog).Mask,

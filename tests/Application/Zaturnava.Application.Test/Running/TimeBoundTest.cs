@@ -1,0 +1,102 @@
+using System.ComponentModel.DataAnnotations;
+using Net.NowhereAtAll.Zaturnava.Application.Running;
+using Net.NowhereAtAll.Zaturnava.Application.Test.Fakes;
+using Net.NowhereAtAll.Zaturnava.Engine.Actions;
+using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Rules;
+using Net.NowhereAtAll.Zaturnava.Engine.Seats;
+
+namespace Net.NowhereAtAll.Zaturnava.Application.Test.Running;
+
+public sealed class TimeBoundTest
+{
+    private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Decide_WhenTheBotAnswersInTime_PlaysItsChoiceAndToldItTheTimeItHad()
+    {
+        // Arrange - a bot taking the last legal action at once
+        DecisionRequest request = Asked();
+        Thinking bot = new(TimeSpan.Zero);
+
+        // Act
+        GameAction action = await new TimeBound(bot, TimeSpan.FromSeconds(7)).Decide(request, this._cancellation);
+
+        // Assert - and the time given it is the decision's own, not left set after
+        Assert.Equal((request.LegalActions[^1], TimeSpan.FromSeconds(7)), (action, bot.Given));
+        Assert.Null(DecisionTime.Limit);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Decide_WhenTheBotThinksPastItsTime_StopsItAndPassesForIt(bool mayPass)
+    {
+        // Arrange - a bot that would think a minute, given a tenth of a second; passing among its choices, or not
+        DecisionRequest asked = Asked();
+        GameAction proposing = new ProposeEndAction(asked.Seat, false);
+        GameAction passing = new PassAction(asked.Seat);
+        DecisionRequest request = asked with { LegalActions = mayPass ? [proposing, passing] : [proposing] };
+        Thinking bot = new(TimeSpan.FromMinutes(1));
+
+        // Act
+        GameAction action =
+            await new TimeBound(bot, TimeSpan.FromMilliseconds(100)).Decide(request, this._cancellation);
+
+        // Assert - a pass, if it may, else the first action it may take; and the bot asked to stop
+        Assert.Equal(mayPass ? passing : proposing, action);
+        Assert.True(await bot.Stopped.Task.WaitAsync(TimeSpan.FromSeconds(10), this._cancellation));
+    }
+
+    [Fact]
+    public async Task Seize_WhenAsked_AsksTheBotWithTheTimeItHas()
+    {
+        // Arrange
+        DecisionRequest request = Asked();
+        Thinking bot = new(TimeSpan.Zero);
+
+        // Act
+        GameAction? taken = await new TimeBound(bot, TimeSpan.FromSeconds(3)).Seize(request, this._cancellation);
+
+        // Assert
+        Assert.Null(taken);
+        Assert.Equal(TimeSpan.FromSeconds(3), bot.Given);
+    }
+
+    private static DecisionRequest Asked()
+    {
+        TinyRules rules = new(5);
+        GameState state = rules.CreateInitialState();
+        return new DecisionRequest(rules, state, new SeatId(0), rules.LegalActions(state));
+    }
+
+    /// <summary>A bot that thinks so long, unless asked to stop, then takes the last legal action.</summary>
+    private sealed class Thinking(TimeSpan thinking) : IDeciding
+    {
+        public TimeSpan? Given { get; private set; }
+
+        public TaskCompletionSource<bool> Stopped { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken)
+        {
+            this.Given = DecisionTime.Limit;
+            try
+            {
+                await Task.Delay(thinking, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                _ = this.Stopped.TrySetResult(true);
+                throw;
+            }
+
+            return request.LegalActions[^1];
+        }
+
+        public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken)
+        {
+            this.Given = DecisionTime.Limit;
+            return Task.FromResult<GameAction?>(null);
+        }
+    }
+}

@@ -141,6 +141,19 @@ public sealed record CreateGameRequest([Required] string RulesetId, [Required] I
     public const int MostIdleSeconds = 24 * 60 * 60;
 
     /// <summary>
+    /// Not from a scenario: how many seconds each bot, the server's or an AI over the API, has for each decision, from
+    /// <see cref="LeastBotSeconds"/> to <see cref="MostIdleSeconds"/> (<see cref="GameViewDto.BotSeconds"/>). Null, for
+    /// <see cref="DefaultBotSeconds"/>. A server bot out of time passes, if it may; an AI's turn passes.
+    /// </summary>
+    public int? BotSeconds { get; init; }
+
+    /// <summary>The seconds a bot has for each decision unless the game's creator says otherwise.</summary>
+    public const int DefaultBotSeconds = 30;
+
+    /// <summary>The fewest seconds a bot may be given for each decision (<see cref="BotSeconds"/>).</summary>
+    public const int LeastBotSeconds = 1;
+
+    /// <summary>
     /// For a game whose armies have start rows (<see cref="RulesetDto.StartRows"/>), not from a scenario: how many of
     /// each army's rows, from its back rank, are its start rows, from <see cref="LeastStartRows"/> to
     /// <see cref="MostStartRows"/> (<see cref="GameViewDto.StartRows"/>). Null, for the ruleset's own.

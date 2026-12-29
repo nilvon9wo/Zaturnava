@@ -87,6 +87,13 @@ public sealed record Dealing(bool AreAlike = false, GameId? ArmiesOf = null)
     public int? FaceOffPause { get; init; }
 
     /// <summary>
+    /// How many seconds each bot, the server's or an AI over the API, has for each decision, if its creator set it
+    /// (from <see cref="GameService.LeastBotSeconds"/> to <see cref="GameService.MostIdleSeconds"/>); never from a
+    /// scenario. None, for <see cref="Scenarios.ScenarioStart.DefaultBotTime"/>.
+    /// </summary>
+    public int? BotSeconds { get; init; }
+
+    /// <summary>
     /// What of the terrain its creator chose, for a ruleset that lets them (<see cref="IRulesApplying.TerrainAxes"/>;
     /// any other bits are ignored), the rest dealt at random; none, for all of it dealt.
     /// </summary>

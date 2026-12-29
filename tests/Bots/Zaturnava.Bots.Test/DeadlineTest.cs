@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
+using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 
 namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
 
@@ -55,6 +56,22 @@ public sealed class DeadlineTest
 
         // Assert
         Assert.Equal(Deadline.Never, limit);
+    }
+
+    [Theory]
+    [InlineData(null, 5)]
+    [InlineData(60, 8)]
+    [InlineData(15, 2)]
+    public void Given_WhenTheGameGivesABotItsTime_ScalesTheSearchesShareOfIt(int? seconds, double expected)
+    {
+        // Arrange - a search allowed 5 seconds of the usual 30; the game giving its bots so long a decision, or not
+        using IDisposable? scope = seconds is { } given ? DecisionTime.Within(TimeSpan.FromSeconds(given)) : null;
+
+        // Act
+        TimeSpan limit = Deadline.Given(TimeSpan.FromSeconds(5));
+
+        // Assert - four fifths of the time given are the searches', and so a sixth of that this one's
+        Assert.Equal(expected, limit.TotalSeconds, 6);
     }
 
     [Fact]
