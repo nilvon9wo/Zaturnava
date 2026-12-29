@@ -599,6 +599,144 @@ internal static class Careful
             );
     }
 
+    /// <summary>
+    /// The worth of the dearest piece of the team that, in <paramref name="after"/>, an enemy piece two enemy seats
+    /// move before the bot's next turn could step on the first's turn to take on the second's, as one worth more than
+    /// it, or one no piece of the team guards (none, 0): a piece commanded by another seat, as by an ally's regency or
+    /// a throne held, as well as its own (the user's report 8444311a, 2026-12-29, game e0b40238: "Why did green keep
+    /// leaving valuable pieces with high mobility where yellow could take them without even rolling?" Red moved
+    /// Yellow's Dragon Horse, Yellow took with it, four times). The seats moving a piece are the rules'
+    /// (<see cref="IRulesApplying.MoversOf"/>), so a command taken or lost by the bot's own move counts (the user,
+    /// 2026-12-29: "check who is in control").
+    /// </summary>
+    internal static int DoubledStakeOf(DecisionRequest request, GameState after)
+    {
+        ImmutableDictionary<SeatId, int> turns = TurnsOf(request, after);
+        int ours = turns.GetValueOrDefault(request.Seat, int.MaxValue);
+        // the team's guards only once an enemy army is found moved twice: rarely so, and dear to find, with chains
+        ImmutableDictionary<SeatId, ImmutableList<int>> twice = after.Seats
+            .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat))
+            .Select(seat => (seat.Id, Turns: MovingTurns(request, after, seat.Id, turns, ours)))
+            .Where(army => army.Turns.Count > 1)
+            .ToImmutableDictionary(army => army.Id, army => army.Turns);
+        if (twice.IsEmpty)
+        {
+            return 0;
+        }
+
+        ILookup<CellId, Attack> guards = AttacksBy(request, after, isAllied: true);
+        return after.Position.Occupants
+            .Where(occupant => twice.ContainsKey(occupant.Value.Owner))
+            .SelectMany(occupant => FirstSteps(
+                request,
+                after,
+                occupant.Value,
+                occupant.Key,
+                (turns, twice[occupant.Value.Owner]),
+                guards
+            ))
+            .DefaultIfEmpty(0)
+            .Max();
+    }
+
+    /// <summary>
+    /// When the enemy seats moving the army's pieces move, of those before the bot's next turn
+    /// (<paramref name="ours"/>), in order.
+    /// </summary>
+    private static ImmutableList<int> MovingTurns(
+        DecisionRequest request,
+        GameState after,
+        SeatId army,
+        ImmutableDictionary<SeatId, int> turns,
+        int ours
+    ) =>
+    [
+        .. request.Rules.MoversOf(after, army)
+            .Append(army)
+            .Distinct()
+            .Where(seat => !after.Teams.AreAllied(seat, request.Seat))
+            .Select(seat => turns.GetValueOrDefault(seat, int.MaxValue))
+            .Where(turn => turn < ours)
+            .Order(),
+    ];
+
+    /// <summary>
+    /// What each first step of <paramref name="piece"/>, on <paramref name="from"/>, puts at stake, two enemy seats
+    /// moving it before the bot's next turn (the turns of <paramref name="moving"/>): what it takes there, as a piece
+    /// of the team blocking its line (report 8444311a's position: Green's Courier on 126, which the user's Evangelist,
+    /// converting rather than taking, could not take back for), and the dearest it then attacks
+    /// (<see cref="StakeFrom"/>). Not a step to a cell the team guards while an ally of the bot moves between the two
+    /// seats, to take it there.
+    /// </summary>
+    private static IEnumerable<int> FirstSteps(
+        DecisionRequest request,
+        GameState after,
+        Piece piece,
+        CellId from,
+        (ImmutableDictionary<SeatId, int> Turns, ImmutableList<int> Moving) moving,
+        ILookup<CellId, Attack> guards
+    )
+    {
+        bool isAnswered = moving.Turns.Any(turn => after.Teams.AreAllied(turn.Key, request.Seat)
+            && turn.Value > moving.Moving[0]
+            && turn.Value < moving.Moving[1]
+        );
+        return request.Rules.MovesOf(after, piece.Owner)
+            .Where(move => move.From == from
+                && (after.Position.PieceAt(move.Target) is not { } there
+                    || after.Teams.AreAllied(there.Owner, request.Seat))
+                && !(isAnswered && guards[move.Target].Any(guard => guard.From != move.Target))
+            )
+            .Select(move =>
+            {
+                int taken = after.Position.PieceAt(move.Target) is { } blocker
+                    ? request.Rules.KeepingWorthOf(blocker.Kind)
+                    : 0;
+                GameState cleared = after with
+                {
+                    Position = new Position(after.Position.Occupants.Remove(move.Target)),
+                };
+                return Math.Max(taken, StakeFrom(request, cleared, piece, from, move.Target, guards));
+            });
+    }
+
+    /// <summary>
+    /// The worth of the dearest piece of the team that <paramref name="piece"/>, stepped from <paramref name="from"/>
+    /// to <paramref name="to"/>, attacks there, worth more than it, or left unguarded by <paramref name="guards"/>.
+    /// </summary>
+    private static int StakeFrom(
+        DecisionRequest request,
+        GameState after,
+        Piece piece,
+        CellId from,
+        CellId to,
+        ILookup<CellId, Attack> guards
+    )
+    {
+        GameState stepped = after with { Position = after.Position.Relocate(from, to) };
+        int worth = request.Rules.KeepingWorthOf(piece.Kind);
+        return request.Rules.AttacksOf(stepped, piece.Owner)
+            .Where(attack => attack.From == to)
+            .Select(attack => stepped.Position.PieceAt(attack.Target) is { } target
+                && stepped.Teams.AreAllied(target.Owner, request.Seat)
+                && IsTakeable(request.Rules.KeepingWorthOf(target.Kind) > worth, guards[attack.Target], attack.Target)
+                    ? request.Rules.KeepingWorthOf(target.Kind)
+                    : 0
+            )
+            .DefaultIfEmpty(0)
+            .Max();
+    }
+
+    /// <summary>
+    /// Whether a piece on <paramref name="cell"/> is worth taking: dearer than its taker, or no guard of the team's
+    /// standing elsewhere (<paramref name="guards"/>) takes back.
+    /// </summary>
+    private static bool IsTakeable(bool isDearer, IEnumerable<Attack> guards, CellId cell)
+    {
+        bool isUnguarded = guards.All(guard => guard.From == cell);
+        return isDearer | isUnguarded;
+    }
+
     private static ImmutableHashSet<SeatId> ArmiesOf(IEnumerable<Attack> attacks) =>
         [.. attacks.Select(attack => attack.Attacker.Owner)];
 

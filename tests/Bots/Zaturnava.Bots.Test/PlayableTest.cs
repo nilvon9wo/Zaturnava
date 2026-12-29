@@ -113,6 +113,31 @@ public sealed class PlayableTest
     }
 
     [Theory]
+    [InlineData(true, 1, 0, 0, false, false)]
+    [InlineData(false, 1, 0, 0, false, true)]
+    [InlineData(false, 0, 0, 1, false, true)]
+    [InlineData(false, 0, 0, 0, false, false)]
+    [InlineData(false, 0, 0, 1, true, false)]
+    public void IsTimely_WhenNotWeighingRisk_ChecksCommandWinsAndUse(
+        bool losesCommand,
+        int won,
+        int threats,
+        int further,
+        bool isAttacked,
+        bool isTimely
+    )
+    {
+        // Arrange - a promotion costing the bot an army, winning command, reaching further, or doing nothing
+        Playable.Use use = new(losesCommand, won, 0, further, isAttacked) { Threats = threats };
+
+        // Act
+        bool timely = use.IsTimely;
+
+        // Assert
+        Assert.Equal(isTimely, timely);
+    }
+
+    [Theory]
     [InlineData(0, false, 0, true)]
     [InlineData(5, false, 9, false)]
     [InlineData(5, true, 9, true)]
