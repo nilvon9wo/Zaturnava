@@ -6,7 +6,11 @@ for training the other AI").
 
 Each round:
 1. tunes: the BotRunner's --train, from the weights shipped for the ruleset, --rounds passes over every weight, each
-   nudge tried over --games games a side (Training: kept only if it wins clearly), written to tuned-N.json;
+   nudge tried over --games games a side (Training: kept only if it wins clearly), written to tuned-N.json; only
+   --steps weights' nudges each run (default 1), the weights so far kept with the step next in resume.json, and the
+   run ended there, for the next to go on from, so that the background run may play other work between steps (the
+   user, 2026-12-29: training "hoarding all the background resources"; "save-and-yield after every step");
+   the round goes on to be weighed once its last step is played;
 2. weighs: Sage by the tuned weights plays Sage by the shipped ones, --weigh-games games a side (the BotRunner's
    --weigh), written to weighed-N.json;
 3. tells how they did, as a line of rounds.jsonl;
@@ -17,6 +21,7 @@ Each round:
 
 Usage: sage-rounds.py RUNNER [--ruleset chaturaji-2027] [--rounds 1] [--games 20] [--weigh-games 200]
                              [--max-steps 2000] [--folder artifacts/background/sage/RULESET] [--ship]
+                             [--steps 1]
 """
 
 import argparse
@@ -33,6 +38,10 @@ WEIGHTS = os.path.join("src", "Bots", "Zaturnava.Bots", "Weights")
 REBUILD = os.path.join("artifacts", "background", "rebuild")
 # How many times the square root of the games won or lost the tuned weights must win by (as Training keeps a nudge).
 SPREADS = 2
+# How the runner's tuning paused tells the step to go on from (Training.NextStep).
+NEXT_STEP = "paused; next step "
+# Where a tuning paused is left to go on from, in the folder.
+RESUME = "resume.json"
 
 
 def rounds_done(folder):
@@ -46,11 +55,28 @@ def rounds_done(folder):
 
 def written(runner, arguments, out):
     """Runs the runner with the arguments, its output written aside, then put in place whole, so that a run stopped
-    as it writes leaves no half a file."""
+    as it writes leaves no half a file. Returns the step a tuning paused said to go on from, if it did."""
     writing = out + ".part"
-    subprocess.run([*runner, *arguments, "--out", writing], check=True)
+    next_step = None
+    with subprocess.Popen([*runner, *arguments, "--out", writing], stderr=subprocess.PIPE, text=True) as running:
+        for line in running.stderr or []:
+            sys.stderr.write(line)
+            sys.stderr.flush()
+            if line.startswith(NEXT_STEP):
+                next_step = int(line[len(NEXT_STEP):])
+    if running.returncode != 0:
+        raise subprocess.CalledProcessError(running.returncode, running.args)
     os.replace(writing, out)
-    return out
+    return next_step
+
+
+def resumed(folder):
+    """The tuning a run paused left to go on from: its weights' file and the step next, if one did."""
+    path = os.path.join(folder, RESUME)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as kept:
+        return json.load(kept)
 
 
 def is_clear(won, lost):
@@ -75,17 +101,35 @@ def main():
     parser.add_argument("--max-steps", type=int, default=2000)
     parser.add_argument("--folder")
     parser.add_argument("--ship", action="store_true", help="ship tuned weights that win clearly")
+    parser.add_argument("--steps", type=int, default=1, help="weights nudged this run; the next goes on from there")
     options = parser.parse_args()
     folder = options.folder or os.path.join("artifacts", "background", "sage", options.ruleset)
     os.makedirs(folder, exist_ok=True)
     runner = [options.runner, "--ruleset", options.ruleset, "--max-steps", str(options.max_steps)]
     number = rounds_done(folder) + 1
-    print(f"round {number}: Sage's weights tuned ({options.rounds} passes, {options.games} games a nudge)", flush=True)
-    tuned = written(runner, ["--train", str(options.rounds), "--games", str(options.games)],
-                    os.path.join(folder, f"tuned-{number}.json"))
+    tuned = os.path.join(folder, f"tuned-{number}.json")
+    tuning = ["--train", str(options.rounds), "--games", str(options.games), "--steps", str(options.steps)]
+    left = resumed(folder)
+    if left:
+        print(f"round {number}: Sage's weights tuned on, from step {left['step']}", flush=True)
+        # the weights so far moved aside first, as the tuning writes over them
+        going_on = os.path.join(folder, f"tuning-{number}.json")
+        shutil.copyfile(left["from"], going_on)
+        tuning += ["--tune-from", going_on, "--first-step", str(left["step"])]
+    else:
+        passes = f"{options.rounds} passes, {options.games} games a nudge"
+        print(f"round {number}: Sage's weights tuned ({passes})", flush=True)
+    next_step = written(runner, tuning, tuned)
+    if next_step is not None:
+        with open(os.path.join(folder, RESUME), "w", encoding="utf-8", newline="\n") as kept:
+            json.dump({"from": tuned, "step": next_step}, kept)
+        print(f"round {number}: paused; goes on from step {next_step} next time", flush=True)
+        return 0
+    if left:
+        os.remove(os.path.join(folder, RESUME))
     print(f"round {number}: the tuned weights play the shipped ones, {options.weigh_games} games a side", flush=True)
-    weighed = written(runner, ["--weigh", tuned, "--games", str(options.weigh_games)],
-                      os.path.join(folder, f"weighed-{number}.json"))
+    weighed = os.path.join(folder, f"weighed-{number}.json")
+    written(runner, ["--weigh", tuned, "--games", str(options.weigh_games)], weighed)
     with open(weighed, encoding="utf-8") as result:
         outcome = json.load(result)
     won, lost = outcome["won"], outcome["lost"]

@@ -291,6 +291,68 @@ public sealed class SelfPlayCommandTest
         );
     }
 
+    [Theory]
+    [InlineData("1", "round 1, ", "paused; next step 20")]
+    [InlineData("2", "round 1, ", "paused; next step 21")]
+    public async Task Run_WhenTrainingOnFromWeightsKept_GoesOnFromTheirStepForTheStepsAsked(
+        string steps,
+        string first,
+        string last
+    )
+    {
+        // Arrange - the weights a tuning paused left, from its 19th step; one step this run, or two
+        string file = Path.GetTempFileName();
+        SageWeights kept = SageWeights.Default with { Chances = 0.9 };
+        string written = JsonSerializer.Serialize(kept, JsonSerializerOptions.Web);
+        await File.WriteAllTextAsync(file, written, this._cancellation);
+        string[] args =
+        [
+            "--train", "1", "--games", "1", "--max-steps", "2", "--tune-from", file, "--first-step", "19",
+            "--steps", steps,
+        ];
+
+        // Act
+        int exitCode = await SelfPlayCommand.Run(args, this._output, this._errors, this._cancellation);
+
+        // Assert - the weights kept go on; the 19th step played first, and the step next said last
+        File.Delete(file);
+        SageWeights? tuned =
+            JsonSerializer.Deserialize<SageWeights>(this._output.ToString(), JsonSerializerOptions.Web);
+        string[] said = this._errors.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(
+            (SelfPlayCommand.Succeeded, kept.Leaders, true, true),
+            (
+                exitCode,
+                tuned?.Leaders,
+                said[0].StartsWith(first, StringComparison.Ordinal),
+                said[^1].StartsWith(last, StringComparison.Ordinal)
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Run_WhenTrainingOnFromAFileOfNoWeights_SaysSoAndFails()
+    {
+        // Arrange
+        string file = Path.GetTempFileName();
+        await File.WriteAllTextAsync(file, "null", this._cancellation);
+
+        // Act
+        int exitCode = await SelfPlayCommand.Run(
+            ["--train", "1", "--tune-from", file],
+            this._output,
+            this._errors,
+            this._cancellation
+        );
+
+        // Assert
+        File.Delete(file);
+        Assert.Equal(
+            (SelfPlayCommand.Misused, true),
+            (exitCode, this._errors.ToString().Contains("no weights", StringComparison.Ordinal))
+        );
+    }
+
     [Fact]
     public async Task Run_WhenWeighing_WritesHowManyGamesTheWeightsWonAndLostAgainstThoseShipped()
     {

@@ -126,14 +126,30 @@ trap on_signal INT TERM HUP
 playing=""
 played_as="artifacts/arena/request.json"
 
+# How long a turn of the tournament lasts, in seconds, before the training and the arenas queued get theirs: it goes on
+# where it stopped next turn (the user, 2026-12-29: "it should alternate between training and the other queues, so
+# everything can progress").
+turn=3600
+# A step watched with slice set, in seconds, is stopped once it has run so long, and yielded is then 1.
+slice=""
+yielded=0
+
 # Runs the command as a step, watching the control file, and, for an arena, its request: interrupted is 1 if it stopped
 # the step, else 0 and the step's own status is returned.
 interrupted=0
 watched() {
     interrupted=0
+    yielded=0
+    local began=$SECONDS
     setsid "$@" &
     step=$!
     while kill -0 "$step" 2>/dev/null; do
+        if [ -n "$slice" ] && [ $((SECONDS - began)) -ge "$slice" ]; then
+            say "this step's turn is up after $slice s: it goes on where it stopped next turn"
+            stop_step
+            yielded=1
+            return 0
+        fi
         case "$(wanted)" in
             pause | restart | stop)
                 say "the control file says $(wanted): stopping this step"
@@ -389,16 +405,20 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
                     [ "$interrupted" -eq 1 ] && continue
                     touch "$rated.learned"
                 fi
+                # one step of Sage's tuning a turn, each saved as it ends (sage-rounds.py leaves resume.json while its
+                # round has steps left), taking turns with the tournament below; the round is done, weighed, once its
+                # last step is (the user, 2026-12-29: "save-and-yield after every step")
                 if [ ! -e "$rated.tuned" ]; then
-                    say "cycle $cycle, $ruleset: Sage's weights tuned, and weighed against those shipped"
+                    say "cycle $cycle, $ruleset: a step of tuning Sage's weights"
                     if watched python3 -u scripts/sage-rounds.py "$runner" --ruleset "$ruleset" \
                         --folder "artifacts/background/sage/$ruleset" ${ship[@]:+--ship}; then
                         [ "$interrupted" -eq 0 ] && succeeded=1
                     else
                         say "ERROR: the tuning of Sage's weights failed; going on"
+                        touch "$rated.tuned"
                     fi
                     [ "$interrupted" -eq 1 ] && continue
-                    touch "$rated.tuned"
+                    [ -e "artifacts/background/sage/$ruleset/resume.json" ] || touch "$rated.tuned"
                 fi
                 # a network or weights shipped: the runner rebuilt with them, for the tournament to rate by them
                 if [ -e artifacts/background/rebuild ]; then
@@ -409,14 +429,18 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
             if [ -e "$rated.pairs.json" ] || [ -e "$rated.games" ]; then
                 say "cycle $cycle, $ruleset: going on with its tournament"
             fi
-            say "cycle $cycle, $ruleset: Elo tournament ($games games)"
+            say "cycle $cycle, $ruleset: Elo tournament ($games games), a turn of it"
+            # a turn of it, while Sage's round has steps left; to its end, once it has none
+            [ -e "$rated.tuned" ] || slice=$turn
             if watched python3 -u scripts/rate-bots.py "$runner" --ruleset "$ruleset" --games "$games" \
                 --out "$rated" "${ship[@]}"; then
-                [ "$interrupted" -eq 0 ] && succeeded=1
+                [ "$interrupted" -eq 0 ] && [ "$yielded" -eq 0 ] && succeeded=1
             else
                 say "ERROR: the tournament failed; going on"
             fi
+            slice=""
             [ "$interrupted" -eq 1 ] && continue
+            [ "$yielded" -eq 1 ] && continue
             break
         done
         say "cycle $cycle, $ruleset: done"

@@ -23,7 +23,8 @@ public sealed class SelfPlayOptionsTest
             "--ruleset", "tiny", "--bots", "random, first", "--games", "7", "--max-steps", "50", "--out", "games.jsonl",
             "--train", "3", "--bot-assembly", "MyBots.dll", "--learn", "a.jsonl, b.jsonl", "--epochs", "2",
             "--hidden", "16", "--network", "athena.json", "--from", "start.json", "--lambda", "0.7", "--rate", "1",
-            "--seed", "42", "--weigh", "tuned.json",
+            "--seed", "42", "--weigh", "tuned.json", "--tune-from", "tuning.json", "--first-step", "5",
+            "--steps", "2",
         ];
 
         // Act
@@ -46,7 +47,10 @@ public sealed class SelfPlayOptionsTest
             0.7,
             1,
             Seed: 42,
-            WeighingPath: "tuned.json"
+            WeighingPath: "tuned.json",
+            TuningPath: "tuning.json",
+            FirstStep: 5,
+            Steps: 2
         );
         Assert.Equivalent(expected, options, strict: true);
         Assert.Equal(new LearningPace(2, 0.7, 1), options.Pace);

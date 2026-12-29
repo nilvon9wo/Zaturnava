@@ -9,7 +9,9 @@ namespace Net.NowhereAtAll.Zaturnava.BotRunner;
 /// default every seat random), <c>--games</c> (default 100), <c>--max-steps</c> per game (default
 /// 1000), and <c>--out</c>, the file to write (default standard output). With <c>--train</c>, the number of
 /// rounds, it tunes Sage's weights for the ruleset instead (<see cref="Training"/>), each nudge tried over
-/// <c>--games</c> games with each set of weights on each side, and writes the weights tuned.
+/// <c>--games</c> games with each set of weights on each side, and writes the weights tuned: from those in the file
+/// <c>--tune-from</c> names, if any, from the step <c>--first-step</c> (default 1), and only <c>--steps</c> steps,
+/// if set.
 /// <c>--bot-assembly</c> names an assembly of one's own bots (<see cref="BotAssembly"/>), to seat by their
 /// ids beside ours; <c>--network</c>, a network's file for Athena to play by, rather than the one she was
 /// built with. With <c>--learn</c>, the files of game histories to learn from (comma-separated), it trains
@@ -51,15 +53,19 @@ internal sealed record SelfPlayOptions(
     int Pieces = 8,
     bool SeesBoard = false,
     string? WeighingPath = null,
-    string? LivePath = null
+    string? LivePath = null,
+    string? TuningPath = null,
+    int FirstStep = 1,
+    int? Steps = null
 )
 {
     public const string Usage =
         "Usage: Zaturnava.BotRunner [--ruleset chaturaji-2027] [--bots random,random,random,random] [--games 100] "
-        + "[--max-steps 1000] [--out games.jsonl] [--train rounds] [--bot-assembly MyBots.dll] "
+        + "[--max-steps 1000] [--out games.jsonl] [--bot-assembly MyBots.dll] "
         + "[--network athena.json] [--learn games.jsonl,more.jsonl [--from athena.json] [--hidden 32] "
         + "[--epochs 8] [--lambda 1] [--rate 0.1] [--view board]] [--list bots] [--seed 1] "
-        + "[--starts games.jsonl [--pieces 8]] [--weigh weights.json] [--live playing.txt]";
+        + "[--starts games.jsonl [--pieces 8]] [--weigh weights.json] [--live playing.txt] "
+        + "[--train rounds [--tune-from weights.json] [--first-step 1] [--steps 1]]";
 
     private static readonly SelfPlayOptions Defaults = new("chaturaji-2027", null, 100, 1000, null);
 
@@ -97,6 +103,9 @@ internal sealed record SelfPlayOptions(
             "--pieces" => this with { Pieces = Count(name, value) },
             "--weigh" => this with { WeighingPath = value },
             "--live" => this with { LivePath = value },
+            "--tune-from" => this with { TuningPath = value },
+            "--first-step" => this with { FirstStep = Count(name, value) },
+            "--steps" => this with { Steps = Count(name, value) },
             "--view" when value == "board" => this with { SeesBoard = true },
             "--view" when value == "summed" => this with { SeesBoard = false },
             "--view" => throw new ArgumentException($"--view is board or summed, not '{value}'. {Usage}"),

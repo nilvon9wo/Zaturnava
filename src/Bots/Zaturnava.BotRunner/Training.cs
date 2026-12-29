@@ -20,6 +20,11 @@ internal sealed class Training(
     TextWriter progress
 )
 {
+    /// <summary>
+    /// How a tuning paused begins its line saying the step to go on from (scripts/sage-rounds.py).
+    /// </summary>
+    public const string NextStep = "paused; next step ";
+
     private const double Spreads = 2;
     private const double Up = 1.3;
     private const double Down = 0.7;
@@ -29,13 +34,43 @@ internal sealed class Training(
     private readonly TextWriter _progress = TextWriter.Synchronized(progress);
 
     public Task<SageWeights> Tune(SageWeights start, int rounds, CancellationToken cancellationToken) =>
-        Enumerable
+        this.Tune(start, rounds, 1, () => false, cancellationToken);
+
+    /// <summary>
+    /// The weights tuned from <paramref name="start"/>, from the step numbered <paramref name="first"/> (each weight of
+    /// each round a step, counted from 1), until the steps are done or, before one begins, it is to pause
+    /// (<paramref name="isPausing"/>): then it says which step is next, for a later run to go on from, so that one
+    /// tuning never holds the background run for half a day (the user, 2026-12-29: "save-and-yield after every step").
+    /// </summary>
+    public async Task<SageWeights> Tune(
+        SageWeights start,
+        int rounds,
+        int first,
+        Func<bool> isPausing,
+        CancellationToken cancellationToken
+    )
+    {
+        SageWeights tuned = start;
+        IEnumerable<(int Round, int Index, int Number)> steps = Enumerable
             .Range(1, rounds)
             .SelectMany(round => start.Names.Select((_, index) => (Round: round, Index: index)))
-            .Aggregate(
-                Task.FromResult(start),
-                async (tuned, step) => await this.Nudged(await tuned, step.Round, step.Index, cancellationToken)
-            );
+            .Select((step, at) => (step.Round, step.Index, Number: at + 1))
+            .Skip(first - 1);
+        foreach ((int round, int index, int number) in steps)
+        {
+            if (isPausing())
+            {
+                await this._progress.WriteLineAsync(
+                    string.Create(CultureInfo.InvariantCulture, $"{NextStep}{number}")
+                );
+                return tuned;
+            }
+
+            tuned = await this.Nudged(tuned, round, index, cancellationToken);
+        }
+
+        return tuned;
+    }
 
     /// <summary>The weights with the one at <paramref name="index"/> nudged up, or else down, if either wins.</summary>
     private async Task<SageWeights> Nudged(
