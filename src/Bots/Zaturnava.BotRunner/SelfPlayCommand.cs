@@ -78,22 +78,8 @@ internal static class SelfPlayCommand
         await using TextWriter output = Output(options.OutputPath, standardOutput);
         if (options.WeighingPath is { } weighed)
         {
-            SageWeights? candidate = null;
-            try
+            if (await WeightsIn(weighed, standardError, cancellationToken) is not { } candidate)
             {
-                candidate = JsonSerializer.Deserialize<SageWeights>(
-                    await File.ReadAllTextAsync(weighed, cancellationToken),
-                    JsonSerializerOptions.Web
-                );
-            }
-            catch (Exception unread) when (unread is IOException or JsonException)
-            {
-                await standardError.WriteLineAsync($"{weighed} could not be read: {unread.Message}");
-            }
-
-            if (candidate is null)
-            {
-                await standardError.WriteLineAsync($"There are no weights to weigh in {weighed}.");
                 return Misused;
             }
 
@@ -101,14 +87,57 @@ internal static class SelfPlayCommand
             return Succeeded;
         }
 
+        SageWeights? tuningFrom = null;
+        if (options.TuningPath is { } tuning
+            && (tuningFrom = await WeightsIn(tuning, standardError, cancellationToken)) is null)
+        {
+            return Misused;
+        }
+
         await ((options.IsListing, options.TrainingRounds, options.LearningFrom) switch
         {
             (true, _, _) => List(rules, output),
-            (_, { } rounds, _) => Train(rules, options, rounds, output, standardError, cancellationToken),
+            (_, { } rounds, _) => Train(
+                rules,
+                options,
+                rounds,
+                tuningFrom,
+                output,
+                standardError,
+                cancellationToken
+            ),
             (_, _, { } files) => Learn(rules, options, files, start, output, standardError, cancellationToken),
             _ => play.Run(options.Games, options.MaximumSteps, output, cancellationToken),
         });
         return Succeeded;
+    }
+
+    /// <summary>The weights in the file, or null, said on <paramref name="standardError"/>, if it holds none.</summary>
+    private static async Task<SageWeights?> WeightsIn(
+        string path,
+        TextWriter standardError,
+        CancellationToken cancellationToken
+    )
+    {
+        SageWeights? weights = null;
+        try
+        {
+            weights = JsonSerializer.Deserialize<SageWeights>(
+                await File.ReadAllTextAsync(path, cancellationToken),
+                JsonSerializerOptions.Web
+            );
+        }
+        catch (Exception unread) when (unread is IOException or JsonException)
+        {
+            await standardError.WriteLineAsync($"{path} could not be read: {unread.Message}");
+        }
+
+        if (weights is null)
+        {
+            await standardError.WriteLineAsync($"There are no weights in {path}.");
+        }
+
+        return weights;
     }
 
     /// <summary>
@@ -151,16 +180,23 @@ internal static class SelfPlayCommand
         IRulesApplying rules,
         SelfPlayOptions options,
         int rounds,
+        SageWeights? from,
         TextWriter output,
         TextWriter progress,
         CancellationToken cancellationToken
     )
     {
         SageMatch match = new(rules, new RandomDice(Random.Shared), options.Games, options.MaximumSteps);
-        SageWeights start = SageWeights.Learned
-            .GetValueOrDefault(rules.Id, SageWeights.Default)
+        SageWeights start = (from ?? SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default))
             .WeighingMeasuresOf(rules);
-        SageWeights tuned = await new Training(match.Play, progress).Tune(start, rounds, cancellationToken);
+        int played = 0;
+        SageWeights tuned = await new Training(match.Play, progress).Tune(
+            start,
+            rounds,
+            options.FirstStep,
+            () => options.Steps is { } steps && played++ >= steps,
+            cancellationToken
+        );
         await output.WriteLineAsync(JsonSerializer.Serialize(tuned, Indented));
     }
 

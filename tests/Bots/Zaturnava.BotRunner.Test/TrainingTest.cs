@@ -105,6 +105,36 @@ public sealed class TrainingTest
         Assert.Equal(start.Values[0], tuned.Values[0]);
     }
 
+    [Fact]
+    public async Task Tune_WhenPausing_StopsBeforeTheNextWeightAndSaysWhichStepGoesOn()
+    {
+        // Arrange - from the second round's third step (the 20 weights' 23rd), pausing after two steps; every nudge up
+        // wins
+        int begun = 0;
+        Training training = new(
+            (candidate, current, _) => Task.FromResult(
+                candidate.Values.Zip(current.Values).Any(pair => pair.First > pair.Second) ? (90, 10) : (10, 90)
+            ),
+            this._progress
+        );
+
+        // Act
+        SageWeights tuned = await training.Tune(
+            SageWeights.Default,
+            2,
+            23,
+            () => begun++ >= 2,
+            this._cancellation
+        );
+
+        // Assert - only the third and fourth weights raised, and the 25th step next
+        Assert.Equal(
+            SageWeights.Default.Values.Select((value, index) => index is 2 or 3 ? value * 1.3 : value),
+            tuned.Values
+        );
+        Assert.Equal($"{Training.NextStep}25", this.Lines()[^1]);
+    }
+
     private string[] Lines() =>
         this._progress.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 }
