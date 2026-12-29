@@ -346,7 +346,7 @@ public sealed class LobbyTest : IDisposable
     [InlineData("chaturaji-2027;-1;1,0,-1,2;,,,")]
     [InlineData("chaturaji-2027;0;1,0,2;,,,")]
     [InlineData("chaturaji-2027;0;-1,0,1,2;,,")]
-    [InlineData("chaturaji-2027;0;-1,3,0,2;,,,")]
+    [InlineData("chaturaji-2027;0;-1,4,0,2;,,,")]
     [InlineData("chaturaji-2027;0;-1,-3,0,2;,,,")]
     [InlineData("gone;0;-1,0,1,2;,,,")]
     [InlineData("chaturaji-2027;0")]
@@ -845,7 +845,8 @@ public sealed class LobbyTest : IDisposable
             "Any of them|Sage|Tactician",
             string.Join(
                 "|",
-                lobby.FindAll("select.pick")[0]
+                lobby.FindAll("select.strength")[1]
+                    .ParentElement!.QuerySelector("select.pick")!
                     .QuerySelectorAll("option")
                     .Select(option => option.TextContent.Split(" (")[0].Trim())
             )
@@ -2951,7 +2952,8 @@ public sealed class LobbyTest : IDisposable
             (
                 "You play|Your ally, Green|Enemy, Yellow|Enemy, Red",
                 "1|0|2",
-                "Person|Your own AI|Easy bot (Elo 1000)|Medium bot (Elo 1100)|Hard bot (Elo 1250–1400)",
+                "Person|Your own AI|Easy bot (Elo 1000)|Medium bot (Elo 1100)|Hard bot (Elo 1250–1400)"
+                    + "|Any bot (Elo 1000–1400)",
                 0
             ),
             (
@@ -2975,7 +2977,8 @@ public sealed class LobbyTest : IDisposable
 
         // Assert
         Assert.Equal(
-            "Person|Your own AI|Easy bot (Glicko-2 1000)|Medium bot (Glicko-2 1100)|Hard bot (Glicko-2 1250–1400)",
+            "Person|Your own AI|Easy bot (Glicko-2 1000)|Medium bot (Glicko-2 1100)|Hard bot (Glicko-2 1250–1400)"
+                + "|Any bot (Glicko-2 1000–1400)",
             string.Join('|', lobby.Find("select.strength").Children.Select(option => option.TextContent.Trim()))
         );
     }
@@ -3012,7 +3015,8 @@ public sealed class LobbyTest : IDisposable
 
         // Assert
         Assert.Equal(
-            "Person|Your own AI|Easy bot (TrueSkill 11.6)|Medium bot (TrueSkill 13.7)|Hard bot (TrueSkill 16.8–19.9)",
+            "Person|Your own AI|Easy bot (TrueSkill 11.6)|Medium bot (TrueSkill 13.7)|Hard bot (TrueSkill 16.8–19.9)"
+                + "|Any bot (TrueSkill 11.6–19.9)",
             string.Join('|', lobby.Find("select.strength").Children.Select(option => option.TextContent.Trim()))
         );
     }

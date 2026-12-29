@@ -3,6 +3,7 @@ using System.Globalization;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Net.NowhereAtAll.Zaturnava.Contracts;
 using Net.NowhereAtAll.Zaturnava.Presentation;
 
@@ -3527,6 +3528,65 @@ public sealed class TableTest : IDisposable
             expected,
             string.Join('|', table.FindAll("button.again").Select(button => button.TextContent.Trim()))
         );
+    }
+
+    [Fact]
+    public void Render_WhenAWatchedGameIsOverAndThePersonWaits_StartsAnotherToWatch()
+    {
+        // Arrange - the user, 2026-12-29: "maybe automatically start if they don't answer 'no' or exit the page in
+        // some reasonable amount of time"
+        _ = this._page.Services.AddSingleton(
+            new TableSettings(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan)
+            {
+                WatchNextAfter = TimeSpan.FromMilliseconds(50),
+            }
+        );
+        this._page.Server.View = WatchedOver();
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(Seating.Watching(FakeGameServer.GameId));
+
+        // Assert
+        table.WaitForAssertion(() => Assert.NotNull(this._page.Server.Created));
+    }
+
+    [Theory]
+    [InlineData(false, "Next game in 30 s")]
+    [InlineData(true, "")]
+    public void Render_WhenAWatchedGameIsOver_CountsDownToTheNextUnlessSeated(bool isSeated, string expected)
+    {
+        // Arrange
+        this._page.Server.View = WatchedOver();
+
+        // Act
+        IRenderedComponent<Table> table = this.Render(isSeated ? SeatZero : Seating.Watching(FakeGameServer.GameId));
+
+        // Assert
+        Assert.Equal(
+            expected,
+            string.Join('|', table.FindAll("p.watch-next").Select(next => next.FirstChild!.TextContent.Trim()))
+        );
+    }
+
+    [Fact]
+    public void StayHere_WhenClicked_StopsCountingDownToTheNextGame()
+    {
+        // Arrange
+        this._page.Server.View = WatchedOver();
+        IRenderedComponent<Table> table = this.Render(Seating.Watching(FakeGameServer.GameId));
+
+        // Act
+        table.Find("p.watch-next button").Click();
+
+        // Assert
+        Assert.Equal((0, null), (table.FindAll("p.watch-next").Count, this._page.Server.Created));
+    }
+
+    /// <summary>A game of bots alone, over.</summary>
+    private static GameViewDto WatchedOver()
+    {
+        GameViewDto over = Over();
+        return over with { Seats = [.. over.Seats.Select(seat => seat with { BotId = "random" })] };
     }
 
     /// <summary>The bots' picks the browser was asked to keep for a game, if any.</summary>

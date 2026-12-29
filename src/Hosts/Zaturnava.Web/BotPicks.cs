@@ -94,11 +94,13 @@ internal sealed record BotPicks(Difficulty? Quick, ImmutableList<string?> Streng
                 : before;
         }
 
-        ImmutableList<Strength> strengths = GameStarter.Strengths(
-            catalog,
-            GameStarter.RatedAs(catalog, ruleset.Id, board),
-            areArmiesAlike,
-            unconfirmed: this.Unconfirmed
+        ImmutableList<Strength> strengths = GameStarter.Offered(
+            GameStarter.Strengths(
+                catalog,
+                GameStarter.RatedAs(catalog, ruleset.Id, board),
+                areArmiesAlike,
+                unconfirmed: this.Unconfirmed
+            )
         );
         return GameStarter.ByStrength(
             before.Select((bot, seat) =>
