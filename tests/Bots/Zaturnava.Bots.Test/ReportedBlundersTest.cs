@@ -22,6 +22,7 @@ namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
 /// </summary>
 public sealed class ReportedBlundersTest
 {
+    private static readonly SeatId Black = new(0);
     private static readonly SeatId Yellow = new(1);
     private static readonly SeatId Green = new(2);
 
@@ -75,6 +76,31 @@ public sealed class ReportedBlundersTest
 
         // Assert
         Assert.True(Careful.DoubledStakeOf(request, rules.ApplyLegal(state, action).State) < 70, $"{action}");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Yossarian_WhenARookBothEnemiesMoveCouldReachItsGeneral_KeepsItOutOfReach(int seed)
+    {
+        // Arrange - the user's report bbd810c1, 2026-12-29, game fc1b92a9: "Why did Yossarian let its general be
+        // taken?" Red's Rook on 16, moved by Yellow and by Red, could reach Black's General on 27 before Black's next
+        // turn, worth 70; Black moved a Cannon, 14 to 19, Yellow took it with Red's other Rook, Red moved that Rook
+        // to 31, and no move of Black's then saved the General from Yellow
+        (IRulesApplying rules, GameState state) = Replayed("fc1b92a9.json", Black, 14, 19);
+        DecisionRequest request = new(rules, state, Black, rules.LegalActions(state));
+        Assert.Equal(70, Careful.DoubledStakeOf(request, state));
+        FamilyBot yossarian = FamilyBot.All(new Random(seed)).Single(bot => bot.Profile.Id == "yossarian");
+
+        // Act
+        GameAction action = await yossarian.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.True(
+            Careful.DoubledStakeOf(request, rules.ApplyLegal(state, action).State) < 70,
+            $"Expected: less at stake, {action}"
+        );
     }
 
     [Fact]
