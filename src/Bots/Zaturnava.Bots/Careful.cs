@@ -1581,12 +1581,11 @@ internal static class Careful
         bool isTimed
     )
     {
-        ImmutableList<(GameAction Action, ImmutableHashSet<PieceId> Lost)> judged =
+        ImmutableList<(GameAction Action, GameState After, ImmutableHashSet<PieceId> Lost)> judged =
         [
-            .. kept.Select(action => (
-                action,
-                LosingOf(request, request.Rules.ApplyLegal(request.State, action).State, isTimed)
-            )),
+            .. kept
+                .Select(action => (Action: action, After: request.Rules.ApplyLegal(request.State, action).State))
+                .Select(each => (each.Action, each.After, LosingOf(request, each.After, isTimed))),
         ];
         return
         [
@@ -1595,10 +1594,36 @@ internal static class Careful
                     && request.State.Position.PieceAt(move.From) is { } moved
                     && losing.Contains(moved.Id)
                     && each.Lost.Contains(moved.Id)
+                    && IsForNothing(request, each.After, move)
                     && judged.Any(other => !other.Lost.Contains(moved.Id))))
+                .Where(each => !(each.Action is MoveAction move
+                    && request.State.Position.PieceAt(move.From) is { } taker
+                    && IsSpent(request, each.After, move, taker)
+                    && each.Lost.Contains(taker.Id)
+                    && judged.Any(other => !other.Lost.Contains(taker.Id))))
                 .Select(each => each.Action),
         ];
     }
+
+    /// <summary>
+    /// Whether the move spends a heavy of the team on a lighter piece, a leader too, the game going on: a heavy lost
+    /// for it (the caller sees to that) is worth more on the board than the points it scores (the user's report #882,
+    /// game 8185258f: Pythia, Green, took Yellow's Raja with Black's Elephant, and Red, Yellow's regent then, took the
+    /// Elephant back; "having an elephant on the board is more valuable than a king on the board", 2026-12-29).
+    /// </summary>
+    private static bool IsSpent(DecisionRequest request, GameState after, MoveAction move, Piece taker) =>
+        after.Outcome is null
+        && request.Rules.IsHeavy(taker.Kind)
+        && request.State.Position.PieceAt(move.To) is { } taken
+        && !request.Rules.IsHeavy(taken.Kind);
+
+    /// <summary>
+    /// Whether the move gains nothing by where it puts a piece that is lost there all the same: it takes nothing, and
+    /// no piece of the team guards the cell, to take back what takes it (the user, 2026-12-29: a piece "will still be
+    /// lost, but because of the square it is lost there is a piece ready to recapture").
+    /// </summary>
+    private static bool IsForNothing(DecisionRequest request, GameState after, MoveAction move) =>
+        request.State.Position.PieceAt(move.To) is null && IsHung(request, after, move.To);
 
     /// <summary>
     /// Whether the move, taking nothing, leaves the team more to lose to an enemy's two moves in one turn than it had
