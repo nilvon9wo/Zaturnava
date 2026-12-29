@@ -73,7 +73,7 @@ internal static class Playable
         ];
         ImmutableList<GameAction> traded = [.. useful.Where(action => !TradesDown(request, action))];
         // the bot's own decision only: a search foreseeing another seat's leaves it every reply
-        ImmutableList<GameAction> kept = isOwn ? Rescuing(request, traded) : traded;
+        ImmutableList<GameAction> kept = isOwn ? Undoubled(request, Rescuing(request, traded)) : traded;
         bool isOnlyPassing = kept.All(action => action is PassAction);
         return (kept.IsEmpty, isOnlyPassing && kept.Count < useful.Count && PassingLoses(request, kept)) switch
         {
@@ -123,6 +123,38 @@ internal static class Playable
         return saving.IsEmpty
             ? playable
             : [.. playable.Where(action => saving.Contains(action) || TakesAsMuch(request, action, least))];
+    }
+
+    /// <summary>
+    /// <paramref name="playable"/>, if a piece of the team may stand in reach of an enemy piece two enemy seats move
+    /// before the bot's next turn (<see cref="Careful.DoubledStakeOf"/>), the moves leaving least at stake so, and
+    /// those taking an enemy leader or a piece worth what they leave at stake beyond that (<see cref="TakesAsMuch"/>):
+    /// the bot's own judgement chooses among them, as it sees no such second move itself (report 8444311a's game,
+    /// action 298: a move left 7 at stake, Metis's 70, Green's Evangelist, taken twenty moves on). A roll is kept, its
+    /// moves not yet known.
+    /// </summary>
+    private static ImmutableList<GameAction> Undoubled(DecisionRequest request, ImmutableList<GameAction> playable)
+    {
+        // only once something stands at stake so: none, and the bot's own judgement is left alone
+        if (Careful.DoubledStakeOf(request, request.State) == 0)
+        {
+            return playable;
+        }
+
+        ImmutableDictionary<GameAction, int> stakes = playable
+            .Where(action => action is not RollAction)
+            .ToImmutableDictionary(
+                action => action,
+                action => Careful.DoubledStakeOf(request, request.Rules.ApplyLegal(request.State, action).State)
+            );
+        int least = stakes.Values.DefaultIfEmpty(0).Min();
+        return
+        [
+            .. playable.Where(action => !stakes.TryGetValue(action, out int stake)
+                || stake == least
+                || TakesAsMuch(request, action, stake - least)
+            ),
+        ];
     }
 
     /// <summary>Whether the action takes an enemy leader, or a piece worth at least <paramref name="least"/>.</summary>

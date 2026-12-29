@@ -89,10 +89,12 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         // searched with the roll its rules leave the bot, chosen from those its own decision allows: the roll judged
         // beside them keeps the search's look where it was, for with it gone Tactician looked a ply deeper and left a
         // safe take of an enemy Raja to guard a Pawn (report 346ccd70's rule, StrategicPositionsTest)
+        // and every action allowed is searched too, though the search's own list left it out (the background run's
+        // arena, 2026-12-29, grand-legions-medium: "Sequence contains no elements", once its deeper look was mended)
         ImmutableList<GameAction> allowed = Playable.Of(request, isOwn: true);
         return allowed.Count == 1
             ? allowed[0]
-            : this.Searched(request, Playable.Of(request), allowed, random);
+            : this.Searched(request, Searchable(Playable.Of(request), allowed), allowed, random);
     }
 
     private GameAction Searched(
@@ -136,6 +138,16 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             [.. worths.Where(worth => worth.Worth >= best - even).Select(worth => worth.Action)];
         return Careful.StandingIfAsGood(request, Sooner(top, now), random, this.IsRestless);
     }
+
+    /// <summary>
+    /// The actions to search: <paramref name="playable"/>, and after them any of <paramref name="allowed"/> it lacks,
+    /// as the bot's own decision may keep what a search foreseeing others' leaves out (Playable.Of).
+    /// </summary>
+    internal static ImmutableList<GameAction> Searchable(
+        ImmutableList<GameAction> playable,
+        ImmutableList<GameAction> allowed
+    ) =>
+        [.. playable, .. allowed.Where(action => !playable.Contains(action))];
 
     /// <summary>
     /// Of the moves the search judged (<paramref name="deep"/>), those the bot's own decision allows; if none of them

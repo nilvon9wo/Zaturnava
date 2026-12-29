@@ -54,6 +54,45 @@ public sealed class ReportedBlundersTest
         Assert.Equal(new PassAction(Yellow), action);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Metis_WhenAnEnemyPieceMovesTwiceBeforeItsNextTurn_KeepsItsEvangelistOutOfItsReach(int seed)
+    {
+        // Arrange - the user's report 8444311a, 2026-12-29, game e0b40238: "Why did green keep leaving valuable pieces
+        // with high mobility where yellow could take them without even rolling?" Red, commanding Yellow's army, and
+        // then Yellow could move Yellow's Dragon Horse to take Green's Evangelist, its leader, on 139, worth 70; one of
+        // Green's moves left only 7 at stake, but Metis moved its Soldier, 105 to 106. Two moves later, nothing saved
+        // the Evangelist: Red moved the Dragon Horse to 86, and Yellow took it. The user: "The Evangelist never should
+        // have been left in a position where it had no good moves"
+        (IRulesApplying rules, GameState state) = Replayed("e0b40238-8444311a.json", Green, 105, 106);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        Assert.Equal(70, Careful.DoubledStakeOf(request, state));
+
+        // Act
+        GameAction action = await new MetisBot(new Random(seed)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.True(Careful.DoubledStakeOf(request, rules.ApplyLegal(state, action).State) < 70, $"{action}");
+    }
+
+    [Fact]
+    public void Searchable_WhenTheBotAllowsAnActionTheSearchsListLacks_SearchesItToo()
+    {
+        // Arrange - the background run's arena, 2026-12-29, grand-legions-medium: "Sequence contains no elements"
+        // again, an action the bot's own decision allowed missing from those searched
+        GameAction pass = new PassAction(Green);
+        GameAction roll = new RollAction(Green);
+        GameAction move = new MoveAction(Green, new CellId(1), new CellId(2));
+
+        // Act
+        ImmutableList<GameAction> searched = Tactics.Searchable([pass, move], [move, roll]);
+
+        // Assert
+        Assert.Equal([pass, move, roll], searched);
+    }
+
     [Fact]
     public void Allowed_WhenTheDeeperLookReachedNoMoveTheBotAllows_JudgesThemByTheirFirstLook()
     {
@@ -1594,12 +1633,14 @@ public sealed class ReportedBlundersTest
             TestContext.Current.CancellationToken
         );
 
-        // Assert
-        Assert.Equal(
-            movesAWitness,
-            decided is MoveAction move && before.Position.PieceAt(move.From) is { } piece && piece.Owner == Green
-                && rules.IsConverter(piece.Kind)
-        );
+        // Assert - not converging, a Witness moves only to keep a piece out of reach of a piece Red and Yellow both
+        // move before Green's next turn (Playable.Undoubled): standing still there leaves 70 at stake, any move kept 21
+        DecisionRequest request = new(rules, before, Green, rules.LegalActions(before));
+        bool isWitness = decided is MoveAction move && before.Position.PieceAt(move.From) is { } piece
+            && piece.Owner == Green && rules.IsConverter(piece.Kind);
+        bool isRescue = Careful.DoubledStakeOf(request, rules.ApplyLegal(before, decided).State)
+            < Careful.DoubledStakeOf(request, rules.ApplyLegal(before, new PassAction(Green)).State);
+        Assert.True(movesAWitness ? isWitness : !isWitness || isRescue, $"{decided}");
     }
 
     /// <summary>What Green's team could convert next, as a chance.</summary>
