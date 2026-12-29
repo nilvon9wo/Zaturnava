@@ -442,6 +442,87 @@ public sealed class GameStarterTest
         Assert.Equal(expected, level);
     }
 
+    [Fact]
+    public void Offered_WhenThereAreSeveralGrades_AddsAnyBotWhateverItsRatingLast()
+    {
+        // Arrange - the user, 2026-12-29: "it should be possible to just randomly select any bot without limiting the
+        // choice"
+        ImmutableList<Strength> graded = GameStarter.Strengths(Catalog(Random, Midas, Solomon, Oracle), Ruleset);
+
+        // Act
+        ImmutableList<Strength> offered = GameStarter.Offered(graded);
+
+        // Assert
+        Assert.Equal(
+            ("Any bot (Elo 1000–1400)", "random,midas,solomon,oracle"),
+            (offered[^1].Label, string.Join(",", offered[^1].Bots.Select(bot => bot.Id)))
+        );
+    }
+
+    [Fact]
+    public void Offered_WhenThereIsOneGradeAlone_AddsNothing()
+    {
+        // Arrange - no bot is rated: all are medium, and "any" would offer the same bots
+        ImmutableList<Strength> graded = GameStarter.Strengths(Catalog(Pythia, Tactician), Ruleset);
+
+        // Act
+        ImmutableList<Strength> offered = GameStarter.Offered(graded);
+
+        // Assert
+        Assert.Equal("Medium", string.Join("|", offered.Select(strength => strength.Name)));
+    }
+
+    [Theory]
+    [InlineData("random,midas,oracle", 1)]
+    [InlineData("random,oracle", 1)]
+    public void DefaultLevel_WhenAsked_IsMediumByNameElseTheMiddleOfTheGraded(string bots, int expected)
+    {
+        // Arrange - the user, 2026-12-29: "we want to stick with 'Medium' as the default"; Easy|Medium|Hard|Any, or,
+        // with no medium bot, Easy|Hard|Any
+        ImmutableDictionary<string, BotDto> all = new[] { Random, Midas, Oracle }.ToImmutableDictionary(bot => bot.Id);
+        ImmutableList<Strength> offered = GameStarter.Offered(
+            GameStarter.Strengths(Catalog([.. bots.Split(',').Select(id => all[id])]), Ruleset)
+        );
+
+        // Act
+        int level = GameStarter.DefaultLevel(offered);
+
+        // Assert
+        Assert.Equal(expected, level);
+    }
+
+    [Fact]
+    public void ByStrength_WhenAnAnySeatComesBeforeAGradedOne_LeavesTheGradedItsBot()
+    {
+        // Arrange - one hard bot alone: the seat asked to be hard has it, whatever the seat of any bot before it takes
+        ImmutableList<Strength> offered = GameStarter.Offered(GameStarter.Strengths(Catalog(Random, Oracle), Ruleset));
+        Strength hard = offered.Single(strength => strength.Name == "Hard");
+        Strength any = offered[^1];
+
+        // Act
+        ImmutableList<string?> bots =
+            GameStarter.ByStrength([new SeatChoice(any), new SeatChoice(null), new SeatChoice(hard)]);
+
+        // Assert - the seat between for a person
+        Assert.Equal(["random", null, "oracle"], bots);
+    }
+
+    [Theory]
+    [InlineData(new[] { 0 }, true)]
+    [InlineData(new[] { 0, 1 }, false)]
+    [InlineData(new[] { GameStarter.PersonLevel, 0 }, true)]
+    public void HasRoom_WhenAsForAnyBot_CountsEverySeatOfABot(int[] taken, bool expected)
+    {
+        // Arrange - Easy|Hard|Any, two bots in all
+        ImmutableList<Strength> offered = GameStarter.Offered(GameStarter.Strengths(Catalog(Random, Oracle), Ruleset));
+
+        // Act
+        bool hasRoom = GameStarter.HasRoom(offered, taken, offered.Count - 1);
+
+        // Assert
+        Assert.Equal(expected, hasRoom);
+    }
+
     private static BotDto Bot(string id, int rating, string grade) =>
         new(id, id, "Plays.", UsesAi: false)
         {

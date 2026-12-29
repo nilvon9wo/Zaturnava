@@ -2398,7 +2398,11 @@
         foreach (int seat in OthersOf(this.Ruleset(catalog), this._colour).Append(this._colour))
         {
             this._levels[seat] =
-                GameStarter.LevelWithRoom(this._strengths, this.TakenBesides(seat), this._strengths.Count / 2);
+                GameStarter.LevelWithRoom(
+                    this._strengths,
+                    this.TakenBesides(seat),
+                    GameStarter.DefaultLevel(this._strengths)
+                );
         }
 
         this._picks = [.. Enumerable.Repeat(string.Empty, this.Ruleset(catalog).SeatCount)];
@@ -2434,15 +2438,17 @@
 
     /// <summary>
     /// The bots' strengths at the game, rated, for a board set to another size, as at the nearest of the game's own
-    /// (<see cref="GameStarter.RatedAs"/>).
+    /// (<see cref="GameStarter.RatedAs"/>); then any bot, whatever its rating (<see cref="GameStarter.Offered"/>).
     /// </summary>
     private ImmutableList<Strength> StrengthsOf(CatalogDto catalog) =>
-        GameStarter.Strengths(
-            catalog,
-            GameStarter.RatedAs(catalog, this.Ruleset(catalog).Id, this.BoardAsked(catalog)),
-            this.AreArmiesAlike(catalog),
-            this._rating,
-            this._unconfirmed
+        GameStarter.Offered(
+            GameStarter.Strengths(
+                catalog,
+                GameStarter.RatedAs(catalog, this.Ruleset(catalog).Id, this.BoardAsked(catalog)),
+                this.AreArmiesAlike(catalog),
+                this._rating,
+                this._unconfirmed
+            )
         );
 
     /// <summary>What the choice of how to offer bots with unknown or unconfirmed ratings means.</summary>
@@ -2481,7 +2487,7 @@
                 this._levels[seat] = GameStarter.LevelWithRoom(
                     this._strengths,
                     this._levels.Where((_, other) => other != seat),
-                    this._strengths.Count / 2
+                    GameStarter.DefaultLevel(this._strengths)
                 );
             }
         }
@@ -2805,7 +2811,11 @@
             if (value && (this._levels[this._colour] < 0 || !this.HasRoom(this._levels[this._colour], this._colour)))
             {
                 this._levels[this._colour] =
-                    GameStarter.LevelWithRoom(this._strengths, this.TakenBesides(this._colour), this._strengths.Count / 2);
+                    GameStarter.LevelWithRoom(
+                        this._strengths,
+                        this.TakenBesides(this._colour),
+                        GameStarter.DefaultLevel(this._strengths)
+                    );
             }
         }
     }

@@ -276,6 +276,13 @@
                         }
                         <button class="action quick" @onclick="() => this.QuickGame(view)">Quick game</button>
                     </div>
+                    @if (this.WatchCountdown() is { } next)
+                    {
+                        <p class="countdown watch-next" role="status">
+                            @next
+                            <button class="dismiss" @onclick="this.StayHere">Stay</button>
+                        </p>
+                    }
                 }
                 @if (this._notice is { } notice)
                 {
@@ -883,6 +890,13 @@
     /// <summary>Whether the invitation to the game was copied, once the player asked: none, until they do.</summary>
     private bool? _isInvitationCopied;
     private DateTimeOffset? _deadline;
+
+    /// <summary>When the next game to watch starts, while one is counted down to; never, else.</summary>
+    private DateTimeOffset _nextWatchAt = DateTimeOffset.MaxValue;
+
+    /// <summary>Whether the person chose to stay with the game over, rather than watch the next.</summary>
+    private bool _isStaying;
+    private readonly Timer _watchNext;
     private int? _receiver;
     private ImmutableHashSet<int> _given = [];
     private ImmutableHashSet<int> _asked = [];
@@ -899,6 +913,7 @@
     public Table()
     {
         this._poll = new Timer(this.Tick);
+        this._watchNext = new Timer(this.WatchTick);
         this._self = DotNetObjectReference.Create(this);
     }
 
@@ -1030,6 +1045,7 @@
     public void Dispose()
     {
         this._poll.Dispose();
+        this._watchNext.Dispose();
         this._self.Dispose();
     }
 
@@ -1855,6 +1871,59 @@
     private void Tick(object? state) => _ = this.InvokeAsync(this.Next);
 
     /// <summary>
+    /// Counts down to the next game to watch, once a game only watched is over, unless the person chose to stay: from
+    /// <see cref="TableSettings.WatchNextAfter"/>, every second, or every half of it, should that be shorter.
+    /// </summary>
+    internal void WatchNextOnceOver(GameViewDto view)
+    {
+        if (view.Outcome is null || !this.IsWatchedOnly(view) || this._isStaying || this.IsCountingDown)
+        {
+            return;
+        }
+
+        TimeSpan after = this.Settings.WatchNextAfter;
+        TimeSpan step = TimeSpan.FromTicks(Math.Min(after.Ticks / 2, TimeSpan.TicksPerSecond));
+        this._nextWatchAt = this.Clock.GetUtcNow() + after;
+        _ = this._watchNext.Change(step, step);
+    }
+
+    private void WatchTick(object? state) => _ = this.InvokeAsync(this.WatchNextIfDue);
+
+    /// <summary>Starts the next game to watch, once its time has come; else shows the seconds left.</summary>
+    private async Task WatchNextIfDue()
+    {
+        if (this._nextWatchAt <= this.Clock.GetUtcNow())
+        {
+            this.StopWatchingNext();
+            await this.PlayAgain(this._view!);
+        }
+
+        this.StateHasChanged();
+    }
+
+    /// <summary>The person stays with the game over: no next game starts by itself.</summary>
+    private void StayHere()
+    {
+        this._isStaying = true;
+        this.StopWatchingNext();
+    }
+
+    private bool IsCountingDown => this._nextWatchAt != DateTimeOffset.MaxValue;
+
+    private void StopWatchingNext()
+    {
+        this._nextWatchAt = DateTimeOffset.MaxValue;
+        _ = this._watchNext.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>"Next game in 12 s", while the next game to watch is counted down to.</summary>
+    private string? WatchCountdown() =>
+        this.IsCountingDown
+            ? $"Next game in {Math.Max(0, (int)Math.Ceiling((this._nextWatchAt - this.Clock.GetUtcNow()).TotalSeconds))}"
+                + " s"
+            : null;
+
+    /// <summary>
     /// Lets a deciding bot take its next step, or the server decide once time is up; else, on the player's own
     /// timed turn, counts down; else looks for what others have done (on the player's own turn, whether
     /// they would stop waiting for them).
@@ -2128,6 +2197,7 @@
         this._heard = view.Log.Count > 0 ? view.Log[^1].Number : this._heard;
         await (!sounds.IsEmpty && this.IsSoundOn ? this.Browser.Play(sounds) : ValueTask.CompletedTask);
         _ = this._poll.Change(this.Wait(view), Timeout.InfiniteTimeSpan);
+        this.WatchNextOnceOver(view);
         await (isFirst && this.OnGameShown.HasDelegate ? this.ShowGame(view) : Task.CompletedTask);
     }
 
