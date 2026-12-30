@@ -2954,12 +2954,32 @@ public sealed class GameServiceTest
         );
     }
 
+    [Fact]
+    public void BotTimeOf_WhenAGameMadeBeforeTheLimitGaveItsBotsDays_GivesThemAMinute()
+    {
+        // Arrange - a game dealt with three days a decision, as the server allowed before (the user, 2026-12-30)
+        ImmutableList<ActionDescriptor> actions =
+        [
+            new(
+                ScenarioStart.DealKind,
+                ImmutableSortedDictionary<string, string>.Empty.Add("bot-seconds", "259200")
+            ),
+        ];
+
+        // Act
+        TimeSpan time = ScenarioStart.BotTimeOf(actions);
+
+        // Assert
+        Assert.Equal(TimeSpan.FromMinutes(1), time);
+    }
+
     [Theory]
     [InlineData(0)]
-    [InlineData(86401)]
+    [InlineData(61)]
     public async Task Create_WhenTheBotsTimeIsOutOfBounds_RefusesIt(int seconds)
     {
-        // Arrange - nothing beyond the service
+        // Arrange - nothing beyond the service; more than a minute (the user, 2026-12-30: "some reasonable maximum,
+        // maybe 1 minutes")
 
         // Act
         InvalidGameSetupException refused = await Assert.ThrowsAsync<InvalidGameSetupException>(() =>

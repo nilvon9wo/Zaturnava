@@ -57,7 +57,7 @@ public sealed class SageEndgameTest
         {
             Scores = ImmutableDictionary<SeatId, int>.Empty.Add(Black, 5).Add(Yellow, 0).Add(Green, 0).Add(Red, 0),
         };
-        SageBot sage = new(new Random(7));
+        SageBot sage = new(new Random(7)) { EndgameBudget = 2_000 };
 
         // Act
         int decisions = 0;

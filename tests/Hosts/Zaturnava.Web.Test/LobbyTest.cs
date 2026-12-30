@@ -1415,7 +1415,7 @@ public sealed class LobbyTest : IDisposable
     [InlineData("", null)]
     [InlineData("45", 45)]
     [InlineData("0", 1)]
-    [InlineData("999999", 86400)]
+    [InlineData("999999", 60)]
     public void Play_WhenItsCreatorTypesABotsTime_AsksForItWithinWhatTheServerAllows(string typed, int? expected)
     {
         // Arrange - the bots' own time, apart from a person's (the user, 2026-12-29)
