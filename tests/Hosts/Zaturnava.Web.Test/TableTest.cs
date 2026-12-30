@@ -3,7 +3,6 @@ using System.Globalization;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
 using Net.NowhereAtAll.Zaturnava.Contracts;
 using Net.NowhereAtAll.Zaturnava.Presentation;
 
@@ -3531,77 +3530,17 @@ public sealed class TableTest : IDisposable
     }
 
     [Fact]
-    public void Render_WhenAWatchedGameIsOverAndThePersonWaits_StartsAnotherToWatch()
+    public void Render_WhenAWatchedGameIsOver_StartsNoOtherUnlessAsked()
     {
-        // Arrange - the user, 2026-12-29: "maybe automatically start if they don't answer 'no' or exit the page in
-        // some reasonable amount of time"
-        _ = this._page.Services.AddSingleton(
-            new TableSettings(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan)
-            {
-                // ticking every half of it: once before it is due, then once after, on however slow a machine
-                WatchNextAfter = TimeSpan.FromSeconds(1),
-            }
-        );
+        // Arrange - the user, 2026-12-30: remove watching the next game "without a user confirming", as "it is
+        // unnecessary load"
         this._page.Server.View = WatchedOver();
 
         // Act
         IRenderedComponent<Table> table = this.Render(Seating.Watching(FakeGameServer.GameId));
-
-        // Assert
-        table.WaitForAssertion(() => Assert.NotNull(this._page.Server.Created), TimeSpan.FromSeconds(5));
-    }
-
-    [Theory]
-    [InlineData(false, "Next game in 30 s")]
-    [InlineData(true, "")]
-    public void Render_WhenAWatchedGameIsOver_CountsDownToTheNextUnlessSeated(bool isSeated, string expected)
-    {
-        // Arrange
-        this._page.Server.View = WatchedOver();
-
-        // Act
-        IRenderedComponent<Table> table = this.Render(isSeated ? SeatZero : Seating.Watching(FakeGameServer.GameId));
-
-        // Assert
-        Assert.Equal(
-            expected,
-            string.Join('|', table.FindAll("p.watch-next").Select(next => next.FirstChild!.TextContent.Trim()))
-        );
-    }
-
-    [Fact]
-    public void StayHere_WhenClicked_StopsCountingDownToTheNextGame()
-    {
-        // Arrange
-        this._page.Server.View = WatchedOver();
-        IRenderedComponent<Table> table = this.Render(Seating.Watching(FakeGameServer.GameId));
-
-        // Act
-        table.Find("p.watch-next button").Click();
 
         // Assert
         Assert.Equal((0, null), (table.FindAll("p.watch-next").Count, this._page.Server.Created));
-    }
-
-    [Fact]
-    public async Task WatchNextOnceOver_WhenShownAgain_NeitherRestartsTheCountdownNorStartsItAfterStay()
-    {
-        // Arrange - the game over shown again, as a look at it may show it: the countdown goes on from where it was
-        GameViewDto over = WatchedOver();
-        this._page.Server.View = over;
-        IRenderedComponent<Table> table = this.Render(Seating.Watching(FakeGameServer.GameId));
-        await table.InvokeAsync(() => table.Instance.WatchNextOnceOver(over));
-        string counting = table.Find("p.watch-next").FirstChild!.TextContent.Trim();
-        await table.Find("p.watch-next button").ClickAsync(new MouseEventArgs());
-
-        // Act
-        await table.InvokeAsync(() => table.Instance.WatchNextOnceOver(over));
-
-        // Assert
-        Assert.Equal(
-            ("Next game in 30 s", 0),
-            (counting, table.FindAll("p.watch-next").Count)
-        );
     }
 
     /// <summary>A game of bots alone, over.</summary>
