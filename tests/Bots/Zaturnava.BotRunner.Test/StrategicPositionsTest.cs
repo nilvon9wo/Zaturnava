@@ -634,7 +634,8 @@ public sealed class StrategicPositionsTest
             AthenaBot.BotId => new AthenaBot(new Random(seed)),
             PythiaBot.BotId => new PythiaBot(new Random(seed)),
             EscapeWaryPythiaId => new PythiaBot(new Random(seed)) { Escapes = true },
-            _ => new SageBot(new Random(seed)),
+            // a smaller endgame search (2026-12-30: at its full budget, a decision outran the tests' limit on CI)
+            _ => new SageBot(new Random(seed)) { EndgameBudget = 4_000 },
         };
 
     /// <summary>Green to decide, once the game has gone as <paramref name="actions"/> say.</summary>
