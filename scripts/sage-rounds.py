@@ -110,7 +110,10 @@ def main():
     tuned = os.path.join(folder, f"tuned-{number}.json")
     tuning = ["--train", str(options.rounds), "--games", str(options.games), "--steps", str(options.steps)]
     left = resumed(folder)
-    if left:
+    if not left and os.path.exists(tuned):
+        # tuned before a run stopped as it weighed (2026-12-30): weighed again, never tuned over
+        print(f"round {number}: Sage's weights tuned before; weighed again", flush=True)
+    elif left:
         print(f"round {number}: Sage's weights tuned on, from step {left['step']}", flush=True)
         # the weights so far moved aside first, as the tuning writes over them
         going_on = os.path.join(folder, f"tuning-{number}.json")
@@ -119,7 +122,8 @@ def main():
     else:
         passes = f"{options.rounds} passes, {options.games} games a nudge"
         print(f"round {number}: Sage's weights tuned ({passes})", flush=True)
-    next_step = written(runner, tuning, tuned)
+    is_tuned = not left and os.path.exists(tuned)
+    next_step = None if is_tuned else written(runner, tuning, tuned)
     if next_step is not None:
         with open(os.path.join(folder, RESUME), "w", encoding="utf-8", newline="\n") as kept:
             json.dump({"from": tuned, "step": next_step}, kept)

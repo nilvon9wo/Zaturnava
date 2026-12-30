@@ -69,8 +69,9 @@ internal sealed class SageMatch(
     }
 
     /// <summary>
-    /// What a heartbeat says: the weight tried and to what, the games done of <paramref name="total"/>, won and lost
-    /// so far by the candidate, and the minutes since they began.
+    /// What a heartbeat says: the weight tried and to what (or, where more than one differs, the tuned weights
+    /// against the shipped), the games done of <paramref name="total"/>, won and lost so far by the candidate, and the
+    /// minutes since they began.
     /// </summary>
     internal static string Heartbeat(
         SageWeights candidate,
@@ -82,12 +83,20 @@ internal sealed class SageMatch(
         TimeSpan elapsed
     )
     {
-        int index = Enumerable.Range(0, current.Values.Count)
-            .FirstOrDefault(each => !candidate.Values[each].Equals(current.Values[each]));
+        ImmutableList<int> differing =
+        [
+            .. Enumerable.Range(0, current.Values.Count)
+                .Where(each => !candidate.Values[each].Equals(current.Values[each])),
+        ];
+        string tried = differing is [var index]
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"{current.Names[index]} {current.Values[index]:0.###} to {candidate.Values[index]:0.###}"
+            )
+            : "the tuned weights against the shipped";
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"   ... {current.Names[index]} {current.Values[index]:0.###} to {candidate.Values[index]:0.###}: "
-                + $"{done} of {total} games, won {won}, lost {lost}, {elapsed.TotalMinutes:0} min"
+            $"   ... {tried}: {done} of {total} games, won {won}, lost {lost}, {elapsed.TotalMinutes:0} min"
         );
     }
 

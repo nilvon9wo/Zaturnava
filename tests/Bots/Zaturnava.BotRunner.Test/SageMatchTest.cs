@@ -101,4 +101,17 @@ public sealed class SageMatchTest
         string was = SageWeights.Default.Values[1].ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal($"   ... {SageWeights.Default.Names[1]} {was} to 2.5: 7 of 60 games, won 4, lost 2, 10 min", beat);
     }
+
+    [Fact]
+    public void Heartbeat_WhenSeveralWeightsDiffer_SaysTheTunedPlayTheShipped()
+    {
+        // Arrange - the weighing of a round: every weight tuned against those shipped
+        SageWeights candidate = SageWeights.Default.With(1, 2.5).With(2, 3.5);
+
+        // Act
+        string beat = SageMatch.Heartbeat(candidate, SageWeights.Default, 7, 400, 4, 2, TimeSpan.FromMinutes(10));
+
+        // Assert
+        Assert.Equal("   ... the tuned weights against the shipped: 7 of 400 games, won 4, lost 2, 10 min", beat);
+    }
 }
