@@ -59,28 +59,6 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     /// <summary>Whether it moves rather than pass on any tie (<see cref="Careful.StandingIfAsGood"/>).</summary>
     public bool IsRestless { get; init; }
 
-    /// <summary>
-    /// Whether a seat's further decisions in the same turn take the look no further, so that every line is judged at
-    /// the end of a turn, not one at the bot's own next move and another at an enemy's reply (Proposed; game
-    /// ffd8fbd2, action 37, 2026-12-18: Tactician, Yellow, rolled 4 and 6 and stepped its Raja beside a Black Pawn,
-    /// which took it for nothing; looking two decisions ahead, the step was followed by its own second move, the
-    /// best it could make of it, and passing by Green's reply, the worst for it, so the step looked the better; at a
-    /// budget too small for that look, or large enough for the next, it passed).
-    /// </summary>
-    public bool IsTurnWise { get; init; }
-
-    /// <summary>
-    /// Whether, before looking past its turn, it plans the whole of it: each move worth the best the rest of its turn
-    /// could make of it, every way of going on looked at, none cut for looking poor alone, and judged where the turn
-    /// ends (Proposed; the user, 2026-12-18: "When it rolls the dice, both movements should be decided concurrently
-    /// before moving the first piece"). Without it, the first look judges each move alone, and a budget spent before
-    /// the second look ends leaves only the moves that looked best alone, so a pair whose first move looks poor
-    /// alone is never seen. A roll is judged as before. Past its turn, it looks turn-wise (<see cref="IsTurnWise"/>):
-    /// planning alone, it still stepped its Raja where an enemy Pawn took it for nothing at ffd8fbd2, action 37, the
-    /// line after the step ending at its own second move and the line after passing at an enemy's reply.
-    /// </summary>
-    public bool PlansTheTurn { get; init; }
-
     /// <summary>Where it keeps what it plans for its own later decisions (<see cref="TurnPlans"/>).</summary>
     public TurnPlans Plans { get; init; } = new();
 
@@ -108,7 +86,6 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         {
             Remembered = this.Remembered,
             Hand = this.Hand,
-            IsTurnWise = this.IsTurnWise || this.PlansTheTurn,
             Plans = this.Plans,
         };
         ImmutableList<(GameAction Action, GameState After)> children =
@@ -117,9 +94,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         ];
         ImmutableList<(GameAction Action, GameState After, double Worth)> now =
             [.. children.Select(child => (child.Action, child.After, search.Judge(child.After)))];
-        ImmutableList<(GameAction Action, GameState After, double Worth)> worths = this.PlansTheTurn
-            ? this.Planned(search, now)
-            : now;
+        ImmutableList<(GameAction Action, GameState After, double Worth)> worths = this.Planned(search, now);
         bool isCut = children.Any(child => child.After.Outcome is null);
         for (int depth = 2; isCut && !search.IsSpent; depth++)
         {
@@ -169,7 +144,11 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     }
 
     /// <summary>
-    /// Each move worth the best the rest of the bot's turn could make of it (<see cref="PlansTheTurn"/>): the moves
+    /// Each move worth the best the rest of the bot's turn could make of it, every way of going on looked at, none cut
+    /// for looking poor alone, and each step planned for its own later decisions (<see cref="TurnPlans"/>), so that it
+    /// thinks once before its turn, not again before each move (the user, 2026-12-18: "When it rolls the dice, both
+    /// movements should be decided concurrently before moving the first piece"; 2026-12-30: "THERE IS NO USE CASE FOR
+    /// OFF"): the moves
     /// worth most alone planned first, so that should the time run out, those left are the least promising, each worth
     /// what it is alone. Worth most alone are the moves that take, or save, or guard what is dear, as the bot's
     /// judgement counts every piece's safety, its own and the enemy's. A roll is worth what each way the dice could
@@ -251,9 +230,6 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         /// <summary>How many times over what its roll may leave the bot short of its surest play counts.</summary>
         public double Hand { get; init; }
 
-        /// <summary>Whether a seat's further decisions in its turn take the look no further.</summary>
-        public bool IsTurnWise { get; init; }
-
         /// <summary>Where the bot's plans for its own later decisions in the turn are kept.</summary>
         public required TurnPlans Plans { get; init; }
 
@@ -278,7 +254,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             ImmutableList<Looked>.Builder worths = ImmutableList.CreateBuilder<Looked>();
             foreach ((GameAction action, GameState after, _) in ordered)
             {
-                int further = this.Further(after, this._request.Seat, depth);
+                int further = depth - 1;
                 ImmutableList<(double Chance, double Worth)> outcomes = this.IsRoll(after)
                     ? this.Rolled(after, further)
                     : [(1d, this.Value(after, further, best - (2 * Tolerance), double.PositiveInfinity))];
@@ -304,15 +280,6 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
                 )),
             ];
         }
-
-        /// <summary>
-        /// How much further to look past a decision of <paramref name="seat"/>'s that led to <paramref name="after"/>:
-        /// one decision fewer; or as far, if turn-wise and the same seat decides again (<see cref="IsTurnWise"/>).
-        /// </summary>
-        private int Further(GameState after, SeatId seat, int depth) =>
-            this.IsTurnWise && after.DecidingSeat.Equals(seat)
-                ? depth
-                : depth - 1;
 
         /// <summary>An action at the root, where it leads, and what that may come to, each with its chance.</summary>
         private readonly record struct Looked(
@@ -372,13 +339,21 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
 
         /// <summary>
         /// What the state is worth to the bot where its turn ends, played as well as it can be (<see
-        /// cref="Tactics.PlansTheTurn"/>): the best of every way it could go on, or of the state as it stands, as
+        /// cref="Tactics.Planned"/>): the best of every way it could go on, or of the state as it stands, as
         /// Sage's look counts it (<see cref="Foresight"/>), while it decides; past that, or once
         /// the time is up, or where it waits on dice, as it stands (<see cref="Leaf"/>).
         /// </summary>
-        public double TurnEnd(GameState state)
+        public double TurnEnd(GameState state) => this.TurnEnd(state, MostForced);
+
+        /// <summary>
+        /// As <see cref="TurnEnd(GameState)"/>, planning at most <paramref name="stepsLeft"/> more of the bot's own
+        /// decisions: a turn whose seat may decide again and again (a chain of captures, say) is judged as it stands
+        /// past that, never followed until the stack overflows, which no catch survives (2026-12-30: with every turn
+        /// planned, the bots' tests overflowed the stack).
+        /// </summary>
+        private double TurnEnd(GameState state, int stepsLeft)
         {
-            if (!this.IsPlanning(state))
+            if (stepsLeft == 0 || !this.IsPlanning(state))
             {
                 return this.Leaf(state);
             }
@@ -392,7 +367,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             [
                 .. Playable.Of(deciding)
                     .Where(IsPlay)
-                    .Select(action => (action, this.TurnEnd(this.Apply(state, action)))),
+                    .Select(action => (action, this.TurnEnd(this.Apply(state, action), stepsLeft - 1))),
             ];
             double standing = this.Judge(state);
             // the best, should it beat standing as it is; else none planned, and decided afresh once there
@@ -503,7 +478,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             if (seat != this._request.Seat && state.Teams.AreAllied(seat, this._request.Seat))
             {
                 GameState chosen = next.MaxBy(after => this.JudgeFor(deciding, after))!;
-                return this.Value(chosen, this.Further(chosen, seat, depth), alpha, beta);
+                return this.Value(chosen, depth - 1, alpha, beta);
             }
 
             bool isBots = seat == this._request.Seat;
@@ -513,9 +488,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
                     .Select(after => (After: after, Worth: this.Leaf(after)))
                     .OrderBy(step => isBots ? -step.Worth : step.Worth),
             ];
-            return judged.All(step => this.Further(step.After, seat, depth) == 0)
+            return depth == 1
                 ? this.Cut(judged)
-                : this.Extreme(judged, seat, depth, alpha, beta, isBots);
+                : this.Extreme(judged, depth, alpha, beta, isBots);
         }
 
         /// <summary>The first of the steps, the most extreme; the look stopping short there, if play goes on.</summary>
@@ -531,7 +506,6 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         /// </summary>
         private double Extreme(
             ImmutableList<(GameState After, double Worth)> judged,
-            SeatId seat,
             int depth,
             double alpha,
             double beta,
@@ -543,7 +517,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
                 : double.PositiveInfinity;
             foreach ((GameState after, _) in judged.Take(this._width))
             {
-                double worth = this.Value(after, this.Further(after, seat, depth), alpha, beta);
+                double worth = this.Value(after, depth - 1, alpha, beta);
                 extreme = isBots
                     ? Math.Max(extreme, worth)
                     : Math.Min(extreme, worth);

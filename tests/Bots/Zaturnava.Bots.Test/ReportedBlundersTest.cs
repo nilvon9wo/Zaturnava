@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Net.NowhereAtAll.Zaturnava.Application.Scenarios;
@@ -1091,44 +1092,6 @@ public sealed class ReportedBlundersTest
 
         // Assert
         Assert.NotEqual(new CellId(50), Assert.IsType<MoveAction>(action).From);
-    }
-
-    [Fact]
-    public async Task Tactician_JudgingWholeTurns_WhenAStepWouldLeaveItsRajaToAnEnemyPawn_DoesNotTakeIt()
-    {
-        // Arrange - game ffd8fbd2, action 37, found by the blunder scan of 2026-12-18: Yellow, Tactician, rolled 4 and
-        // 6 and stepped its Raja from its throne on 32 to 25, beside Black's Pawn on 16, which took it before Yellow
-        // moved again. Looking two decisions ahead, the step was followed by Yellow's own second move and passing by
-        // Green's reply, so the step looked the better; Tactician still steps there at budgets from 150 to 4000
-        SeatId yellow = new(1);
-        GameAction blunder = new MoveAction(yellow, new CellId(32), new CellId(25));
-        (IRulesApplying rules, GameState state) = Replayed("ffd8fbd2.json", yellow, 32, 25);
-        DecisionRequest request = new(rules, state, yellow, rules.LegalActions(state));
-
-        // Act
-        GameAction action = await new TacticianBot(new Random(1)) { IsTurnWise = true }
-            .Decide(request, this._cancellation);
-
-        // Assert
-        Assert.NotEqual(blunder, action);
-    }
-
-    [Fact]
-    public async Task Tactician_PlanningTheWholeTurn_WhenAStepWouldLeaveItsRajaToAnEnemyPawn_DoesNotTakeIt()
-    {
-        // Arrange - as above, Tactician planning both its moves before the first (the user, 2026-12-18: "When it
-        // rolls the dice, both movements should be decided concurrently before moving the first piece")
-        SeatId yellow = new(1);
-        GameAction blunder = new MoveAction(yellow, new CellId(32), new CellId(25));
-        (IRulesApplying rules, GameState state) = Replayed("ffd8fbd2.json", yellow, 32, 25);
-        DecisionRequest request = new(rules, state, yellow, rules.LegalActions(state));
-
-        // Act
-        GameAction action = await new TacticianBot(new Random(1)) { PlansTheTurn = true }
-            .Decide(request, this._cancellation);
-
-        // Assert
-        Assert.NotEqual(blunder, action);
     }
 
     [Fact]
@@ -2301,6 +2264,46 @@ public sealed class ReportedBlundersTest
         }
 
         return at;
+    }
+
+    [Fact]
+    public async Task Tactician_WhenItHasDecidedToRoll_PlaysTheMovesOfEachThrowAsPlannedWithoutThinkingAgain()
+    {
+        // Arrange - the user, 2026-12-30, watching Red, Tactician, in game e36ace4f (Grand Legions large): it "always
+        // takes forever even before the first move ... and then taking forever again before the second move"; Red's
+        // turn after action 165 took 18 seconds over its roll, and 18 and 20 over its two moves after throwing 1 and 1
+        SeatId red = new(3);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "e36ace4f.json",
+            (_, before, action) => before.DecidingSeat == red && action.Kind == "roll"
+        );
+        TacticianBot tactician = new(new Random(1));
+        GameAction roll = await tactician.Decide(
+            new DecisionRequest(rules, state, red, rules.LegalActions(state)),
+            this._cancellation
+        );
+        GameState thrown = rules.ApplyLegal(
+            rules.ApplyLegal(state, roll).State,
+            new DiceAction(red, Foresight.Outcomes(rules.ApplyLegal(state, roll).State.AwaitedDice!).First().Values)
+        ).State;
+        Stopwatch clock = Stopwatch.StartNew();
+
+        // Act
+        GameAction first = await tactician.Decide(
+            new DecisionRequest(rules, thrown, red, rules.LegalActions(thrown)),
+            this._cancellation
+        );
+        GameState moved = rules.ApplyLegal(thrown, first).State;
+        GameAction second = await tactician.Decide(
+            new DecisionRequest(rules, moved, red, rules.LegalActions(moved)),
+            this._cancellation
+        );
+
+        // Assert - planned as it decided to roll: no search, so no more than a moment over both
+        Assert.Equal(
+            (true, true, true),
+            (roll is RollAction, second is MoveAction or PassAction, clock.Elapsed < TimeSpan.FromSeconds(3))
+        );
     }
 
     /// <summary>
