@@ -451,6 +451,34 @@ public sealed class RulesApplyingTest
         Assert.Equal(OneSizeRules.Attacks, moves);
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void AttacksFrom_WhenTheRulesetSaysNoOther_AreItsArmysAttacksFromTheCell(int cell, int expected)
+    {
+        // Arrange - the one attack is made from cell 0
+        OneSizeRules rules = new();
+
+        // Act
+        ImmutableList<Attack> attacks = AttacksFrom(rules, new CellId(cell));
+
+        // Assert
+        Assert.Equal(expected, attacks.Count);
+    }
+
+    [Fact]
+    public void TakenAt_WhenTheRulesetSaysNoOther_IsNothing()
+    {
+        // Arrange
+        OneSizeRules rules = new();
+
+        // Act
+        ImmutableList<CellId> taken = TakenAt(rules);
+
+        // Assert
+        Assert.Empty(taken);
+    }
+
     [Fact]
     public void ConvertingOf_WhenTheRulesetSaysNoOther_IsNone()
     {
@@ -632,6 +660,14 @@ public sealed class RulesApplyingTest
     private static ImmutableList<Attack> MovesOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>
         rules.MovesOf(OneSizeRules.State, Seat);
+
+    private static ImmutableList<CellId> TakenAt<TRules>(TRules rules)
+        where TRules : IRulesApplying =>
+        rules.TakenAt(OneSizeRules.State, new CellId(0), new CellId(1));
+
+    private static ImmutableList<Attack> AttacksFrom<TRules>(TRules rules, CellId cell)
+        where TRules : IRulesApplying =>
+        rules.AttacksFrom(OneSizeRules.State, Seat, cell);
 
     private static ImmutableList<Converting> ConvertingOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>

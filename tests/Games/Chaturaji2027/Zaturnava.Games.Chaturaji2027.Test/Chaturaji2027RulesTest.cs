@@ -2816,6 +2816,29 @@ public sealed class Chaturaji2027RulesTest
         Assert.Equal([new PieceId(1)], attacks.Select(attack => attack.Attacker.Id).Distinct());
     }
 
+    [Fact]
+    public void AttacksFrom_OnEveryCellForEverySeat_AreTheSeatsAttacksFromThere()
+    {
+        // Arrange - 2026-12-30: counted for one piece alone, as the bots weigh a single move, they must be what the
+        // whole army's are from that cell; for every seat, on every cell, a piece of its own there, another's or none
+        GameState state = this._rules.CreateInitialState();
+
+        // Act
+        ImmutableList<bool> alike =
+        [
+            .. state.Seats.SelectMany(seat => this._rules.Topology.Cells.Select(cell =>
+                this._rules.AttacksFrom(state, seat.Id, cell).SequenceEqual(
+                    this._rules.AttacksOf(state, seat.Id).Where(attack => attack.From == cell)
+                )
+            )),
+        ];
+
+        // Assert - and some cell attacks at all
+        Assert.Equal((true, true), (alike.TrueForAll(each => each), state.Seats.Any(seat =>
+            this._rules.Topology.Cells.Any(cell => !this._rules.AttacksFrom(state, seat.Id, cell).IsEmpty)
+        )));
+    }
+
     [Theory]
     [InlineData(true, "2")]
     [InlineData(false, "0,2")]

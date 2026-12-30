@@ -707,9 +707,22 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     public CellId? HomeOf([Required] GameState state, PieceId piece) => this._ransom.HomeOf(state, piece);
 
     public ImmutableList<Attack> AttacksOf([Required] GameState state, SeatId seat) =>
+        this.AttacksBy(state, seat, state.Position.Occupants.Where(occupant => occupant.Value.Owner == seat));
+
+    /// <summary>Counted for the piece on <paramref name="cell"/> alone, if <paramref name="seat"/>'s.</summary>
+    public ImmutableList<Attack> AttacksFrom([Required] GameState state, SeatId seat, CellId cell) =>
+        state.Position.PieceAt(cell) is { } piece && piece.Owner == seat
+            ? [.. this.AttacksBy(state, seat, [new(cell, piece)]).Where(attack => attack.From == cell)]
+            : [];
+
+    /// <summary>What <paramref name="pieces"/>, of <paramref name="seat"/>'s army, attack.</summary>
+    private ImmutableList<Attack> AttacksBy(
+        GameState state,
+        SeatId seat,
+        IEnumerable<KeyValuePair<CellId, Piece>> pieces
+    ) =>
     [
-        .. state.Position.Occupants
-            .Where(occupant => occupant.Value.Owner == seat)
+        .. pieces
             .SelectMany(occupant => this._moves.AttacksFrom(
                     state.Position,
                     occupant.Key,
@@ -968,6 +981,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableList<SpecialMove> specials = this.SpecialsOf(state, cell, mover);
         return specials.IsEmpty ? distant : distant with { Specials = specials };
     }
+
+    /// <summary>
+    /// <see cref="EffectsAt"/>'s pieces taken, counted without the piece's moves by special powers, which it gives
+    /// apart (<see cref="MoveEffects.Specials"/>) and which no taking counts.
+    /// </summary>
+    public ImmutableList<CellId> TakenAt([Required] GameState state, CellId cell, CellId target) =>
+        state.Position.PieceAt(cell) is { } mover && this.HasDistantEffects(state)
+            ? this.DistantEffectsOf(state, cell, mover, [target]).Taken
+            : [];
 
     /// <summary>
     /// The piece's moves by a special power, made by its own army as the board stands, the dice aside: castling, with
