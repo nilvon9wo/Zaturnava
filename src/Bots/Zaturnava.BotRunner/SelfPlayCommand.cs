@@ -83,7 +83,14 @@ internal static class SelfPlayCommand
                 return Misused;
             }
 
-            await Weigh(rules, options, candidate, output, cancellationToken);
+            await Weigh(
+                rules,
+                options,
+                candidate,
+                output,
+                new StampedWriter(standardError, TimeProvider.System),
+                cancellationToken
+            );
             return Succeeded;
         }
 
@@ -142,17 +149,20 @@ internal static class SelfPlayCommand
 
     /// <summary>
     /// Plays Sage by <paramref name="candidate"/> against Sage by the weights shipped for the ruleset, and writes how
-    /// many games each won, as JSON (<c>{"won": 230, "lost": 170}</c>, the candidate's).
+    /// many games each won, as JSON (<c>{"won": 230, "lost": 170}</c>, the candidate's), telling how far it has got on
+    /// <paramref name="progress"/> as it goes (the user, 2026-12-30, five hours with no word from it: "It looks like
+    /// the background job may have been stuck").
     /// </summary>
     private static async Task Weigh(
         IRulesApplying rules,
         SelfPlayOptions options,
         SageWeights candidate,
         TextWriter output,
+        TextWriter progress,
         CancellationToken cancellationToken
     )
     {
-        SageMatch match = new(rules, new RandomDice(Random.Shared), options.Games, options.MaximumSteps);
+        SageMatch match = new(rules, new RandomDice(Random.Shared), options.Games, options.MaximumSteps, progress);
         SageWeights shipped = SageWeights.Learned
             .GetValueOrDefault(rules.Id, SageWeights.Default)
             .WeighingMeasuresOf(rules);
