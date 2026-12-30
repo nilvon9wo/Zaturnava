@@ -286,7 +286,7 @@ public sealed class SelfPlayCommandTest
             (
                 exitCode,
                 tuned is not null,
-                this._errors.ToString().StartsWith("round 1, score.own ", StringComparison.Ordinal)
+                Unstamped(this._errors.ToString()).StartsWith("round 1, score.own ", StringComparison.Ordinal)
             )
         );
     }
@@ -324,8 +324,8 @@ public sealed class SelfPlayCommandTest
             (
                 exitCode,
                 tuned?.Leaders,
-                said[0].StartsWith(first, StringComparison.Ordinal),
-                said[^1].StartsWith(last, StringComparison.Ordinal)
+                Unstamped(said[0]).StartsWith(first, StringComparison.Ordinal),
+                Unstamped(said[^1]).StartsWith(last, StringComparison.Ordinal)
             )
         );
     }
@@ -593,4 +593,7 @@ public sealed class SelfPlayCommandTest
             ValueNetwork.Untrained(inputs, 3, new Random(7)).ToData("chaturaji-2027"),
             JsonSerializerOptions.Web
         );
+
+    /// <summary>A line of tuning's progress without the time of day before it, "22:51:07 " (StampedWriter).</summary>
+    private static string Unstamped(string line) => line[9..];
 }
