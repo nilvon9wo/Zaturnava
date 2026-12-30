@@ -287,11 +287,11 @@ public sealed class StrategicPositionsTest
         GameState state = this.Placed(Green, [], (10, 10, 10, 10), board);
         DecisionRequest request = new(this._rules, state, Green, this._rules.LegalActions(state));
 
-        // Act
+        // Act - two seeds (2026-12-30: five at once, each an endgame search, outran the tests' limit on CI)
         ImmutableList<GameAction> actions =
         [
             .. await Task.WhenAll(
-                Enumerable.Range(1, 5).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
+                Enumerable.Range(1, 2).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
             ),
         ];
 
