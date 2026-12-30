@@ -12,7 +12,8 @@ Each round:
    user, 2026-12-29: training "hoarding all the background resources"; "save-and-yield after every step");
    the round goes on to be weighed once its last step is played;
 2. weighs: Sage by the tuned weights plays Sage by the shipped ones, --weigh-games games a side (the BotRunner's
-   --weigh), written to weighed-N.json;
+   --weigh), --weigh-batch games a side a run (default 10), each batch's result a line of weighed-N.jsonl as it
+   ends, resume.json then saying it goes on weighing, so that the background run plays other work between batches;
 3. tells how they did, as a line of rounds.jsonl;
 4. with --ship, weights that win clearly (more than they lose by twice the square root of the games won or lost, as
    Training keeps a nudge) are shipped into src/Bots/Zaturnava.Bots/Weights/RULESET.json, for the next build and
@@ -79,6 +80,22 @@ def resumed(folder):
         return json.load(kept)
 
 
+def keep_resume(folder, left):
+    """What the next run goes on from, kept in the folder: a step of the tuning, or the weighing."""
+    with open(os.path.join(folder, RESUME), "w", encoding="utf-8", newline="\n") as kept:
+        json.dump(left, kept)
+
+
+def weighed_so_far(batches):
+    """The games the tuned weights won, lost and played in the batches weighed so far."""
+    if not os.path.exists(batches):
+        return 0, 0, 0
+    with open(batches, encoding="utf-8") as lines:
+        kept = [json.loads(line) for line in lines if line.strip()]
+    return (sum(each["won"] for each in kept), sum(each["lost"] for each in kept),
+            sum(each["games"] for each in kept))
+
+
 def is_clear(won, lost):
     """Whether so many games won and lost are a clear win."""
     return won - lost > SPREADS * math.sqrt(won + lost)
@@ -102,6 +119,8 @@ def main():
     parser.add_argument("--folder")
     parser.add_argument("--ship", action="store_true", help="ship tuned weights that win clearly")
     parser.add_argument("--steps", type=int, default=1, help="weights nudged this run; the next goes on from there")
+    parser.add_argument("--weigh-batch", type=int, default=10,
+                        help="games a side weighed this run, kept as they end; the next goes on from there")
     options = parser.parse_args()
     folder = options.folder or os.path.join("artifacts", "background", "sage", options.ruleset)
     os.makedirs(folder, exist_ok=True)
@@ -110,9 +129,10 @@ def main():
     tuned = os.path.join(folder, f"tuned-{number}.json")
     tuning = ["--train", str(options.rounds), "--games", str(options.games), "--steps", str(options.steps)]
     left = resumed(folder)
-    if not left and os.path.exists(tuned):
-        # tuned before a run stopped as it weighed (2026-12-30): weighed again, never tuned over
-        print(f"round {number}: Sage's weights tuned before; weighed again", flush=True)
+    # tuned before, by a run stopped as it weighed, or weighing in batches: weighed on, never tuned over (2026-12-30)
+    is_tuned = os.path.exists(tuned) and (not left or "weighing" in left)
+    if is_tuned:
+        print(f"round {number}: Sage's weights tuned before; weighed on", flush=True)
     elif left:
         print(f"round {number}: Sage's weights tuned on, from step {left['step']}", flush=True)
         # the weights so far moved aside first, as the tuning writes over them
@@ -122,21 +142,35 @@ def main():
     else:
         passes = f"{options.rounds} passes, {options.games} games a nudge"
         print(f"round {number}: Sage's weights tuned ({passes})", flush=True)
-    is_tuned = not left and os.path.exists(tuned)
     next_step = None if is_tuned else written(runner, tuning, tuned)
     if next_step is not None:
-        with open(os.path.join(folder, RESUME), "w", encoding="utf-8", newline="\n") as kept:
-            json.dump({"from": tuned, "step": next_step}, kept)
+        keep_resume(folder, {"from": tuned, "step": next_step})
         print(f"round {number}: paused; goes on from step {next_step} next time", flush=True)
         return 0
+    # weighed a batch a run, each batch kept as a line once it ends, the run then ended for other work (the user,
+    # 2026-12-30: five hours of weighing with nothing saved; "its increments are saved and it shares background
+    # resources with the rest of the queue")
+    batches = os.path.join(folder, f"weighed-{number}.jsonl")
+    won, lost, played = weighed_so_far(batches)
+    total = 2 * options.weigh_games
+    if played < total:
+        batch = min(options.weigh_batch, (total - played) // 2)
+        print(f"round {number}: the tuned weights play the shipped ones, {batch} games a side "
+              f"({played} of {total} played)", flush=True)
+        weighing = os.path.join(folder, f"weighing-{number}.json")
+        written(runner, ["--weigh", tuned, "--games", str(batch)], weighing)
+        with open(weighing, encoding="utf-8") as result:
+            outcome = json.load(result)
+        with open(batches, "a", encoding="utf-8", newline="\n") as log:
+            log.write(json.dumps({"won": outcome["won"], "lost": outcome["lost"], "games": 2 * batch}) + "\n")
+        won, lost, played = won + outcome["won"], lost + outcome["lost"], played + 2 * batch
+        if played < total:
+            keep_resume(folder, {"weighing": number})
+            print(f"round {number}: weighed {played} of {total} so far, won {won}, lost {lost}; goes on next time",
+                  flush=True)
+            return 0
     if left:
         os.remove(os.path.join(folder, RESUME))
-    print(f"round {number}: the tuned weights play the shipped ones, {options.weigh_games} games a side", flush=True)
-    weighed = os.path.join(folder, f"weighed-{number}.json")
-    written(runner, ["--weigh", tuned, "--games", str(options.weigh_games)], weighed)
-    with open(weighed, encoding="utf-8") as result:
-        outcome = json.load(result)
-    won, lost = outcome["won"], outcome["lost"]
     clear = is_clear(won, lost)
     shipped = clear and options.ship
     if shipped:
