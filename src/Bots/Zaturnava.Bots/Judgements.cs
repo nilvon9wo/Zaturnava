@@ -15,8 +15,12 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// </summary>
 internal sealed class Judgements(int most)
 {
-    /// <summary>How many judgements a bot remembers (Proposed: a few decisions' worth at Tactician's budget).</summary>
-    public const int Most = 20000;
+    /// <summary>
+    /// How many judgements a bot remembers: a decision's worth at Tactician's budget (2026-12-30: 20,000, five
+    /// decisions' worth, of positions on boards of up to 144 squares, kept by the server's one Tactician for every
+    /// game, where a free site has 256 MB).
+    /// </summary>
+    public const int Most = 4000;
 
     private readonly int _most = most;
     private readonly ConcurrentDictionary<Judged, double> _remembered = new(new JudgedComparer());

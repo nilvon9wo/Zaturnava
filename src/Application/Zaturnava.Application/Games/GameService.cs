@@ -1810,7 +1810,7 @@ public sealed class GameService(
         ];
         TimeSpan limit = ScenarioStart.BotTimeOf(record.Actions);
         return seat => record.Controllers[seat.Value].DeciderFrom(this._bots) is { } bot
-            ? new TimeBound(new AmongPeople(new FillingArmies(bot), people), limit)
+            ? new TimeBound(new AmongPeople(new FillingArmies(bot), people), limit, this._gate)
             : null;
     }
 
