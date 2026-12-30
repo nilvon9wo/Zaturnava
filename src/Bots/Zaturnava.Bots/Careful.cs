@@ -316,7 +316,7 @@ internal static class Careful
                 .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat) && !after.Retired.Contains(seat.Id))
                 .Sum(seat => request.Rules.MovesOf(after, seat.Id)
                     .Where(move => beside.Contains(move.Target) || beside.Contains(move.From))
-                    .Select(move => request.Rules.EffectsAt(after, move.From, [move.Target]).Taken
+                    .Select(move => request.Rules.TakenAt(after, move.From, move.Target)
                         .Where(cell => !attacks[cell].Any()) // what the team takes is its enemies'
                         .Sum(cell => request.Rules.KeepingWorthOf(after.Position.PieceAt(cell)!.Kind))
                     )
@@ -352,7 +352,7 @@ internal static class Careful
             .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat) && !after.Retired.Contains(seat.Id))
             .Sum(seat => request.Rules.MovesOf(after, seat.Id)
                 .Where(move => beside.Contains(move.Target) || beside.Contains(move.From))
-                .Select(move => request.Rules.EffectsAt(after, move.From, [move.Target]).Taken
+                .Select(move => request.Rules.TakenAt(after, move.From, move.Target)
                     .Where(cell => ours.Contains(cell) && !threats[cell].Any())
                     .Sum(cell => request.Rules.KeepingWorthOf(after.Position.PieceAt(cell)!.Kind))
                 )
@@ -715,8 +715,7 @@ internal static class Careful
     {
         GameState stepped = after with { Position = after.Position.Relocate(from, to) };
         int worth = request.Rules.KeepingWorthOf(piece.Kind);
-        return request.Rules.AttacksOf(stepped, piece.Owner)
-            .Where(attack => attack.From == to)
+        return request.Rules.AttacksFrom(stepped, piece.Owner, to)
             .Select(attack => stepped.Position.PieceAt(attack.Target) is { } target
                 && stepped.Teams.AreAllied(target.Owner, request.Seat)
                 && IsTakeable(request.Rules.KeepingWorthOf(target.Kind) > worth, guards[attack.Target], attack.Target)
@@ -1275,8 +1274,8 @@ internal static class Careful
         int taker = request.Rules.KeepingWorthOf(move.Attacker.Kind);
         double pace = Math.Min(1, request.Rules.MovesPerTurn(move.Attacker.Kind));
         GameState moved = after with { Position = after.Position.Relocate(move.From, move.Target) };
-        return request.Rules.AttacksOf(moved, move.Attacker.Owner)
-            .Where(attack => attack.From == move.Target && !threats.Contains(attack.Target))
+        return request.Rules.AttacksFrom(moved, move.Attacker.Owner, move.Target)
+            .Where(attack => !threats.Contains(attack.Target))
             .Select(attack => after.Position.PieceAt(attack.Target) is { } target
                 && after.Teams.AreAllied(target.Owner, request.Seat)
                 && !flees(target.Owner)
@@ -1596,7 +1595,7 @@ internal static class Careful
         double pace = Math.Min(1, request.Rules.MovesPerTurn(move.Attacker.Kind));
         GameState moved = after with { Position = after.Position.Relocate(move.From, move.Target) };
         ImmutableList<Attack> reach =
-            [.. request.Rules.AttacksOf(moved, move.Attacker.Owner).Where(attack => attack.From == move.Target)];
+            request.Rules.AttacksFrom(moved, move.Attacker.Owner, move.Target);
         ImmutableList<Attack> made =
         [
             .. reach.Where(attack => prized.Contains(attack.Target)
@@ -1637,8 +1636,8 @@ internal static class Careful
         GameState moved = after with { Position = after.Position.Relocate(move.From, move.Target) };
         ImmutableList<int> gains =
         [
-            .. request.Rules.AttacksOf(moved, move.Attacker.Owner)
-                .Where(attack => attack.From == move.Target && !threats.Contains(attack.Target))
+            .. request.Rules.AttacksFrom(moved, move.Attacker.Owner, move.Target)
+                .Where(attack => !threats.Contains(attack.Target))
                 .Select(attack => (Cell: attack.Target, Piece: after.Position.PieceAt(attack.Target)))
                 .Where(target => target.Piece is not null && after.Teams.AreAllied(target.Piece.Owner, request.Seat))
                 .Select(target => request.Rules.KeepingWorthOf(target.Piece!.Kind) - (guards.Contains(target.Cell)
@@ -1993,8 +1992,8 @@ internal static class Careful
             };
             ImmutableList<Attack> next =
             [
-                .. request.Rules.AttacksOf(landed, seat).Where(then => then.From == landing
-                    && landed.Position.PieceAt(then.Target) is { } taken
+                .. request.Rules.AttacksFrom(landed, seat, landing).Where(then =>
+                    landed.Position.PieceAt(then.Target) is { } taken
                     && !landed.Teams.AreAllied(taken.Owner, seat)
                 ),
             ];

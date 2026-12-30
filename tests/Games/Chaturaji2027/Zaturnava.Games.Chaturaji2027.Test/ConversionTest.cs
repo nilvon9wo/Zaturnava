@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
@@ -238,6 +239,46 @@ public sealed class ConversionTest
 
         // Assert
         Assert.Same(MoveEffects.None, effects);
+    }
+
+    [Fact]
+    public void TakenAt_WhenAMoveOfThePieceWouldHoldAPieceInCustody_IsThePieceItWouldTake()
+    {
+        // Arrange - the same board: Black's Elephant, a custodian, on h3, could slide to d3, holding Yellow's Horse on
+        // d2 between it and Black's Raja (2026-12-30: counted for the bots without the moves by special powers)
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with { Custodians = [Chaturaji2027Pieces.Elephant] }
+        );
+        GameState state = BlackToMove(ElephantDie, (Cell(3, 1), Horse(10, Yellow)), (Cell(7, 2), Elephant(12, Black)));
+
+        // Act
+        ImmutableList<CellId> taken = rules.TakenAt(state, Cell(7, 2), Cell(3, 2));
+
+        // Assert - as the hints have it
+        Assert.Equal(
+            (Cells(Cell(3, 1)), Cells([.. rules.EffectsAt(state, Cell(7, 2), [Cell(3, 2)]).Taken])),
+            (Cells([.. taken]), Cells([.. taken]))
+        );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TakenAt_WhenNoPieceOnTheBoardTakesOrConvertsFromAfarOrTheCellIsEmpty_IsNothing(bool isConverting)
+    {
+        // Arrange - the Rajas alone, converters or not; a converter's rules asked of an empty cell, d4
+        Chaturaji2027Rules rules = isConverting ? this._rules : new Chaturaji2027Rules();
+        GameState state = BlackToMove();
+        CellId cell = isConverting ? Cell(3, 3) : From;
+
+        // Act
+        ImmutableList<CellId> taken = rules.TakenAt(state, cell, To);
+
+        // Assert
+        Assert.Empty(taken);
     }
 
     [Fact]

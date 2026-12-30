@@ -237,8 +237,7 @@ internal static class Endgame
         CellId from,
         CellId to
     ) =>
-        request.Rules.AttacksOf(state with { Position = state.Position.Relocate(from, to) }, army)
-            .Where(attack => attack.From == to)
+        request.Rules.AttacksFrom(state with { Position = state.Position.Relocate(from, to) }, army, to)
             .Select(attack => attack.Target);
 
     /// <summary>

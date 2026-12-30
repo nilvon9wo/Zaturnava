@@ -306,6 +306,15 @@ public interface IRulesApplying
     ImmutableList<Attack> AttacksOf([Required] GameState state, SeatId seat);
 
     /// <summary>
+    /// Those of <see cref="AttacksOf"/> made from <paramref name="cell"/>: what the piece of <paramref name="seat"/>'s
+    /// army standing there attacks, for one weighing what a single move makes; a ruleset may count them without
+    /// counting the whole army's (2026-12-30: on a large board, the bots' judging of a position spent most of its 50
+    /// milliseconds counting every army's attacks to keep those of one piece).
+    /// </summary>
+    ImmutableList<Attack> AttacksFrom([Required] GameState state, SeatId seat, CellId cell) =>
+        [.. this.AttacksOf(state, seat).Where(attack => attack.From == cell)];
+
+    /// <summary>
     /// The conversions the pieces of <paramref name="army"/> could make as the board stands, the dice and whose turn
     /// it is aside, each with the enemy pieces it would convert: for one weighing what a move leaves open to
     /// conversion, which costs more than a capture (the user, 2026-12-24: "they should fear this more than capture
@@ -470,6 +479,15 @@ public interface IRulesApplying
     /// </summary>
     MoveEffects EffectsAt([Required] GameState state, CellId cell, [Required] IEnumerable<CellId> targets) =>
         MoveEffects.None;
+
+    /// <summary>
+    /// What the move of the piece on <paramref name="cell"/> to <paramref name="target"/> would take beyond the square
+    /// it goes to: <see cref="EffectsAt"/>'s pieces taken, for one weighing many moves, which a ruleset may count
+    /// without the rest (2026-12-30: the bots' weighing of custody spent most of its time on moves by special powers
+    /// it never looked at).
+    /// </summary>
+    ImmutableList<CellId> TakenAt([Required] GameState state, CellId cell, CellId target) =>
+        this.EffectsAt(state, cell, [target]).Taken;
 
     /// <summary>
     /// Whether a piece on the board could take beyond where it moves (in custody, by jumping), so that
