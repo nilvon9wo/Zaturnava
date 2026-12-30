@@ -13,6 +13,22 @@
     <UserSecretsId>zaturnava-server</UserSecretsId>
   </PropertyGroup>
 
+  <!--
+    Within a free site's 256 MB (MonsterASP, 2026-12-30: the site disabled, having reached 3.4 GB). The server
+    collector a web host gets by default keeps a heap for each processor and collects late, for throughput; the
+    workstation collector keeps one, and collects as it goes. The heap is held under 200 MB: near it, the collector
+    works harder rather than grow, and past it a request fails rather than the site.
+  -->
+  <PropertyGroup>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="209715200" />
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The API described as OpenAPI, at openapi/v1.json -->
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />

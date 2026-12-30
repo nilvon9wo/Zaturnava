@@ -14,6 +14,7 @@ public sealed class GameGate
 {
     private readonly Lock _lock = new();
     private readonly Dictionary<GameId, Passage> _last = [];
+    private Task _thought = Task.CompletedTask;
 
     /// <summary>The last replay of each game this host has read or saved, kept as long as the gate is.</summary>
     public ReplayedGames Replayed { get; } = new();
@@ -34,6 +35,26 @@ public sealed class GameGate
 
         await before;
         return passage;
+    }
+
+    /// <summary>
+    /// Waits for every bot already thinking on this host, in any game, to be done; the host is then this bot's to
+    /// think on, until it disposes of what this returns. So one bot thinks at a time, however many games are played:
+    /// a search takes a processor and its memory while it lasts (MonsterASP, 2026-12-30: the site disabled for a core
+    /// at full load around the clock, and 3.4 GB at the peak, where a free site has 256 MB).
+    /// </summary>
+    public async Task<IDisposable> Think()
+    {
+        Thought thought = new();
+        Task before;
+        lock (this._lock)
+        {
+            before = this._thought;
+            this._thought = thought.Done;
+        }
+
+        await before;
+        return thought;
     }
 
     /// <summary>How many games requests are changing, or waiting to: none are kept once all are done.</summary>
@@ -57,6 +78,16 @@ public sealed class GameGate
                 _ = this._last.Remove(game);
             }
         }
+    }
+
+    /// <summary>One bot's turn to think: done once disposed of.</summary>
+    private sealed class Thought : IDisposable
+    {
+        private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Done => this._done.Task;
+
+        public void Dispose() => _ = this._done.TrySetResult();
     }
 
     /// <summary>One request's turn at a game: done once disposed of.</summary>

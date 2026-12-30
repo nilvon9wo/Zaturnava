@@ -7,8 +7,9 @@ namespace Net.NowhereAtAll.Zaturnava.Server.Composition;
 
 /// <summary>
 /// How much one address may ask of the server, so that no one client can wear it out for everyone: at most
-/// <c>Limits:RequestsPerMinute</c> requests a minute (600 unless configured), and, of those, at most
-/// <c>Limits:GamesPerHour</c> new games an hour (60 unless configured). The hosted MCP server's calls to this
+/// <c>Limits:RequestsPerMinute</c> requests a minute (180 unless configured), and, of those, at most
+/// <c>Limits:GamesPerHour</c> new games an hour (20 unless configured; 2026-12-30, from 600 and 60, MonsterASP having
+/// disabled the site for its load: a page polling a game asks well under 180). The hosted MCP server's calls to this
 /// server count as its caller's (<see cref="SelfPass"/>). A request over either limit is refused with
 /// <see cref="Refusal.TooBusy"/> (429).
 /// </summary>
@@ -20,8 +21,8 @@ internal static class RequestLimits
     /// <summary>The policy of the route that creates a game.</summary>
     public const string NewGames = "new-games";
 
-    public const int DefaultPerMinute = 600;
-    public const int DefaultGamesPerHour = 60;
+    public const int DefaultPerMinute = 180;
+    public const int DefaultGamesPerHour = 20;
 
     public static IServiceCollection AddRequestLimits(this IServiceCollection services, IConfiguration configuration)
     {

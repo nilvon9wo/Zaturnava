@@ -20,7 +20,8 @@ public sealed class TimeBoundTest
         Thinking bot = new(TimeSpan.Zero);
 
         // Act
-        GameAction action = await new TimeBound(bot, TimeSpan.FromSeconds(7)).Decide(request, this._cancellation);
+        GameAction action =
+            await new TimeBound(bot, TimeSpan.FromSeconds(7), new GameGate()).Decide(request, this._cancellation);
 
         // Assert - and the time given it is the decision's own, not left set after
         Assert.Equal((request.LegalActions[^1], TimeSpan.FromSeconds(7)), (action, bot.Given));
@@ -41,7 +42,10 @@ public sealed class TimeBoundTest
 
         // Act
         GameAction action =
-            await new TimeBound(bot, TimeSpan.FromMilliseconds(100)).Decide(request, this._cancellation);
+            await new TimeBound(bot, TimeSpan.FromMilliseconds(100), new GameGate()).Decide(
+                request,
+                this._cancellation
+            );
 
         // Assert - a pass, if it may, else the first action it may take; and the bot asked to stop
         Assert.Equal(mayPass ? passing : proposing, action);
@@ -56,11 +60,39 @@ public sealed class TimeBoundTest
         Thinking bot = new(TimeSpan.Zero);
 
         // Act
-        GameAction? taken = await new TimeBound(bot, TimeSpan.FromSeconds(3)).Seize(request, this._cancellation);
+        GameAction? taken =
+            await new TimeBound(bot, TimeSpan.FromSeconds(3), new GameGate()).Seize(request, this._cancellation);
 
         // Assert
         Assert.Null(taken);
         Assert.Equal(TimeSpan.FromSeconds(3), bot.Given);
+    }
+
+    [Fact]
+    public async Task Decide_WhenAnotherBotOnTheHostIsThinking_WaitsForItToBeDone()
+    {
+        // Arrange - MonsterASP, 2026-12-30: bots thinking in many games at once overloaded the shared server. A bot
+        // thinking a third of a second, and a second bot asked meanwhile, in another game, on the same host
+        DecisionRequest request = Asked();
+        GameGate gate = new();
+        Thinking first = new(TimeSpan.FromMilliseconds(300));
+        Thinking second = new(TimeSpan.Zero);
+        Task<GameAction> thinking = new TimeBound(first, TimeSpan.FromSeconds(7), gate).Decide(
+            request,
+            this._cancellation
+        );
+
+        // Act
+        Task<GameAction> waiting = new TimeBound(second, TimeSpan.FromSeconds(7), gate).Decide(
+            request,
+            this._cancellation
+        );
+        await Task.Delay(TimeSpan.FromMilliseconds(100), this._cancellation);
+        bool hadBegun = second.Given is not null;
+        _ = await Task.WhenAll(thinking, waiting);
+
+        // Assert - the second began only once the first was done
+        Assert.Equal((false, (TimeSpan?)TimeSpan.FromSeconds(7)), (hadBegun, second.Given));
     }
 
     private static DecisionRequest Asked()
