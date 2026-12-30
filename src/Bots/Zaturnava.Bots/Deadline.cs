@@ -19,10 +19,11 @@ internal sealed class Deadline(TimeSpan limit)
     public static TimeSpan Limit { get; internal set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// The tests' limit, which no search within its budget should reach: three minutes a decision (half a minute for
-    /// Sage's endgame search, a sixth of it).
+    /// The tests' limit, which no search within its budget should reach, on however slow a machine: ten minutes a
+    /// decision, 100 seconds for Sage's endgame search, a sixth of it (2026-12-30: at three minutes, CI's slower
+    /// runners reached the endgame's half a minute).
     /// </summary>
-    public static readonly TimeSpan Ceiling = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan Ceiling = TimeSpan.FromMinutes(10);
 
     /// <summary>
     /// Whether a search that reaches a limit of a second or more fails, rather than plays what it found so far: so the
