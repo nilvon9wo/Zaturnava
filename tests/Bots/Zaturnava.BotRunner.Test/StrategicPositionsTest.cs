@@ -287,11 +287,11 @@ public sealed class StrategicPositionsTest
         GameState state = this.Placed(Green, [], (10, 10, 10, 10), board);
         DecisionRequest request = new(this._rules, state, Green, this._rules.LegalActions(state));
 
-        // Act
+        // Act - two seeds (2026-12-30: five at once, each an endgame search, outran the tests' limit on CI)
         ImmutableList<GameAction> actions =
         [
             .. await Task.WhenAll(
-                Enumerable.Range(1, 5).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
+                Enumerable.Range(1, 2).Select(seed => Strong(bot, seed).Decide(request, this._cancellation))
             ),
         ];
 
@@ -634,7 +634,8 @@ public sealed class StrategicPositionsTest
             AthenaBot.BotId => new AthenaBot(new Random(seed)),
             PythiaBot.BotId => new PythiaBot(new Random(seed)),
             EscapeWaryPythiaId => new PythiaBot(new Random(seed)) { Escapes = true },
-            _ => new SageBot(new Random(seed)),
+            // a smaller endgame search (2026-12-30: at its full budget, a decision outran the tests' limit on CI)
+            _ => new SageBot(new Random(seed)) { EndgameBudget = 4_000 },
         };
 
     /// <summary>Green to decide, once the game has gone as <paramref name="actions"/> say.</summary>

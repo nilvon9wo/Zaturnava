@@ -56,6 +56,12 @@ public static class ScenarioStart
     /// </summary>
     public static readonly TimeSpan DefaultBotTime = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// The most a bot has for each decision, whatever a game says: a minute (the user, 2026-12-30: "some reasonable
+    /// maximum, maybe 1 minutes, so nobody sets that to something crazy like 3 days").
+    /// </summary>
+    public static readonly TimeSpan MostBotTime = TimeSpan.FromMinutes(1);
+
     /// <summary>The argument of a game's first action saying how many of each army's rows are its start rows.</summary>
     private const string StartRowsArgument = "start-rows";
 
@@ -185,12 +191,15 @@ public static class ScenarioStart
 
     /// <summary>
     /// How long a bot, the server's or an AI over the API, has for each decision in the game the first of
-    /// <paramref name="actions"/> began: as its creator set it, or <see cref="DefaultBotTime"/>.
+    /// <paramref name="actions"/> began: as its creator set it, or <see cref="DefaultBotTime"/>; never more than
+    /// <see cref="MostBotTime"/>, however long a game created before that limit was given.
     /// </summary>
     public static TimeSpan BotTimeOf([Required] ImmutableList<ActionDescriptor> actions) =>
         actions.FirstOrDefault() is { Kind: DealKind or SetupKind } first
         && first.Arguments.TryGetValue(BotTimeArgument, out string? seconds)
-            ? TimeSpan.FromSeconds(int.Parse(seconds, CultureInfo.InvariantCulture))
+            ? TimeSpan.FromSeconds(
+                Math.Min(int.Parse(seconds, CultureInfo.InvariantCulture), MostBotTime.TotalSeconds)
+            )
             : DefaultBotTime;
 
     /// <summary>Whether the first of <paramref name="actions"/> began a game a leaderless team loses.</summary>

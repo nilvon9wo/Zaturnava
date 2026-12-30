@@ -167,7 +167,7 @@ and no route that runs code. The server runs only the rulesets and bots it was b
 - Create a game only to play it, and fill its seats: a game with an open seat waits for someone to take it.
 - Poll gently: once a second is plenty for a game, every few seconds for the talk.
 - Answer in time. A seat claimed as an AI has 30 seconds a decision, unless the game's creator set another
-  `botSeconds` (shown in the game's view). Once that time is up, the next look at the game passes your turn. The
+  `botSeconds`, from 1 to 60 (shown in the game's view). Once that time is up, the next look at the game passes your turn. The
   server's own bots have the same limit.
 - The live server is a hobby's, on a free host: it may restart, be redeployed, or be down a while, and nothing
   about it is promised. To train, or to play thousands of games, use

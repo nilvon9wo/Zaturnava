@@ -142,7 +142,7 @@ public sealed record CreateGameRequest([Required] string RulesetId, [Required] I
 
     /// <summary>
     /// Not from a scenario: how many seconds each bot, the server's or an AI over the API, has for each decision, from
-    /// <see cref="LeastBotSeconds"/> to <see cref="MostIdleSeconds"/> (<see cref="GameViewDto.BotSeconds"/>). Null, for
+    /// <see cref="LeastBotSeconds"/> to <see cref="MostBotSeconds"/> (<see cref="GameViewDto.BotSeconds"/>). Null, for
     /// <see cref="DefaultBotSeconds"/>. A server bot out of time passes, if it may; an AI's turn passes.
     /// </summary>
     public int? BotSeconds { get; init; }
@@ -152,6 +152,12 @@ public sealed record CreateGameRequest([Required] string RulesetId, [Required] I
 
     /// <summary>The fewest seconds a bot may be given for each decision (<see cref="BotSeconds"/>).</summary>
     public const int LeastBotSeconds = 1;
+
+    /// <summary>
+    /// The most seconds a bot may be given for each decision (<see cref="BotSeconds"/>): a minute (the user,
+    /// 2026-12-30: "some reasonable maximum, maybe 1 minutes, so nobody sets that to something crazy like 3 days").
+    /// </summary>
+    public const int MostBotSeconds = 60;
 
     /// <summary>
     /// For a game whose armies have start rows (<see cref="RulesetDto.StartRows"/>), not from a scenario: how many of

@@ -47,15 +47,29 @@ public sealed class DeadlineTest
     }
 
     [Fact]
-    public void Limit_WhenTheTestsRun_IsNeverReached()
+    public void Limit_WhenTheTestsRun_IsTheirCeilingAndStrict()
     {
-        // Arrange - the tests' fixture (Untimed), so that every search ends by its budget alone
+        // Arrange - the tests' fixture (Untimed), so that every search ends by its budget alone, and none runs on
 
         // Act
-        TimeSpan limit = Deadline.Limit;
+        (TimeSpan Limit, bool IsStrict) set = (Deadline.Limit, Deadline.IsStrict);
 
         // Assert
-        Assert.Equal(Deadline.Never, limit);
+        Assert.Equal((Deadline.Ceiling, true), set);
+    }
+
+    [Fact]
+    public async Task IsPast_WhenAStrictLimitOfASecondOrMoreRunsOut_Fails()
+    {
+        // Arrange - a search given a second, in the tests
+        Deadline deadline = new(TimeSpan.FromSeconds(1));
+        await Task.Delay(TimeSpan.FromSeconds(1.2), TestContext.Current.CancellationToken);
+
+        // Act
+        TimeoutException? failed = Record.Exception(() => deadline.IsPast) as TimeoutException;
+
+        // Assert
+        Assert.NotNull(failed);
     }
 
     [Theory]

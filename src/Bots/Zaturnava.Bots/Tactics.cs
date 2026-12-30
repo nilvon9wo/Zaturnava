@@ -162,10 +162,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         ImmutableList<(GameAction Action, GameState After, double Worth)> alone
     )
     {
-        ImmutableList<(GameAction Action, GameState After, double Worth)> rolled =
-            [.. alone.Where(each => search.IsRoll(each.After))];
-        ImmutableList<ImmutableList<(double Chance, double Worth)>> outcomes =
-            [.. rolled.Select(each => search.RolledTurnEnds(each.After))];
+        // the sure moves planned first, the bird in hand, so that a budget spent leaves the dice's falls judged as they
+        // stand, never the moves to be had for certain (2026-12-30: the falls planned first, Tactician rolled rather
+        // than take its Man to the back row)
         ImmutableList<(GameAction Action, GameState After, double Worth)> sure =
         [
             .. alone
@@ -173,6 +172,10 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
                 .OrderByDescending(each => each.Worth)
                 .Select(each => (each.Action, each.After, search.TurnEnd(each.After))),
         ];
+        ImmutableList<(GameAction Action, GameState After, double Worth)> rolled =
+            [.. alone.Where(each => search.IsRoll(each.After))];
+        ImmutableList<ImmutableList<(double Chance, double Worth)>> outcomes =
+            [.. rolled.Select(each => search.RolledTurnEnds(each.After))];
         double surest = sure.Select(each => each.Worth).DefaultIfEmpty(double.NegativeInfinity).Max();
         return
         [
@@ -223,6 +226,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         private readonly int _width = width;
         private readonly Deadline _deadline = deadline;
         private int _spent;
+        private int _planned;
         private int _forced;
 
         public Judgements? Remembered { get; init; }
@@ -290,10 +294,15 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
 
         /// <summary>
         /// Whether the turn is still the bot's to plan: its own move, the game going on (none waits on a game over),
-        /// no dice awaited, and time left.
+        /// no dice awaited, and both time and a budget of its own left, as many positions as the search's (2026-12-30:
+        /// "cap BOTH the budget of positions AND the time"; counted against the search's own, it planned too little to
+        /// see a Man promote).
         /// </summary>
         private bool IsPlanning(GameState state) =>
-            state.AwaitedDice is null && state.DecidingSeat.Equals(this._request.Seat) && !this._deadline.IsPast;
+            state.AwaitedDice is null
+            && state.DecidingSeat.Equals(this._request.Seat)
+            && this._planned++ < this._budget
+            && !this._deadline.IsPast;
 
         /// <summary>
         /// Whether the action that led to the state was the bot's roll: a gamble, weighed against the best it could

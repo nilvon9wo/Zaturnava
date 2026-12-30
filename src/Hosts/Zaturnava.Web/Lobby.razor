@@ -801,7 +801,7 @@
                         <input type="number"
                                class="bot-seconds"
                                min="@CreateGameRequest.LeastBotSeconds"
-                               max="@CreateGameRequest.MostIdleSeconds"
+                               max="@CreateGameRequest.MostBotSeconds"
                                @bind="this._botSeconds"
                                placeholder="@($"{CreateGameRequest.DefaultBotSeconds} s")" />
                     </label>
@@ -2433,7 +2433,7 @@
     /// </summary>
     private int? BotSecondsAsked() =>
         this._botSeconds is { } seconds
-            ? Math.Clamp(seconds, CreateGameRequest.LeastBotSeconds, CreateGameRequest.MostIdleSeconds)
+            ? Math.Clamp(seconds, CreateGameRequest.LeastBotSeconds, CreateGameRequest.MostBotSeconds)
             : null;
 
     /// <summary>

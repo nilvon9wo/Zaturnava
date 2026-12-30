@@ -324,16 +324,22 @@ public sealed class GameService(
     public const int LeastBotSeconds = 1;
 
     /// <summary>
+    /// The most seconds a game's creator may give a bot for each decision: a minute (the user, 2026-12-30: "some
+    /// reasonable maximum, maybe 1 minutes, so nobody sets that to something crazy like 3 days").
+    /// </summary>
+    public const int MostBotSeconds = 60;
+
+    /// <summary>
     /// The seconds the creator gave each bot for a decision, if any: from <see cref="LeastBotSeconds"/> to
-    /// <see cref="MostIdleSeconds"/>.
+    /// <see cref="MostBotSeconds"/>.
     /// </summary>
     /// <exception cref="InvalidGameSetupException">They are fewer or more.</exception>
     private static int? BotSecondsOf(Dealing dealing) =>
-        dealing.BotSeconds is < LeastBotSeconds or > MostIdleSeconds
+        dealing.BotSeconds is < LeastBotSeconds or > MostBotSeconds
             ? throw new InvalidGameSetupException(
                 string.Create(
                     CultureInfo.InvariantCulture,
-                    $"A bot may be given from {LeastBotSeconds} to {MostIdleSeconds} seconds a decision."
+                    $"A bot may be given from {LeastBotSeconds} to {MostBotSeconds} seconds a decision."
                 )
             )
             : dealing.BotSeconds;

@@ -447,9 +447,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
+    [InlineData(1)] // one seed: each took 40 s (2026-12-30: "Ensure all the tests run in a reasonable amount of time")
     public async Task Ragnar_WhenItsSwedeMayStepOffAndBackToCloseCustody_TakesWithItsTwoMoves(int seed)
     {
         // Arrange - the user's report 765fca91, #874, 2026-12-27, game 427e17fb (Grand Legions): Yellow, Ragnar, with
@@ -1293,9 +1291,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
+    [InlineData(1)] // one seed: each took a minute (2026-12-30)
     public async Task Metis_WhenAnAllysBishopCouldTakeAMinisterAttackedThreeTimes_LeavesIt(int seed)
     {
         // Arrange - the user's report ccd533f0 of 2026-12-06 (game d4a0f510, Grand Legions large): Metis, Green,
@@ -2161,9 +2157,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
+    [InlineData(1)] // one seed: each took half a minute (2026-12-30)
     public async Task Sage_WhenItsManMayReachTheBackRowAndBecomeAnAllysHeavy_TakesItThere(int seed)
     {
         // Arrange - the same game, Yellow to move before its roll: the man on 14 may step to 3 and promote
@@ -2181,9 +2175,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
+    [InlineData(1)] // one seed: each took a minute and a half (2026-12-30)
     public async Task Tactician_WhenItsManMayReachTheBackRowAndBecomeAnAllysHeavy_TakesItThereRatherThanRoll(int seed)
     {
         // Arrange - the same position, as Tactician, Yellow, had it: it rolled, threw 4 and 2, and the man could not

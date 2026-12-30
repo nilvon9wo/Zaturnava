@@ -10,14 +10,30 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 internal sealed class Deadline(TimeSpan limit)
 {
     /// <summary>
-    /// How long a bot may think about one decision: 30 seconds. The bots' tests set it to <see cref="Never"/> before
-    /// any bot is made, so that their searches end by their budgets alone, never by the clock, and decide alike on any
-    /// machine, however busy (the user, 2026-12-20: "tests should be deterministic").
+    /// How long a bot may think about one decision: 30 seconds. The bots' tests set it to <see cref="Ceiling"/> before
+    /// any bot is made, and make it <see cref="IsStrict"/>, so that their searches end by their budgets alone and
+    /// decide alike on any machine, however busy (the user, 2026-12-20: "tests should be deterministic"), yet none
+    /// runs on unbounded (2026-12-30: "cap BOTH the budget of positions AND the time. NOTHING should be indeterminate
+    /// or able to run forever").
     /// </summary>
     public static TimeSpan Limit { get; internal set; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>A limit no search reaches: a day.</summary>
-    public static readonly TimeSpan Never = TimeSpan.FromDays(1);
+    /// <summary>
+    /// The tests' limit, which no search within its budget should reach, on however slow a machine: ten minutes a
+    /// decision, 100 seconds for Sage's endgame search, a sixth of it (2026-12-30: at three minutes, CI's slower
+    /// runners reached the endgame's half a minute).
+    /// </summary>
+    public static readonly TimeSpan Ceiling = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Whether a search that reaches a limit of a second or more fails, rather than plays what it found so far: so the
+    /// tests make it, as such a search would decide by the clock, unlike on another machine (a test of the clock gives
+    /// a limit of less, and its search stops as a bot's does).
+    /// </summary>
+    public static bool IsStrict { get; internal set; }
+
+    /// <summary>The least limit a strict search fails at, rather than stops.</summary>
+    private static readonly TimeSpan Strictest = TimeSpan.FromSeconds(1);
 
     /// <summary>The time a bot is given for a decision unless its game says otherwise.</summary>
     private static readonly TimeSpan Usual = TimeSpan.FromSeconds(30);
@@ -27,8 +43,16 @@ internal sealed class Deadline(TimeSpan limit)
 
     private readonly long _end = Stopwatch.GetTimestamp() + (long)(Given(limit).TotalSeconds * Stopwatch.Frequency);
 
-    /// <summary>Whether the time is up.</summary>
-    public bool IsPast => Stopwatch.GetTimestamp() >= this._end;
+    /// <summary>Whether it fails once past (<see cref="IsStrict"/>).</summary>
+    private bool Fails { get; } = IsStrict & (limit >= Strictest);
+
+    /// <summary>Whether the time is up; for a strict search, a failure (<see cref="IsStrict"/>).</summary>
+    public bool IsPast =>
+        Stopwatch.GetTimestamp() >= this._end && this.Fails
+            ? throw new TimeoutException(
+                "A search reached its time limit before its budget: it would decide by the clock. Give it less to do."
+            )
+            : Stopwatch.GetTimestamp() >= this._end;
 
     /// <summary>
     /// The <paramref name="limit"/> of a search, as the time given the decision under way scales it, if its game gave

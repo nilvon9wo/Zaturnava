@@ -49,6 +49,12 @@ public sealed class SageBot(
     /// </summary>
     public bool IsRestless { get; init; }
 
+    /// <summary>
+    /// How many positions its endgame search may judge each decision (<see cref="Endgame.Budget"/>, unless set, as a
+    /// test may: 2026-12-30, the endgame played to its end took ten minutes and more at the full budget; "Fix them!").
+    /// </summary>
+    internal int EndgameBudget { get; init; } = Endgame.Budget;
+
     public BotProfile Profile { get; } = new(
         BotId,
         "Sage",
@@ -81,7 +87,8 @@ public sealed class SageBot(
                     Endgame.SageLimit,
                     this.Hand,
                     this._plans,
-                    this.IsRestless
+                    this.IsRestless,
+                    this.EndgameBudget
                 )
             );
 
@@ -108,13 +115,14 @@ public sealed class SageBot(
         TimeSpan endgameLimit,
         double hand,
         TurnPlans plans,
-        bool isRestless = false
+        bool isRestless = false,
+        int endgameBudget = Endgame.Budget
     ) =>
         Play(
             request,
             ending,
             valuing,
-            deciding => OnBoard(deciding, valuing, random, endgameLimit, hand, plans, isRestless)
+            deciding => OnBoard(deciding, valuing, random, endgameLimit, hand, plans, isRestless, endgameBudget)
         );
 
     /// <summary>
@@ -129,11 +137,12 @@ public sealed class SageBot(
         TimeSpan endgameLimit,
         double hand,
         TurnPlans plans,
-        bool isRestless = false
+        bool isRestless = false,
+        int endgameBudget = Endgame.Budget
     ) =>
         plans.PlannedFor(deciding)
         ?? (Endgame.IsEndgame(deciding.Rules, deciding.State)
-            ? new Tactics(valuing, Endgame.Budget, Endgame.Width, endgameLimit)
+            ? new Tactics(valuing, endgameBudget, Endgame.Width, endgameLimit)
             {
                 Hand = hand,
                 IsRestless = isRestless,
