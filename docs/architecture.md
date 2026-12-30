@@ -440,7 +440,7 @@ from theirs. The game server's host gets an adapter of its own for whatever it
 needs that is specific to it.
 
 Request limits (Proposed), per client address, refused with `429` (`TooBusy`):
-`Limits:RequestsPerMinute` (600 by default) over every route, and `Limits:GamesPerHour` (60) for creating
+`Limits:RequestsPerMinute` (180 by default) over every route, and `Limits:GamesPerHour` (20) for creating
 games. The hosted MCP server's calls to the API carry a per-process pass, so they count against the
 assistant's address, not the server's own. What this protects, for those who play on the live server, is in
 [the live server](bots/live-server.md#what-is-protected-and-how).

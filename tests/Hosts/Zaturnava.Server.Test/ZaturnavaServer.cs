@@ -46,8 +46,8 @@ public class ZaturnavaServer : WebApplicationFactory<Program>
     /// secrets set up, so that a test sees only what it sets up itself; the bots not playing each other to be
     /// rated, unless a test turns that on; no bots playing on in the background the games a test left waiting, so
     /// that a test sees only the play it asks for (the user, 2026-12-24: tests should not depend on anything they do
-    /// not set up), unless a test turns that on (<see cref="QuickBotSweepServer"/>); and no hourly limit on new games
-    /// that the tests, all from one address, could reach between them.
+    /// not set up), unless a test turns that on (<see cref="QuickBotSweepServer"/>); and no limit on requests or new
+    /// games that the tests, all from one address, could reach between them.
     /// </summary>
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         SignInServices.Known
@@ -58,6 +58,7 @@ public class ZaturnavaServer : WebApplicationFactory<Program>
                     .UseSetting(GameStorage.ProviderKey, GameStorage.InMemory)
                     .UseSetting(ZaturnavaServices.BotRatingOnKey, "false")
                     .UseSetting(ZaturnavaServices.BotSweepKey, NoSweep)
+                    .UseSetting(RequestLimits.PerMinuteKey, "100000")
                     .UseSetting(RequestLimits.GamesPerHourKey, "100000"),
                 (configured, provider) =>
                     configured.UseSetting(

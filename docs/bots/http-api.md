@@ -429,7 +429,7 @@ A request the server will not do is answered with a [problem](https://www.rfc-ed
 | 409 | `Conflict` | The seat is taken, or the game changed meanwhile, or the action is the seat's last one sent again (its answer lost) and already taken |
 | 410 | `Gone` | The game began under rules that have changed since: it can no longer be shown or played |
 | 422 | `Illegal` | The rules do not allow the action now |
-| 429 | `TooBusy` | Too many requests from the same address of late (600 a minute, 60 new games an hour): wait, and ask again |
+| 429 | `TooBusy` | Too many requests from the same address of late (180 a minute, 20 new games an hour): wait, and ask again |
 
 An action refused says more, so that a client can choose again without fetching the game: `reason`, why, in a word;
 `version`, the game's version now; and `legalActions`, the actions legal now, as the game's `legalActions` gives them

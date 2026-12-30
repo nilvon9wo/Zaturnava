@@ -151,8 +151,8 @@ create a game, and take an open seat. What it protects is who may act for a seat
 - **The server answers for its own name alone, and calls only itself.** A request naming another host is
   refused. The hosted MCP server calls the API at the server's configured address, never at one a request
   names.
-- **No one may wear the server out for everyone else.** One address may make up to 600 requests a minute, and
-  create up to 60 games an hour. Beyond that, requests are refused with `429` (`TooBusy`) until the minute (or
+- **No one may wear the server out for everyone else.** One address may make up to 180 requests a minute, and
+  create up to 20 games an hour. Beyond that, requests are refused with `429` (`TooBusy`) until the minute (or
   hour) is over. A program that reads the game once a second, and advances bots only when it is their turn,
   never comes near: if yours does, slow down rather than retry at once. The limits may change; `429` is how you
   will know.

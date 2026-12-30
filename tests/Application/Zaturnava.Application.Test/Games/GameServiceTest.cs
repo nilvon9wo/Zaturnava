@@ -127,6 +127,25 @@ public sealed class GameServiceTest
         );
     }
 
+    [Fact]
+    public async Task Create_WhenABotIsThinkingOnTheHost_DealsOnlyOnceItIsDone()
+    {
+        // Arrange - MonsterASP, 2026-12-30: the site disabled for its load; dealing a large board's armies takes
+        // seconds of a processor, as a bot's search does. A bot thinking on the host, in another game
+        GameService service = this.Service(GameServiceSettings.Default, isDealt: true);
+        IDisposable thinking = await this._gate.Think();
+
+        // Act
+        Task<GameId> creating = service.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
+        await Task.Delay(TimeSpan.FromMilliseconds(100), this._cancellation);
+        bool wasDealt = creating.IsCompleted;
+        thinking.Dispose();
+        _ = await creating;
+
+        // Assert - dealt once the bot was done
+        Assert.False(wasDealt);
+    }
+
     [Theory]
     [InlineData(false, 1)]
     [InlineData(true, 0)]

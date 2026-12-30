@@ -175,7 +175,9 @@ public sealed class GameService(
     /// <summary>
     /// How a game begins dealt: as the game <see cref="Dealing.ArmiesOf"/> names began, if it was dealt, so that it is
     /// dealt by the same seed, the same armies again (played again, of the same ruleset), its draft too, if its armies
-    /// were drafted, so that they stand as they were drafted; else anew, its armies alike or drafted as asked.
+    /// were drafted, so that they stand as they were drafted; else anew, its armies alike or drafted as asked. Dealt in
+    /// its turn on the host, as a bot thinks (<see cref="GameGate.Think"/>): dealing a large board's armies takes
+    /// seconds of a processor.
     /// </summary>
     private async Task<ImmutableList<ActionDescriptor>> DealFor(
         IRulesApplying offered,
@@ -185,6 +187,7 @@ public sealed class GameService(
         CancellationToken cancellationToken
     )
     {
+        using IDisposable turn = await this._gate.Think();
         GameRecord? previous = dealing.ArmiesOf is { } id ? await this._store.Find(id, cancellationToken) : null;
         return previous is { Actions: [{ Kind: ScenarioStart.DealKind } first, ..] }
             ?
