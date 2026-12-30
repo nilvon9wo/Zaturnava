@@ -130,7 +130,9 @@ A blunder still repeated is a test to write (`StrategicPositionsTest`). With no 
 ### The server's rating job
 
 The server rates its own bots too, in the background, with no command to run (*Stated 2026-11-12*: every bot,
-a good mix of rulesets, each result kept as it comes). While `BotRating:IsOn` (on in `appsettings.json`), its
+a good mix of rulesets, each result kept as it comes). While `BotRating:IsOn` (off in `appsettings.json` since
+2026-12-30: on the shared host its games kept the processor busy, and the host disabled the site; rate on your own
+machine instead), its
 `BotRater` plays one game after another, pausing `BotRating:PauseSeconds` (default 10) between them so that
 people's games go first. *(Proposed)*:
 
