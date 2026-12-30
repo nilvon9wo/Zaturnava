@@ -573,24 +573,30 @@ internal static class Appraisal
             .ToLookup(move => move.Attacker.Id, move => move.Target);
         ImmutableHashSet<CellId> blocked = [.. attacks.Select(cell => cell.Key), .. state.Position.Occupants.Keys];
         TurnRoll roll = state.AreDiceOff ? TurnRoll.None : request.Rules.TurnRoll;
+        // a piece with no move at all is going nowhere: taking it can wait, so threatening it now wins nothing sure,
+        // and counts only as a chance (the user, 2026-12-29: "If the pawn is trapped, it is probably harmless and
+        // shouldn't be a priority"; report #451: a Boat that blocked an ally's Pawn's way to promotion, to attack
+        // such a Pawn)
+        ILookup<bool, (CellId Cell, Piece Piece, int Won)> stuck =
+            threatened.ToLookup(threat => !reach[threat.Piece.Id].Any());
         ImmutableList<(double Left, int Saved)> enemies =
         [
-            .. threatened
+            .. stuck[false]
                 .GroupBy(
                     threat => threat.Piece.Owner,
                     threat => new Threat(
                         threat.Won,
-                        reach[threat.Piece.Id].Any(cell => !blocked.Contains(cell))
-                            && !ours[threat.Cell].Any(attack =>
-                                turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue)
-                                < turns.GetValueOrDefault(threat.Piece.Owner, int.MaxValue)
-                            ),
+                        !IsForestalled(threat.Cell, threat.Piece)
+                            && reach[threat.Piece.Id].Any(cell => !blocked.Contains(cell)),
                         threat.Piece.Kind
                     )
                 )
                 .Select(threats => Saving(threats, roll)),
         ];
-        return (enemies.Select(enemy => enemy.Left).Append(0).Max(), Tempo * enemies.Sum(enemy => enemy.Saved));
+        return (
+            enemies.Select(enemy => enemy.Left).Append(0).Max(),
+            (Tempo * enemies.Sum(enemy => enemy.Saved)) + stuck[true].Select(threat => threat.Won).Append(0).Max()
+        );
     }
 
     /// <summary>
