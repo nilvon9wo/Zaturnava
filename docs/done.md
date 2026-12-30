@@ -6,6 +6,17 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2026-12-30
+
+- **Athena, seeded yet unsteady** (the backlog: "Seeded alike, she chose differently on the same code: on Windows CI
+  (run 50334065935, 2026-12-18) one of five seeds in `Strong_WhenItsRajaBlocksAnAllysPawnAboutToPromote_StepsAside`
+  rolled rather than stepping her Raja aside"). The bots share nothing as they decide (no parallel work, no mutable
+  static state but a cache of property lists); the run was two days before the tests stopped the clock deciding
+  (`Untimed`, 2026-12-20), so a search cut short by a busy runner decided by how far it got. Since #917 every search
+  in the tests ends by its budget, and one that reaches the tests' limit first (`Deadline.Ceiling`) fails, never
+  plays on (`Deadline.IsStrict`; the user, 2026-12-30: "NOTHING should be indeterminate"); the test decides at two
+  seeds, not five at once.
+
 ## Asked 2026-12-27
 
 - **Yellow's early Gold General, report 55a886e8 (#856), is Solomon as built.** Yellow was Solomon, which plays the
