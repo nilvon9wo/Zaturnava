@@ -33,9 +33,9 @@ public sealed class BotAssemblyTest
                 "sage-trap-wary", "sage-trap-wise", "sage-trapping", "sage-usurping", "sage-wary",
                 SeededOwnBot.BotId, "tactician-closing", "tactician-controlling",
                 "tactician-cornering", "tactician-forestalling", "tactician-gambling", "tactician-guarding",
-                "tactician-hunting", "tactician-planning",
+                "tactician-hunting",
                 "tactician-promoting", "tactician-saving-from-conversion",
-                "tactician-throne-guard", "tactician-timing", "tactician-trap-wary", "tactician-turns",
+                "tactician-throne-guard", "tactician-timing", "tactician-trap-wary",
             ],
             bots.Select(bot => bot.Profile.Id).Order(StringComparer.Ordinal)
         );
