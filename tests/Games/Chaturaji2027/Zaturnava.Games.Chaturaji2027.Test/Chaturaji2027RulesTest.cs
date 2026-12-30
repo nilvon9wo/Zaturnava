@@ -3040,6 +3040,26 @@ public sealed class Chaturaji2027RulesTest
     }
 
     [Fact]
+    public void TurnRoll_WhenAsked_IsTwoDiceWithTheKindsEachFaceNames()
+    {
+        // Arrange - the weighted six-sided dice: 1 a Boat, 2 a Horse, 3 and 4 an Elephant, 5 and 6 a Pawn or Raja
+
+        // Act
+        TurnRoll roll = this._rules.TurnRoll;
+
+        // Assert
+        Assert.Equal(
+            (2, 6, 2, 36),
+            (
+                roll.Dice,
+                roll.Faces.Count,
+                roll.Faces.Count(face => face.Contains(Chaturaji2027Pieces.Elephant)),
+                roll.Falls.Count()
+            )
+        );
+    }
+
+    [Fact]
     public void DoublesChance_WhenAsked_IsHowOftenBothDiceShowOneValueNamingTheKind()
     {
         // Arrange - the user, 2026-12-19, of a Raja on an enemy throne whose owner's Raja is a prisoner: "if the player

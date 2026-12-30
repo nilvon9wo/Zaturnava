@@ -383,9 +383,9 @@ internal static class Appraisal
                     + (weights.Hunting.Traps ? Careful.TrapThreat(request, state, theirs, ours) : 0)
                     + (weights.Hunting.Regents ? Careful.RegentThreat(request, state, theirs, ours) : 0)
                     + (weights.Hunting.GuardsThrone ? Careful.ThroneGuard(request, state, ours) : 0)))
+            + ThreatsWeighed(Threats(request, state, ours, theirs), weights)
             + (weights.Chances
-                * (Threats(request, state, ours, theirs)
-                    + Promotions(request, state, theirs)
+                * (Promotions(request, state, theirs)
                     + Careful.ConversionChance(request, state)
                     + Careful.CustodyChance(request, state, ours)
                     + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)))
@@ -432,6 +432,20 @@ internal static class Appraisal
     /// </summary>
     private static double ExposureWeight(SageWeights weights) =>
         Math.Max(weights.Exposure, weights.Score.Enemy + Math.Max(weights.Material.Own, weights.Material.Ally));
+
+    /// <summary>
+    /// The threats as the weights weigh them: what the enemies may not save (<see cref="Threats"/>' left, on average
+    /// over how their dice may fall) as the gain it is once made, the team's points up and an enemy's pieces down by as
+    /// much, but never less than the chances weigh it; their turns spent saving the rest, as chances. So a fork, a
+    /// discovered attack or a battery that wins a piece counts as losing one would, not as a hope (the user's report
+    /// bbd810c1, 2026-12-29: Red's Horse, 33 to 56, would attack a Black Cannon and Green's Queen, and Yellow, moving
+    /// Red's army before Green, would take the Queen; Sun Tzu counted it at 0.3 a point, and rolled; "recognizing and
+    /// leveraging/avoiding batteries/discoveries/forks"; and, of a discount guessed: "I'm doubtful whether/how-well a
+    /// fixed value can work for a fork given all the nuances of the game").
+    /// </summary>
+    private static double ThreatsWeighed((double Left, double Tempo) threats, SageWeights weights) =>
+        (Math.Max(weights.Chances, weights.Score.Own + weights.Material.Enemy) * threats.Left)
+            + (weights.Chances * threats.Tempo);
 
     /// <summary>
     /// The ruleset's own measures, each side's, as the weights weigh them; not measured at all when the weights
@@ -500,7 +514,7 @@ internal static class Appraisal
     /// so each piece saved counts for <see cref="Tempo"/> of its worth besides. A fork of one enemy's pieces wins
     /// one of them; one of two enemies' wins only their turns, but both.
     /// </summary>
-    private static double Threats(
+    private static (double Left, double Tempo) Threats(
         DecisionRequest request,
         GameState state,
         ILookup<CellId, Attack> attacks,
@@ -546,7 +560,7 @@ internal static class Appraisal
         ];
         if (threatened.IsEmpty)
         {
-            return 0;
+            return (0, 0);
         }
 
         // where each threatened piece may move, not where it attacks (2026-11-20: a Pawn, attacking diagonally but
@@ -558,23 +572,31 @@ internal static class Appraisal
             .SelectMany(seat => request.Rules.MovesOf(state, seat))
             .ToLookup(move => move.Attacker.Id, move => move.Target);
         ImmutableHashSet<CellId> blocked = [.. attacks.Select(cell => cell.Key), .. state.Position.Occupants.Keys];
-        ImmutableList<(int Left, int Saved)> enemies =
+        TurnRoll roll = state.AreDiceOff ? TurnRoll.None : request.Rules.TurnRoll;
+        // a piece with no move at all is going nowhere: taking it can wait, so threatening it now wins nothing sure,
+        // and counts only as a chance (the user, 2026-12-29: "If the pawn is trapped, it is probably harmless and
+        // shouldn't be a priority"; report #451: a Boat that blocked an ally's Pawn's way to promotion, to attack
+        // such a Pawn)
+        ILookup<bool, (CellId Cell, Piece Piece, int Won)> stuck =
+            threatened.ToLookup(threat => !reach[threat.Piece.Id].Any());
+        ImmutableList<(double Left, int Saved)> enemies =
         [
-            .. threatened
+            .. stuck[false]
                 .GroupBy(
                     threat => threat.Piece.Owner,
                     threat => new Threat(
                         threat.Won,
-                        reach[threat.Piece.Id].Any(cell => !blocked.Contains(cell))
-                            && !ours[threat.Cell].Any(attack =>
-                                turns.GetValueOrDefault(attack.Attacker.Owner, int.MaxValue)
-                                < turns.GetValueOrDefault(threat.Piece.Owner, int.MaxValue)
-                            )
+                        !IsForestalled(threat.Cell, threat.Piece)
+                            && reach[threat.Piece.Id].Any(cell => !blocked.Contains(cell)),
+                        threat.Piece.Kind
                     )
                 )
-                .Select(Saving),
+                .Select(threats => Saving(threats, roll)),
         ];
-        return enemies.Select(enemy => enemy.Left).Append(0).Max() + (Tempo * enemies.Sum(enemy => enemy.Saved));
+        return (
+            enemies.Select(enemy => enemy.Left).Append(0).Max(),
+            (Tempo * enemies.Sum(enemy => enemy.Saved)) + stuck[true].Select(threat => threat.Won).Append(0).Max()
+        );
     }
 
     /// <summary>
@@ -594,25 +616,49 @@ internal static class Appraisal
         && ours[attack.From].All(guard => guard.From == attack.From);
 
     /// <summary>
-    /// What one enemy's threatened pieces leave the team once it saves the dearest that can flee: the most it may win
-    /// of the others, and what the one saved is worth.
+    /// What one enemy's threatened pieces leave the team once it saves what it can, and what the dearest it could
+    /// save by moving is worth. It may move one, the dearest that can flee, for certain, and leave the most it may win
+    /// of the others; or roll (<paramref name="roll"/>), each die moving one piece of a kind its face names, and so
+    /// save two with a lucky roll, or none with an unlucky one (the user, 2026-12-29: "if there is a two-way fork, a
+    /// lucky roll might be enough to save both pieces"). It does whichever leaves less, on average.
     /// </summary>
-    private static (int Left, int Saved) Saving(IEnumerable<Threat> threats)
+    internal static (double Left, int Saved) Saving(IEnumerable<Threat> threats, TurnRoll roll)
     {
         ImmutableList<Threat> dearestFirst = [.. threats.OrderByDescending(threat => threat.Won)];
         int saved = dearestFirst.FindIndex(threat => threat.CanFlee);
+        int moving = dearestFirst.Where((_, index) => index != saved).Select(threat => threat.Won).Append(0).Max();
+        ImmutableList<double> rolled = [.. roll.Falls.Select(fall => (double)LeftAfter(dearestFirst, fall))];
         return (
-            dearestFirst.Where((_, index) => index != saved).Select(threat => threat.Won).Append(0).Max(),
+            rolled.IsEmpty ? moving : Math.Min(moving, rolled.Average()),
             saved < 0 ? 0 : dearestFirst[saved].Won
         );
     }
 
     /// <summary>
-    /// What the team could win by starting an exchange where an enemy piece stands, and whether the piece may flee:
-    /// whether it may move to an empty cell the team does not attack. A cell a piece of the team
-    /// stands on is no refuge: a piece that could take one is not counted at all.
+    /// The most the team may still win of <paramref name="threats"/> once the dice (<paramref name="fall"/>) have
+    /// moved what they can save: each die a piece that can flee, of a kind its face names, the dice put to whichever
+    /// pieces leave the least.
     /// </summary>
-    private sealed record Threat(int Won, bool CanFlee);
+    private static int LeftAfter(ImmutableList<Threat> threats, ImmutableList<ImmutableHashSet<PieceKindId>> fall) =>
+        fall.Aggregate(
+                (IEnumerable<ImmutableHashSet<int>>)[[]],
+                (partial, face) => partial.SelectMany(moved => threats
+                    .Select((threat, index) => (threat, index))
+                    .Where(each => each.threat.CanFlee && face.Contains(each.threat.Kind))
+                    .Select(each => moved.Add(each.index))
+                    .Append(moved)
+                )
+            )
+            .Min(moved =>
+                threats.Where((_, index) => !moved.Contains(index)).Select(threat => threat.Won).Append(0).Max()
+            );
+
+    /// <summary>
+    /// What the team could win by starting an exchange where an enemy piece stands, whether the piece may flee
+    /// (whether it may move to an empty cell the team does not attack; a cell a piece of the team stands on is no
+    /// refuge: a piece that could take one is not counted at all), and its kind, which dice may let move.
+    /// </summary>
+    internal sealed record Threat(int Won, bool CanFlee, PieceKindId Kind);
 
     /// <summary>How much of something each side has: the bot's own seat, its allies, its enemies.</summary>
     private static Sided Tally(

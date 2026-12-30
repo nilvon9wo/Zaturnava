@@ -365,6 +365,13 @@ public interface IRulesApplying
     /// </summary>
     double DoublesChance(PieceKindId kind) => 0;
 
+    /// <summary>
+    /// The dice a seat's turn may roll: for each face, equally likely, the kinds of piece it lets move, each die one
+    /// move; and how many dice are rolled. None, unless the ruleset says otherwise. For one weighing what a turn rolled
+    /// could save, or take: two threatened pieces, say, a die each.
+    /// </summary>
+    TurnRoll TurnRoll => TurnRoll.None;
+
     /// <summary>Whether a piece of <paramref name="kind"/> leads its army, as a Chaturaji 2027 Raja does.</summary>
     bool IsLeader(PieceKindId kind);
 

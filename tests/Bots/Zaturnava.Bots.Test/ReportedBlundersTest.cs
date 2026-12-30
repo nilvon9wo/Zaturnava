@@ -25,6 +25,7 @@ public sealed class ReportedBlundersTest
     private static readonly SeatId Black = new(0);
     private static readonly SeatId Yellow = new(1);
     private static readonly SeatId Green = new(2);
+    private static readonly SeatId Red = new(3);
 
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
 
@@ -101,6 +102,38 @@ public sealed class ReportedBlundersTest
             Careful.DoubledStakeOf(request, rules.ApplyLegal(state, action).State) < 70,
             $"Expected: less at stake, {action}"
         );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Appraisal_WhenAHorseCanAttackACannonAndAQueenAtOnce_RanksTheForkFirstOfSureMoves(bool areDiceOff)
+    {
+        // Arrange - the user's report bbd810c1, 2026-12-29, game fc1b92a9: "There was also an opportunity for a red
+        // horse to [fork] a black cannon and a green queen, which red ignored presumably because moving the horse would
+        // have made the red rook a target of a cannon - but it was already a target of a different cannon". Red's
+        // Horse on 33 could go to 56, attacking both; Yellow, moving Red's army before Green, would take the Queen.
+        // Sage counted the Queen so won at the chances' 0.3 a point, and ranked a Cannon's move, 7 to 1, above it
+        // ranked so too with the dice off, when no enemy may roll to save both
+        (IRulesApplying rules, GameState replayed) = Replayed(
+            "fc1b92a9.json",
+            (rules, state, action) => action.Kind == "roll" && state.DecidingSeat == Red
+                && state.Position.PieceAt(new CellId(42)) is { Owner.Value: 2, Kind.Value: "queen" }
+                && rules.LegalActions(state).Contains(new MoveAction(Red, new CellId(33), new CellId(56))),
+            isFirst: true
+        );
+        GameState state = replayed with { AreDiceOff = areDiceOff };
+        DecisionRequest request = new(rules, state, Red, rules.LegalActions(state));
+        SageWeights weights = SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default)
+            .WeighingMeasuresOf(rules);
+
+        // Act
+        GameAction best = request.LegalActions
+            .Where(action => action is not RollAction)
+            .MaxBy(action => Appraisal.ValueOf(request, rules.ApplyLegal(state, action).State, weights))!;
+
+        // Assert
+        Assert.True(best == new MoveAction(Red, new CellId(33), new CellId(56)), $"Expected: the fork, {best}");
     }
 
     [Fact]
@@ -1930,11 +1963,10 @@ public sealed class ReportedBlundersTest
 
         // Act
         (double own, double horse) = (Best(IsOwn, controlling), Best(IsDragonHorse, controlling));
-        (double ownBefore, double horseBefore) = (Best(IsOwn, positional), Best(IsDragonHorse, positional));
 
-        // Assert
-        Assert.True(own > horse, $"own {own}, Dragon Horse {horse}");
-        Assert.True(ownBefore < horseBefore, $"without control, own {ownBefore}, Dragon Horse {horseBefore}");
+        // Assert - without control, too, since sure threats count as gains (Appraisal.ThreatsWeighed, 2026-12-29):
+        // its own 302.7 to the Dragon Horse's 300.4, where the Dragon Horse's had come first
+        Assert.True(own > horse, $"Expected: own {own} above Dragon Horse {horse}");
     }
 
     [Theory]
