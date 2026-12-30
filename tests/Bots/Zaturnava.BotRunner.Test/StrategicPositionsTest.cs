@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Bots;
+using Net.NowhereAtAll.Zaturnava.Bots.Learning;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
@@ -632,8 +633,22 @@ public sealed class StrategicPositionsTest
         {
             TacticianBot.BotId => new TacticianBot(new Random(seed)),
             AthenaBot.BotId => new AthenaBot(new Random(seed)),
-            PythiaBot.BotId => new PythiaBot(new Random(seed)),
-            EscapeWaryPythiaId => new PythiaBot(new Random(seed)) { Escapes = true },
+            // half its passes (2026-12-30: at a thousand, a test took up to two minutes)
+            PythiaBot.BotId => new PythiaBot(
+                new Random(seed),
+                PythiaBot.Iterations / 2,
+                PythiaBot.Horizon,
+                ValueNetworks.Learned
+            ),
+            EscapeWaryPythiaId => new PythiaBot(
+                new Random(seed),
+                PythiaBot.Iterations / 2,
+                PythiaBot.Horizon,
+                ValueNetworks.Learned
+            )
+            {
+                Escapes = true,
+            },
             // a smaller endgame search (2026-12-30: at its full budget, a decision outran the tests' limit on CI)
             _ => new SageBot(new Random(seed)) { EndgameBudget = 4_000 },
         };
