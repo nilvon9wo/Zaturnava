@@ -429,7 +429,10 @@ The host disabled the site on 2026-12-30 for its CPU and memory. Since then one 
 (`GameGate.Think`), a bot past its time keeping its turn until its search stops, a minute at most (`TimeBound`); the
 server's heap is held under 200 MB; and `.github/workflows/load-test.yml` runs the published server nightly on a
 runner, never the live site (`scripts/load-test.py`): memory under 256 MB while bots play several games at once,
-next to no CPU when idle, or an issue labelled `high-priority`.
+next to no CPU when idle, or an issue labelled `high-priority`. The live site itself, whose host offers no API for
+its figures, is read hourly by `.github/workflows/server-monitor.yml` from what the server reports of its own process
+(`api/status`: when it started, its CPU time, its memory now and at its peak; `scripts/server-monitor.py`): memory
+near 256 MB, much CPU, a restart between two readings, or no answer opens the same kind of issue.
 
 The game server serves the page too, at <https://zaturnava.runasp.net/play/> (*Stated* 2026-11-19: itch.io is
 for being found). On itch.io the page runs in a frame never told the address around it, so no link can open a
