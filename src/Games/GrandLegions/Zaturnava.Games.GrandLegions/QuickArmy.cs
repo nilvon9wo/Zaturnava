@@ -1225,40 +1225,96 @@ public static class QuickArmy
         // army: the user's report d4421c07); in the order they were found in, so the same pair is drawn as before
         int[] byGain = [.. Enumerable.Range(0, swaps.Length).OrderBy(each => swaps[each].Gain)];
         int[] gains = [.. byGain.Select(each => swaps[each].Gain)];
-        ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> pairs =
-        [
-            .. swaps.SelectMany(first =>
+        // each pair weighed as it is found, its classes counted in plain arrays, keeping only the nearest its aim (as
+        // Nearest weighs them) of those that keep every class at its least: as many pairs, in the same order, as when
+        // each was first gathered into a list, then filtered, then weighed, so the same pair is drawn; but a fifth of
+        // a second an army no more (2026-12-31: on the large board at twice the budget, nearly all its deal)
+        PairCounts weigh = new(counts, least, aim);
+        List<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> nearest = [];
+        int lowest = int.MaxValue;
+        foreach ((int At, GrandPiece Piece, int Gain) first in swaps)
+        {
+            int from = LowerBound(gains, 1 - first.Gain);
+            int to = LowerBound(gains, left - first.Gain + 1);
+            int[] partners = [.. byGain[from..to].Where(each => swaps[each].At > first.At)];
+            Array.Sort(partners);
+            foreach ((int At, GrandPiece Piece, int Gain) second in partners.Select(each => swaps[each]))
             {
-                int from = LowerBound(gains, 1 - first.Gain);
-                int to = LowerBound(gains, left - first.Gain + 1);
-                return byGain[from..to]
-                    .Where(each => swaps[each].At > first.At)
-                    .Order()
-                    .Select(each => swaps[each])
-                    .Select(second => (first.At, first.Piece, second.At, second.Piece, first.Gain + second.Gain));
-            }),
-        ];
-        ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> kept =
-        [
-            .. pairs.Where(pair => KeepsLeast(
-                counts,
-                least,
-                (army[pair.First], pair.FirstPiece),
-                (army[pair.Second], pair.SecondPiece)
-            )),
-        ];
-        ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> nearest =
-            Nearest(army, aim, kept, pair => [(pair.First, pair.FirstPiece), (pair.Second, pair.SecondPiece)]);
-        if (nearest.IsEmpty)
+                int imbalance = weigh.Of(army[first.At], first.Piece, army[second.At], second.Piece);
+                if (imbalance == int.MaxValue || imbalance > lowest)
+                {
+                    continue;
+                }
+
+                if (imbalance < lowest)
+                {
+                    lowest = imbalance;
+                    nearest.Clear();
+                }
+
+                nearest.Add((first.At, first.Piece, second.At, second.Piece, first.Gain + second.Gain));
+            }
+        }
+
+        if (nearest.Count == 0)
         {
             return null;
         }
 
         int most = nearest.Max(pair => pair.Gain);
-        ImmutableList<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> best =
+        List<(int First, GrandPiece FirstPiece, int Second, GrandPiece SecondPiece, int Gain)> best =
             [.. nearest.Where(pair => pair.Gain == most)];
         (int at, GrandPiece chosen, int other, GrandPiece otherChosen, _) = best[random.Next(best.Count)];
         return army.SetItem(at, chosen).SetItem(other, otherChosen);
+    }
+
+    /// <summary>
+    /// An army's classes, counted once, weighing two of its pieces swapped (<see cref="Paired"/>): how far the army
+    /// would stand from its aim (<see cref="Imbalance"/>), or <see cref="int.MaxValue"/> if it would keep a class
+    /// below its least (<see cref="KeepsLeast"/>) or fewer leaders than <see cref="Nearest"/> lets it.
+    /// </summary>
+    private sealed class PairCounts
+    {
+        private readonly int[] _counts = new int[Classes.Count];
+        private readonly int[] _least;
+        private readonly int[] _aim;
+        private readonly int _fewestLeaders;
+
+        public PairCounts(
+            ImmutableDictionary<PieceClass, int> counts,
+            ImmutableDictionary<PieceClass, int> least,
+            ImmutableDictionary<PieceClass, int> aim
+        )
+        {
+            foreach (PieceClass each in Classes)
+            {
+                this._counts[(int)each] = counts.GetValueOrDefault(each);
+            }
+
+            this._least = [.. Classes.Order().Select(each => least.GetValueOrDefault(each, int.MinValue))];
+            this._aim = [.. Classes.Order().Select(each => aim.GetValueOrDefault(each))];
+            this._fewestLeaders = Math.Min(aim.GetValueOrDefault(Leader), this._counts[(int)Leader]);
+        }
+
+        public int Of(GrandPiece held, GrandPiece by, GrandPiece otherHeld, GrandPiece otherBy)
+        {
+            int imbalance = 0;
+            foreach (PieceClass each in Classes)
+            {
+                int count = this._counts[(int)each]
+                    + (by.Class == each ? 1 : 0) - (held.Class == each ? 1 : 0)
+                    + (otherBy.Class == each ? 1 : 0) - (otherHeld.Class == each ? 1 : 0);
+                if (count < this._least[(int)each] || (each == Leader && count < this._fewestLeaders))
+                {
+                    return int.MaxValue;
+                }
+
+                int off = count - this._aim[(int)each];
+                imbalance += each == Leader && off > 0 ? off * ExtraLeaderWeight : Math.Abs(off);
+            }
+
+            return imbalance;
+        }
     }
 
     /// <summary>Where the first of <paramref name="sorted"/> no less than <paramref name="least"/> is.</summary>
@@ -1376,12 +1432,8 @@ public static class QuickArmy
                 .Where(each => each.Count(Leader) >= fewest)
                 .Select(each => (each.Change, Imbalance(each.Count, aim))),
         ];
-        if (kept.IsEmpty)
-        {
-            return [];
-        }
-
-        int least = kept.Min(each => each.Imbalance);
+        // none kept, none nearest
+        int least = kept.Select(each => each.Imbalance).DefaultIfEmpty().Min();
         return [.. kept.Where(each => each.Imbalance == least).Select(each => each.Change)];
     }
 
