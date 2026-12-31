@@ -17,7 +17,14 @@ public sealed class SqliteServerTest : IDisposable
     public void Dispose()
     {
         this._server.Dispose();
-        File.Delete(this._file);
+        try
+        {
+            File.Delete(this._file);
+        }
+        catch (IOException)
+        {
+            // on Windows the server's last connection may close a moment later; the temporary folder keeps the file
+        }
     }
 
     [Fact]
