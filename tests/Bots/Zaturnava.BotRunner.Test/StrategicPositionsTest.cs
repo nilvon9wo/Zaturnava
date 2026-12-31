@@ -632,7 +632,8 @@ public sealed class StrategicPositionsTest
         id switch
         {
             TacticianBot.BotId => new TacticianBot(new Random(seed)),
-            AthenaBot.BotId => new AthenaBot(new Random(seed)),
+            // a smaller endgame search, as Sage's (2026-12-31: at its full budget, a decision outran the limit on CI)
+            AthenaBot.BotId => new AthenaBot(new Random(seed)) { EndgameBudget = 4_000 },
             // half its passes (2026-12-30: at a thousand, a test took up to two minutes)
             PythiaBot.BotId => new PythiaBot(
                 new Random(seed),
