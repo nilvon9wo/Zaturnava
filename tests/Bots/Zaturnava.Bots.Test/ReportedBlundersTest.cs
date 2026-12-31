@@ -1251,6 +1251,54 @@ public sealed class ReportedBlundersTest
         Assert.Equal((true, false), (request.LegalActions.Contains(traded), action == traded));
     }
 
+    [Theory]
+    [InlineData("sage", 1)]
+    [InlineData("sage", 2)]
+    [InlineData("metis", 1)]
+    [InlineData("metis", 2)]
+    public async Task Bot_WhenItsRegentIsAttacked_DoesNotLeaveItToTakeAnEnemyLeader(string bot, int seed)
+    {
+        // Arrange - the user's report c5538e91 of 2026-12-31 (game b3f81814, Chaturaji 2027): Green, Sage, the user's
+        // ally and regent of Black, which had no Raja left, took Red's Raja on 39 with its Horse from 45, leaving its
+        // own Raja on 43 attacked: "taking red's king gives yellow a regency, whereas loosing the green king loses its
+        // regency"
+        SeatId green = new(2);
+        GameAction taken = new MoveAction(green, new CellId(45), new CellId(39));
+        (IRulesApplying rules, GameState state) = Replayed("b3f81814.json", green, 45, 39);
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+        IBotPlaying player = bot == "sage" ? new SageBot(new Random(seed)) : new MetisBot(new Random(seed));
+
+        // Act
+        GameAction action = await player.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal((true, false), (request.LegalActions.Contains(taken), action == taken));
+    }
+
+    [Theory]
+    [InlineData("sage", 1)]
+    [InlineData("sage", 2)]
+    [InlineData("metis", 1)]
+    [InlineData("metis", 2)]
+    public async Task Bot_WhenItsTeamTrailsOnPoints_DoesNotSimplifyByTradingDown(string bot, int seed)
+    {
+        // Arrange - the user's report 0af3ba87 of 2026-12-31 (game b3f81814, Chaturaji 2027): Green, Sage, the user's
+        // ally, no Raja left on the board and a 3 rolled, took Yellow's Horse on 42 with its Elephant from 10, where
+        // Yellow's Pawn on 49 takes it back: "after which our team has no hope"; a board a little ahead, the team
+        // trailing on points ("It probably isn't a good idea to simplify the position when trailing")
+        SeatId green = new(2);
+        GameAction traded = new MoveAction(green, new CellId(10), new CellId(42));
+        (IRulesApplying rules, GameState state) = Replayed("b3f81814-0af3ba87.json", green, 10, 42);
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+        IBotPlaying player = bot == "sage" ? new SageBot(new Random(seed)) : new MetisBot(new Random(seed));
+
+        // Act
+        GameAction action = await player.Decide(request, this._cancellation);
+
+        // Assert
+        Assert.Equal((true, false), (request.LegalActions.Contains(traded), action == traded));
+    }
+
     /// <summary>The user's Chaturaji game of 2026-12-04 (cc0c5f71), just before Green let the Boat escape.</summary>
     private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");
