@@ -975,6 +975,23 @@ public sealed class ReportedBlundersTest
         );
     }
 
+    [Fact]
+    public void IsLopsided_WhenTheEnemysPiecesAreWorthMuchButDoLittle_IsSoToFinishItOff()
+    {
+        // Arrange - the user's report 1ed97ceb, 2026-12-31, game 21442daa: Red and Yellow, 120 on the board, against
+        // Green's 82, four Guards and a General held near one another in its palace, and Black's nothing: worth more
+        // than a quarter of theirs, but with few moves ("endgame needs to consider population count and composition,
+        // not just piece value")
+        (IRulesApplying rules, GameState state) = Replayed("21442daa.json", (_, _, _) => true);
+        DecisionRequest request = new(rules, state, new SeatId(3), rules.LegalActions(state));
+
+        // Act
+        bool isLopsided = Endgame.IsLopsided(request, state);
+
+        // Assert
+        Assert.True(isLopsided);
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]
