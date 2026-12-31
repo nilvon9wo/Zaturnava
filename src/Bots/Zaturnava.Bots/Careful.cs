@@ -468,7 +468,11 @@ internal static class Careful
                     ? seen
                     : seen.AddRange(Revealed(request, after, occupant.Key, seen));
                 int worth = request.Rules.KeepingWorthOf(occupant.Value.Kind)
-                    + (turncoats && !all.IsEmpty ? Turncoats.RiskOf(request, after, occupant.Value, all) : 0);
+                    + (turncoats && !all.IsEmpty ? Turncoats.RiskOf(request, after, occupant.Value, all) : 0)
+                    + (!all.IsEmpty && IsRegent(request, after, occupant.Value)
+                        && IsAttackedNow(request, occupant.Value)
+                        ? request.Rules.KeepingWorthOf(occupant.Value.Kind)
+                        : 0);
                 bool isOnThrone = IsThroneOf(request, after, occupant.Key);
                 ImmutableList<Attack> first =
                     [.. all.Where(attack => turns.GetValueOrDefault(attack.Attacker.Owner) < turn)];
@@ -1949,6 +1953,41 @@ internal static class Careful
                 .Where(seat => after.Teams.AreAllied(seat.Id, key.Seat) == key.IsAllied)
                 .SelectMany(seat => Chained(request, after, seat.Id, key.Rules.AttacksOf(after, seat.Id), ChainJumps))
                 .ToLookup(attack => attack.Target)
+        );
+
+    /// <summary>
+    /// Whether <paramref name="piece"/> is its army's last leader while an ally of its has none on the board: a regent,
+    /// commanding that ally's army too, so that losing it loses the regency as well, worth as much again (the user's
+    /// report c5538e91, 2026-12-31, game b3f81814: Green, Sage, regent of the user's Black, took Red's Raja with its
+    /// Horse, leaving its own attacked: "This is not an equal trade because taking red's king gives yellow a regency,
+    /// whereas loosing the green king loses its regency").
+    /// </summary>
+    internal static bool IsRegent(DecisionRequest request, GameState state, Piece piece)
+    {
+        if (!request.Rules.IsLeader(piece.Kind))
+        {
+            return false;
+        }
+
+        ImmutableList<Piece> leaders =
+            [.. state.Position.Occupants.Values.Where(other => request.Rules.IsLeader(other.Kind))];
+        return leaders.Count(other => other.Owner == piece.Owner) == 1
+            && state.Seats.Any(seat => seat.Id != piece.Owner
+                && state.Teams.AreAllied(seat.Id, piece.Owner)
+                && !state.Retired.Contains(seat.Id)
+                && leaders.All(other => other.Owner != seat.Id)
+            );
+    }
+
+    /// <summary>
+    /// Whether an enemy attacks <paramref name="piece"/> where it stands in the position the bot decides in: the
+    /// danger the bot must answer now, not one its search foresees further on (in report aff40b96's game, Red's
+    /// General, the last leader on the board, unattacked, was guarded in foreseen lines, Green's Rook left untaken).
+    /// </summary>
+    private static bool IsAttackedNow(DecisionRequest request, Piece piece) =>
+        request.State.Position.Occupants.Any(occupant => occupant.Value.Id == piece.Id
+            && AttacksBy(request, request.State, isAllied: !request.State.Teams.AreAllied(piece.Owner, request.Seat))
+                [occupant.Key].Any()
         );
 
     /// <summary>

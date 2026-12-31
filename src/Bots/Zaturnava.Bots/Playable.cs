@@ -606,14 +606,25 @@ internal static class Playable
             && EnemyWinAt(request, request.Rules.ApplyLegal(request.State, escape).State, escape.To, worth) == 0
         );
 
-    /// <summary>By how much the team leads its enemies on the board, by what each piece is worth keeping.</summary>
+    /// <summary>
+    /// By how much the team leads its enemies, on the board, by what each piece is worth keeping, and in the points
+    /// scored: what the game is won by (the user's report 0af3ba87, 2026-12-31, game b3f81814: Green, Sage, its
+    /// Elephant the one piece the dice let move, took Yellow's Horse where a Yellow Pawn took it back, simplifying a
+    /// board on which the team stood a little ahead while it trailed Yellow and Red by six points: "after which our
+    /// team has no hope"; the user, 2026-12-31: "It probably isn't a good idea to simplify the position when
+    /// trailing").
+    /// </summary>
     private static int LeadOf(DecisionRequest request)
     {
-        ImmutableList<Piece> pieces = [.. request.State.Position.Occupants.Values];
-        int Sum(bool isAllied) => pieces
-            .Where(piece => request.State.Teams.AreAllied(piece.Owner, request.Seat) == isAllied)
-            .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind));
-        return Sum(isAllied: true) - Sum(isAllied: false);
+        // ahead on both or not ahead: a lead in points does not excuse what the board would lose (the user's report
+        // c09bd335: a Raja for a Horse, "the rule's not absolute", but only "when you already have a material
+        // advantage"), nor one on the board a team behind in points
+        int Side(SeatId seat) => request.State.Teams.AreAllied(seat, request.Seat) ? 1 : -1;
+        int board = request.State.Position.Occupants.Values.Sum(piece =>
+            Side(piece.Owner) * request.Rules.KeepingWorthOf(piece.Kind)
+        );
+        int points = request.State.Scores.Sum(score => Side(score.Key) * score.Value);
+        return points < 0 ? points : board;
     }
 
     /// <summary>
