@@ -38,6 +38,7 @@ public sealed class GameApiTest(ZaturnavaServer server) : IClassFixture<Zaturnav
         "ragnar at grand-legions-medium: built hard, rated medium",
         "ragnar at grand-legions-small: built hard, rated easy",
         "sun-tzu at grand-legions-small: built hard, rated medium",
+        "yossarian at grand-legions-medium: built hard, rated medium", // the medium board's ratings of 2026-12-31
     ];
 
     private readonly HttpGameClient _client = server.GameClient();

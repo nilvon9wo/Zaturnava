@@ -141,7 +141,12 @@ watched() {
     interrupted=0
     yielded=0
     local began=$SECONDS
-    setsid "$@" &
+    # each line it prints stamped with the time, as say stamps the run's own (the user, 2026-12-31: nothing stamped for
+    # hours while a tournament ran, "making its activity and progress hard to interpret"); pipefail keeps its exit code
+    # shellcheck disable=SC2016
+    setsid bash -o pipefail -c '"$@" 2>&1 | while IFS= read -r line; do
+        printf "[%(%Y-%m-%d %H:%M:%S)T] %s\n" -1 "$line"
+    done' watched "$@" &
     step=$!
     while kill -0 "$step" 2>/dev/null; do
         if [ -n "$slice" ] && [ $((SECONDS - began)) -ge "$slice" ]; then
