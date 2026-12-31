@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using Net.NowhereAtAll.Zaturnava.Application.Running;
 using Net.NowhereAtAll.Zaturnava.Bots;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -50,7 +49,7 @@ public sealed class SageMatchTest
     public async Task Play_WhenGivenGames_PlaysAsManyWithEachSideFirst()
     {
         // Arrange - two steps a game, so that whoever leads after them wins
-        SageMatch match = new(new Chaturaji2027Rules(), new RandomDice(new Random(3)), 2, 2);
+        SageMatch match = new(new Chaturaji2027Rules(), 3, 2, 2);
 
         // Act
         (int won, int lost) = await match.Play(
@@ -64,13 +63,29 @@ public sealed class SageMatchTest
     }
 
     [Fact]
+    public async Task Play_WhenGivenTheSameSeed_PlaysTheSameGames()
+    {
+        // Arrange - games run in parallel, which once drew from shared dice and numbers in whatever order they ran
+        SageWeights candidate = SageWeights.Default.With(0, 9);
+        SageMatch first = new(new Chaturaji2027Rules(), 5, 3, 30);
+        SageMatch second = new(new Chaturaji2027Rules(), 5, 3, 30);
+
+        // Act
+        (int, int) once = await first.Play(candidate, SageWeights.Default, TestContext.Current.CancellationToken);
+        (int, int) again = await second.Play(candidate, SageWeights.Default, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(once, again);
+    }
+
+    [Fact]
     public async Task Play_WhenGivenProgress_SaysHowFarItHasGotWhileItPlays()
     {
         // Arrange - games long enough for a heartbeat every millisecond to come while they play
         StringWriter progress = new();
         SageMatch match = new(
             new Chaturaji2027Rules(),
-            new RandomDice(new Random(3)),
+            3,
             1,
             60,
             progress,

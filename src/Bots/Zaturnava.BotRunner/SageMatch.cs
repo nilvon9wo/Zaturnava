@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Net.NowhereAtAll.Zaturnava.Application.Running;
 using Net.NowhereAtAll.Zaturnava.Bots;
-using Net.NowhereAtAll.Zaturnava.Engine.Chance;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
@@ -15,11 +14,13 @@ namespace Net.NowhereAtAll.Zaturnava.BotRunner;
 /// result, or on points, where it ran out of steps. While they play, how far they have got is written to
 /// <paramref name="progress"/>, if given, every <paramref name="every"/> (five minutes, unless said): the user,
 /// 2026-12-29, "giving some sort of output at least every 5 minutes so we can see it isn't stuck and perhaps have
-/// some idea what it is doing/learning".
+/// some idea what it is doing/learning". Each game's dice and bots are drawn from <paramref name="seed"/> and the
+/// game's number, so that the same seed plays the same games, however they interleave (2026-12-31: one set of dice
+/// and the shared random numbers, drawn from by games in parallel, played other games each run).
 /// </summary>
 internal sealed class SageMatch(
     IRulesApplying rules,
-    IDiceRolling dice,
+    int seed,
     int games,
     int maximumSteps,
     TextWriter? progress = null,
@@ -27,7 +28,7 @@ internal sealed class SageMatch(
 )
 {
     private readonly IRulesApplying _rules = rules;
-    private readonly IDiceRolling _dice = dice;
+    private readonly int _seed = seed;
     private readonly int _games = games;
     private readonly int _maximumSteps = maximumSteps;
     private readonly TextWriter? _progress = progress is null ? null : TextWriter.Synchronized(progress);
@@ -52,7 +53,7 @@ internal sealed class SageMatch(
                 Enumerable.Range(0, total).Select(game => Task.Run(
                     async () =>
                     {
-                        int margin = await this.MarginOf(candidate, current, game % 2 == 0, cancellationToken);
+                        int margin = await this.MarginOf(candidate, current, game, cancellationToken);
                         int sign = Math.Sign(margin);
                         _ = Interlocked.Increment(ref tally[0]);
                         _ = Interlocked.Add(ref tally[1], (sign + 1) / 2); // a win
@@ -151,24 +152,28 @@ internal sealed class SageMatch(
     private async Task<int> MarginOf(
         SageWeights candidate,
         SageWeights current,
-        bool isFirst,
+        int game,
         CancellationToken cancellationToken
     )
     {
         GameState start = this._rules.CreateInitialState();
         SeatId first = start.Seats[0].Id;
-        SeatId candidateSeat = isFirst ? first : start.Seats.First(seat => !start.Teams.AreAllied(seat.Id, first)).Id;
+        SeatId candidateSeat = game % 2 == 0
+            ? first
+            : start.Seats.First(seat => !start.Teams.AreAllied(seat.Id, first)).Id;
+        // the game's own numbers, from the seed and the game's number: its dice, and each seat's bot
+        Random drawn = new(HashCode.Combine(this._seed, game));
         ImmutableList<IDeciding> players =
         [
             .. start.Seats.Select(seat => new SageBot(
-                Random.Shared,
+                new Random(drawn.Next()),
                 start.Teams.AreAllied(seat.Id, candidateSeat) ? candidate : current
             )),
         ];
         Played played = await DecisionLoop.PlayAll(
             this._rules,
             players,
-            this._dice,
+            new RandomDice(new Random(drawn.Next())),
             this._maximumSteps,
             cancellationToken
         );
