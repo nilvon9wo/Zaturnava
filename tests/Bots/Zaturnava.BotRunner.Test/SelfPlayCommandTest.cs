@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Text.Json;
 using Net.NowhereAtAll.Zaturnava.Application.Scenarios;
 using Net.NowhereAtAll.Zaturnava.Bots;
@@ -272,8 +273,14 @@ public sealed class SelfPlayCommandTest
     [Fact]
     public async Task Run_WhenTraining_WritesTheTunedWeightsAndHowEachNudgeWent()
     {
-        // Arrange - one round, a game a side for each nudge, two steps a game, from what Sage has learned
-        string[] args = ["--train", "1", "--games", "1", "--max-steps", "2"];
+        // Arrange - one round, a game a side for each nudge, two steps a game, from what Sage has learned; from the
+        // round's last step, so that one nudge is played, not every weight's (45 s), to the round's end
+        ImmutableList<string> names = SageWeights.Learned
+            .GetValueOrDefault(new Chaturaji2027Rules().Id, SageWeights.Default)
+            .WeighingMeasuresOf(new Chaturaji2027Rules())
+            .Names;
+        string last = names.Count.ToString(CultureInfo.InvariantCulture);
+        string[] args = ["--train", "1", "--games", "1", "--max-steps", "2", "--first-step", last];
 
         // Act
         int exitCode = await SelfPlayCommand.Run(args, this._output, this._errors, this._cancellation);
@@ -286,7 +293,7 @@ public sealed class SelfPlayCommandTest
             (
                 exitCode,
                 tuned is not null,
-                Unstamped(this._errors.ToString()).StartsWith("round 1, score.own ", StringComparison.Ordinal)
+                Unstamped(this._errors.ToString()).StartsWith($"round 1, {names[^1]} ", StringComparison.Ordinal)
             )
         );
     }
@@ -469,10 +476,10 @@ public sealed class SelfPlayCommandTest
     [InlineData("pythia,sage,pythia,sage")]
     public async Task Run_WhenGivenANetwork_AthenaAndPythiaPlayByIt(string seats)
     {
-        // Arrange
+        // Arrange - two steps: a decision by the network's bot and one by Sage (each of Pythia's, a thousand searches)
         string file = Path.GetTempFileName();
         await File.WriteAllTextAsync(file, NetworkJson(Size), this._cancellation);
-        string[] args = ["--games", "1", "--max-steps", "6", "--bots", seats, "--network", file];
+        string[] args = ["--games", "1", "--max-steps", "2", "--bots", seats, "--network", file];
 
         // Act
         int exitCode = await SelfPlayCommand.Run(args, this._output, this._errors, this._cancellation);
