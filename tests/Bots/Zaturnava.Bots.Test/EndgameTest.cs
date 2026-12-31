@@ -1,7 +1,11 @@
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
+using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
+using Net.NowhereAtAll.Zaturnava.Engine.Positions;
+using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
+using Net.NowhereAtAll.Zaturnava.Games.Chaturaji2027;
 
 namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
 
@@ -193,6 +197,63 @@ public sealed class EndgameTest
         Assert.Equal(expected, pressure);
     }
 
+    [Theory]
+    [InlineData(false, -0.6)]
+    [InlineData(true, -0.3)]
+    public void Pressure_WhenTheBoxIsCounted_CountsEachCellTheLeaderCouldWalkTo(bool isWalled, double expected)
+    {
+        // Arrange - the enemy's Raja on 0: it could walk to any of the 7 cells above; or, its own Pawn on 2, to 1 alone
+        DecisionRequest request = LineRules.Request(
+            [],
+            [(0, LineRules.Raja, LineRules.Enemy), .. isWalled ? [(2, LineRules.Pawn, LineRules.Enemy)] : Nothing]
+        );
+
+        // Act
+        double pressure = Pressure(request, Hunting.OfLeaders, confines: true);
+
+        // Assert - one escape, 0.25; and 0.05 each cell of the box
+        Assert.Equal(expected, pressure, 9);
+    }
+
+    [Fact]
+    public void Pressure_WhenTheBoxIsCounted_CountsAPieceOfTheTeamsTheLeaderCouldTakeAsNoWall()
+    {
+        // Arrange - Chaturaji 2027: Red's Raja on a1, Black's Elephant alone on h8, attacking the 8th rank and the h
+        // file, not its own cell, which the Raja could walk to from g7
+        Chaturaji2027Rules rules = new();
+        SeatId black = new(0);
+        GameState state = rules.CreateInitialState() with
+        {
+            Position = Position.Empty
+                .Place(new CellId(0), new Piece(new PieceId(1), Chaturaji2027Pieces.Raja, new SeatId(3)))
+                .Place(new CellId(63), new Piece(new PieceId(2), Chaturaji2027Pieces.Elephant, black)),
+        };
+        DecisionRequest request = new(rules, state, black, []);
+
+        // Act
+        double pressure = Pressure(request, Hunting.OfLeaders, confines: true);
+
+        // Assert - three escapes, 0.75; and 0.05 each of the 49 cells of the box, h8 among them
+        Assert.Equal(-3.2, pressure, 9);
+    }
+
+    [Fact]
+    public void Pressure_WhenAHeavyIsHuntedWithTheBoxCounted_CountsNoBoxForIt()
+    {
+        // Arrange - the enemy's Boat alone at the line's end, a heavy piece
+        DecisionRequest request = LineRules.Request([], (7, LineRules.Boat, LineRules.Enemy));
+        request = request with
+        {
+            Rules = new LineRules([.. request.LegalActions]) { Heavies = [LineRules.Boat] },
+        };
+
+        // Act
+        double pressure = Pressure(request, Hunting.OfHeavies, confines: true);
+
+        // Assert - its 7 escapes, as without the box
+        Assert.Equal(-1.75, pressure, 9);
+    }
+
     private static readonly SeatId Ally = new(2);
 
     private static readonly (int, PieceKindId, SeatId)[] Nothing = [];
@@ -242,15 +303,19 @@ public sealed class EndgameTest
 
     [Theory]
     [InlineData(4, 1, true)]
-    [InlineData(3, 1, false)]
+    [InlineData(2, 1, false)]
+    [InlineData(3, 1, true)]
     [InlineData(4, 0, false)]
+    [InlineData(1, 2, false)]
     public void IsLopsided_WhenTheEnemyHasSoMuchAgainstTheTeam_IsSoOnlyForAQuarterOrLessButSomething(
         int ours,
         int theirs,
         bool expected
     )
     {
-        // Arrange - Pawns, all alike: ours from the line's start, theirs from its end
+        // Arrange - Pawns, all alike: ours from the line's start, theirs from its end; three against one, worth a third
+        // as much, but with one move against five (the user, 2026-12-31: "population count and composition, not just
+        // piece value")
         DecisionRequest request = LineRules.Request(
             [],
             [
@@ -269,7 +334,7 @@ public sealed class EndgameTest
     [Theory]
     [InlineData(false, 4, false)]
     [InlineData(true, 4, true)]
-    [InlineData(true, 3, false)]
+    [InlineData(true, 2, false)]
     public void Pressure_WhenFinishingAnEnemyNearlyGone_PressesEvenItsLightPiecesOnlyIfLopsided(
         bool finishes,
         int ours,
@@ -296,10 +361,10 @@ public sealed class EndgameTest
 
     [Theory]
     [InlineData(4, true)]
-    [InlineData(3, false)]
+    [InlineData(2, false)]
     public void ValueOf_WhenFinishingOffTheEndgame_JudgesItAsAnEndgameOnlyIfAnEnemyIsNearlyGone(int ours, bool differs)
     {
-        // Arrange - four Pawns against one, too many on the line for an endgame, but lopsided; or three, not
+        // Arrange - four Pawns against one, too many on the line for an endgame, but lopsided; or two, not
         DecisionRequest request = LineRules.Request(
             [],
             [
@@ -322,13 +387,16 @@ public sealed class EndgameTest
 
     private static double Pressure(DecisionRequest request) => Pressure(request, Hunting.OfLeaders);
 
-    private static double Pressure(DecisionRequest request, Hunting hunting) =>
+    /// <summary>
+    /// The pressure, the box a leader is shut in left out, unless counted (<see cref="Hunting.Confines"/>).
+    /// </summary>
+    private static double Pressure(DecisionRequest request, Hunting hunting, bool confines = false) =>
         Endgame.Pressure(
             request,
             request.State,
             Careful.AttacksBy(request, request.State, isAllied: true),
             Endgame.ScaleOf(SageWeights.Default),
-            hunting
+            confines ? hunting : hunting with { Confines = 0 }
         );
 
     /// <summary>The request, its line counted as a board of <paramref name="cells"/> cells.</summary>

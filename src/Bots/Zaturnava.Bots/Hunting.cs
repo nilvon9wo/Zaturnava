@@ -116,6 +116,13 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public double Approach { get; init; }
 
     /// <summary>
+    /// What each cell counts against the team, by a hunted leader's share, in an endgame, that the leader could walk to
+    /// over empty cells the team does not attack (<see cref="Endgame.Pressure"/>): the box it is shut in, so that
+    /// shrinking it is progress. <see cref="Endgame.PerRoom"/>, unless set.
+    /// </summary>
+    public double Confines { get; init; } = Endgame.PerRoom;
+
+    /// <summary>
     /// What each step a converter of the bot's own army and a partner of its army need to hold an enemy piece between
     /// them counts against it, at any time (<see cref="Careful.ConverterSteps"/>): so that a Witness, which attacks
     /// nothing, draws nearer, with help, to what it could convert, where every move it made short of a conversion one

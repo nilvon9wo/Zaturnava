@@ -269,6 +269,12 @@ public sealed class PlayableTest
     [InlineData("elephant", "pawn", 1, true, false, true, "", true, false, "ahead", "pass")]
     [InlineData("elephant", "pawn", 1, true, false, true, "", true, false, "far ahead", "pass,2")]
     [InlineData("general", "chancellor", 1, true, false, true, "", true, false, "", "pass,2")]
+    [InlineData("elephant", "elephant", 1, true, false, true, "", true, false, "", "pass,2")]
+    [InlineData("elephant", "elephant", 1, true, false, true, "", true, false, "holding", "pass")]
+    [InlineData("elephant", "elephant", 1, false, false, true, "", true, false, "holding", "pass,2")]
+    [InlineData("elephant", "elephant", 1, true, false, true, "", true, false, "points ahead", "pass,2")]
+    [InlineData("raja", "raja", 1, true, false, true, "", true, false, "holding", "pass")]
+    [InlineData("horse", "horse", 1, true, false, true, "", true, false, "holding", "pass,2")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "safe escape", "pass,6")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "attacked escape", "pass,2,6")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "other move", "pass,2,6")]
@@ -299,7 +305,10 @@ public sealed class PlayableTest
         // escape", the piece on 1 may also step to 6, where Yellow attacks it in the latter; "other move", a piece on
         // 7 may step to 6; "turn ends" and "no one decides", the taking hands the turn on or leaves no seat deciding,
         // the taker not moving on in the turn (report 062a2612); "far ahead", Black's lead lets an Elephant go for a
-        // Pawn, simplifying, and a General for a Chancellor is always a marginal loss (the user, 2026-12-31)
+        // Pawn, simplifying, and a General for a Chancellor is always a marginal loss (the user, 2026-12-31);
+        // "holding", Black ahead on points but behind on the board, Yellow's Boats on 9, 10 and 11, trades no heavy or
+        // leader even, and "points ahead", ahead on the board too, does (the user, 2026-12-31: "even an equal trade of
+        // heavies or leaders may not be a good idea when it leaves the winning team at a material disadvantage")
         DecisionRequest request = Trading(
             new Trade(mover, target, new SeatId(targetOwner), isRetaken, isAttackedAlready, isLeftThere, passing)
             {
@@ -480,7 +489,7 @@ public sealed class PlayableTest
         board = trade.Target.Length == 0
             ? board
             : board.Place(to, new Piece(new PieceId(2), new PieceKindId(trade.Target), trade.TargetOwner));
-        board = trade.Scene is "ahead" or "far ahead"
+        board = trade.Scene is "ahead" or "far ahead" or "points ahead"
             ? board.Place(new CellId(9), new Piece(new PieceId(9), new PieceKindId("boat"), Black))
             : board;
         board = trade.Scene == "far ahead"
@@ -488,7 +497,14 @@ public sealed class PlayableTest
                 .Place(new CellId(10), new Piece(new PieceId(10), new PieceKindId("boat"), Black))
                 .Place(new CellId(11), new Piece(new PieceId(11), new PieceKindId("boat"), Black))
             : board;
-        GameState state = ScoringRules.State() with
+        board = trade.Scene == "holding"
+            ? board
+                .Place(new CellId(9), new Piece(new PieceId(9), new PieceKindId("boat"), Yellow))
+                .Place(new CellId(10), new Piece(new PieceId(10), new PieceKindId("boat"), Yellow))
+                .Place(new CellId(11), new Piece(new PieceId(11), new PieceKindId("boat"), Yellow))
+            : board;
+        GameState start = ScoringRules.State();
+        GameState state = start with
         {
             Seats =
             [
@@ -498,6 +514,7 @@ public sealed class PlayableTest
             ],
             Teams = TeamGraph.FromTeams([[Black, Ransoms.Green], [Yellow]]),
             Position = board,
+            Scores = trade.Scene is "holding" or "points ahead" ? start.Scores.SetItem(Black, 5) : start.Scores,
         };
         MoveAction move = new(Black, from, to);
         Position landed = Position.Empty.Place(pawnCell, pawn).Place(trade.IsLeftThere ? to : new CellId(4), moving);
@@ -571,9 +588,10 @@ public sealed class PlayableTest
         public bool IsGuarded { get; init; }
 
         /// <summary>
-        /// "ahead", a Black Boat on cell 9; "far ahead", Black Boats on 9, 10 and 11; "safe escape" or "attacked
-        /// escape", the piece on 1 may step to 6, attacked there by Yellow's Pawn in the latter; "other move", a step
-        /// from 7 to 6; else nothing more.
+        /// "ahead", a Black Boat on cell 9; "far ahead", Black Boats on 9, 10 and 11; "holding", Yellow Boats on 9, 10
+        /// and 11 and Black 5 points ahead; "points ahead", Black 5 points ahead and a Black Boat on 9; "safe escape"
+        /// or "attacked escape", the piece on 1 may step to 6, attacked there by Yellow's Pawn in the latter; "other
+        /// move", a step from 7 to 6; else nothing more.
         /// </summary>
         public string Scene { get; init; } = "";
     }

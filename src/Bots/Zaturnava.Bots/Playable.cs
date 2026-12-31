@@ -542,9 +542,16 @@ internal static class Playable
 
         Piece mover = request.State.Position.PieceAt(move.From)!; // a move starts where its piece stands
         int worth = request.Rules.KeepingWorthOf(mover.Kind);
+        (int points, int board) = StandingOf(request);
+        // ahead on points, behind on the board: an even trade of a heavy or leader leaves the board the worse for the
+        // team (the user, 2026-12-31: "a team ahead on points wants to be able to stay that way, so even an equal
+        // trade of heavies or leaders may not be a good idea when it leaves the winning team at a material
+        // disadvantage")
+        bool isHolding = points > 0 && board < 0
+            && (request.Rules.IsHeavy(mover.Kind) || request.Rules.IsLeader(mover.Kind));
         // the enemies win the taker at most (Careful.Exchange): if that would be a marginal loss, or none, nothing
         // need be played out
-        if ((worth - request.Rules.KeepingWorthOf(target.Kind)) * 10 <= worth)
+        if (!isHolding && (worth - request.Rules.KeepingWorthOf(target.Kind)) * 10 <= worth)
         {
             return false;
         }
@@ -560,9 +567,10 @@ internal static class Playable
         // marginal, a tenth of the taker at most, wherever the team stands (the user, 2026-12-31: "when the difference
         // in value is marginal"); small, a quarter of it or of the lead, while ahead, the more the further ahead ("to
         // simplify the position, especially once the player has a sufficient lead"; not "when trailing")
-        int lead = LeadOf(request);
+        int lead = points < 0 ? points : board;
         bool isSmall = -net * 10 <= worth || (lead > 0 && -net * 4 <= Math.Max(worth, lead));
-        return net < 0 && !isSmall && !IsLostAnyway(request, move, worth);
+        bool isLoss = isHolding ? lost > 0 && net <= 0 : net < 0 && !isSmall;
+        return isLoss && !IsLostAnyway(request, move, worth);
     }
 
     /// <summary>
@@ -614,17 +622,19 @@ internal static class Playable
     /// team has no hope"; the user, 2026-12-31: "It probably isn't a good idea to simplify the position when
     /// trailing").
     /// </summary>
-    private static int LeadOf(DecisionRequest request)
+    /// <remarks>
+    /// Ahead on both or not ahead, the lead is the points if behind on them, else the board: a lead in points does not
+    /// excuse what the board would lose (the user's report c09bd335: a Raja for a Horse, "the rule's not absolute",
+    /// but only "when you already have a material advantage"), nor one on the board a team behind in points.
+    /// </remarks>
+    private static (int Points, int Board) StandingOf(DecisionRequest request)
     {
-        // ahead on both or not ahead: a lead in points does not excuse what the board would lose (the user's report
-        // c09bd335: a Raja for a Horse, "the rule's not absolute", but only "when you already have a material
-        // advantage"), nor one on the board a team behind in points
         int Side(SeatId seat) => request.State.Teams.AreAllied(seat, request.Seat) ? 1 : -1;
         int board = request.State.Position.Occupants.Values.Sum(piece =>
             Side(piece.Owner) * request.Rules.KeepingWorthOf(piece.Kind)
         );
         int points = request.State.Scores.Sum(score => Side(score.Key) * score.Value);
-        return points < 0 ? points : board;
+        return (points, board);
     }
 
     /// <summary>

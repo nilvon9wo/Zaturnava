@@ -15,7 +15,9 @@ namespace Net.NowhereAtAll.Zaturnava.Games.GrandLegions;
 /// </summary>
 public static class GrandLegionsPieces
 {
-    private const string Palace = "Only its 3 × 3 palace";
+    private const string Palace =
+        "Only its 3 × 3 palace, until Desperation (all its army's pieces so held): then anywhere, but within 2 king's"
+        + " steps of each leader of its army it is within 2 of";
     private const string BlockedAhead = "Blocked straight ahead";
     private const string OneColour = "One colour of square";
     private const string NeverBack = "Never back";

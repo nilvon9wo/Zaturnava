@@ -65,7 +65,8 @@ internal static class Endgame
 
     /// <summary>
     /// Whether the team's enemies have on the board, but retired seats, no more than <see cref="Lopsided"/> of what
-    /// the team has, and something: an enemy nearly gone, to be finished off.
+    /// the team has, and something; or no more than it has, with no more than <see cref="Lopsided"/> of its moves: an
+    /// enemy nearly gone, to be finished off.
     /// </summary>
     public static bool IsLopsided(DecisionRequest request, GameState state)
     {
@@ -75,8 +76,21 @@ internal static class Endgame
                 ? (sum.Ours + request.Rules.WorthOf(piece.Kind), sum.Theirs)
                 : (sum.Ours, sum.Theirs + request.Rules.WorthOf(piece.Kind))
             );
-        return theirs > 0 && theirs <= Lopsided * ours;
+        return theirs > 0
+            && (theirs <= Lopsided * ours || (theirs <= ours && MovesOf(request, state, isAllied: true) is > 0 and var
+                moves && MovesOf(request, state, isAllied: false) <= Lopsided * moves));
     }
+
+    /// <summary>
+    /// How many moves the armies of the team, or its enemies, still playing could make: what their pieces can do, not
+    /// only what they are worth (the user, 2026-12-31, on report 1ed97ceb: "endgame needs to consider population
+    /// count and composition, not just piece value"; Green's Guards and General, held near one another in its palace,
+    /// worth much and doing little).
+    /// </summary>
+    private static int MovesOf(DecisionRequest request, GameState state, bool isAllied) =>
+        state.Seats
+            .Where(seat => state.Teams.AreAllied(seat.Id, request.Seat) == isAllied && !state.Retired.Contains(seat.Id))
+            .Sum(seat => request.Rules.MovesOf(state, seat.Id).Count);
 
     /// <summary>
     /// How hard the team presses the enemy's leaders and heavy pieces, each by its share (<see cref="Hunting"/>): for
@@ -128,8 +142,54 @@ internal static class Endgame
         double distance = approach > 0
             ? approach * pressed.Sum(piece => piece.Share * StepsTo(request, state, piece.Cell))
             : 0;
-        return scale * (pressure - distance);
+        double room = hunting.Confines <= 0 ? 0 : hunting.Confines * pressed
+            .Where(piece => request.Rules.IsLeader(state.Position.PieceAt(piece.Cell)!.Kind))
+            .Sum(piece => piece.Share * RoomOf(request, state, piece.Cell, ours));
+        return scale * (pressure - distance - room);
     }
+
+    /// <summary>
+    /// What each cell counts against the team, by a hunted leader's share, that the leader could walk to, a King's step
+    /// at a time, over cells the team does not attack, empty or the team's own (Proposed), unless
+    /// <see cref="Hunting.Confines"/> says otherwise: the box it is shut in, so that shrinking the
+    /// box is progress, where moves that leave its next escapes as they were all seemed as good as passing (Sage, two
+    /// Elephants and a Raja against a lone Raja, passed on most turns; the user, 2026-12-31: "Improving endgame should
+    /// be a priority").
+    /// </summary>
+    public const double PerRoom = 0.05;
+
+    /// <summary>
+    /// How many cells the leader on <paramref name="cell"/> could walk to, a King's step at a time, over empty cells
+    /// the team does not attack (<see cref="PerRoom"/>).
+    /// </summary>
+    private static int RoomOf(DecisionRequest request, GameState state, CellId cell, ILookup<CellId, Attack> ours)
+    {
+        ImmutableDictionary<(int X, int Y), CellId> cells = request.Rules.Topology.Cells.ToImmutableDictionary(
+            each => ((int)request.Rules.Topology.LayoutOf(each).X, (int)request.Rules.Topology.LayoutOf(each).Y)
+        );
+        HashSet<CellId> seen = [cell];
+        Queue<CellId> next = new([cell]);
+        while (next.TryDequeue(out CellId from))
+        {
+            CellLayout at = request.Rules.Topology.LayoutOf(from);
+            Steps.Select(step => ((int)at.X + step.X, (int)at.Y + step.Y))
+                .Where(cells.ContainsKey)
+                .Select(place => cells[place])
+                .Where(to => !ours.Contains(to)
+                    && (state.Position.PieceAt(to) is not { } piece
+                        || state.Teams.AreAllied(piece.Owner, request.Seat))
+                    && seen.Add(to)
+                )
+                .ToList()
+                .ForEach(next.Enqueue);
+        }
+
+        return seen.Count - 1;
+    }
+
+    /// <summary>A King's steps.</summary>
+    private static readonly ImmutableArray<(int X, int Y)> Steps =
+        [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 
     /// <summary>
     /// How many steps, as a King walks them, the team's nearest piece needs to stand beside <paramref name="cell"/>;
