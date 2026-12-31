@@ -251,7 +251,8 @@ internal static class Playable
         }
 
         ILookup<CellId, Attack> threats = Careful.AttacksBy(request, request.State, isAllied: false);
-        ImmutableHashSet<PieceId> losing = Careful.LosingOf(request, request.State);
+        // what an enemy would win by an exchange, counted only if a heavy the bot may move is there to be lost
+        Lazy<ImmutableHashSet<PieceId>> losing = new(() => Careful.LosingOf(request, request.State));
         ImmutableHashSet<PieceId> leaders =
         [
             .. playable.OfType<MoveAction>()
@@ -267,7 +268,7 @@ internal static class Playable
                 .Select(move => request.State.Position.PieceAt(move.From))
                 .OfType<Piece>()
                 .Where(piece => !request.Rules.IsLeader(piece.Kind) && request.Rules.IsHeavy(piece.Kind))
-                .Where(piece => losing.Contains(piece.Id))
+                .Where(piece => losing.Value.Contains(piece.Id))
                 .Select(piece => piece.Id),
         ];
         bool isSaved = !(leaders.IsEmpty && heavies.IsEmpty)
@@ -285,16 +286,16 @@ internal static class Playable
         // beats the dice (the user's report 346ccd70, 2026-12-26, game 2da3a56f: Green, Tactician, rolled with its
         // Janggi Cannon's and its Rook's captures of Black's Knight open, "Green should have taken the Knight with the
         // cheaper Cannon")
-        int exposed = Careful.Exposure(request, request.State);
         // only for the bot's own decision: the seats a search plays for are left their rolls, which a search judging
         // them by today's weights would else foresee as taking (Tactician then left Green's Rook untaken again in
-        // report aff40b96's game)
+        // report aff40b96's game); what the team stands to lose now, counted only then
+        Lazy<int> exposed = new(() => Careful.Exposure(request, request.State));
         bool isWinning = isOwn && !isSaved && playable.OfType<MoveAction>().Any(move =>
             request.State.Position.PieceAt(move.To) is { } target
             && !request.State.Teams.AreAllied(target.Owner, request.Seat)
             && !TradesDown(request, move)
             && request.Rules.KeepingWorthOf(target.Kind)
-                > Careful.Exposure(request, request.Rules.ApplyLegal(request.State, move).State) - exposed
+                > Careful.Exposure(request, request.Rules.ApplyLegal(request.State, move).State) - exposed.Value
         );
         return isSaved || isWinning ? [.. playable.Where(action => action is not RollAction)] : playable;
     }
@@ -541,6 +542,13 @@ internal static class Playable
 
         Piece mover = request.State.Position.PieceAt(move.From)!; // a move starts where its piece stands
         int worth = request.Rules.KeepingWorthOf(mover.Kind);
+        // the enemies win the taker at most (Careful.Exchange): if that would be a marginal loss, or none, nothing
+        // need be played out
+        if ((worth - request.Rules.KeepingWorthOf(target.Kind)) * 10 <= worth)
+        {
+            return false;
+        }
+
         GameState after = request.Rules.ApplyLegal(request.State, move).State;
         if (MovesOnInTurn(request, after, mover))
         {
