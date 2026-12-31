@@ -2923,7 +2923,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> Takings
     );
 
-    /// <summary>What <paramref name="move"/> of <paramref name="mover"/> takes and converts (<see cref="Taking"/>).</summary>
+    /// <summary>What <paramref name="move"/> takes and converts (<see cref="Taking"/>).</summary>
     private Taking TakingOf(GameState state, MoveAction move, Piece mover)
     {
         bool MayTake(Piece target) => this.IsCapturable(state, target, move.Actor);
