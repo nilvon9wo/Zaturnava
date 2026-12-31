@@ -16,6 +16,7 @@ _ = app.UseAuthentication();
 _ = app.MapOpenApi();
 _ = app.MapScalarApiReference(IndexEndpoints.ReferencePrefix);
 _ = app.MapIndex();
+_ = app.MapStatus();
 _ = app.MapGames();
 _ = app.MapSignIn();
 _ = app.MapTokenSignIn();

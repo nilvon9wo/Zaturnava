@@ -1,0 +1,54 @@
+name: Server monitor
+
+# Whether the live server stays within its host's limits, from the figures it reports on its own process (api/status):
+# MonsterASP offers no API for its Resource page, nor alerts (the user, 2026-12-31). Hourly, two readings two minutes
+# apart; scripts/server-monitor.py says what it checks. If a limit is near or broken, or the server cannot be read, it
+# opens an issue, labelled high-priority, unless one is open already, to which it adds the report. What the host
+# measures beyond the process (its own logs, app pool limits) only its control panel shows.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: server-monitor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  LABEL: high-priority
+
+jobs:
+  monitor:
+    name: Read the server's figures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read them
+        id: read
+        run: |
+          set +e
+          python3 scripts/server-monitor.py --report monitor.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Open an issue if a limit is near
+        if: steps.read.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create "$LABEL" --color b60205 --description "Needs attention before anything else" 2>/dev/null
+          { echo "The server monitor found a problem: $RUN_URL"; echo; cat monitor.md; } > body.md
+          open=$(gh issue list --label "$LABEL" --state open --search "Server monitor in:title" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file body.md
+          else
+            gh issue create --title "Server monitor: the live server is near its host's limits" --label "$LABEL" --body-file body.md
+          fi
+          exit 1

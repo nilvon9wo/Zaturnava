@@ -67,6 +67,26 @@ public sealed class IndexApiTest(ZaturnavaServer server) : IClassFixture<Zaturna
     }
 
     [Fact]
+    public async Task Get_WhenAskedForTheStatus_SaysWhenTheProcessStartedAndWhatItHasUsed()
+    {
+        // Arrange - nothing beyond the server, whose process is the test's
+
+        // Act
+        string body = await this._client.GetStringAsync(new Uri("/api/status", UriKind.Relative), this._cancellation);
+
+        // Assert - started before now; some CPU used; the peak never below the memory now
+        JsonElement status = JsonElement.Parse(body);
+        Assert.Equal(
+            (true, true, true),
+            (
+                status.GetProperty("started").GetDateTimeOffset() < status.GetProperty("at").GetDateTimeOffset(),
+                status.GetProperty("cpuSeconds").GetDouble() > 0,
+                status.GetProperty("peakWorkingSet").GetInt64() >= status.GetProperty("workingSet").GetInt64()
+            )
+        );
+    }
+
+    [Fact]
     public async Task Get_WhenAskedForTheReference_ServesAPageToBrowseTheApi()
     {
         // Arrange - the page the index points to
