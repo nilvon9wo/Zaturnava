@@ -425,6 +425,12 @@ workflow writes it into the published `appsettings.Production.json`, with `Stora
 sets `AllowedHosts` to the site's host, so the server answers for its own name alone, and `Mcp:SelfAddress`
 to its address, so the hosted MCP server calls the API there, never at a host a request names.
 
+The host disabled the site on 2026-12-30 for its CPU and memory. Since then one bot thinks at a time on the host
+(`GameGate.Think`), a bot past its time keeping its turn until its search stops, a minute at most (`TimeBound`); the
+server's heap is held under 200 MB; and `.github/workflows/load-test.yml` runs the published server nightly on a
+runner, never the live site (`scripts/load-test.py`): memory under 256 MB while bots play several games at once,
+next to no CPU when idle, or an issue labelled `high-priority`.
+
 The game server serves the page too, at <https://zaturnava.runasp.net/play/> (*Stated* 2026-11-19: itch.io is
 for being found). On itch.io the page runs in a frame never told the address around it, so no link can open a
 game there; on the server's own page, `play/?game=<code>` opens the lobby at that game, and an invitation is such

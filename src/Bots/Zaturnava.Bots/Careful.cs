@@ -681,9 +681,8 @@ internal static class Careful
             && turn.Value > moving.Moving[0]
             && turn.Value < moving.Moving[1]
         );
-        return request.Rules.MovesOf(after, piece.Owner)
-            .Where(move => move.From == from
-                && (after.Position.PieceAt(move.Target) is not { } there
+        return request.Rules.MovesAt(after, piece.Owner, from)
+            .Where(move => (after.Position.PieceAt(move.Target) is not { } there
                     || after.Teams.AreAllied(there.Owner, request.Seat))
                 && !(isAnswered && guards[move.Target].Any(guard => guard.From != move.Target))
             )
@@ -1428,9 +1427,8 @@ internal static class Careful
                     .. frontier.SelectMany(from =>
                     {
                         GameState there = Moved(after, cell, from);
-                        return request.Rules.MovesOf(there, piece.Owner)
-                            .Where(move => move.From == from
-                                && (step == steps || there.Position.PieceAt(move.Target) is null)
+                        return request.Rules.MovesAt(there, piece.Owner, from)
+                            .Where(move => (step == steps || there.Position.PieceAt(move.Target) is null)
                                 && request.Rules.StepsToPromotion(Moved(there, from, move.Target), move.Target)
                                 == steps - step
                             )
@@ -1609,9 +1607,8 @@ internal static class Careful
                 int won = request.Rules.KeepingWorthOf(target.Kind) - (guards.Contains(attack.Target) ? attacker : 0);
                 bool isTrapped = won > 0
                     && !guards.Contains(move.Target)
-                    && !request.Rules.MovesOf(moved, target.Owner).Any(flight =>
-                        flight.From == attack.Target
-                        && flight.Target != move.Target
+                    && !request.Rules.MovesAt(moved, target.Owner, attack.Target).Any(flight =>
+                        flight.Target != move.Target
                         && !(moved.Position.PieceAt(flight.Target) is { } there
                             && after.Teams.AreAllied(there.Owner, target.Owner))
                         && !threats.Contains(flight.Target)
@@ -1919,9 +1916,8 @@ internal static class Careful
     private static bool Freed(DecisionRequest request, GameState after, CellId cell) =>
         after.Position.Occupants.Any(occupant =>
             !after.Teams.AreAllied(occupant.Value.Owner, request.Seat)
-            && request.Rules.MovesOf(after, occupant.Value.Owner).Any(step =>
-                step.From == occupant.Key
-                && step.Target == cell
+            && request.Rules.MovesAt(after, occupant.Value.Owner, occupant.Key).Any(step =>
+                step.Target == cell
                 && request.Rules.StepsToPromotion(Moved(after, occupant.Key, cell), cell)
                     .GetValueOrDefault(int.MaxValue)
                 < Math.Min(FarthestSteps, request.Rules.StepsToPromotion(after, occupant.Key).GetValueOrDefault())

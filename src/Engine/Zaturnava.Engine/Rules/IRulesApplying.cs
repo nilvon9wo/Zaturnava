@@ -336,6 +336,14 @@ public interface IRulesApplying
     ImmutableList<Attack> MovesOf([Required] GameState state, SeatId seat) => this.AttacksOf(state, seat);
 
     /// <summary>
+    /// <see cref="MovesOf"/> from <paramref name="cell"/> alone: where the piece of <paramref name="seat"/>'s army there
+    /// could move to. A ruleset may work out that piece's alone, rather than the whole army's, as a bot weighing where
+    /// one piece may flee needs it to (2026-12-31: on a large board, a tenth of the time it took to judge a position).
+    /// </summary>
+    ImmutableList<Attack> MovesAt([Required] GameState state, SeatId seat, CellId cell) =>
+        [.. this.MovesOf(state, seat).Where(move => move.From == cell)];
+
+    /// <summary>
     /// Where <paramref name="piece"/> started, and so lands should it escape, taking any enemy piece there (rules.md
     /// §7): for one weighing what stands where a prisoner may escape to. None, unless the ruleset has escapes.
     /// </summary>

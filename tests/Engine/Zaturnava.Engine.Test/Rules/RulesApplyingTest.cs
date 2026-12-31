@@ -466,6 +466,21 @@ public sealed class RulesApplyingTest
         Assert.Equal(expected, attacks.Count);
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void MovesAt_WhenTheRulesetSaysNoOther_AreItsArmysMovesFromTheCell(int cell, int expected)
+    {
+        // Arrange - the one move, where it attacks, is made from cell 0
+        OneSizeRules rules = new();
+
+        // Act
+        ImmutableList<Attack> moves = MovesAt(rules, new CellId(cell));
+
+        // Assert
+        Assert.Equal(expected, moves.Count);
+    }
+
     [Fact]
     public void TakenAt_WhenTheRulesetSaysNoOther_IsNothing()
     {
@@ -668,6 +683,10 @@ public sealed class RulesApplyingTest
     private static ImmutableList<Attack> AttacksFrom<TRules>(TRules rules, CellId cell)
         where TRules : IRulesApplying =>
         rules.AttacksFrom(OneSizeRules.State, Seat, cell);
+
+    private static ImmutableList<Attack> MovesAt<TRules>(TRules rules, CellId cell)
+        where TRules : IRulesApplying =>
+        rules.MovesAt(OneSizeRules.State, Seat, cell);
 
     private static ImmutableList<Converting> ConvertingOf<TRules>(TRules rules)
         where TRules : IRulesApplying =>
