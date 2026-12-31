@@ -486,6 +486,32 @@ public sealed class StartRowMovesTest
     }
 
     [Fact]
+    public void TakenAt_WhenAPawnWouldTakeInPassing_IsThePiecePassingWhereItStopped()
+    {
+        // Arrange - Yellow's Elephant went from c6 to c2, past Black's Pawn on d4; Elephants hold in custody, so the
+        // bots weigh what moves take beyond where they go
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            Chaturaji2027Rules.DefaultIdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with
+            {
+                StartRowPowers = [Chaturaji2027Pieces.Pawn],
+                StartRows = 2,
+                Custodians = [Chaturaji2027Pieces.Elephant],
+            }
+        );
+        GameState state = this.Passed(YellowElephant, Cell(2, 5), Cell(2, 1));
+
+        // Act
+        ImmutableList<CellId> taken = rules.TakenAt(state, Cell(3, 3), Cell(2, 4));
+
+        // Assert - c2, as the hints have it
+        Assert.Equal([Cell(2, 1)], taken);
+        Assert.Equal(rules.EffectsAt(state, Cell(3, 3), [Cell(2, 4)]).Taken, taken);
+    }
+
+    [Fact]
     public void Apply_WhenNoSeatDecides_StillLetsAPawnTakeInPassing()
     {
         // Arrange - between decisions, no seat deciding; Red's Elephant on h1 plays on

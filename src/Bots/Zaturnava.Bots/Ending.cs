@@ -115,8 +115,7 @@ internal static class Ending
             ImmutableList<CellId> reached =
             [
                 .. frontier.SelectMany(cell => request.Rules
-                    .MovesOf(state with { Position = without.Place(cell, piece) }, piece.Owner)
-                    .Where(move => move.From == cell)
+                    .MovesAt(state with { Position = without.Place(cell, piece) }, piece.Owner, cell)
                     .Select(move => move.Target)
                 ),
             ];
@@ -130,8 +129,8 @@ internal static class Ending
 
     /// <summary>Whether <paramref name="piece"/>, were it on <paramref name="cell"/>, would attack an enemy.</summary>
     private static bool Attacks(DecisionRequest request, Position without, CellId cell, Piece piece) =>
-        request.Rules.AttacksOf(request.State with { Position = without.Place(cell, piece) }, piece.Owner)
-            .Any(attack => attack.From == cell && IsEnemyOn(request.State, attack.Target, piece.Owner));
+        request.Rules.AttacksFrom(request.State with { Position = without.Place(cell, piece) }, piece.Owner, cell)
+            .Any(attack => IsEnemyOn(request.State, attack.Target, piece.Owner));
 
     /// <summary>
     /// Whether <paramref name="piece"/>, were it on <paramref name="cell"/>, would take an enemy elsewhere than where
@@ -144,7 +143,7 @@ internal static class Ending
     {
         GameState there = request.State with { Position = without.Place(cell, piece) };
         ImmutableList<CellId> targets =
-            [.. request.Rules.MovesOf(there, piece.Owner).Where(move => move.From == cell).Select(move => move.Target)];
+            [.. request.Rules.MovesAt(there, piece.Owner, cell).Select(move => move.Target)];
         return Won(request.Rules.EffectsAt(there, cell, targets)).Any(won => IsEnemyOn(request.State, won, piece.Owner))
             || targets.Any(target => TakesWithPartner(request, without, cell, piece, target));
     }
@@ -226,8 +225,7 @@ internal static class Ending
             ImmutableList<CellId> reached =
             [
                 .. frontier.SelectMany(at => request.Rules
-                    .MovesOf(state with { Position = without.Place(at, piece) }, piece.Owner)
-                    .Where(move => move.From == at)
+                    .MovesAt(state with { Position = without.Place(at, piece) }, piece.Owner, at)
                     .Select(move => move.Target)
                 ),
             ];

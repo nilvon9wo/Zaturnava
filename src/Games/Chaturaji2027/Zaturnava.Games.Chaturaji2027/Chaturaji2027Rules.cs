@@ -798,6 +798,18 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             .Distinct(),
     ];
 
+    /// <summary>Counted for the piece on <paramref name="cell"/> alone, if <paramref name="seat"/>'s.</summary>
+    public ImmutableList<Attack> MovesAt([Required] GameState state, SeatId seat, CellId cell) =>
+        state.Position.PieceAt(cell) is { } piece && piece.Owner == seat
+            ?
+            [
+                .. this.MovesFrom(state, cell, piece, seat)
+                    .Select(move => new Attack(move.Mover, move.From, move.To))
+                    .Where(move => move.From == cell)
+                    .Distinct(),
+            ]
+            : [];
+
     /// <summary>
     /// The seats that move <paramref name="army"/>'s pieces on their own turns (rules.md §6.1): its own seat, a seat
     /// whose Raja sits on its throne, and, while it has no Raja, each ally with one (the designer's case of
@@ -984,12 +996,25 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// <see cref="EffectsAt"/>'s pieces taken, counted without the piece's moves by special powers, which it gives
-    /// apart (<see cref="MoveEffects.Specials"/>) and which no taking counts.
+    /// apart (<see cref="MoveEffects.Specials"/>) and which no taking counts: worked out from what the move takes
+    /// (<see cref="TakingOf"/>), without resolving the move.
     /// </summary>
-    public ImmutableList<CellId> TakenAt([Required] GameState state, CellId cell, CellId target) =>
-        state.Position.PieceAt(cell) is { } mover && this.HasDistantEffects(state)
-            ? this.DistantEffectsOf(state, cell, mover, [target]).Taken
-            : [];
+    public ImmutableList<CellId> TakenAt([Required] GameState state, CellId cell, CellId target)
+    {
+        if (state.Position.PieceAt(cell) is not { } mover || !this.HasDistantEffects(state))
+        {
+            return [];
+        }
+
+        Taking taking = this.TakingOf(state, new MoveAction(mover.Owner, cell, target), mover);
+        return
+        [
+            .. taking.Takings.Select(each => each.Cell)
+                .Concat(taking.Passing is { } passage ? [passage.To] : []) // never the target, which is empty
+                .Distinct()
+                .OrderBy(each => each.Value),
+        ];
+    }
 
     /// <summary>
     /// The piece's moves by a special power, made by its own army as the board stands, the dice aside: castling, with
@@ -2848,6 +2873,60 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// </summary>
     private Transition Displaced(GameState state, MoveAction move, Piece mover)
     {
+        (Passage? passing, Piece? captured, (CellId From, CellId To)? castled, Position position,
+            ImmutableList<(CellId Cell, SeatId To)> converts,
+            ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> takings) = this.TakingOf(state, move, mover);
+        ImmutableList<CellId> taken = [.. takings.Select(each => each.Cell)];
+        PieceMoved went = new(mover, move.From, move.To, move.Actor);
+        ImmutableList<GameEvent> events = castled is { } rookMove
+            ? [went, new PieceMoved(state.Position.PieceAt(rookMove.From)!, rookMove.From, rookMove.To, move.Actor)]
+            : [went];
+        Position cleared = new(position.Occupants.RemoveRange(taken));
+        Transition moved = this.Converted(new Transition(state with { Position = cleared }, events), converts);
+        Transition onArrival = captured is null
+            ? moved
+            : this.Captured(moved, captured, move.Actor, passing?.To ?? move.To, (mover.Owner, IsMover: false));
+        Transition all = takings.Aggregate(
+            onArrival,
+            (sofar, each) => this.Captured(
+                sofar,
+                position.PieceAt(each.Cell)!,
+                each.Captor,
+                each.Cell,
+                each.Captor == move.Actor ? (each.Taker.Owner, IsMover: false) : (move.Actor, IsMover: true)
+            )
+        );
+        // a piece that takes anything starts its count towards defecting again (the user, 2026-12-03: "without
+        // capturing any pieces"); a custodian standing that takes is the piece that takes
+        ImmutableHashSet<PieceId> takers =
+        [
+            .. takings.Select(each => each.Taker.Id),
+            .. captured is null ? [] : new[] { mover.Id },
+        ];
+        Transition counted = all with
+        {
+            State = all.State with { EnemyKingdomStay = all.State.EnemyKingdomStay.RemoveRange(takers) },
+        };
+        return this.EnteredThrone(counted, mover, move.To);
+    }
+
+    /// <summary>
+    /// What a move takes and converts, before any of it is resolved: the piece taken in passing
+    /// (<see cref="Taking.Passing"/>) or on arrival (<see cref="Taking.Captured"/>), the rook castled, the board with
+    /// the mover moved, and the pieces converted and taken beyond where it goes.
+    /// </summary>
+    private sealed record Taking(
+        Passage? Passing,
+        Piece? Captured,
+        (CellId From, CellId To)? Castled,
+        Position Position,
+        ImmutableList<(CellId Cell, SeatId To)> Converts,
+        ImmutableList<(CellId Cell, SeatId Captor, Piece Taker)> Takings
+    );
+
+    /// <summary>What <paramref name="move"/> takes and converts (<see cref="Taking"/>).</summary>
+    private Taking TakingOf(GameState state, MoveAction move, Piece mover)
+    {
         bool MayTake(Piece target) => this.IsCapturable(state, target, move.Actor);
         Passage? passing = this._startRows.TakenBy(state, move, mover, MayTake);
         Piece? captured = state.Position.PieceAt(move.To) ?? passing?.Piece;
@@ -2910,38 +2989,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
             this.EnclosedBy(state, position, move, held.Select(each => each.Cell), converts, IsBerserk, MayTake)
                 .Select(cell => (cell, move.Actor, mover))
         );
-        ImmutableList<CellId> taken = [.. takings.Select(each => each.Cell)];
-        PieceMoved went = new(mover, move.From, move.To, move.Actor);
-        ImmutableList<GameEvent> events = castled is { } rookMove
-            ? [went, new PieceMoved(state.Position.PieceAt(rookMove.From)!, rookMove.From, rookMove.To, move.Actor)]
-            : [went];
-        Position cleared = new(position.Occupants.RemoveRange(taken));
-        Transition moved = this.Converted(new Transition(state with { Position = cleared }, events), converts);
-        Transition onArrival = captured is null
-            ? moved
-            : this.Captured(moved, captured, move.Actor, passing?.To ?? move.To, (mover.Owner, IsMover: false));
-        Transition all = takings.Aggregate(
-            onArrival,
-            (sofar, each) => this.Captured(
-                sofar,
-                position.PieceAt(each.Cell)!,
-                each.Captor,
-                each.Cell,
-                each.Captor == move.Actor ? (each.Taker.Owner, IsMover: false) : (move.Actor, IsMover: true)
-            )
-        );
-        // a piece that takes anything starts its count towards defecting again (the user, 2026-12-03: "without
-        // capturing any pieces"); a custodian standing that takes is the piece that takes
-        ImmutableHashSet<PieceId> takers =
-        [
-            .. takings.Select(each => each.Taker.Id),
-            .. captured is null ? [] : new[] { mover.Id },
-        ];
-        Transition counted = all with
-        {
-            State = all.State with { EnemyKingdomStay = all.State.EnemyKingdomStay.RemoveRange(takers) },
-        };
-        return this.EnteredThrone(counted, mover, move.To);
+        return new Taking(passing, captured, castled, position, converts, takings);
     }
 
     /// <summary>

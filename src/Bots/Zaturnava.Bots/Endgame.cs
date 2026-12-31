@@ -169,8 +169,7 @@ internal static class Endgame
         ImmutableList<Chaser> chasers
     )
     {
-        double safest = request.Rules.MovesOf(state, seat)
-            .Where(move => move.From == cell)
+        double safest = request.Rules.MovesAt(state, seat, cell)
             .Select(move => move.Target)
             .Distinct()
             .Where(target => !ours.Contains(target))

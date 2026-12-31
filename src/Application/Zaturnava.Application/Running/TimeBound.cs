@@ -17,10 +17,16 @@ public sealed class TimeBound([Required] IDeciding bot, TimeSpan limit, [Require
     private readonly TimeSpan _limit = limit;
     private readonly GameGate _gate = gate;
 
+    /// <summary>
+    /// The longest a bot past its time keeps its turn on the host while its search stops: a minute, the longest any
+    /// bot is given to think (2026-12-30), so that a search that never stops cannot keep every other bot waiting.
+    /// </summary>
+    internal static readonly TimeSpan MostHeld = TimeSpan.FromMinutes(1);
+
     public async Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken)
     {
-        using IDisposable turn = await this._gate.Think();
-        using CancellationTokenSource timed = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        IDisposable turn = await this._gate.Think();
+        CancellationTokenSource timed = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         CancellationToken stopping = timed.Token;
         Task<GameAction> deciding = this.Within(() => this._bot.Decide(request, stopping));
         using CancellationTokenSource waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -28,13 +34,35 @@ public sealed class TimeBound([Required] IDeciding bot, TimeSpan limit, [Require
         if (await Task.WhenAny(deciding, late) == deciding)
         {
             await waiting.CancelAsync();
+            timed.Dispose();
+            turn.Dispose();
             return await deciding;
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
         await timed.CancelAsync();
+        HoldUntilStopped(deciding, turn, timed);
+        cancellationToken.ThrowIfCancellationRequested();
         return request.LegalActions.FirstOrDefault(action => action is PassAction) ?? request.LegalActions[0];
     }
+
+    /// <summary>
+    /// The bot's turn on the host (<paramref name="turn"/>) kept until its search, past its time and asked to stop, has
+    /// stopped, or for <see cref="MostHeld"/> at most: else the next bot began beside a search that heeds no request to
+    /// stop, and on a busy host several thought at once (the load test, 2026-12-31: three cores at a time, one bot at a
+    /// time).
+    /// </summary>
+    private static void HoldUntilStopped(Task<GameAction> deciding, IDisposable turn, CancellationTokenSource timed) =>
+        _ = Task.WhenAny(deciding, Task.Delay(MostHeld)).ContinueWith(
+            ended =>
+            {
+                _ = deciding.Exception; // a search asked to stop may end by throwing; that is not a failure
+                timed.Dispose();
+                turn.Dispose();
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default
+        );
 
     public async Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken)
     {

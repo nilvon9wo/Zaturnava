@@ -95,11 +95,56 @@ public sealed class TimeBoundTest
         Assert.Equal((false, (TimeSpan?)TimeSpan.FromSeconds(7)), (hadBegun, second.Given));
     }
 
+    [Fact]
+    public async Task Decide_WhenABotThinksPastItsTimeAndWillNotStop_KeepsTheNextWaitingUntilItDoes()
+    {
+        // Arrange - the load test, 2026-12-31: a search past its time, heeding no request to stop, went on beside the
+        // next bot's. A bot that thinks until let go, given a tenth of a second (and a minute more, at most, to stop)
+        DecisionRequest request = Asked();
+        GameGate gate = new();
+        Stubborn first = new();
+        Thinking second = new(TimeSpan.Zero);
+        GameAction played = await new TimeBound(first, TimeSpan.FromMilliseconds(100), gate).Decide(
+            request,
+            this._cancellation
+        );
+
+        // Act
+        Task<GameAction> waiting = new TimeBound(second, TimeSpan.FromMinutes(1), gate).Decide(
+            request,
+            this._cancellation
+        );
+        await Task.Delay(TimeSpan.FromMilliseconds(300), this._cancellation);
+        bool hadBegun = second.Given is not null;
+        first.Release.SetResult();
+        _ = await waiting;
+
+        // Assert - the first's turn was played for it, and the second began only once the first had stopped
+        GameAction fallback = request.LegalActions.FirstOrDefault(action => action is PassAction)
+            ?? request.LegalActions[0];
+        Assert.Equal((fallback, false, (TimeSpan?)TimeSpan.FromMinutes(1)), (played, hadBegun, second.Given));
+    }
+
     private static DecisionRequest Asked()
     {
         TinyRules rules = new(5);
         GameState state = rules.CreateInitialState();
         return new DecisionRequest(rules, state, new SeatId(0), rules.LegalActions(state));
+    }
+
+    /// <summary>A bot that thinks until let go, asked to stop or not, then takes the last legal action.</summary>
+    private sealed class Stubborn : IDeciding
+    {
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken)
+        {
+            await this.Release.Task;
+            return request.LegalActions[^1];
+        }
+
+        public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult<GameAction?>(null);
     }
 
     /// <summary>A bot that thinks so long, unless asked to stop, then takes the last legal action.</summary>

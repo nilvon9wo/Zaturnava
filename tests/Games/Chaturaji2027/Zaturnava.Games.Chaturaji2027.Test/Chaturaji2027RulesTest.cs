@@ -2839,6 +2839,30 @@ public sealed class Chaturaji2027RulesTest
         )));
     }
 
+    [Fact]
+    public void MovesAt_OnEveryCellForEverySeat_AreTheSeatsMovesFromThere()
+    {
+        // Arrange - 2026-12-31: counted for one piece alone, as the bots weigh where one piece may flee, they must be
+        // what the whole army's are from that cell; for every seat, on every cell, a piece of its own there, another's
+        // or none
+        GameState state = this._rules.CreateInitialState();
+
+        // Act
+        ImmutableList<bool> alike =
+        [
+            .. state.Seats.SelectMany(seat => this._rules.Topology.Cells.Select(cell =>
+                this._rules.MovesAt(state, seat.Id, cell).SequenceEqual(
+                    this._rules.MovesOf(state, seat.Id).Where(move => move.From == cell)
+                )
+            )),
+        ];
+
+        // Assert - and some cell has moves at all
+        Assert.Equal((true, true), (alike.TrueForAll(each => each), state.Seats.Any(seat =>
+            this._rules.Topology.Cells.Any(cell => !this._rules.MovesAt(state, seat.Id, cell).IsEmpty)
+        )));
+    }
+
     [Theory]
     [InlineData(true, "2")]
     [InlineData(false, "0,2")]
