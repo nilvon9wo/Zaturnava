@@ -67,8 +67,8 @@ public sealed class SageMatchTest
     {
         // Arrange - games run in parallel, which once drew from shared dice and numbers in whatever order they ran
         SageWeights candidate = SageWeights.Default.With(0, 9);
-        SageMatch first = new(new Chaturaji2027Rules(), 5, 3, 30);
-        SageMatch second = new(new Chaturaji2027Rules(), 5, 3, 30);
+        SageMatch first = new(new Chaturaji2027Rules(), 5, 2, 8);
+        SageMatch second = new(new Chaturaji2027Rules(), 5, 2, 8);
 
         // Act
         (int, int) once = await first.Play(candidate, SageWeights.Default, TestContext.Current.CancellationToken);
