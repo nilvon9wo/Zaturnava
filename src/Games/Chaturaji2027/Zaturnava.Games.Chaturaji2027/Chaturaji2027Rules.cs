@@ -1026,11 +1026,12 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>What the piece's moves to <paramref name="targets"/> take or convert beyond where they go.</summary>
     private MoveEffects DistantEffectsOf(GameState state, CellId cell, Piece mover, IEnumerable<CellId> targets)
     {
-        ImmutableList<(CellId To, Position After)> made =
+        ImmutableList<(CellId To, Dictionary<PieceId, SeatId> Owners)> made =
         [
             .. targets.Select(to => (
                 to,
-                this.Displaced(state, new MoveAction(mover.Owner, cell, to), mover).State.Position
+                this.Displaced(state, new MoveAction(mover.Owner, cell, to), mover).State.Position.Occupants.Values
+                    .ToDictionary(piece => piece.Id, piece => piece.Owner)
             )),
         ];
         ImmutableList<(CellId Cell, Piece Piece)> others =
@@ -1040,16 +1041,16 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         ImmutableList<CellId> taken =
         [
             .. others.Where(other => made.Any(move => move.To != other.Cell
-                    && move.After.Occupants.Values.All(piece => piece.Id != other.Piece.Id)
+                    && !move.Owners.ContainsKey(other.Piece.Id)
                 ))
                 .Select(other => other.Cell)
                 .OrderBy(each => each.Value),
         ];
         ImmutableList<CellId> converted =
         [
-            .. others.Where(other => made.Any(move => move.After.Occupants.Values.Any(piece =>
-                    piece.Id == other.Piece.Id && piece.Owner != other.Piece.Owner
-                )))
+            .. others.Where(other => made.Any(move =>
+                    move.Owners.TryGetValue(other.Piece.Id, out SeatId owner) && owner != other.Piece.Owner
+                ))
                 .Select(other => other.Cell)
                 .OrderBy(each => each.Value),
         ];
