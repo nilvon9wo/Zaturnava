@@ -122,10 +122,17 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
                 this._random,
                 Endgame.SageLimit,
                 this.Hand,
-                this._plans
+                this._plans,
+                endgameBudget: this.EndgameBudget
             )
         );
     }
+
+    /// <summary>
+    /// How many positions its endgame search may judge each decision (<see cref="Endgame.Budget"/>, unless set, as a
+    /// test may: 2026-12-31, as Sage's, a decision outran the tests' limit on CI's Windows runner).
+    /// </summary>
+    internal int EndgameBudget { get; init; } = Endgame.Budget;
 
     /// <summary>What it planned for its own later decisions (<see cref="TurnPlans"/>).</summary>
     private readonly TurnPlans _plans = new();
