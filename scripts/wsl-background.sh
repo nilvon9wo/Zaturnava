@@ -437,8 +437,13 @@ while [ "$cycles" -eq 0 ] || [ "$cycle" -le "$cycles" ]; do
             say "cycle $cycle, $ruleset: Elo tournament ($games games), a turn of it"
             # a turn of it, while Sage's round has steps left; to its end, once it has none
             [ -e "$rated.tuned" ] || slice=$turn
+            # the games the live server played to rate its bots, saved once by scripts/fetch-matchups.py, counted
+            # beside these (the user, 2026-12-31: "integrate our local calculations in")
+            server=()
+            [ -e artifacts/background/server-matchups.json ] \
+                && server=(--server-matchups artifacts/background/server-matchups.json)
             if watched python3 -u scripts/rate-bots.py "$runner" --ruleset "$ruleset" --games "$games" \
-                --out "$rated" "${ship[@]}"; then
+                --out "$rated" "${ship[@]}" "${server[@]}"; then
                 [ "$interrupted" -eq 0 ] && [ "$yielded" -eq 0 ] && succeeded=1
             else
                 say "ERROR: the tournament failed; going on"

@@ -27,9 +27,18 @@ internal static class Playable
     /// <summary>
     /// What the bot may choose; a promotion out of its time too, unless <paramref name="isThoughtful"/>: Midas,
     /// greedy, and Random promote whenever they may. <paramref name="isOwn"/>, for the bot's own decision, not one a
-    /// search foresees for another seat.
+    /// search foresees for another seat. <paramref name="isSearched"/>, for a bot whose search plays the exchange out
+    /// itself: it keeps the captures that trade down, its search judging the recaptures that follow, the traps, and
+    /// whether simplifying is worth it (the user, 2026-12-31: it may make sense to trade down "to simplify the
+    /// position", "when the difference in value is marginal", "when the trade is a trap and greater value can be
+    /// extracted after recapture", or "if the alternative is remaining trapped into inactivity").
     /// </summary>
-    public static ImmutableList<GameAction> Of(DecisionRequest request, bool isThoughtful = true, bool isOwn = false)
+    public static ImmutableList<GameAction> Of(
+        DecisionRequest request,
+        bool isThoughtful = true,
+        bool isOwn = false,
+        bool isSearched = false
+    )
     {
         RetireAction? retiring = request.LegalActions.OfType<RetireAction>().FirstOrDefault();
         if (retiring is not null && SavesDraw(request, retiring))
@@ -44,7 +53,7 @@ internal static class Playable
                 && !TakesOwnTeam(request, action)
             ),
         ];
-        return isThoughtful ? Timed(request, Placed(request, Kept(request, playable, isOwn))) : playable;
+        return isThoughtful ? Timed(request, Placed(request, Kept(request, playable, isOwn, isSearched))) : playable;
     }
 
     /// <summary>
@@ -59,7 +68,8 @@ internal static class Playable
     private static ImmutableList<GameAction> Kept(
         DecisionRequest request,
         ImmutableList<GameAction> playable,
-        bool isOwn
+        bool isOwn,
+        bool isSearched
     )
     {
         ImmutableList<GameAction> useful =
@@ -71,7 +81,8 @@ internal static class Playable
                 && !SplitsCommand(request, action)
             ),
         ];
-        ImmutableList<GameAction> traded = [.. useful.Where(action => !TradesDown(request, action))];
+        ImmutableList<GameAction> traded =
+            isSearched ? useful : [.. useful.Where(action => !TradesDown(request, action))];
         // the bot's own decision only: a search foreseeing another seat's leaves it every reply
         ImmutableList<GameAction> kept = isOwn ? Undoubled(request, Rescuing(request, traded)) : traded;
         bool isOnlyPassing = kept.All(action => action is PassAction);
@@ -180,6 +191,10 @@ internal static class Playable
     /// </summary>
     private static ImmutableList<GameAction> Unmasked(DecisionRequest request, ImmutableList<GameAction> playable)
     {
+        // where the rules know which pieces could unmask a cell (OpenedBy: in Chaturaji 2027), whether one could is
+        // cheaper to know than every enemy attack, and seldom so: asked first; else last, as before. Either way the
+        // same moves are kept, as both are asked of each
+        bool isUnmaskingCheap = request.Rules.OpenedBy(request.State, default, default) is not null;
         ImmutableHashSet<GameAction> exposed =
         [
             .. playable.Where(action => action is MoveAction move
@@ -187,8 +202,11 @@ internal static class Playable
                 && request.Rules.IsLeader(piece.Kind)
                 && request.Rules.ApplyLegal(request.State, move).State is var after
                 && after.Position.PieceAt(move.To)?.Id == piece.Id
-                && !Careful.AttacksBy(request, after, isAllied: false)[move.To].Any()
-                && IsUnmaskable(request, after, move.To)
+                && (isUnmaskingCheap
+                    ? IsUnmaskable(request, after, move.To)
+                        && !Careful.AttacksBy(request, after, isAllied: false)[move.To].Any()
+                    : !Careful.AttacksBy(request, after, isAllied: false)[move.To].Any()
+                        && IsUnmaskable(request, after, move.To))
             ),
         ];
         if (exposed.IsEmpty)
@@ -367,7 +385,9 @@ internal static class Playable
 
     /// <summary>
     /// Whether an enemy would attack <paramref name="cell"/>, as no enemy does in <paramref name="state"/>, once one
-    /// enemy piece stood off the board: a line one of its own pieces blocks, opened by that piece's moving away.
+    /// enemy piece stood off the board: a line one of its own pieces blocks, opened by that piece's moving away. Where
+    /// the ruleset knows which pieces could come to attack the cell so (<see cref="IRulesApplying.OpenedBy"/>: in
+    /// Chaturaji 2027, those on the line beyond the blocker), only their attacks are counted, not every army's.
     /// </summary>
     private static bool IsUnmaskable(DecisionRequest request, GameState state, CellId cell)
     {
@@ -377,12 +397,21 @@ internal static class Playable
             .Where(occupant => occupant.Key != cell && enemies.Contains(occupant.Value.Owner))
             .Any(blocker =>
             {
+                ImmutableList<CellId>? openers = request.Rules.OpenedBy(state, blocker.Key, cell);
+                if (openers is { IsEmpty: true })
+                {
+                    return false;
+                }
+
                 GameState opened = state with
                 {
                     Position = new Position(state.Position.Occupants.Remove(blocker.Key)),
                 };
                 return enemies.Any(enemy =>
-                    request.Rules.AttacksOf(opened, enemy).Any(attack => attack.Target == cell)
+                    openers?.Any(from =>
+                        request.Rules.AttacksFrom(opened, enemy, from).Any(attack => attack.Target == cell)
+                    )
+                    ?? request.Rules.AttacksOf(opened, enemy).Any(attack => attack.Target == cell)
                 );
             });
     }
@@ -520,7 +549,11 @@ internal static class Playable
 
         int lost = after.Position.PieceAt(move.To)?.Id == mover.Id ? EnemyWinAt(request, after, move.To, worth) : 0;
         int net = request.Rules.KeepingWorthOf(target.Kind) - lost;
-        bool isSmall = -net * 4 <= worth && IsAhead(request);
+        // marginal, a tenth of the taker at most, wherever the team stands (the user, 2026-12-31: "when the difference
+        // in value is marginal"); small, a quarter of it or of the lead, while ahead, the more the further ahead ("to
+        // simplify the position, especially once the player has a sufficient lead"; not "when trailing")
+        int lead = LeadOf(request);
+        bool isSmall = -net * 10 <= worth || (lead > 0 && -net * 4 <= Math.Max(worth, lead));
         return net < 0 && !isSmall && !IsLostAnyway(request, move, worth);
     }
 
@@ -565,14 +598,14 @@ internal static class Playable
             && EnemyWinAt(request, request.Rules.ApplyLegal(request.State, escape).State, escape.To, worth) == 0
         );
 
-    /// <summary>Whether the team leads its enemies on the board, by what each piece is worth keeping.</summary>
-    private static bool IsAhead(DecisionRequest request)
+    /// <summary>By how much the team leads its enemies on the board, by what each piece is worth keeping.</summary>
+    private static int LeadOf(DecisionRequest request)
     {
         ImmutableList<Piece> pieces = [.. request.State.Position.Occupants.Values];
         int Sum(bool isAllied) => pieces
             .Where(piece => request.State.Teams.AreAllied(piece.Owner, request.Seat) == isAllied)
             .Sum(piece => request.Rules.KeepingWorthOf(piece.Kind));
-        return Sum(isAllied: true) > Sum(isAllied: false);
+        return Sum(isAllied: true) - Sum(isAllied: false);
     }
 
     /// <summary>

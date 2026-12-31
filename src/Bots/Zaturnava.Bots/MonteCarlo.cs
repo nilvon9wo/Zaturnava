@@ -56,7 +56,8 @@ internal sealed class MonteCarlo(
 
     public GameAction Choose(DecisionRequest request, Random random)
     {
-        ImmutableList<GameAction> playable = Playable.Of(request, isOwn: true);
+        // its passes play each capture's exchange out, so it judges trading down itself
+        ImmutableList<GameAction> playable = Playable.Of(request, isOwn: true, isSearched: true);
         return playable.Count == 1
             ? playable[0]
             : this.Searched(request, playable, random);

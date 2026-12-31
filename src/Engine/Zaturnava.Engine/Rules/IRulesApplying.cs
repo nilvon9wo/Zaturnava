@@ -344,6 +344,15 @@ public interface IRulesApplying
         [.. this.MovesOf(state, seat).Where(move => move.From == cell)];
 
     /// <summary>
+    /// The cells whose pieces could come to attack <paramref name="cell"/> once the piece on
+    /// <paramref name="blocker"/> is taken off the board: for a bot weighing which pieces, moved away, would unmask a
+    /// line to its leader. Null, for any piece at all, unless the ruleset knows its pieces reach only along lines
+    /// (2026-12-31: Pythia spent half her time taking every enemy piece off the board in turn, counting every army's
+    /// attacks each time).
+    /// </summary>
+    ImmutableList<CellId>? OpenedBy([Required] GameState state, CellId blocker, CellId cell) => null;
+
+    /// <summary>
     /// Where <paramref name="piece"/> started, and so lands should it escape, taking any enemy piece there (rules.md
     /// §7): for one weighing what stands where a prisoner may escape to. None, unless the ruleset has escapes.
     /// </summary>

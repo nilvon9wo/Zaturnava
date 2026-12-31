@@ -482,6 +482,19 @@ public sealed class RulesApplyingTest
     }
 
     [Fact]
+    public void OpenedBy_WhenTheRulesetSaysNoOther_IsAnyPiece()
+    {
+        // Arrange - a ruleset that does not know its pieces reach only along lines
+        OneSizeRules rules = new();
+
+        // Act
+        ImmutableList<CellId>? openers = OpenedBy(rules);
+
+        // Assert - null: any piece might come to attack, so a bot counts them all
+        Assert.Null(openers);
+    }
+
+    [Fact]
     public void TakenAt_WhenTheRulesetSaysNoOther_IsNothing()
     {
         // Arrange
@@ -679,6 +692,10 @@ public sealed class RulesApplyingTest
     private static ImmutableList<CellId> TakenAt<TRules>(TRules rules)
         where TRules : IRulesApplying =>
         rules.TakenAt(OneSizeRules.State, new CellId(0), new CellId(1));
+
+    private static ImmutableList<CellId>? OpenedBy<TRules>(TRules rules)
+        where TRules : IRulesApplying =>
+        rules.OpenedBy(OneSizeRules.State, new CellId(0), new CellId(1));
 
     private static ImmutableList<Attack> AttacksFrom<TRules>(TRules rules, CellId cell)
         where TRules : IRulesApplying =>
