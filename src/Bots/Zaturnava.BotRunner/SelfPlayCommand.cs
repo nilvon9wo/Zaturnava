@@ -162,7 +162,7 @@ internal static class SelfPlayCommand
         CancellationToken cancellationToken
     )
     {
-        SageMatch match = new(rules, new RandomDice(Random.Shared), options.Games, options.MaximumSteps, progress);
+        SageMatch match = new(rules, Random.Shared.Next(), options.Games, options.MaximumSteps, progress);
         SageWeights shipped = SageWeights.Learned
             .GetValueOrDefault(rules.Id, SageWeights.Default)
             .WeighingMeasuresOf(rules);
@@ -196,7 +196,7 @@ internal static class SelfPlayCommand
         CancellationToken cancellationToken
     )
     {
-        SageMatch match = new(rules, new RandomDice(Random.Shared), options.Games, options.MaximumSteps, progress);
+        SageMatch match = new(rules, Random.Shared.Next(), options.Games, options.MaximumSteps, progress);
         SageWeights start = (from ?? SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default))
             .WeighingMeasuresOf(rules);
         int played = 0;
