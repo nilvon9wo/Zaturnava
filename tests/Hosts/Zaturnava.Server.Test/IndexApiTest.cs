@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Net.NowhereAtAll.Zaturnava.Application.Bots;
+using Net.NowhereAtAll.Zaturnava.Application.Ports;
 
 namespace Net.NowhereAtAll.Zaturnava.Server.Test;
 
@@ -82,6 +85,37 @@ public sealed class IndexApiTest(ZaturnavaServer server) : IClassFixture<Zaturna
                 status.GetProperty("started").GetDateTimeOffset() < status.GetProperty("at").GetDateTimeOffset(),
                 status.GetProperty("cpuSeconds").GetDouble() > 0,
                 status.GetProperty("peakWorkingSet").GetInt64() >= status.GetProperty("workingSet").GetInt64()
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Get_WhenAskedForTheBotMatchups_GivesEachPairingKeptAndHowItWent()
+    {
+        // Arrange - a pairing kept at a ruleset of this test's own, the store shared with the fixture's other tests
+        IBotMatchupPersisting store = server.Services.GetRequiredService<IBotMatchupPersisting>();
+        await store.Add(
+            new BotMatchup("matchup-test-ruleset", "argus", "sage") { Won = 3, Lost = 5, Drawn = 1 },
+            this._cancellation
+        );
+
+        // Act
+        string body = await this._client.GetStringAsync(
+            new Uri("/api/bot-matchups", UriKind.Relative),
+            this._cancellation
+        );
+
+        // Assert
+        JsonElement kept = JsonElement.Parse(body).EnumerateArray()
+            .Single(each => each.GetProperty("ruleset").GetString() == "matchup-test-ruleset");
+        Assert.Equal(
+            ("argus", "sage", 3, 5, 1),
+            (
+                kept.GetProperty("first").GetString(),
+                kept.GetProperty("second").GetString(),
+                kept.GetProperty("won").GetInt32(),
+                kept.GetProperty("lost").GetInt32(),
+                kept.GetProperty("drawn").GetInt32()
             )
         );
     }

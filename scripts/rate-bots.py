@@ -25,10 +25,15 @@ With --from-pairs, a tournament's <out>.pairs.json, no game is played: the bots 
 finished so far, while it goes on (the user, 2026-12-10: "don't hold up work for hours or even days waiting for the
 tournament to finish"); RUNNER is then not needed, and nothing is written beside that tournament.
 
+With --server-matchups, the live server's api/bot-matchups saved to a file (fetched once: the games it played to rate
+the bots, so many it was asked to stop, 2026-12-30), those games are added to each pair's before the fit, at the
+ruleset, between the tournament's bots; the pairs kept are left as they were played here.
+
 Usage: rate-bots.py RUNNER [--bots argus,echo,...] [--games 50] [--max-steps 2000]
                            [--ruleset chaturaji-2027] [--out ratings.json] [--jobs N]
                            [--bot-assembly MyBots.dll] [--hold-shipped [--free morpheus,...] [--ship]]
        rate-bots.py --from-pairs <out>.pairs.json --hold-shipped [--free morpheus,...] [--ship]
+       either, with [--server-matchups bot-matchups.json]
 """
 
 import argparse
@@ -207,6 +212,34 @@ def save_kept(path, settings, pairs):
     os.replace(path + ".tmp", path)
 
 
+def with_server(record, path, ruleset, bots):
+    """The record with the games the server played to rate the bots added in (its api/bot-matchups, saved to
+    <path>), at the ruleset, between bots of the tournament: each pair's won, lost and drawn summed, flipped where the
+    server names the pair the other way round, so that the games it played count beside those played here (the user,
+    2026-12-31: "integrate our local calculations in", without asking the server for more than what it kept)."""
+    if not path:
+        return record
+    with open(path, encoding="utf-8") as saved:
+        matchups = json.load(saved)
+    merged = dict(record)
+    known = set(bots)
+    added = 0
+    for each in matchups:
+        first, second = each["first"], each["second"]
+        if each["ruleset"] != ruleset or first not in known or second not in known:
+            continue
+        won, lost, drawn = each["won"], each["lost"], each["drawn"]
+        if (first, second) in merged or (second, first) not in merged:
+            key, result = (first, second), (won, lost, drawn)
+        else:
+            key, result = (second, first), (lost, won, drawn)
+        had = merged.get(key, (0, 0, 0, 0))
+        merged[key] = (had[0] + result[0], had[1] + result[1], had[2] + result[2], had[3])
+        added += won + lost + drawn
+    print(f"   {added} games the server played added from {path}", file=sys.stderr, flush=True)
+    return merged
+
+
 def fit(bots, record):
     """Bradley-Terry strengths by minorization-maximization, a draw counting half a win each way."""
     wins = {bot: 0.0 for bot in bots}
@@ -320,6 +353,7 @@ def rate_from_pairs(options):
     ruleset, games, _ = content["settings"].split("/")
     record = {tuple(key.split("|")): tuple(result) for key, result in content["pairs"].items()}
     bots = sorted({bot for pair in record for bot in pair})
+    record = with_server(record, options.server_matchups, ruleset, bots)
     if ANCHOR not in bots:
         sys.exit(f"The pairs must include {ANCHOR}, whose rating anchors the others.")
     freed = set(options.free.split(",")) if options.free else set()
@@ -351,6 +385,7 @@ def main():
     parser.add_argument("--hold-shipped", action="store_true")
     parser.add_argument("--free")
     parser.add_argument("--ship", action="store_true")
+    parser.add_argument("--server-matchups")
     options = parser.parse_args()
     if options.ship and not options.hold_shipped:
         sys.exit("--ship needs --hold-shipped, so that the bots already shipped keep the scale the server rates on.")
@@ -401,6 +436,7 @@ def main():
             record = dict(zip(pairs, pool.map(played, pairs)))
     finally:
         stopped.set()
+    record = with_server(record, options.server_matchups, options.ruleset, bots)
     for (a, b), (won, lost, drawn, seconds) in record.items():
         print(f"{a} vs {b}: won {won}, lost {lost}, drawn {drawn}, in {seconds:.0f} s", file=sys.stderr)
     freed = set(options.free.split(",")) if options.free else set()
