@@ -27,7 +27,9 @@ internal sealed class ScoringRules(ImmutableDictionary<GameAction, int> points) 
             .Add(new PieceKindId("horse"), 3)
             .Add(new PieceKindId("boat"), 4)
             .Add(new PieceKindId("elephant"), 4)
-            .Add(new PieceKindId("raja"), 5);
+            .Add(new PieceKindId("raja"), 5)
+            .Add(new PieceKindId("chancellor"), 10)
+            .Add(new PieceKindId("general"), 11);
 
     private readonly ImmutableDictionary<GameAction, int> _points = points;
 

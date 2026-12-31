@@ -267,6 +267,8 @@ public sealed class PlayableTest
     [InlineData("elephant", "horse", 1, true, false, true, "", true, false, "ahead", "pass,2")]
     [InlineData("raja", "pawn", 1, true, false, true, "", true, true, "ahead", "pass")]
     [InlineData("elephant", "pawn", 1, true, false, true, "", true, false, "ahead", "pass")]
+    [InlineData("elephant", "pawn", 1, true, false, true, "", true, false, "far ahead", "pass,2")]
+    [InlineData("general", "chancellor", 1, true, false, true, "", true, false, "", "pass,2")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "safe escape", "pass,6")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "attacked escape", "pass,2,6")]
     [InlineData("raja", "horse", 1, true, true, true, "", true, false, "other move", "pass,2,6")]
@@ -296,7 +298,8 @@ public sealed class PlayableTest
         // not; "ahead", a Black Boat on 9 puts Black further ahead in material; "safe escape" and "attacked
         // escape", the piece on 1 may also step to 6, where Yellow attacks it in the latter; "other move", a piece on
         // 7 may step to 6; "turn ends" and "no one decides", the taking hands the turn on or leaves no seat deciding,
-        // the taker not moving on in the turn (report 062a2612)
+        // the taker not moving on in the turn (report 062a2612); "far ahead", Black's lead lets an Elephant go for a
+        // Pawn, simplifying, and a General for a Chancellor is always a marginal loss (the user, 2026-12-31)
         DecisionRequest request = Trading(
             new Trade(mover, target, new SeatId(targetOwner), isRetaken, isAttackedAlready, isLeftThere, passing)
             {
@@ -312,6 +315,24 @@ public sealed class PlayableTest
         // Assert
         Assert.Equal(
             expected,
+            string.Join(",", playable.Select(action => action is MoveAction move ? $"{move.To.Value}" : "pass"))
+        );
+    }
+
+    [Fact]
+    public void Of_WhenASearchJudgesTheExchange_KeepsACaptureThatWouldLoseIt()
+    {
+        // Arrange - Black's Raja on 1 may take Yellow's Horse on 2, where Yellow's Pawn on 3 takes it back: a loss
+        // the rule drops; but a search plays the recaptures out, and the traps and simplifying, itself (the user,
+        // 2026-12-31: trading down may make sense "to simplify the position", "when the trade is a trap")
+        DecisionRequest request = Trading(new Trade("raja", "horse", new SeatId(1), true, false, true, ""), true);
+
+        // Act
+        ImmutableList<GameAction> playable = Playable.Of(request, isSearched: true);
+
+        // Assert
+        Assert.Equal(
+            "pass,2",
             string.Join(",", playable.Select(action => action is MoveAction move ? $"{move.To.Value}" : "pass"))
         );
     }
@@ -459,8 +480,13 @@ public sealed class PlayableTest
         board = trade.Target.Length == 0
             ? board
             : board.Place(to, new Piece(new PieceId(2), new PieceKindId(trade.Target), trade.TargetOwner));
-        board = trade.Scene == "ahead"
+        board = trade.Scene is "ahead" or "far ahead"
             ? board.Place(new CellId(9), new Piece(new PieceId(9), new PieceKindId("boat"), Black))
+            : board;
+        board = trade.Scene == "far ahead"
+            ? board
+                .Place(new CellId(10), new Piece(new PieceId(10), new PieceKindId("boat"), Black))
+                .Place(new CellId(11), new Piece(new PieceId(11), new PieceKindId("boat"), Black))
             : board;
         GameState state = ScoringRules.State() with
         {
@@ -545,8 +571,9 @@ public sealed class PlayableTest
         public bool IsGuarded { get; init; }
 
         /// <summary>
-        /// "ahead", a Black Boat on cell 9; "safe escape" or "attacked escape", the piece on 1 may step to 6, attacked
-        /// there by Yellow's Pawn in the latter; "other move", a step from 7 to 6; else nothing more.
+        /// "ahead", a Black Boat on cell 9; "far ahead", Black Boats on 9, 10 and 11; "safe escape" or "attacked
+        /// escape", the piece on 1 may step to 6, attacked there by Yellow's Pawn in the latter; "other move", a step
+        /// from 7 to 6; else nothing more.
         /// </summary>
         public string Scene { get; init; } = "";
     }

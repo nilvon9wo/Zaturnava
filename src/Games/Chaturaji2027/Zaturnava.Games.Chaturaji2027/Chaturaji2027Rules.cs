@@ -68,6 +68,8 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private const int OpeningTurn = 1;
 
     private readonly Chaturaji2027Variant _variant;
+    private readonly Lazy<bool> _isOpenedAlongLinesOnly;
+    private readonly Lazy<ImmutableDictionary<(int X, int Y), CellId>> _cellsByPlace;
     private readonly SquareGridTopology _grid;
     private readonly ArmyMeasures _measures;
     private readonly MoveGenerator _moves;
@@ -138,9 +140,17 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     )
     {
         this._variant = variant ?? Chaturaji2027Variant.Standard;
+        Chaturaji2027Variant held = this._variant;
+        this._isOpenedAlongLinesOnly = new Lazy<bool>(() => held.IsOpenedAlongLinesOnly);
         this._quietRounds = quietRounds;
         this._repeatRounds = repeatRounds;
         this._grid = new SquareGridTopology(this._variant.Width, this._variant.Height);
+        SquareGridTopology grid = this._grid;
+        this._cellsByPlace = new Lazy<ImmutableDictionary<(int X, int Y), CellId>>(() =>
+            grid.Cells.ToImmutableDictionary(
+                each => ((int)grid.LayoutOf(each).X, (int)grid.LayoutOf(each).Y),
+                each => each
+            ));
         this._awayTurns = awayTurns;
         this._moves = new MoveGenerator(this._grid, this._variant.Kinds);
         this._diagrams = new MoveDiagrams(
@@ -809,6 +819,45 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                     .Distinct(),
             ]
             : [];
+
+    /// <summary>
+    /// Where the variant's pieces reach only along lines (<see cref="Chaturaji2027Variant.IsOpenedAlongLinesOnly"/>),
+    /// a slide the blocker stops is the only attack its going opens: so only the pieces on the line from
+    /// <paramref name="cell"/> through <paramref name="blocker"/>, beyond it, up to the board's edge; none, for a
+    /// blocker on no straight line nor diagonal through the cell. Any piece, else (null).
+    /// </summary>
+    public ImmutableList<CellId>? OpenedBy([Required] GameState state, CellId blocker, CellId cell)
+    {
+        if (!this._isOpenedAlongLinesOnly.Value)
+        {
+            return null;
+        }
+
+        CellLayout at = this._grid.LayoutOf(cell);
+        CellLayout from = this._grid.LayoutOf(blocker);
+        int dx = (int)(from.X - at.X);
+        int dy = (int)(from.Y - at.Y);
+        if ((dx == 0 && dy == 0) || (dx != 0 && dy != 0 && Math.Abs(dx) != Math.Abs(dy)))
+        {
+            return [];
+        }
+
+        int stepX = Math.Sign(dx);
+        int stepY = Math.Sign(dy);
+        ImmutableDictionary<(int X, int Y), CellId> cells = this._cellsByPlace.Value;
+        List<CellId> beyond = [];
+        for ((int x, int y) = ((int)from.X + stepX, (int)from.Y + stepY);
+             cells.TryGetValue((x, y), out CellId next);
+             (x, y) = (x + stepX, y + stepY))
+        {
+            if (state.Position.PieceAt(next) is not null)
+            {
+                beyond.Add(next);
+            }
+        }
+
+        return [.. beyond];
+    }
 
     /// <summary>
     /// The seats that move <paramref name="army"/>'s pieces on their own turns (rules.md §6.1): its own seat, a seat

@@ -1943,10 +1943,27 @@ internal static class Careful
     /// too (<see cref="Chained"/>).
     /// </summary>
     internal static ILookup<CellId, Attack> AttacksBy(DecisionRequest request, GameState after, bool isAllied) =>
-        after.Seats
-            .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat) == isAllied)
-            .SelectMany(seat => Chained(request, after, seat.Id, request.Rules.AttacksOf(after, seat.Id), ChainJumps))
-            .ToLookup(attack => attack.Target);
+        CountedAttacks.GetOrCreateValue(after).GetOrAdd(
+            (request.Rules, request.Seat, isAllied),
+            key => after.Seats
+                .Where(seat => after.Teams.AreAllied(seat.Id, key.Seat) == key.IsAllied)
+                .SelectMany(seat => Chained(request, after, seat.Id, key.Rules.AttacksOf(after, seat.Id), ChainJumps))
+                .ToLookup(attack => attack.Target)
+        );
+
+    /// <summary>
+    /// The attacks counted for each state, by the rules, the seat whose team they are told for and which side: a state
+    /// never changes, so neither do they, and one decision asks for the same state's many times over (2026-12-31: a
+    /// Pythia decision's filtering counted its position's every attack again for each capture it weighed). Kept only
+    /// while the state is.
+    /// </summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        GameState,
+        System.Collections.Concurrent.ConcurrentDictionary<
+            (IRulesApplying Rules, SeatId Seat, bool IsAllied),
+            ILookup<CellId, Attack>
+        >
+    > CountedAttacks = [];
 
     /// <summary>
     /// The attacks, and, for each that jumps a piece of another side's, landing beyond it, the attacks its piece

@@ -2863,6 +2863,97 @@ public sealed class Chaturaji2027RulesTest
         )));
     }
 
+    [Fact]
+    public void OpenedBy_WhenAPieceIsTakenOff_NamesEveryPieceThatComesToAttackTheCell()
+    {
+        // Arrange - 2026-12-31: a bot counts only the attacks of the pieces the rules say could come to attack a cell
+        // once another is taken off; in Chaturaji 2027, whose pieces reach only along lines, those beyond it on the
+        // line, in positions of a game played at random
+        Random random = new(5);
+        GameState state = this._rules.CreateInitialState();
+        List<GameState> positions = [];
+        for (int step = 0; step < 120 && state.Outcome is null && state.DecidingSeat is { } seat; step++)
+        {
+            GameAction next = state.AwaitedDice is { } dice
+                ? new DiceAction(seat, [.. Enumerable.Range(0, dice.Count).Select(_ => random.Next(1, dice.Sides + 1))])
+                : this._rules.LegalActions(state)[random.Next(this._rules.LegalActions(state).Count)];
+            state = this._rules.ApplyLegal(state, next).State;
+            if (step % 10 == 0)
+            {
+                positions.Add(state);
+            }
+        }
+
+        // Act - each cell, each piece taken off, the pieces that came to attack the cell and were not named
+        ImmutableList<string> missed =
+        [
+            .. from position in positions
+            from cell in this._rules.Topology.Cells
+            from blocker in position.Position.Occupants.Keys
+            where blocker != cell
+            let named = this._rules.OpenedBy(position, blocker, cell)
+            let before = this.AttackersOf(position, cell)
+            let after = this.AttackersOf(
+                position with { Position = new Position(position.Position.Occupants.Remove(blocker)) },
+                cell
+            )
+            from gained in after.Except(before)
+            where named is null || !named.Contains(gained)
+            select $"{blocker} off let {gained} attack {cell}",
+        ];
+
+        // Assert - and some blocker did open an attack, so that the test tries something
+        bool anyOpened = positions.Any(position => this._rules.Topology.Cells.Any(cell =>
+            position.Position.Occupants.Keys.Any(blocker => blocker != cell && !this.AttackersOf(
+                position with { Position = new Position(position.Position.Occupants.Remove(blocker)) },
+                cell
+            ).IsSubsetOf(this.AttackersOf(position, cell)))
+        ));
+        Assert.Equal((string.Empty, true), (string.Join("; ", missed), anyOpened));
+    }
+
+    [Fact]
+    public void OpenedBy_WhenTheBlockerIsTheCellItself_IsNoPiece()
+    {
+        // Arrange - a cell's own piece taken off opens no line to it
+        GameState state = this._rules.CreateInitialState();
+        CellId cell = state.Position.Occupants.Keys.First();
+
+        // Act
+        ImmutableList<CellId>? openers = this._rules.OpenedBy(state, cell, cell);
+
+        // Assert
+        Assert.Equal(0, openers?.Count);
+    }
+
+    [Fact]
+    public void OpenedBy_WhenTheVariantHasAPowerReachingOffItsLines_IsAnyPiece()
+    {
+        // Arrange - custody takes beside a piece, not along a line through it: every piece is tried
+        Chaturaji2027Rules rules = new(
+            DiceProfile.WeightedSixSided,
+            SafetyNets.Default.IdleRounds,
+            PawnPromotion.OtherArmies,
+            variant: Chaturaji2027Variant.Standard with { Custodians = [Chaturaji2027Pieces.Pawn] }
+        );
+        GameState state = rules.CreateInitialState();
+        CellId first = rules.Topology.Cells[0];
+
+        // Act
+        bool everyOne = rules.Topology.Cells.All(blocker => rules.OpenedBy(state, blocker, first) is null);
+
+        // Assert
+        Assert.True(everyOne);
+    }
+
+    /// <summary>Which pieces of any seat attack <paramref name="cell"/>, by where they stand.</summary>
+    private ImmutableHashSet<CellId> AttackersOf(GameState state, CellId cell) =>
+    [
+        .. state.Seats.SelectMany(seat => this._rules.AttacksOf(state, seat.Id))
+            .Where(attack => attack.Target == cell)
+            .Select(attack => attack.From),
+    ];
+
     [Theory]
     [InlineData(true, "2")]
     [InlineData(false, "0,2")]

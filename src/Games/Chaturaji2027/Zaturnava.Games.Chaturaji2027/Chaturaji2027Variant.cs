@@ -46,6 +46,25 @@ public sealed record Chaturaji2027Variant(
     };
 
     /// <summary>
+    /// Whether a piece taken off the board could open an attack only along a straight line or a diagonal through its
+    /// cell: every kind's every way of moving a step, a free leap or a slide, and none of the features that reach
+    /// otherwise (lame leaps, hops, jumps, palace lines, rivers, flying captures, custody, conversion, encirclement,
+    /// castling, start-row powers, lifts, drawn lines, terrain). So in Chaturaji 2027 itself, which has none of them
+    /// (the user, 2026-12-31: "having a clear distinction between features which don't exist in C2027 so Pythia never
+    /// needs to check for them when playing that game"); not in a Grand Legions game, whose armies may have them.
+    /// </summary>
+    public bool IsOpenedAlongLinesOnly =>
+        this.Kinds.Values.All(kind =>
+            kind.Movement.All(rule => rule is { IsLame: false, IsHopping: false, IsJumping: false })
+        )
+        && this.MovementLifted.IsEmpty && this.AreaLiftAdds.IsEmpty
+        && this.RiverBound.IsEmpty && this.SidewaysAcrossRiver.IsEmpty && this.StartRowPowers.IsEmpty
+        && this.Castlers.IsEmpty && this.FlyingCapturers.IsEmpty && this.Custodians.IsEmpty
+        && this.Converters.IsEmpty && this.Encirclements.IsEmpty && this.FaceOffCallers.IsEmpty
+        && this.PalaceSteppers.IsEmpty && this.ForwardPalaceSteppers.IsEmpty && this.PalaceSliders.IsEmpty
+        && this.PalaceHoppers.IsEmpty && this.Lines is null && this.Terrain is null && this.MayMove is null;
+
+    /// <summary>
     /// The kinds whose pieces, one of every army on the four cells of one 2 x 2 square, all of one kind, make a
     /// triumph (rules.md §9): none, unless set.
     /// </summary>
