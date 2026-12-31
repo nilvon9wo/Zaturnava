@@ -1,0 +1,90 @@
+name: Load test
+
+# Whether the server, as published, stays within its host's limits: memory under 256 MB however many games the bots
+# play at once, and next to no CPU when no one plays (the user, 2026-12-31, after MonsterASP disabled the site on
+# 2026-12-30 for both). The server runs here, on the runner, never on the live site; scripts/load-test.py says what it
+# measures. Kept out of CI, which it would slow by a quarter of an hour: run nightly, and by hand (Actions, "Run
+# workflow"), as before a deploy. If a limit is broken it opens an issue, labelled high-priority, unless one is open
+# already, to which it adds the report.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  # a change to the test itself is tried before it is merged; no issue is opened for it, the check fails instead
+  pull_request:
+    paths:
+      - .github/workflows/load-test.yml
+      - scripts/load-test.py
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  LABEL: high-priority
+
+jobs:
+  load:
+    name: Load the server
+    # MonsterASP hosts on Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.403
+
+      - name: Pin the SDK
+        run: python scripts/pin-sdk.py
+
+      - name: Publish the server
+        run: dotnet publish src/Hosts/Zaturnava.Server -c Release -o publish
+
+      - name: Install psutil
+        run: python -m pip install psutil
+
+      - name: Load it
+        id: load
+        shell: pwsh
+        run: |
+          python scripts/load-test.py publish --report load-test.md
+          $code = $LASTEXITCODE
+          "code=$code" >> $env:GITHUB_OUTPUT
+          if ("${{ github.event_name }}" -eq "pull_request") { exit $code }
+          exit 0
+
+      - name: Keep the report and the server's log
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: load-test
+          path: |
+            load-test.md
+            load-test-server.log
+
+      - name: Open an issue if a limit broke
+        if: always() && github.event_name != 'pull_request' && steps.load.outputs.code != '0'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create $env:LABEL --color b60205 --description "Needs attention before anything else" 2>$null
+          $body = "The nightly load test failed: $env:RUN_URL`n`n"
+          if (Test-Path load-test.md) { $body += Get-Content load-test.md -Raw } else { $body += "It could not run." }
+          $body | Set-Content body.md -Encoding utf8
+          $open = gh issue list --label $env:LABEL --state open --search "Load test failed in:title" --json number --jq '.[0].number'
+          if ($open) {
+            gh issue comment $open --body-file body.md
+          } else {
+            gh issue create --title "Load test failed: the server may break its host's limits" --label $env:LABEL --body-file body.md
+          }
+          exit 1
