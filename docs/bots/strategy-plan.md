@@ -28,6 +28,7 @@ out the work in small steps, each with a test position that shows it done. The s
 | Turn order | Sage looks through the dice of its own turn only; Tactician one round on; exposure by when each army moves, its commanders' turns included | `Foresight`, `Careful.Exposure` |
 | Command against ownership | Thrones and leaders weigh it only in part | backlog §2, "Sage, next" |
 | Promotion choice | By the promoted piece's value, not its safety or owner | `Appraisal` |
+| Marching to promotion | *Stated* (the user, 2027-01-01, report 86c113e6): a player pursues promotions unless it has a reason not to (the journey would not survive), as stronger pieces help conquer and options are worth having; a better move still comes first. Each step nearer, from up to 16 off, counts 0.05 of a point of material (Proposed), for a piece that could step nearer onto an empty cell, the team's against its enemies' | `Appraisal.March` |
 | Endgame technique | None beyond the points search; nothing pulls a piece towards a target | — |
 | Swaps and other powers | Legal moves; they win no points, so Sage's search sees no gain in them | `GrandLegionsRules` |
 | Ending by agreement | Bots accept or refuse a proposal; none proposes | — |
