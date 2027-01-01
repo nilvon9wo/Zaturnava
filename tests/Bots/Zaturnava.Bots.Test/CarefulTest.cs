@@ -707,7 +707,8 @@ public sealed class CarefulTest
     [InlineData(3, true, "ally", false, null, 0.5)]
     [InlineData(3, true, "mine", false, null, 1.0)]
     [InlineData(-1, false, null, false, null, 0)]
-    [InlineData(2, false, null, false, "theirs", 0)]
+    [InlineData(2, false, null, false, "theirs", 1.0)]
+    [InlineData(2, false, null, false, "theirs-raja", 0)]
     [InlineData(2, false, null, false, "mine", 1.0)]
     [InlineData(3, true, "ally-raja", false, null, 1.0)]
     public void ThroneGuard_WhenAnEnemyLeaderCouldReachTheBotsThroneBeforeItIsStopped_IsTheArmyItWouldTake(
@@ -722,11 +723,13 @@ public sealed class CarefulTest
         // Arrange - the bot's throne on 0; its Horse on 7; the enemy's Raja on enemy (none, at -1), its army moved on
         // its ally's turns too, perhaps, so reaching four steps, not two; a Pawn on 1 guarding the throne, perhaps, of
         // the ally's, or of the bot's own, which the enemy would command once on the throne; the bot's Pawn beside the
-        // Raja, attacking it, perhaps; a Pawn of the enemy's on the throne, perhaps (the user, 2026-12-10: "The raja
-        // needs to be taken _before_ it takes the throne"; "a throne is at grave risk of being captured when the raja
-        // is just two steps away -- four steps away if the opponent's ally is on the opponent's throne"; report
-        // 07acb743); or the ally's Raja on 1, no guard, nor the bot's Raja sitting on the throne (2026-12-11: "Leaders
-        // are too expensive to use as guards"; "sitting on a throne does not guard a throne!")
+        // Raja, attacking it, perhaps; a Pawn of the enemy's on the throne, perhaps, which holds nothing, as only a
+        // leader holds a throne (rules.md §6.4; report f678d385, #433: a Red Pawn on Black's throne, Yellow's Raja
+        // beside it, waiting for the Pawn to step off), or the enemy's Raja, which holds it (the user, 2026-12-10:
+        // "The raja needs to be taken _before_ it takes the throne"; "a throne is at grave risk of being captured when
+        // the raja is just two steps away -- four steps away if the opponent's ally is on the opponent's throne";
+        // report 07acb743); or the ally's Raja on 1, no guard, nor the bot's Raja sitting on the throne (2026-12-11:
+        // "Leaders are too expensive to use as guards"; "sitting on a throne does not guard a throne!")
         DecisionRequest request = LineRules.Request(
             [new PassAction(Mine)],
             [
@@ -743,6 +746,7 @@ public sealed class CarefulTest
                 .. onThrone switch
                 {
                     "theirs" => [(0, LineRules.Pawn, First)],
+                    "theirs-raja" => [(0, LineRules.Raja, First)],
                     "mine" => [(0, LineRules.Raja, Mine)],
                     _ => NoPieces,
                 },
