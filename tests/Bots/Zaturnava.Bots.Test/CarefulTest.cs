@@ -406,27 +406,31 @@ public sealed class CarefulTest
     }
 
     [Theory]
-    [InlineData(5, "none", false, 0.5858)]
-    [InlineData(2, "none", false, 0.3613)]
-    [InlineData(5, "enemy", false, 0.5858)]
-    [InlineData(5, "own", false, 0)]
-    [InlineData(5, "none", true, 0)]
-    public void March_WhenAPieceIsSoFarFromItsPromotion_CountsEachStepItHasComeIfItCouldMoveOn(
+    [InlineData(5, "none", false, false, 0.5858)]
+    [InlineData(2, "none", false, false, 0.3613)]
+    [InlineData(5, "enemy", true, false, 0.5858)]
+    [InlineData(5, "enemy", false, false, 0)]
+    [InlineData(5, "own", false, false, 0)]
+    [InlineData(5, "none", false, true, 0)]
+    public void March_WhenAPieceIsSoFarFromItsPromotion_CountsEachStepItHasComeIfItCouldMoveOnAndSurvive(
         int cell,
         string blocker,
+        bool isGuarded,
         bool hasEnemyPawn,
         double expected
     )
     {
-        // Arrange - our Pawn two or five steps from promoting on 7, a Horse in its way, the enemy's, which it may
-        // take, or its own, or none; or an enemy Pawn as far from its own promotion, on 2, against it (the user,
-        // 2027-01-01, on report 86c113e6: idling "because promotion seems 'too far away' when little/nothing is
-        // blocking the path is ridiculous"; "Many pieces capture where they land")
+        // Arrange - our Pawn two or five steps from promoting on 7, a Horse in its way, the enemy's, which attacks it
+        // and which it may take, or its own, or none; our own Horse behind it, guarding it, or not; or an enemy Pawn
+        // as far from its own promotion, on 2, against it (the user, 2027-01-01, on report 86c113e6: idling "because
+        // promotion seems 'too far away' when little/nothing is blocking the path is ridiculous"; "Many pieces
+        // capture where they land"; "try to work together to survive the journey")
         DecisionRequest request = LineRules.Request(
             [],
             [
                 (cell, LineRules.Pawn, Mine),
                 .. new[] { (cell + 1, LineRules.Horse, blocker == "own" ? Mine : First) }.Where(_ => blocker != "none"),
+                .. new[] { (cell - 1, LineRules.Horse, Mine) }.Where(_ => isGuarded),
                 .. new[] { (2, LineRules.Pawn, First) }.Where(_ => hasEnemyPawn),
             ]
         );

@@ -409,14 +409,17 @@ internal static class Appraisal
     private const double ManpowerShare = 0.75;
 
     /// <summary>
-    /// What each step a piece has come nearer its promotion counts, by the weight of a point of material (Proposed),
+    /// What each step a piece has come nearer its promotion counts, by the weight of a quarter of a point of material,
+    /// a whole way about a quarter of a point (Proposed), low, as the user asks (2027-01-01: "should always be
+    /// considered, but it should be relatively low priority... Probably among the last things considered before
+    /// trades if no other important moves are found"), so that it decides among moves otherwise about as good,
     /// from however far off: so that a piece with the way open marches on rather than idle (the user, 2027-01-01, on
     /// report 86c113e6: "for an intelligent bot to be idling because promotion seems 'too far away' when
     /// little/nothing is blocking the path is ridiculous"; "If playing on a 1000x1000 board, pieces should still want
     /// promotions"), for a promotion is an option worth having, even if not taken, and a march ties down the enemies
     /// who would stop it. A march that would not survive counts its loss besides, as any move does.
     /// </summary>
-    public const double PerMarch = 1;
+    public const double PerMarch = 0.25;
 
     /// <summary>
     /// How far the team's pieces have come on their way to promotion, less its enemies': for each piece that could
@@ -424,14 +427,24 @@ internal static class Appraisal
     /// capture where they land"), side / (side + steps), the side being as many cells as the square root of the
     /// board's: so each step nearer counts, however far off, and a whole march about as much on any board, rather
     /// than a piece far off on a great board counting as many pieces (Proposed); not one blocked where it stands,
-    /// whose march is going nowhere till what stands in its way moves.
+    /// whose march is going nowhere till what stands in its way moves; nor one attacked where it stands with no other
+    /// piece of its side guarding it, whose march would not survive: so pieces march together, each guarding the next
+    /// (the user, 2027-01-01: "Pieces shouldn't race ahead trying to get those promotions, but try to work together to
+    /// survive the journey"), yet one with none to guard it still marches where nothing attacks it. An enemy's march
+    /// counts whether or not the team attacks it: that it may be taken counts already, as a chance (report c5538e91:
+    /// counted twice, it drew Metis to take Red's Raja and leave its own attacked).
     /// </summary>
     internal static double March(DecisionRequest request, GameState state)
     {
         double side = Math.Sqrt(request.Rules.Topology.Cells.Count);
+        ILookup<CellId, Attack> ours = Careful.AttacksBy(request, state, isAllied: true);
+        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, state, isAllied: false);
+        bool Survives(CellId cell, bool isOurs) =>
+            !isOurs || !theirs[cell].Any() || ours[cell].Any(guard => guard.From != cell);
         return state.Position.Occupants
             .Where(occupant => !state.Retired.Contains(occupant.Value.Owner))
             .Sum(occupant => request.Rules.StepsToPromotion(state, occupant.Key) is { } steps
+                && Survives(occupant.Key, state.Teams.AreAllied(occupant.Value.Owner, request.Seat))
                 && request.Rules.MovesAt(state, occupant.Value.Owner, occupant.Key)
                     .Any(move => (state.Position.PieceAt(move.Target) is not { } there
                             || !state.Teams.AreAllied(there.Owner, occupant.Value.Owner))
