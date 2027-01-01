@@ -1487,11 +1487,28 @@ internal static class Careful
         Lazy<double> before = new(() => Exposure(enemy, pawn) - Exposure(request, pawn));
         return request.Rules.PromotionsOf(pawn, landing) // a landing has some promotion
             .Select(kind => pawn with { Position = pawn.Position.Place(landing, piece with { Kind = kind }) })
-            .Where(promoted => !TeamAttackedFrom(request, promoted, landing).IsSubsetOf(attacked))
-            .Select(promoted => Exposure(request, promoted) - Exposure(enemy, promoted) + before.Value)
+            .Select(promoted => (
+                Promoted: promoted,
+                Newly: TeamAttackedFrom(request, promoted, landing).Except(attacked)
+                    .Select(target => request.Rules.KeepingWorthOf(promoted.Position.PieceAt(target)!.Kind))
+                    .Append(0)
+                    .Max()
+            ))
+            .Where(each => each.Newly > 0)
+            .OrderByDescending(each => each.Newly)
+            .Take(MostPromotionsJudged)
+            .Select(each => Exposure(request, each.Promoted) - Exposure(enemy, each.Promoted) + before.Value)
             .Append(0)
             .Max();
     }
+
+    /// <summary>
+    /// How many of the kinds a piece may promote into on a landing are judged on the whole board
+    /// (<see cref="WeaponOf"/>): those newly attacking the dearest of the team's pieces, two. A Draughts Man may
+    /// become any of some twenty kinds, each judged twice over the board: 37 such judgements, a quarter of a second,
+    /// a position (the live game e5a85184, 2027-01-01).
+    /// </summary>
+    private const int MostPromotionsJudged = 2;
 
     /// <summary>The cells of the team's pieces that the piece on <paramref name="cell"/> attacks.</summary>
     private static ImmutableHashSet<CellId> TeamAttackedFrom(DecisionRequest request, GameState state, CellId cell) =>
