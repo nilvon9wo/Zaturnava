@@ -88,7 +88,8 @@ public sealed class SageBot(
                     this.Hand,
                     this._plans,
                     this.IsRestless,
-                    this.EndgameBudget
+                    this.EndgameBudget,
+                    cancellationToken
                 )
             );
 
@@ -116,10 +117,11 @@ public sealed class SageBot(
         double hand,
         TurnPlans plans,
         bool isRestless = false,
-        int endgameBudget = Endgame.Budget
+        int endgameBudget = Endgame.Budget,
+        CancellationToken stopping = default
     )
     {
-        Deadline whole = Deadline.ForDecision();
+        Deadline whole = Deadline.ForDecision(stopping);
         return Play(
             request,
             ending,
@@ -164,8 +166,12 @@ public sealed class SageBot(
             }.Choose(deciding, random));
 
     /// <summary>
-    /// Sage's play, but for the board, where it plays as <paramref name="choose"/> does (Tactician's search, say); its
-    /// trades weighed no longer than <see cref="TradingLimit"/>, nor past the <paramref name="whole"/> decision's time.
+    /// Sage's play, but for the board, where it plays as <paramref name="choose"/> does (Tactician's search, say).
+    /// Trades come last (the user, 2027-01-01: "the absolute lowest priority -- if there is time left after they've
+    /// considered everything else"): with its moves still to play, it weighs them only once it has chosen on the
+    /// board, in what is left of the <paramref name="whole"/> decision's time, if any, and offers the best instead,
+    /// should one gain; accepted, it decides afresh on the position it leaves, with a whole decision's time again.
+    /// Once its moves are done, it weighs them for <see cref="TradingLimit"/> at most.
     /// </summary>
     internal static GameAction Play(
         DecisionRequest request,
@@ -176,30 +182,43 @@ public sealed class SageBot(
     )
     {
         ByPosition judge = new(valuing);
+        bool isMoving = request.LegalActions.Any(action => action is MoveAction or RollAction);
         return ending
             ?? Trading.AnswerTo(request, 0, judge)
-            ?? BestTrade(request, judge, whole)
+            ?? (isMoving ? null : BestTrade(request, judge, new Deadline(TradingLimit, whole)))
             ?? Denial.HireOf(request, Temper.Even, valuing.WeighsHires)
-            ?? choose(request);
+            ?? Chosen(request, judge, choose, isMoving ? whole : null);
     }
 
     /// <summary>
-    /// How long Sage may weigh the trades it could offer: a thirtieth of a decision's time, a second of the usual 30,
-    /// for trades come last (the user, 2027-01-01: "Trades should be considered very low priority"; report 86c113e6:
-    /// 8 seconds of trades, then a whole search).
+    /// What <paramref name="choose"/> plays; but the best trade instead, should one gain, weighed in what is left of
+    /// <paramref name="whole"/>, if any is.
     /// </summary>
-    internal static TimeSpan TradingLimit => Deadline.Limit / 30;
+    private static GameAction Chosen(
+        DecisionRequest request,
+        ByPosition judge,
+        Func<DecisionRequest, GameAction> choose,
+        Deadline? whole
+    )
+    {
+        GameAction chosen = choose(request);
+        return (whole is { IsPast: false } ? BestTrade(request, judge, whole) : null) ?? chosen;
+    }
 
     /// <summary>
-    /// Once its moves are done (no move nor roll left it), a gift to an ally, if one may be made; else, of the trades
-    /// that gain anything, the most even, then the one that gains the most; none weighed before it moves (the user,
-    /// 2027-01-01: "After a bot is moved, it can separately think about trading before yielding its turn (after any
-    /// captures), but it shouldn't spend much time on this").
+    /// How long Sage may weigh the trades it could offer once its moves are done: a thirtieth of a decision's time, a
+    /// second of the usual 30 (the user, 2027-01-01: "After a bot is moved, it can separately think about trading
+    /// before yielding its turn (after any captures), but it shouldn't spend much time on this"; report 86c113e6:
+    /// 8 seconds of trades, then a whole search).
     /// </summary>
-    private static OfferAction? BestTrade(DecisionRequest request, ByPosition judge, Deadline? whole) =>
-        request.LegalActions.Any(action => action is MoveAction or RollAction)
-            ? null
-            : Trading.TradesOf(request, judge, new Deadline(TradingLimit, whole))
+    internal static TimeSpan TradingLimit => Trading.Limit;
+
+    /// <summary>
+    /// A gift to an ally, if one may be made; else, of the trades that gain anything, the most even, then the one
+    /// that gains the most; of those weighed before <paramref name="deadline"/>.
+    /// </summary>
+    private static OfferAction? BestTrade(DecisionRequest request, ByPosition judge, Deadline deadline) =>
+        Trading.TradesOf(request, judge, deadline)
             .Where(trade => trade.IsGift || trade.Gain > 0)
             .OrderByDescending(trade => trade.IsGift)
             .ThenBy(trade => trade.Imbalance)

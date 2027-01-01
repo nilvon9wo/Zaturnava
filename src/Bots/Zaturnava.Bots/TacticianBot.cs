@@ -89,12 +89,12 @@ public sealed class TacticianBot(
     public Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken) =>
         cancellationToken.IsCancellationRequested
             ? Task.FromCanceled<GameAction>(cancellationToken)
-            : Task.FromResult(this.Chosen(request));
+            : Task.FromResult(this.Chosen(request, cancellationToken));
 
-    private GameAction Chosen(DecisionRequest request)
+    private GameAction Chosen(DecisionRequest request, CancellationToken stopping)
     {
         Appraiser valuing = new(this._learned.GetValueOrDefault(request.Rules.Id, this._fallback));
-        Deadline whole = Deadline.ForDecision();
+        Deadline whole = Deadline.ForDecision(stopping);
         // in an endgame, as far again as few pieces let it look (Endgame)
         Tactics tactics = new(
             valuing,

@@ -25,6 +25,12 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// </summary>
 internal static class Trading
 {
+    /// <summary>
+    /// The longest any bot weighs its trades at once: a thirtieth of a decision's time, a second of the usual 30 (the
+    /// user, 2027-01-01: trades are "the absolute lowest priority").
+    /// </summary>
+    public static TimeSpan Limit => Deadline.Limit / 30;
+
     private const int TurnsToForget = 12;
     private const int ChangeToForget = 10;
 
@@ -42,12 +48,13 @@ internal static class Trading
     /// <summary>
     /// The offers the bot may make now, each with what it would gain as <paramref name="judge"/> weighs it; none
     /// once it has made one this turn. Only prisoners that may go home now are traded, and none to a seat that has
-    /// retired. Once <paramref name="deadline"/>, if any, is past, it weighs no more of them (the user, 2027-01-01:
-    /// "Bots should not be allowed to think forever!"; report 86c113e6: Oberon weighed its trades for 8 seconds
-    /// before it began to look ahead).
+    /// retired. Once <paramref name="deadline"/> is past (<see cref="Limit"/> from now, if none is given), it weighs
+    /// no more of them, so that no bot's trades run on (the user, 2027-01-01: "Bots should not be allowed to think
+    /// forever!"; report 86c113e6: Oberon weighed its trades for 8 seconds before it began to look ahead).
     /// </summary>
     public static ImmutableList<Trade> TradesOf(DecisionRequest request, ITradeJudging judge, Deadline? deadline = null)
     {
+        deadline ??= new Deadline(Limit);
         GameState state = request.State;
         bool mayOffer = state.OffersMade.All(offer => offer.From != request.Seat)
             && request.Rules.MayOffer(state);
@@ -68,7 +75,7 @@ internal static class Trading
                 .. Enumerable.Reverse(held).SelectMany(prisoner => OffersFor(request, prisoner))
                     .Where(offer => !IsStillDeclined(request, offer.Offer))
                     .Where(offer => IsSane(request, offer))
-                    .TakeWhile(_ => deadline is not { IsPast: true })
+                    .TakeWhile(_ => !deadline.IsPast)
                     .Select(offer => new Trade(
                         offer,
                         judge.GainOf(request, offer.Offer),

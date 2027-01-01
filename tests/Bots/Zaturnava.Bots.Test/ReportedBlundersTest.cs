@@ -235,6 +235,7 @@ public sealed class ReportedBlundersTest
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Metis_WhenItsAllysArmyIsInItsRegency_LeavesItsLeaderCaptive(int seed)
     {
         // Arrange - the user's report 3a9df20e, 2026-12-29, game e0b40238, later: Metis, Green, still leading, escaped
@@ -425,6 +426,7 @@ public sealed class ReportedBlundersTest
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Palamedes_WhenItsMenMayAdvanceOrItMayRoll_DevelopsAMan(int seed)
     {
         // Arrange - the user's report 765fca91, #874, 2026-12-27, game 427e17fb (Grand Legions): Red, Palamedes, its
@@ -448,6 +450,7 @@ public sealed class ReportedBlundersTest
 
     [Theory]
     [InlineData(1)] // one seed: each took 40 s (2026-12-30: "Ensure all the tests run in a reasonable amount of time")
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Ragnar_WhenItsSwedeMayStepOffAndBackToCloseCustody_TakesWithItsTwoMoves(int seed)
     {
         // Arrange - the user's report 765fca91, #874, 2026-12-27, game 427e17fb (Grand Legions): Yellow, Ragnar, with
@@ -690,6 +693,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Tactician_WhenItsCannonAndItsRookMayTakeTheKnight_TakesWithTheCannon()
     {
         // Arrange - the same position: "green should have taken the knight with the cheaper cannon instead of the rook
@@ -1119,6 +1123,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Pythia_GuardingHerThrone_WhenAnAllysHorseGuardsItFromAnEnemyLeaderTwoStepsOff_LeavesItThere()
     {
         // Arrange - the user's report 02581a96 of 2026-12-06 (game ffd8fbd2, Chaturaji 2027): Green, Pythia, the
@@ -1143,6 +1148,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Pythia_WhenAnAllysElephantStandsGuardedByHerRaja_LeavesItThere()
     {
         // Arrange - the user's report 3788f725 of 2026-12-06 (game ffd8fbd2): Green, Pythia, moved the user's
@@ -1161,6 +1167,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Tactician_WhenAnAllyWouldTakeTheRookThreateningIt_KeepsItsDragonHorseOutOfReach()
     {
         // Arrange - the user's report 970541ce of 2026-12-05 (game 01083099, Grand Legions): Green, Tactician, moved
@@ -1357,6 +1364,7 @@ public sealed class ReportedBlundersTest
 
     [Theory]
     [InlineData(1)] // one seed: each took a minute (2026-12-30)
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Metis_WhenAnAllysBishopCouldTakeAMinisterAttackedThreeTimes_LeavesIt(int seed)
     {
         // Arrange - the user's report ccd533f0 of 2026-12-06 (game d4a0f510, Grand Legions large): Metis, Green,
@@ -1382,6 +1390,7 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Palamedes_WhenItsAllysTaflPiecesMayStillTakeByCustody_ProposesNoEnd(int seed)
     {
         // Arrange - the user's report fdd33720 of 2026-12-06 (game 001c0f4e, Grand Legions large): Palamedes, Red,
@@ -1405,6 +1414,7 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Palamedes_WhenItsLeaderIsTakenButItsAllysTaflArmyIsWhole_ProposesNoEnd(int seed)
     {
         // Arrange - the user's report 3ec50558 of 2026-12-25 (game f4d14b27, Grand Legions large): Palamedes, Red, its
@@ -1429,6 +1439,7 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Pythia_WhenItCommandsItsAllysBoat_DoesNotPutItWhereAnEnemyTakesItFree(int seed)
     {
         // Arrange - the user's report 3fec1fe8, #883, 2026-12-28, game 8185258f (Chaturaji 2027): Green, Pythia,
@@ -1448,6 +1459,7 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Pythia_WhenItsAllysElephantCanTakeARajaAndBeTakenBack_DoesNotSpendIt(int seed)
     {
         // Arrange - the user's report #882, game 8185258f (Chaturaji 2027): Green, Pythia, moving Black's army, took
@@ -1467,6 +1479,7 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Athena_WhenAnEnemyPawnMayPromoteToTakeItsElephant_DoesNotLeaveItThere(int seed)
     {
         // Arrange - the user's report 47d87e9a, as below: Athena, Yellow, stepped a Pawn 44 to 45, its Elephant left
@@ -1508,6 +1521,7 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Tactician_WhenItsAllysOthelloPiecesMayStillConvert_ProposesNoEnd(int seed)
     {
         // Arrange - the user's report e6ec69fa of 2026-12-25 (game 499eaacf, Grand Legions large): "Yellow and red
@@ -1916,6 +1930,7 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Decide_WhenATakingIsAttackedButItsTakerMovesOnInTheTurn_TakesBothPieces(bool isTactician)
     {
         // Arrange - the user's report 062a2612 of 2026-12-26 (game f4778b36, Chaturaji 2027): Green, Tactician, its
@@ -1996,6 +2011,7 @@ public sealed class ReportedBlundersTest
     [Theory]
     [InlineData(false, 70)]
     [InlineData(true, 70)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Decide_WhenTacticiansChancellorCouldTakeGreensRook_TakesIt(bool saves, int expected)
     {
         // Arrange - report aff40b96, as above: Tactician, Red, moved its Chancellor 58 to 33 rather than take the Rook.
@@ -2088,6 +2104,7 @@ public sealed class ReportedBlundersTest
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Tactician_WhenForestallingAndItCanTakeAnEnemysChancellorWithItsAllys_TakesIt(int seed)
     {
         // Arrange - the user's report b253f67c, as above: "green should have taken yellow's chancellor with my
@@ -2223,6 +2240,7 @@ public sealed class ReportedBlundersTest
 
     [Theory]
     [InlineData(1)] // one seed: each took half a minute (2026-12-30)
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Sage_WhenItsManMayReachTheBackRowAndBecomeAnAllysHeavy_TakesItThere(int seed)
     {
         // Arrange - the same game, Yellow to move before its roll: the man on 14 may step to 3 and promote
@@ -2241,6 +2259,7 @@ public sealed class ReportedBlundersTest
 
     [Theory]
     [InlineData(1)] // one seed: each took a minute and a half (2026-12-30)
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Tactician_WhenItsManMayReachTheBackRowAndBecomeAnAllysHeavy_TakesItThereRatherThanRoll(int seed)
     {
         // Arrange - the same position, as Tactician, Yellow, had it: it rolled, threw 4 and 2, and the man could not
@@ -2356,6 +2375,7 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    [Trait(Slow.Name, Slow.Value)]
     public async Task Tactician_WhenItHasDecidedToRoll_PlaysTheMovesOfEachThrowAsPlannedWithoutThinkingAgain()
     {
         // Arrange - the user, 2026-12-30, watching Red, Tactician, in game e36ace4f (Grand Legions large): it "always

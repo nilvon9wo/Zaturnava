@@ -80,11 +80,12 @@ jobs:
       # one guarantee: a module that never started is reported INCONCLUSIVE,
       # never hidden behind "Passed!".
       # Capped, so that no test can run on unbounded (the user, 2027-01-01: "TESTS MUST NEVER BE INDETERMINATE OR
-      # ALLOWED TO RUN FOREVER"): 11 minutes is usual.
+      # ALLOWED TO RUN FOREVER"). The slow tests, whole bots deciding on replayed games, run nightly instead
+      # (nightly-slow-tests.yml).
       - name: Test
         if: steps.affected.outputs.count != '0'
         timeout-minutes: 20
-        run: python3 scripts/run-tests.py --solution artifacts/affected.slnx --no-build
+        run: python3 scripts/run-tests.py --solution artifacts/affected.slnx --no-build --filter-not-trait "Category=Slow"
 
       # Optimized IL branches differently from Debug, so 100% coverage in one
       # configuration does not imply it in the other.
@@ -95,7 +96,7 @@ jobs:
       - name: Test (Release)
         if: steps.affected.outputs.count != '0'
         timeout-minutes: 15
-        run: python3 scripts/run-tests.py --solution artifacts/affected.slnx -c Release --no-build
+        run: python3 scripts/run-tests.py --solution artifacts/affected.slnx -c Release --no-build --filter-not-trait "Category=Slow"
 
       - name: Verify every relative doc link and anchor resolves
         run: python3 scripts/verify-doc-links.py
@@ -138,4 +139,4 @@ jobs:
       - name: Test
         if: steps.affected.outputs.count != '0'
         timeout-minutes: 25
-        run: python scripts/run-tests.py --solution artifacts/affected.slnx --no-build
+        run: python scripts/run-tests.py --solution artifacts/affected.slnx --no-build --filter-not-trait "Category=Slow"

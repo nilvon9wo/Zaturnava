@@ -565,20 +565,35 @@ public sealed class SageBotTest
         Assert.Equal(new OfferAction(Ransoms.Black, Ransoms.Green, [new PieceId(30)], []), action);
     }
 
-    [Fact]
-    public void Play_WhenItMayStillRoll_WeighsNoTradeTillItsMovesAreDone()
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Play_WhenItMayStillRoll_WeighsTradesOnlyAfterTheBoardAndOnlyWithTimeLeft(bool hasTime, bool offers)
     {
-        // Arrange - the ally's piece it would give back once its turn is over, but a roll still left it (the user,
-        // 2027-01-01: "Bots should not consider trading at the beginning of their move"; report 86c113e6)
+        // Arrange - the ally's piece it would give back, a roll still left it; the decision's time left or not (the
+        // user, 2027-01-01: trades are "the absolute lowest priority -- if there is time left after they've
+        // considered everything else"; report 86c113e6)
         DecisionRequest window = Ransoms.Window();
         DecisionRequest rolling = window with { LegalActions = window.LegalActions.Add(new RollAction(Ransoms.Black)) };
         GameAction played = new PassAction(Ransoms.Black);
+        bool isChosen = false;
+        Deadline whole = new(hasTime ? Deadline.Limit : TimeSpan.Zero);
 
         // Act
-        GameAction action = SageBot.Play(rolling, null, new Appraiser(SageWeights.Default), _ => played);
+        GameAction action = SageBot.Play(
+            rolling,
+            null,
+            new Appraiser(SageWeights.Default),
+            _ =>
+            {
+                isChosen = true;
+                return played;
+            },
+            whole
+        );
 
-        // Assert
-        Assert.Same(played, action);
+        // Assert - the board chosen first, either way
+        Assert.Equal((true, offers), (isChosen, action is OfferAction));
     }
 
     [Theory]

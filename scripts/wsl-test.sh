@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Build the solution and run test projects under Linux, from Windows through WSL, in this checkout itself:
 #
-#     wsl -d Ubuntu -- bash scripts/wsl-test.sh [--release] [--filter "*Method"] [Zaturnava.X.Test ...]
+#     wsl -d Ubuntu -- bash scripts/wsl-test.sh [--release] [--slow | --filter "*Method"] [Zaturnava.X.Test ...]
+#
+# With --slow, only the slow tests run (their coverage falls short, as a filter's does).
 #
 # With no names, every test project runs, all at once as CI runs them. With --filter, only the test methods whose names match run (coverage then
 # falls short, so expect its threshold to fail). With --release, the Release build is tested, as CI does too: optimized IL
@@ -22,7 +24,13 @@ fi
 # tests/Zaturnava.Probes.Test, outside the solution, so that no run of the suite builds or runs them (one kept a suite
 # going for 56 minutes, the user, 2026-12-26: "It looks like your tests are failing and they have been running for
 # nearly an hour"); a probe class left in a suite's project, its name ending in Probe, is still left out.
-filter=(--filter-not-class "*Run" --filter-not-class "*Probe")
+# The slow tests (the Slow trait: whole bots deciding on replayed games) are left out as CI leaves them out; the nightly
+# job runs them (nightly-slow-tests.yml), and so does --slow here.
+filter=(--filter-not-class "*Run" --filter-not-class "*Probe" --filter-not-trait "Category=Slow")
+if [ "${1:-}" = "--slow" ]; then
+    filter=(--filter-trait "Category=Slow")
+    shift
+fi
 if [ "${1:-}" = "--filter" ]; then
     filter=(--filter-method "$2")
     shift 2

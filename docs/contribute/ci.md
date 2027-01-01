@@ -31,6 +31,14 @@ Every project is still built and checked by every gate.
 
 To see what a branch would run: `py -3 scripts/affected-tests.py origin/main`.
 
+Tests with the `Slow` trait are left out. These are whole bots deciding on replayed reported games, each taking five
+seconds or more. `.github/workflows/nightly-slow-tests.yml` runs them every night, without the coverage gate. When one
+fails, it opens an issue titled "HIGH PRIORITY: nightly slow tests failed", or comments on the one still open. Run
+them locally with `wsl -d Ubuntu -- bash scripts/wsl-test.sh --slow Zaturnava.Bots.Test`. A new test should be a unit
+test of the part at fault; a slow one only guards a critical failure, whole.
+
+Each test step is capped (20 minutes for Debug, 15 for Release, 25 on Windows), so a stuck test fails the run.
+
 ## The Windows job
 
 Builds and runs the tests on Windows, where the weaving (Stipulate, ConfigureAwait.Fody) runs

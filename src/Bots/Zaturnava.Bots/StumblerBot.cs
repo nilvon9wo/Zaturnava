@@ -88,14 +88,18 @@ public sealed class StumblerBot : IBotPlaying
     public Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken) =>
         cancellationToken.IsCancellationRequested
             ? Task.FromCanceled<GameAction>(cancellationToken)
-            : Task.FromResult(SageBot.Play(request, Ending.AnswerTo(request), this._valuing, this.Choose));
+            : Task.FromResult(this.Played(request, Deadline.ForDecision(cancellationToken)));
+
+    /// <summary>As Sage plays but for the board, the whole decision within <paramref name="whole"/>'s time.</summary>
+    private GameAction Played(DecisionRequest request, Deadline whole) =>
+        SageBot.Play(request, Ending.AnswerTo(request), this._valuing, deciding => this.Choose(deciding, whole), whole);
 
     /// <summary>One of the better part of its moves, as its share says (at least the best), at random.</summary>
-    private GameAction Choose(DecisionRequest request)
+    private GameAction Choose(DecisionRequest request, Deadline whole)
     {
         ImmutableList<GameAction> ranked =
         [
-            .. new Foresight(this._valuing, Depth, 1)
+            .. new Foresight(this._valuing, Depth, 1) { Within = whole }
                 .Worths(request)
                 .OrderByDescending(worth => worth.Worth)
                 .Select(worth => worth.Action),
