@@ -62,6 +62,9 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
     /// <summary>Where it keeps what it plans for its own later decisions (<see cref="TurnPlans"/>).</summary>
     public TurnPlans Plans { get; init; } = new();
 
+    /// <summary>The whole decision this search is part of, whose time it keeps within too, if given.</summary>
+    public Deadline? Within { get; init; }
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         // searched with the roll its rules leave the bot, chosen from those its own decision allows: the roll judged
@@ -82,7 +85,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         Random random
     )
     {
-        Search search = new(request, this._valuing, this._budget, this._width, new Deadline(this._limit))
+        Search search = new(request, this._valuing, this._budget, this._width, new Deadline(this._limit, this.Within))
         {
             Remembered = this.Remembered,
             Hand = this.Hand,

@@ -117,18 +117,23 @@ public sealed class SageBot(
         TurnPlans plans,
         bool isRestless = false,
         int endgameBudget = Endgame.Budget
-    ) =>
-        Play(
+    )
+    {
+        Deadline whole = Deadline.ForDecision();
+        return Play(
             request,
             ending,
             valuing,
-            deciding => OnBoard(deciding, valuing, random, endgameLimit, hand, plans, isRestless, endgameBudget)
+            deciding => OnBoard(deciding, valuing, random, endgameLimit, hand, plans, isRestless, endgameBudget, whole),
+            whole
         );
+    }
 
     /// <summary>
     /// Sage's play on the board: in an endgame, Tactician's search, as long as <paramref name="endgameLimit"/> allows;
     /// else Sage's look ahead (<see cref="Foresight"/>); either weighing a roll against its best sure move as
-    /// <paramref name="hand"/> says, and moving rather than pass on any tie if <paramref name="isRestless"/>.
+    /// <paramref name="hand"/> says, and moving rather than pass on any tie if <paramref name="isRestless"/>; neither
+    /// past the time of the <paramref name="whole"/> decision, if given.
     /// </summary>
     internal static GameAction OnBoard(
         DecisionRequest deciding,
@@ -138,7 +143,8 @@ public sealed class SageBot(
         double hand,
         TurnPlans plans,
         bool isRestless = false,
-        int endgameBudget = Endgame.Budget
+        int endgameBudget = Endgame.Budget,
+        Deadline? whole = null
     ) =>
         plans.PlannedFor(deciding)
         ?? (Endgame.IsEndgame(deciding.Rules, deciding.State)
@@ -147,38 +153,53 @@ public sealed class SageBot(
                 Hand = hand,
                 IsRestless = isRestless,
                 Plans = plans,
+                Within = whole,
             }.Choose(deciding, random)
             : new Foresight(valuing, Depth, Beam)
             {
                 Hand = hand,
                 IsRestless = isRestless,
                 Plans = plans,
+                Within = whole,
             }.Choose(deciding, random));
 
     /// <summary>
-    /// Sage's play, but for the board, where it plays as <paramref name="choose"/> does (Tactician's search, say).
+    /// Sage's play, but for the board, where it plays as <paramref name="choose"/> does (Tactician's search, say); its
+    /// trades weighed no longer than <see cref="TradingLimit"/>, nor past the <paramref name="whole"/> decision's time.
     /// </summary>
     internal static GameAction Play(
         DecisionRequest request,
         GameAction? ending,
         IPositionValuing valuing,
-        Func<DecisionRequest, GameAction> choose
+        Func<DecisionRequest, GameAction> choose,
+        Deadline? whole = null
     )
     {
         ByPosition judge = new(valuing);
         return ending
             ?? Trading.AnswerTo(request, 0, judge)
-            ?? BestTrade(request, judge)
+            ?? BestTrade(request, judge, whole)
             ?? Denial.HireOf(request, Temper.Even, valuing.WeighsHires)
             ?? choose(request);
     }
 
     /// <summary>
-    /// A gift to an ally, if one may be made; else, of the trades that gain anything, the most even, then the one
-    /// that gains the most.
+    /// How long Sage may weigh the trades it could offer: a thirtieth of a decision's time, a second of the usual 30,
+    /// for trades come last (the user, 2027-01-01: "Trades should be considered very low priority"; report 86c113e6:
+    /// 8 seconds of trades, then a whole search).
     /// </summary>
-    private static OfferAction? BestTrade(DecisionRequest request, ByPosition judge) =>
-        Trading.TradesOf(request, judge)
+    internal static TimeSpan TradingLimit => Deadline.Limit / 30;
+
+    /// <summary>
+    /// Once its moves are done (no move nor roll left it), a gift to an ally, if one may be made; else, of the trades
+    /// that gain anything, the most even, then the one that gains the most; none weighed before it moves (the user,
+    /// 2027-01-01: "After a bot is moved, it can separately think about trading before yielding its turn (after any
+    /// captures), but it shouldn't spend much time on this").
+    /// </summary>
+    private static OfferAction? BestTrade(DecisionRequest request, ByPosition judge, Deadline? whole) =>
+        request.LegalActions.Any(action => action is MoveAction or RollAction)
+            ? null
+            : Trading.TradesOf(request, judge, new Deadline(TradingLimit, whole))
             .Where(trade => trade.IsGift || trade.Gain > 0)
             .OrderByDescending(trade => trade.IsGift)
             .ThenBy(trade => trade.Imbalance)

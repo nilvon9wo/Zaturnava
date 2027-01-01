@@ -54,6 +54,9 @@ internal sealed class MonteCarlo(
     /// </summary>
     public double Hand { get; init; } = Foresight.DefaultHand;
 
+    /// <summary>The whole decision this search is part of, whose time it keeps within too, if given.</summary>
+    public Deadline? Within { get; init; }
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         // its passes play each capture's exchange out, so it judges trading down itself
@@ -67,7 +70,7 @@ internal sealed class MonteCarlo(
     {
         Tree tree = new(request, this._valuing, random, this._exploration);
         Node root = Tree.Root(playable);
-        Deadline deadline = new(this._limit);
+        Deadline deadline = new(this._limit, this.Within);
         for (int pass = 0; pass < this._iterations && (pass == 0 || !deadline.IsPast); pass++)
         {
             tree.Pass(root, this._horizon);

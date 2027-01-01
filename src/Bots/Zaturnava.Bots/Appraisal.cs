@@ -410,35 +410,40 @@ internal static class Appraisal
 
     /// <summary>
     /// What each step a piece has come nearer its promotion counts, by the weight of a point of material (Proposed),
-    /// from as far off as <see cref="MarchSteps"/>: so that a piece with the way open marches on rather than idle (the
-    /// user, 2027-01-01, on report 86c113e6: "for an intelligent bot to be idling because promotion seems 'too far
-    /// away' when little/nothing is blocking the path is ridiculous"; a promotion is an option worth having, even if
-    /// not taken). A march that would not survive counts its loss besides, as any move does.
+    /// from however far off: so that a piece with the way open marches on rather than idle (the user, 2027-01-01, on
+    /// report 86c113e6: "for an intelligent bot to be idling because promotion seems 'too far away' when
+    /// little/nothing is blocking the path is ridiculous"; "If playing on a 1000x1000 board, pieces should still want
+    /// promotions"), for a promotion is an option worth having, even if not taken, and a march ties down the enemies
+    /// who would stop it. A march that would not survive counts its loss besides, as any move does.
     /// </summary>
-    public const double PerMarch = 0.05;
-
-    /// <summary>How far from its promotion a piece's march still counts, in steps (Proposed).</summary>
-    public const int MarchSteps = 16;
+    public const double PerMarch = 1;
 
     /// <summary>
-    /// The steps the team's pieces have come within <see cref="MarchSteps"/> of their promotion, less its enemies':
-    /// each piece that could step nearer its promotion onto an empty cell, not one blocked where it stands, whose
-    /// march is going nowhere till the piece in its way is taken.
+    /// How far the team's pieces have come on their way to promotion, less its enemies': for each piece that could
+    /// step nearer its promotion, onto an empty cell or taking an enemy there (the user, 2027-01-01: "Many pieces
+    /// capture where they land"), side / (side + steps), the side being as many cells as the square root of the
+    /// board's: so each step nearer counts, however far off, and a whole march about as much on any board, rather
+    /// than a piece far off on a great board counting as many pieces (Proposed); not one blocked where it stands,
+    /// whose march is going nowhere till what stands in its way moves.
     /// </summary>
-    internal static double March(DecisionRequest request, GameState state) =>
-        state.Position.Occupants
+    internal static double March(DecisionRequest request, GameState state)
+    {
+        double side = Math.Sqrt(request.Rules.Topology.Cells.Count);
+        return state.Position.Occupants
             .Where(occupant => !state.Retired.Contains(occupant.Value.Owner))
-            .Sum(occupant => request.Rules.StepsToPromotion(state, occupant.Key) is { } steps and < MarchSteps
+            .Sum(occupant => request.Rules.StepsToPromotion(state, occupant.Key) is { } steps
                 && request.Rules.MovesAt(state, occupant.Value.Owner, occupant.Key)
-                    .Any(move => state.Position.PieceAt(move.Target) is null
+                    .Any(move => (state.Position.PieceAt(move.Target) is not { } there
+                            || !state.Teams.AreAllied(there.Owner, occupant.Value.Owner))
                         && request.Rules.StepsToPromotion(
-                            state with { Position = state.Position.Relocate(occupant.Key, move.Target) },
-                            move.Target
-                        ) < steps
+                                state with { Position = state.Position.Relocate(occupant.Key, move.Target) },
+                                move.Target
+                            ) < steps
                     )
-                ? (state.Teams.AreAllied(occupant.Value.Owner, request.Seat) ? 1 : -1) * (MarchSteps - steps)
+                ? (state.Teams.AreAllied(occupant.Value.Owner, request.Seat) ? 1 : -1) * side / (side + steps)
                 : 0
             );
+    }
 
     /// <summary>
     /// What the team's pieces on the board that started in an enemy army are worth: none, in a game whose starting

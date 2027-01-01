@@ -79,8 +79,11 @@ jobs:
       # Directory.Build.props and .targets). run-tests.py is dotnet test plus
       # one guarantee: a module that never started is reported INCONCLUSIVE,
       # never hidden behind "Passed!".
+      # Capped, so that no test can run on unbounded (the user, 2027-01-01: "TESTS MUST NEVER BE INDETERMINATE OR
+      # ALLOWED TO RUN FOREVER"): 11 minutes is usual.
       - name: Test
         if: steps.affected.outputs.count != '0'
+        timeout-minutes: 20
         run: python3 scripts/run-tests.py --solution artifacts/affected.slnx --no-build
 
       # Optimized IL branches differently from Debug, so 100% coverage in one
@@ -91,6 +94,7 @@ jobs:
 
       - name: Test (Release)
         if: steps.affected.outputs.count != '0'
+        timeout-minutes: 15
         run: python3 scripts/run-tests.py --solution artifacts/affected.slnx -c Release --no-build
 
       - name: Verify every relative doc link and anchor resolves
@@ -133,4 +137,5 @@ jobs:
 
       - name: Test
         if: steps.affected.outputs.count != '0'
+        timeout-minutes: 25
         run: python scripts/run-tests.py --solution artifacts/affected.slnx --no-build
