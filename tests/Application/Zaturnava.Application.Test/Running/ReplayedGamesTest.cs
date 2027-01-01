@@ -63,6 +63,30 @@ public sealed class ReplayedGamesTest
         Assert.Equal((ReplayedGames.Most, 1), (full, replayed.Count));
     }
 
+    [Fact]
+    public void Keep_WhenAGameWentUnreadForLongerThanItKeepsOne_LetsGoOfIt()
+    {
+        // Arrange - the user, 2027-01-01: an unwatched game should leave memory. Two kept; one read again 9 minutes
+        // on; another kept 11 minutes from the start
+        DateTimeOffset[] clock = [DateTimeOffset.UnixEpoch];
+        ReplayedGames replayed = new(() => clock[0]);
+        GameRecord left = Record("left", 1);
+        GameRecord watched = Record("watched", 1);
+        replayed.Keep(GameSnapshot.Of(left, Rules), Rules);
+        replayed.Keep(GameSnapshot.Of(watched, Rules), Rules);
+        clock[0] += TimeSpan.FromMinutes(9);
+        _ = replayed.Find(watched, Rules);
+        clock[0] += TimeSpan.FromMinutes(2);
+
+        // Act
+        replayed.Keep(GameSnapshot.Of(Record("new", 1), Rules), Rules);
+
+        // Assert - the game left unread is gone, the one read kept
+        bool isLeftKept = replayed.Find(left, Rules) is not null;
+        bool isWatchedKept = replayed.Find(watched, Rules) is not null;
+        Assert.Equal((false, true, 2), (isLeftKept, isWatchedKept, replayed.Count));
+    }
+
     private static GameRecord Record(string id, int version) =>
         new(new GameId(id), TinyRules.RulesetId, [new HumanSeat("HASH"), new OpenSeat()], [], version);
 }
