@@ -354,7 +354,7 @@ internal static class Appraisal
         ILookup<CellId, Attack> ours,
         ILookup<CellId, Attack> theirs
     ) =>
-        weights.Score.Weigh(Score(request, state))
+        (weights.Score.Weigh(Score(request, state)) * (1 + (weights.Hunting.Clock * Endgame.ClockOf(request, state))))
             + weights.Material.Weigh(Material(request, state))
             + weights.Leaders.Weigh(Leaders(request, state))
             + weights.Prisoners.Weigh(Prisoners(request, state))

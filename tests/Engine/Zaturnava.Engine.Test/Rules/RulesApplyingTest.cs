@@ -354,10 +354,10 @@ public sealed class RulesApplyingTest
         GameState initial = OneSizeRules.State;
 
         // Act
-        (bool HasDice, GameState Without, int? IdleRounds) dice = WithoutDiceOf(rules, initial);
+        (bool HasDice, GameState Without, int? IdleRounds, int? QuietRounds) dice = WithoutDiceOf(rules, initial);
 
         // Assert
-        Assert.Equal((false, initial with { AreDiceOff = true }, null as int?), dice);
+        Assert.Equal((false, initial with { AreDiceOff = true }, null as int?, null as int?), dice);
     }
 
     [Fact]
@@ -754,12 +754,12 @@ public sealed class RulesApplyingTest
         where TRules : IRulesApplying =>
         rules.ThronesOf(state);
 
-    private static (bool HasDice, GameState Without, int? IdleRounds) WithoutDiceOf<TRules>(
+    private static (bool HasDice, GameState Without, int? IdleRounds, int? QuietRounds) WithoutDiceOf<TRules>(
         TRules rules,
         GameState initial
     )
         where TRules : IRulesApplying =>
-        (rules.HasDice, rules.WithoutDice(initial), rules.IdleRounds);
+        (rules.HasDice, rules.WithoutDice(initial), rules.IdleRounds, rules.QuietRounds);
 
     private static (bool IsDealt, GameState Dealt, int Axes) DealOf<TRules>(TRules rules, GameState initial)
         where TRules : IRulesApplying =>

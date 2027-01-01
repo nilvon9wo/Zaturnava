@@ -1793,6 +1793,19 @@ public sealed class Chaturaji2027RulesTest
         Assert.Equal((isOver, 3), (transition.State.Outcome is not null, this._rules.IdleRounds));
     }
 
+    [Fact]
+    public void QuietRounds_WhenTheRulesAreMadeWithSomeRounds_TellsThemForTheBotsToCount()
+    {
+        // Arrange
+        Chaturaji2027Rules rules = new(DiceProfile.WeightedSixSided, 3, PawnPromotion.OtherArmies, quietRounds: 7);
+
+        // Act
+        int? rounds = rules.QuietRounds;
+
+        // Assert
+        Assert.Equal(7, rounds);
+    }
+
     [Theory]
     [InlineData(2, false, 11, true, 12)]
     [InlineData(2, false, 4, false, 5)]

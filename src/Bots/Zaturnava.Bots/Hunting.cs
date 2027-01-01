@@ -123,6 +123,13 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public double Confines { get; init; } = Endgame.PerRoom;
 
     /// <summary>
+    /// How much more the team's lead on points counts as the rounds with no piece taken run out
+    /// (<see cref="Appraisal"/>'s clock): by the square of the share of them gone. <see cref="Endgame.PerClock"/>,
+    /// unless set.
+    /// </summary>
+    public double Clock { get; init; } = Endgame.PerClock;
+
+    /// <summary>
     /// What each step a converter of the bot's own army and a partner of its army need to hold an enemy piece between
     /// them counts against it, at any time (<see cref="Careful.ConverterSteps"/>): so that a Witness, which attacks
     /// nothing, draws nearer, with help, to what it could convert, where every move it made short of a conversion one

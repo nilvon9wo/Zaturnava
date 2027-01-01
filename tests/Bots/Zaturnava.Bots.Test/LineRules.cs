@@ -110,6 +110,9 @@ internal sealed class LineRules(ImmutableList<GameAction> legalActions) : IRules
     /// <summary>How long a piece may stand in an enemy's kingdom before defecting: none defects, unless set.</summary>
     public int? DefectionTurns { get; init; }
 
+    /// <summary>How many rounds may pass with no piece taken before points end the game: none, unless set.</summary>
+    public int? QuietRounds { get; init; }
+
     /// <summary>The first cell of seat 1's kingdom, which runs from it to the line's end: cell 4, unless set.</summary>
     public int EnemyKingdomFrom { get; init; } = 4;
 

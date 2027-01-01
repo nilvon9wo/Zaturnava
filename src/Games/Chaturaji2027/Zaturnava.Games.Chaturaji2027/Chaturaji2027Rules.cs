@@ -466,6 +466,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// <summary>How many idle rounds end a game, as the server sets it, unless its creator sets another.</summary>
     public int? IdleRounds => this._idleRounds;
 
+    /// <summary>How many rounds may pass with no piece taken before the game ends on points.</summary>
+    public int? QuietRounds => this._quietRounds;
+
     /// <summary>The variant's start rows, if any of its kinds has start-row powers; else none.</summary>
     public int? StartRows => this._variant.StartRowPowers.IsEmpty ? null : this._variant.StartRows;
 
