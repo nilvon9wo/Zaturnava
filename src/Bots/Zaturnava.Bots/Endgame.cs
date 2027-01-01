@@ -145,8 +145,20 @@ internal static class Endgame
         double room = hunting.Confines <= 0 ? 0 : hunting.Confines * pressed
             .Where(piece => request.Rules.IsLeader(state.Position.PieceAt(piece.Cell)!.Kind))
             .Sum(piece => piece.Share * RoomOf(request, state, piece.Cell, ours));
-        return scale * (pressure - distance - room);
+        double stalled = state.RepeatedTurns + state.IdlePasses > 0 && IsLopsided(request, state)
+            ? PerStall * (state.RepeatedTurns + state.IdlePasses)
+            : 0;
+        return scale * (pressure - distance - room - stalled);
     }
+
+    /// <summary>
+    /// What each turn in a row passed, or moved back to a position seen before, counts against a team finishing off
+    /// an enemy nearly gone, by the weight of a point of material (Proposed): so that it makes progress rather than
+    /// pass and shuffle while the enemy's leader sits boxed in (Sage, two Elephants and a Raja against a lone Raja,
+    /// passed and moved back and forth for fifty turns, winning only on points; the user, 2026-12-31: endgames
+    /// "drag out" games and are "the highest point of frustration").
+    /// </summary>
+    public const double PerStall = 0.25;
 
     /// <summary>
     /// What each cell counts against the team, by a hunted leader's share, that the leader could walk to, a King's step
@@ -156,7 +168,7 @@ internal static class Endgame
     /// Elephants and a Raja against a lone Raja, passed on most turns; the user, 2026-12-31: "Improving endgame should
     /// be a priority").
     /// </summary>
-    public const double PerRoom = 0.05;
+    public const double PerRoom = 0.1;
 
     /// <summary>
     /// How many cells the leader on <paramref name="cell"/> could walk to, a King's step at a time, over empty cells
