@@ -337,6 +337,49 @@ public sealed class CarefulTest
         Assert.Equal(expected, threat, 9);
     }
 
+    [Fact]
+    public void PromotionThreat_WhenRememberedAndWhatItDependsOnChanges_IsJudgedAgain()
+    {
+        // Arrange - the user, 2027-01-01: bots should "remember threats ... and check whether they are still valid".
+        // An enemy Pawn on 1, a step from promoting into a Boat on 0: our Horse on 5, unguarded, threatened, 3; then
+        // the same Pawn, the Horse moved to 3, reaching 3 cells, guarding 0, so threatened by nothing, 0
+        static double ThreatWith(int horse, int reach)
+        {
+            DecisionRequest request = LineRules.Request(
+                [new PassAction(Mine)],
+                (1, LineRules.Pawn, new SeatId(1)),
+                (horse, LineRules.Horse, Mine)
+            );
+            request = request with
+            {
+                Rules = new LineRules([.. request.LegalActions])
+                {
+                    Pace = 1,
+                    PromotesTo = LineRules.Boat,
+                    Reaches = ImmutableDictionary<PieceKindId, int>.Empty.Add(LineRules.Horse, reach),
+                },
+            };
+            return Careful.PromotionThreat(
+                request,
+                request.State,
+                Careful.AttacksBy(request, request.State, isAllied: true)
+            );
+        }
+
+        // Act - remembered, met again unchanged, then changed where it depends on it; then all forgotten, as when so
+        // many are remembered
+        double first = ThreatWith(5, 1);
+        double again = ThreatWith(5, 1);
+        double changed = ThreatWith(3, 3);
+        int most = Careful.MostWeaponsRemembered;
+        Careful.MostWeaponsRemembered = 0;
+        double forgotten = ThreatWith(5, 1);
+        Careful.MostWeaponsRemembered = most;
+
+        // Assert
+        Assert.Equal((3d, 3d, 0d, 3d), (first, again, changed, forgotten));
+    }
+
     [Theory]
     [InlineData(1, 1, 3)]
     [InlineData(1, 0.5, 1.5)]

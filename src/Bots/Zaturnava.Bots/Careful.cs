@@ -1476,11 +1476,114 @@ internal static class Careful
     /// judged so, the whole board weighed again: one that attacks nothing new is no new weapon against it. Judging
     /// every landing and kind took a second a position on a crowded board (the live game e5a85184, 2027-01-01: a
     /// Draughts Man two steps off, Tactician deciding for five minutes, so that the host passed for it, time after
-    /// time).
+    /// time). Remembered (<see cref="Weapons"/>): judged again only if what it depends on changed.
     /// </summary>
     private static double WeaponOf(DecisionRequest request, GameState after, CellId cell, Piece piece, CellId landing)
     {
         GameState pawn = Moved(after, cell, landing);
+        ImmutableDictionary<CellId, string> depends = WeaponDependsOn(request, after, pawn, piece, landing);
+        WeaponKey key = new(
+            request.Rules.Id,
+            request.Seat,
+            piece.Id,
+            piece.Kind,
+            cell,
+            landing,
+            after.DecidingSeat,
+            after.AwaitedDice is null,
+            after.Position.Occupants.Count,
+            after.Prisoners.Count
+        );
+        if (Weapons.TryGetValue(key, out (ImmutableDictionary<CellId, string> Depends, double Worth) known)
+            && known.Depends.Count == depends.Count
+            && depends.All(each => known.Depends.GetValueOrDefault(each.Key) == each.Value))
+        {
+            return known.Worth;
+        }
+
+        if (Weapons.Count >= MostWeaponsRemembered)
+        {
+            Weapons.Clear();
+        }
+
+        double worth = WeaponJudged(request, pawn, piece, landing);
+        Weapons[key] = (depends, worth);
+        return worth;
+    }
+
+    /// <summary>
+    /// The promotion weapons judged (<see cref="WeaponOf"/>), each with what it depends on, so that a position met
+    /// after a move elsewhere reuses it, as the board changes little between moves (the user, 2027-01-01: "bots should
+    /// be able to remember threats, traps, opportunities and check whether they are still valid rather than
+    /// reevaluating entire positions"): the same piece, on the same cell, to promote on the same landing, with the
+    /// same seat to decide, and every cell the judgement depends on as it was.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<
+        WeaponKey,
+        (ImmutableDictionary<CellId, string> Depends, double Worth)
+    > Weapons = new();
+
+    /// <summary>
+    /// How many promotion weapons are remembered at most: all forgotten once so many are, twenty thousand, unless the
+    /// tests set it lower.
+    /// </summary>
+    internal static int MostWeaponsRemembered { get; set; } = 20_000;
+
+    /// <summary>
+    /// What a remembered promotion weapon is of (<see cref="Weapons"/>): with how many pieces stand on the board and
+    /// are held, so that any capture, which may leave an army leaderless and commanded by an ally, forgets it.
+    /// </summary>
+    private readonly record struct WeaponKey(
+        string Rules,
+        SeatId Seat,
+        PieceId Piece,
+        PieceKindId Kind,
+        CellId From,
+        CellId Landing,
+        SeatId? Deciding,
+        bool IsUnrolled,
+        int Standing,
+        int Held
+    );
+
+    /// <summary>
+    /// The cells a promotion weapon depends on, as they are: where the piece stands and lands, and every cell the
+    /// piece attacks from the landing, as it is or promoted into any kind, with what stands there and attacks it.
+    /// </summary>
+    private static ImmutableDictionary<CellId, string> WeaponDependsOn(
+        DecisionRequest request,
+        GameState after,
+        GameState pawn,
+        Piece piece,
+        CellId landing
+    )
+    {
+        ILookup<CellId, Attack> ours = AttacksBy(request, after, isAllied: true);
+        ILookup<CellId, Attack> theirs = AttacksBy(request, after, isAllied: false);
+        return request.Rules.PromotionsOf(pawn, landing)
+            .Select(kind => pawn with { Position = pawn.Position.Place(landing, piece with { Kind = kind }) })
+            .Prepend(pawn)
+            .SelectMany(state => request.Rules.AttacksFrom(state, piece.Owner, landing).Select(attack => attack.Target))
+            .Append(landing)
+            .Distinct()
+            .ToImmutableDictionary(
+                cell => cell,
+                // what the cell is as a judgement depends on it: the piece on it, if any, and every piece attacking
+                // it, from where, of either side, so that a piece come near, or gone, or a line opened or closed
+                // through it changes it
+                cell => string.Join(
+                    ' ',
+                    ours[cell].Concat(theirs[cell])
+                        .Select(attack => $"{attack.Attacker.Id.Value}@{attack.From.Value}")
+                        .Order(StringComparer.Ordinal)
+                        .Prepend($"{after.Position.PieceAt(cell)}")
+                )
+            );
+    }
+
+    /// <summary>What the piece would gain its side promoted on the landing (<see cref="WeaponOf"/>), judged.</summary>
+    private static double WeaponJudged(DecisionRequest request, GameState pawn, Piece piece, CellId landing)
+    {
         ImmutableHashSet<CellId> attacked = TeamAttackedFrom(request, pawn, landing);
         DecisionRequest enemy = request with { Seat = piece.Owner };
         // judged as it stands only if some kind is judged promoted
