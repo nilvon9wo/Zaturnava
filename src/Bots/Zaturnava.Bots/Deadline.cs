@@ -67,6 +67,10 @@ internal sealed class Deadline(TimeSpan limit, Deadline? within = null, Cancella
         };
     }
 
+    /// <summary>How long is left before it ends, or none, if it has.</summary>
+    internal TimeSpan Left =>
+        TimeSpan.FromSeconds(Math.Max(0, this.End - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency);
+
     /// <summary>Whether it fails once past (<see cref="IsStrict"/>).</summary>
     private bool Fails { get; } = IsStrict & (limit >= Strictest);
 
