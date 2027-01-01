@@ -136,9 +136,11 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// move off was worth standing still, and
     /// Desdemona's army stayed home (the user's report 32b59836, 2026-12-25, game 17084401: "Why are yellow and green
     /// both staying out of the game?"; the user, 2026-12-26: "they should still be able to move their own pieces
-    /// sometimes"). None, unless set.
+    /// sometimes"). One, for every bot, unless set: every bot should use every piece it has, converters too (the
+    /// user, 2027-01-01: "All bots should know how to use converters"), where only Desdemona had counted it; an army
+    /// without converters counts none.
     /// </summary>
-    public double Converges { get; init; }
+    public double Converges { get; init; } = 1;
 
     /// <summary>
     /// Whether a piece of the team an enemy could take counts as guarded by a converter of the team that could convert

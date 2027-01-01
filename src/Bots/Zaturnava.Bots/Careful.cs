@@ -284,6 +284,24 @@ internal static class Careful
             (int)Math.Max(Math.Abs(from.X - to.X), Math.Abs(from.Y - to.Y)) - 1;
     }
 
+    /// <summary>
+    /// What the steps of the army's converters count against a position (<see cref="ConverterSteps"/>), from those of
+    /// the position decided on: as many as there are, unless the army has more pieces than then, having converted,
+    /// when only as they fall. A conversion takes the nearest enemy from between its converters, so that each counts
+    /// its steps to one farther off, as many as twelve: so counted, converting a Cannon cost Desdemona more than
+    /// seventy steps, and she moved a Pawn instead, again and again (the user's report 0deea495, 2027-01-01, game
+    /// 68cc959b: "black took too long and missed the obvious conversion"). Moves that convert nothing rank as before.
+    /// </summary>
+    internal static int ConvergeCost(DecisionRequest request, GameState state)
+    {
+        int steps = ConverterSteps(request, state);
+        int before = ConverterSteps(request, request.State);
+        return ArmyOf(request, state) > ArmyOf(request, request.State) ? Math.Min(steps, before) : steps;
+
+        static int ArmyOf(DecisionRequest request, GameState state) =>
+            state.Position.Occupants.Count(occupant => occupant.Value.Owner == request.Seat);
+    }
+
     /// <summary>The most steps a converter and its partner count in <see cref="ConverterSteps"/> (Proposed).</summary>
     private const int MostConverterSteps = 12;
 

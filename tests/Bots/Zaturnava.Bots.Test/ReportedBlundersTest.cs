@@ -2329,6 +2329,33 @@ public sealed class ReportedBlundersTest
         return (rules, rules.ApplyLegal(state, new MoveAction(Yellow, new CellId(14), new CellId(3))).State);
     }
 
+    [Fact]
+    public void Desdemona_WhenSheCanConvertRedsCannon_RatesTheConversionAboveAPawnMove()
+    {
+        // Arrange - the user's report 0deea495, 2027-01-01, game 68cc959b: "black took too long and missed the
+        // obvious conversion". Black's Witness on e2 (16) steps to f1 (5), beside Red's Cannon on e1 (4), held with
+        // the Witness on f2 (17): a conversion; Black moved the Pawn c3 to c4 (25 to 38) instead, as the Cannon
+        // converted left her Witnesses far from any other enemy, twelve steps each
+        (IRulesApplying rules, GameState state) = Replayed("68cc959b.json", Black, 25, 38);
+        DecisionRequest request = new(rules, state, Black, rules.LegalActions(state));
+        SageWeights weights = SageWeights.Default;
+
+        // Act
+        double converting = Appraisal.ValueOf(
+            request,
+            rules.Apply(state, new MoveAction(Black, new CellId(16), new CellId(5))).State,
+            weights
+        );
+        double pawn = Appraisal.ValueOf(
+            request,
+            rules.Apply(state, new MoveAction(Black, new CellId(25), new CellId(38))).State,
+            weights
+        );
+
+        // Assert
+        Assert.True(converting > pawn, $"converting {converting}, the Pawn {pawn}");
+    }
+
     /// <summary>In report 8f7b5d77's game, the state without Yellow's Pawn on 42.</summary>
     private static GameState WithoutYellowsPawn(GameState state) =>
         state with { Position = new Position(state.Position.Occupants.Remove(new CellId(42))) };

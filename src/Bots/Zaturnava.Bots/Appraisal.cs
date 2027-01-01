@@ -392,7 +392,7 @@ internal static class Appraisal
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
             + (weights.Hunting.Controls > 0 ? weights.Hunting.Controls * Control(request, ours, theirs).Net : 0)
             + (weights.Hunting.Develops > 0 ? weights.Hunting.Develops * Development(request, state, ours, theirs) : 0)
-            - (weights.Hunting.Converges > 0 ? weights.Hunting.Converges * Careful.ConverterSteps(request, state) : 0)
+            - (weights.Hunting.Converges > 0 ? weights.Hunting.Converges * Careful.ConvergeCost(request, state) : 0)
             + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)
             + Measured(request, state, weights)
             + (PerMarch * Endgame.ScaleOf(weights) * March(request, state))
