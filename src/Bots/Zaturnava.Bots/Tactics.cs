@@ -85,6 +85,40 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         Random random
     )
     {
+        (ImmutableList<(GameAction Action, GameState After, double Worth)> worths,
+            ImmutableList<(GameAction Action, GameState After, double Worth)> now) =
+            this.Worths(request, playable, allowed);
+        double best = worths.Max(worth => worth.Worth);
+        double even = Math.Max(Tolerance, Math.Abs(best) * Even);
+        ImmutableList<GameAction> top =
+            [.. worths.Where(worth => worth.Worth >= best - even).Select(worth => worth.Action)];
+        return Careful.StandingIfAsGood(request, Sooner(top, now), random, this.IsRestless);
+    }
+
+    /// <summary>
+    /// What the search finds each action the bot may take worth, as it would choose between them: for one asking why
+    /// it chose as it did (report a7681ef2, 2026-12-09: Green attacked the Tafl King defended, not the King defending
+    /// it).
+    /// </summary>
+    internal ImmutableList<(GameAction Action, double Worth)> Scores(DecisionRequest request)
+    {
+        ImmutableList<GameAction> allowed = Playable.Of(request, isOwn: true);
+        return
+        [
+            .. this.Worths(request, Searchable(Playable.Of(request), allowed), allowed).Worths
+                .Select(worth => (worth.Action, worth.Worth)),
+        ];
+    }
+
+    /// <summary>
+    /// The actions allowed, each with the state it leads to and what the search, as deep as its budget and time let
+    /// it, finds it worth; and the same as judged at once, before looking deeper.
+    /// </summary>
+    private (
+        ImmutableList<(GameAction Action, GameState After, double Worth)> Worths,
+        ImmutableList<(GameAction Action, GameState After, double Worth)> Now
+        ) Worths(DecisionRequest request, ImmutableList<GameAction> playable, ImmutableList<GameAction> allowed)
+    {
         // a deadline is a deadline: the looking ahead ends a share early, the moves not reached then glanced at until
         // the time is up, the allowed takes first, the first always (the live game e5a85184, 2027-01-01: Tactician
         // glanced at each of 134 actions, half a second apiece, for a minute past its time)
@@ -118,12 +152,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             isCut = search.IsCut;
         }
 
-        worths = Allowed(worths, now, allowed);
-        double best = worths.Max(worth => worth.Worth);
-        double even = Math.Max(Tolerance, Math.Abs(best) * Even);
-        ImmutableList<GameAction> top =
-            [.. worths.Where(worth => worth.Worth >= best - even).Select(worth => worth.Action)];
-        return Careful.StandingIfAsGood(request, Sooner(top, now), random, this.IsRestless);
+        return (Allowed(worths, now, allowed), now);
     }
 
     /// <summary>

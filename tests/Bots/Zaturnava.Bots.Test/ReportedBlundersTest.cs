@@ -2425,6 +2425,32 @@ public sealed class ReportedBlundersTest
         return at;
     }
 
+    [Fact]
+    public void Scores_WhenAskedOfAShortSearch_ScoresEveryActionTheBotMayTake()
+    {
+        // Arrange - the user's report a7681ef2, 2026-12-05, #536 (game 01083099, Grand Legions medium, action 390):
+        // Green's Dragon Horse, alone on 25, went to 52, attacking Yellow's Tafl King on 45, not to 11, attacking Red's
+        // King on 38 beside it, which the Tafl King could not take back alone; searched briefly, to see what the
+        // search scores each action
+        (IRulesApplying rules, GameState state) = Replayed("01083099.json", Green, 25, 52);
+        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
+        Tactics tactics = new(
+            new Appraiser(SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default)),
+            50,
+            2,
+            Deadline.Limit
+        );
+
+        // Act
+        ImmutableList<(GameAction Action, double Worth)> scores = tactics.Scores(request);
+
+        // Assert
+        Assert.True(
+            scores.Count == Playable.Of(request, isOwn: true).Count
+            && scores.Select(score => score.Action).ToHashSet().SetEquals(Playable.Of(request, isOwn: true))
+        );
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
