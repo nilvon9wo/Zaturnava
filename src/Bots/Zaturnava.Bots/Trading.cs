@@ -42,9 +42,11 @@ internal static class Trading
     /// <summary>
     /// The offers the bot may make now, each with what it would gain as <paramref name="judge"/> weighs it; none
     /// once it has made one this turn. Only prisoners that may go home now are traded, and none to a seat that has
-    /// retired.
+    /// retired. Once <paramref name="deadline"/>, if any, is past, it weighs no more of them (the user, 2027-01-01:
+    /// "Bots should not be allowed to think forever!"; report 86c113e6: Oberon weighed its trades for 8 seconds
+    /// before it began to look ahead).
     /// </summary>
-    public static ImmutableList<Trade> TradesOf(DecisionRequest request, ITradeJudging judge)
+    public static ImmutableList<Trade> TradesOf(DecisionRequest request, ITradeJudging judge, Deadline? deadline = null)
     {
         GameState state = request.State;
         bool mayOffer = state.OffersMade.All(offer => offer.From != request.Seat)
@@ -61,9 +63,12 @@ internal static class Trading
         return mayOffer
             ?
             [
-                .. held.SelectMany(prisoner => OffersFor(request, prisoner))
+                // the newest taken first, those of this turn (the user, 2027-01-01: "prioritize consideration of
+                // anything it captured during the turn"), should its time run out before all are weighed
+                .. Enumerable.Reverse(held).SelectMany(prisoner => OffersFor(request, prisoner))
                     .Where(offer => !IsStillDeclined(request, offer.Offer))
                     .Where(offer => IsSane(request, offer))
+                    .TakeWhile(_ => deadline is not { IsPast: true })
                     .Select(offer => new Trade(
                         offer,
                         judge.GainOf(request, offer.Offer),

@@ -50,6 +50,9 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
     /// <summary>Where it keeps what it plans for its own later decisions (<see cref="TurnPlans"/>).</summary>
     public TurnPlans Plans { get; init; } = new();
 
+    /// <summary>The whole decision this look ahead is part of, whose time it keeps within too, if given.</summary>
+    public Deadline? Within { get; init; }
+
     public GameAction Choose(DecisionRequest request, Random random)
     {
         ImmutableList<(GameAction Action, double Worth)> worths = this.Worths(request);
@@ -67,7 +70,7 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
     /// </summary>
     internal ImmutableList<(GameAction Action, double Worth)> Worths(DecisionRequest request)
     {
-        Deadline deadline = new(this._limit);
+        Deadline deadline = new(this._limit, this.Within);
         ImmutableList<(GameAction Action, ImmutableList<(double Chance, double Worth)> Outcomes)> played =
         [
             .. Playable.Of(request, isOwn: true).Select(action => (
@@ -168,7 +171,9 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
 
     /// <summary>
     /// The best the bot could make of the state, stopping there or taking any of its next actions, each
-    /// worth its value - but the most promising followed further, while steps are left.
+    /// worth its value - but the most promising followed further, while steps are left; no more of them weighed once
+    /// the time is up, standing as it is still counted (report 86c113e6: each search under way weighed all of its
+    /// moves, 35 ms apiece, seconds past its time).
     /// </summary>
     private double BestOf(DecisionRequest request, GameState state, int stepsLeft, Deadline deadline)
     {
@@ -176,6 +181,7 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
         ImmutableList<(GameAction Action, GameState After, double Worth)> next =
         [
             .. Playable.Of(now)
+                .TakeWhile(_ => !deadline.IsPast)
                 .Select(action => (action, After: Apply(request, state, action)))
                 .Select(step => (step.action, step.After, this._valuing.ValueOf(request, step.After)))
                 .OrderByDescending(step => step.Item3),

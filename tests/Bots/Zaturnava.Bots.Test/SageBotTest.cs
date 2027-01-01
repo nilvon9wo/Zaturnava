@@ -565,6 +565,22 @@ public sealed class SageBotTest
         Assert.Equal(new OfferAction(Ransoms.Black, Ransoms.Green, [new PieceId(30)], []), action);
     }
 
+    [Fact]
+    public void Play_WhenItMayStillRoll_WeighsNoTradeTillItsMovesAreDone()
+    {
+        // Arrange - the ally's piece it would give back once its turn is over, but a roll still left it (the user,
+        // 2027-01-01: "Bots should not consider trading at the beginning of their move"; report 86c113e6)
+        DecisionRequest window = Ransoms.Window();
+        DecisionRequest rolling = window with { LegalActions = window.LegalActions.Add(new RollAction(Ransoms.Black)) };
+        GameAction played = new PassAction(Ransoms.Black);
+
+        // Act
+        GameAction action = SageBot.Play(rolling, null, new Appraiser(SageWeights.Default), _ => played);
+
+        // Assert
+        Assert.Same(played, action);
+    }
+
     [Theory]
     [InlineData(3, 2, true)]
     [InlineData(2, 2, false)]

@@ -123,7 +123,12 @@ public sealed class PythiaBot(
                 new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
-        MonteCarlo search = new(valuing, this._iterations, this._horizon, Exploration) { Hand = this.Hand };
+        Deadline whole = Deadline.ForDecision();
+        MonteCarlo search = new(valuing, this._iterations, this._horizon, Exploration)
+        {
+            Hand = this.Hand,
+            Within = whole,
+        };
         return SageBot.Play(
             request,
             ending,
@@ -131,7 +136,8 @@ public sealed class PythiaBot(
             deciding => search.Choose(
                 Careful.Guarded(deciding, isTimed: !this.IsUntimed, keepsFree: this.KeepsFree),
                 this._random
-            )
+            ),
+            whole
         );
     }
 

@@ -47,6 +47,49 @@ public sealed class DeadlineTest
     }
 
     [Fact]
+    public void IsPast_WhenTheWholeDecisionsTimeHasRunOut_IsPastThoughItsOwnHasNot()
+    {
+        // Arrange - a search given all the tests' time, within a decision whose time is up (report 86c113e6)
+        Deadline within = new(Deadline.Limit, new Deadline(TimeSpan.Zero));
+
+        // Act
+        bool isPast = within.IsPast;
+
+        // Assert
+        Assert.True(isPast);
+    }
+
+    [Theory]
+    [InlineData("tactics")]
+    [InlineData("foresight")]
+    [InlineData("monte-carlo")]
+    public void Choose_WhenTheWholeDecisionsTimeIsUp_PlaysWhatLooksBestAtOnceThoughItsOwnTimeIsNot(string search)
+    {
+        // Arrange - each search given all the tests' time, but the decision it is part of none left (report
+        // 86c113e6: Oberon weighed its trades 8 seconds, then searched its own whole time besides)
+        Deadline whole = new(TimeSpan.Zero);
+        Appraiser valuing = new(Score);
+        Func<DecisionRequest, Random, GameAction> choose = search switch
+        {
+            "tactics" => new Tactics(valuing, TacticianBot.Budget, TacticianBot.Width, Deadline.Limit)
+            {
+                Within = whole,
+            }.Choose,
+            "foresight" => new Foresight(valuing, 3, 3, Deadline.Limit) { Within = whole }.Choose,
+            _ => new MonteCarlo(valuing, 1_000_000, 4, 1, Deadline.Limit) { Within = whole }.Choose,
+        };
+
+        // Act
+        GameAction action = choose(Rules.Request(), new Random(7));
+
+        // Assert - Monte Carlo, after its one pass, either move
+        ImmutableList<GameAction> expected = search == "monte-carlo"
+            ? [TreeRules.Move(0, 1), TreeRules.Move(0, 2)]
+            : [TreeRules.Move(0, 2)];
+        Assert.Contains(action, expected);
+    }
+
+    [Fact]
     public void Limit_WhenTheTestsRun_IsTheirCeilingAndStrict()
     {
         // Arrange - the tests' fixture (Untimed), so that every search ends by its budget alone, and none runs on

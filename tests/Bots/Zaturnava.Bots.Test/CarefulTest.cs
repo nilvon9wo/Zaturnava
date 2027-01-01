@@ -394,34 +394,39 @@ public sealed class CarefulTest
             Rules = new LineRules([.. request.LegalActions]) { PromotesTo = LineRules.Boat },
         };
 
-        // Act
+        // Act - the march to it left out, which counts a step taking the Horse too (March)
         double gain = Appraisal.ValueOf(promoting, promoting.State, SageWeights.Default)
-            - Appraisal.ValueOf(request, request.State, SageWeights.Default);
+            - Appraisal.ValueOf(request, request.State, SageWeights.Default)
+            - (Appraisal.PerMarch
+                * Endgame.ScaleOf(SageWeights.Default)
+                * (Appraisal.March(promoting, promoting.State) - Appraisal.March(request, request.State)));
 
         // Assert
-        Assert.Equal(counts, gain > 0);
+        Assert.Equal(counts, gain > 1e-9);
     }
 
     [Theory]
-    [InlineData(5, false, false, 14)]
-    [InlineData(2, false, false, 11)]
-    [InlineData(5, true, false, 0)]
-    [InlineData(5, false, true, 0)]
+    [InlineData(5, "none", false, 0.5858)]
+    [InlineData(2, "none", false, 0.3613)]
+    [InlineData(5, "enemy", false, 0.5858)]
+    [InlineData(5, "own", false, 0)]
+    [InlineData(5, "none", true, 0)]
     public void March_WhenAPieceIsSoFarFromItsPromotion_CountsEachStepItHasComeIfItCouldMoveOn(
         int cell,
-        bool isBlocked,
+        string blocker,
         bool hasEnemyPawn,
-        int expected
+        double expected
     )
     {
-        // Arrange - our Pawn two or five steps from promoting on 7, an enemy Horse in its way or not; or an enemy
-        // Pawn as far from its own promotion, on 2, against it (the user, 2027-01-01, on report 86c113e6: idling
-        // "because promotion seems 'too far away' when little/nothing is blocking the path is ridiculous")
+        // Arrange - our Pawn two or five steps from promoting on 7, a Horse in its way, the enemy's, which it may
+        // take, or its own, or none; or an enemy Pawn as far from its own promotion, on 2, against it (the user,
+        // 2027-01-01, on report 86c113e6: idling "because promotion seems 'too far away' when little/nothing is
+        // blocking the path is ridiculous"; "Many pieces capture where they land")
         DecisionRequest request = LineRules.Request(
             [],
             [
                 (cell, LineRules.Pawn, Mine),
-                .. new[] { (cell + 1, LineRules.Horse, First) }.Where(_ => isBlocked),
+                .. new[] { (cell + 1, LineRules.Horse, blocker == "own" ? Mine : First) }.Where(_ => blocker != "none"),
                 .. new[] { (2, LineRules.Pawn, First) }.Where(_ => hasEnemyPawn),
             ]
         );
@@ -433,8 +438,8 @@ public sealed class CarefulTest
         // Act
         double march = Appraisal.March(promoting, promoting.State);
 
-        // Assert - sixteen less the steps left, each side's
-        Assert.Equal(expected, march);
+        // Assert - for each side, the side of the board's eight cells, over itself and the steps left
+        Assert.Equal(expected, march, 4);
     }
 
     [Fact]

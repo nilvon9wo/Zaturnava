@@ -112,6 +112,7 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
                 new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
+        Deadline whole = Deadline.ForDecision();
         return SageBot.Play(
             request,
             ending,
@@ -123,8 +124,10 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
                 Endgame.SageLimit,
                 this.Hand,
                 this._plans,
-                endgameBudget: this.EndgameBudget
-            )
+                endgameBudget: this.EndgameBudget,
+                whole: whole
+            ),
+            whole
         );
     }
 

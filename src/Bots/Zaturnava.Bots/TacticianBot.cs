@@ -94,6 +94,7 @@ public sealed class TacticianBot(
     private GameAction Chosen(DecisionRequest request)
     {
         Appraiser valuing = new(this._learned.GetValueOrDefault(request.Rules.Id, this._fallback));
+        Deadline whole = Deadline.ForDecision();
         // in an endgame, as far again as few pieces let it look (Endgame)
         Tactics tactics = new(
             valuing,
@@ -105,12 +106,14 @@ public sealed class TacticianBot(
             Remembered = this._remembered,
             Hand = this.Hand,
             Plans = this._plans,
+            Within = whole,
         };
         return SageBot.Play(
             request,
             Ending.AnswerTo(request, Temper.Realist),
             valuing,
-            deciding => this._plans.PlannedFor(deciding) ?? tactics.Choose(deciding, this._random)
+            deciding => this._plans.PlannedFor(deciding) ?? tactics.Choose(deciding, this._random),
+            whole
         );
     }
 
