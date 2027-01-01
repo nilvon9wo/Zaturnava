@@ -20,6 +20,12 @@ only in part, what is left is in the backlog, and its history here. The playtest
   gone. A page of finished games reads each as saved too.
   This also does the idea **Saved board state** (2026-12-23: "I would think serializing the game would be trivial and
   replay could be a fallback").
+- **Report f678d385** (#433, 2026-11-29, game 271e751c, Chaturaji 2027: "He is letting yellow raja get to his throne
+  -- he even moved his black boat where it prevents my raja from getting over there to help!"). Black, Argus, its Raja
+  gone, a Red Pawn on its throne and Yellow's Raja beside it, moved its Boat into the column Green's Elephant needed
+  to attack that Raja. The bots counted a throne with any enemy piece on it as lost, though only a leader holds one
+  (rules.md §6.4; #964); and Argus's threat to its throne now counts half when an ally could strike the leader next
+  move, so that it keeps out of that ally's way (#965, a test on the game's position).
 
 ## Asked 2026-12-30
 
