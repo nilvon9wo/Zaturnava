@@ -388,7 +388,8 @@ internal static class Appraisal
                 * (Promotions(request, state, theirs)
                     + Careful.ConversionChance(request, state)
                     + Careful.CustodyChance(request, state, ours)
-                    + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)))
+                    + (weights.Hunting.SetsTraps ? TrapShare * Careful.TrapChance(request, state, ours, theirs) : 0)
+                    + (weights.Hunting.Batteries ? BatteryPressure(request, state, ours, theirs) : 0)))
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
             + (weights.Hunting.Controls > 0 ? weights.Hunting.Controls * Control(request, ours, theirs).Net : 0)
             + (weights.Hunting.Develops > 0 ? weights.Hunting.Develops * Development(request, state, ours, theirs) : 0)
@@ -565,58 +566,6 @@ internal static class Appraisal
     /// so each piece saved counts for <see cref="Tempo"/> of its worth besides. A fork of one enemy's pieces wins
     /// one of them; one of two enemies' wins only their turns, but both.
     /// </summary>
-    /// <summary>
-    /// The team's pieces that could take on <paramref name="cell"/> in turn: those attacking it, and, if
-    /// <paramref name="batteries"/> (<see cref="Hunting.Batteries"/>) and an enemy piece defends it, those behind them on
-    /// the line the first taker leaves (<c>Careful.Revealed</c>).
-    /// </summary>
-    private static ImmutableList<Attack> TakersOf(
-        DecisionRequest request,
-        GameState state,
-        CellId cell,
-        ILookup<CellId, Attack> ours,
-        ILookup<CellId, Attack> theirs,
-        bool batteries
-    )
-    {
-        ImmutableList<Attack> direct = [.. ours[cell]];
-        return batteries && !direct.IsEmpty && theirs[cell].Any()
-            ? BackersOf(request, state, cell, direct)
-            : direct;
-    }
-
-    /// <summary>
-    /// <paramref name="takers"/>, and after them each piece of the team revealed in turn as the one before it takes on
-    /// <paramref name="cell"/> and leaves its line: a battery of three sliders or more counts to its last (the user,
-    /// 2027-01-01: "batteries can be made of three or more sliders, not just two"). At most as many as there are
-    /// pieces on the board.
-    /// </summary>
-    private static ImmutableList<Attack> BackersOf(
-        DecisionRequest request,
-        GameState state,
-        CellId cell,
-        ImmutableList<Attack> takers
-    )
-    {
-        ImmutableList<Attack> all = takers;
-        GameState at = state;
-        ImmutableList<Attack> layer = takers;
-        for (int depth = 0; depth < state.Position.Occupants.Count && !layer.IsEmpty; depth++)
-        {
-            Attack first = layer.MinBy(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind))!;
-            ImmutableList<Attack> revealed =
-            [
-                .. Careful.Revealed(request, at, cell, layer, isAllied: true)
-                    .Where(attack => all.TrueForAll(seen => seen.From != attack.From)),
-            ];
-            at = at with { Position = at.Position.Relocate(first.From, cell) };
-            all = all.AddRange(revealed);
-            layer = revealed;
-        }
-
-        return all;
-    }
-
     private static (double Left, double Tempo) Threats(
         DecisionRequest request,
         GameState state,
@@ -701,6 +650,90 @@ internal static class Appraisal
             enemies.Select(enemy => enemy.Left).Append(0).Max(),
             (Tempo * enemies.Sum(enemy => enemy.Saved)) + stuck[true].Select(threat => threat.Won).Append(0).Max()
         );
+    }
+
+    /// <summary>
+    /// The team's pieces that could take on <paramref name="cell"/> in turn: those attacking it, and, if
+    /// <paramref name="batteries"/> (<see cref="Hunting.Batteries"/>) and an enemy piece defends it, those behind
+    /// them on the line the first taker leaves (<c>Careful.Revealed</c>).
+    /// </summary>
+    private static ImmutableList<Attack> TakersOf(
+        DecisionRequest request,
+        GameState state,
+        CellId cell,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs,
+        bool batteries
+    )
+    {
+        ImmutableList<Attack> direct = [.. ours[cell]];
+        return batteries && theirs[cell].Any()
+            ? BackersOf(request, state, cell, direct)
+            : direct;
+    }
+
+    /// <summary>
+    /// How much of a defended enemy piece's worth each piece of the team backing an attacker of it on its line counts
+    /// (<see cref="BatteryPressure"/>): a tenth (Proposed).
+    /// </summary>
+    internal const double PressureShare = 0.1;
+
+    /// <summary>
+    /// The pressure of the team's batteries (<see cref="Hunting.Batteries"/>): for each enemy piece the team attacks
+    /// and an enemy piece defends, <see cref="PressureShare"/> of its worth for each piece of the team behind its
+    /// attackers on their line, whether or not the exchange wins it yet, as a battery ties its defenders down and wins
+    /// it once one leaves; so that a bot builds one rather than only using one it comes upon (the user, 2027-01-01:
+    /// "bots should deliberately create them and not just be able to use them when they stumble on them").
+    /// </summary>
+    internal static double BatteryPressure(
+        DecisionRequest request,
+        GameState state,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs
+    ) =>
+        state.Position.Occupants
+            .Where(occupant => !state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
+                && ours[occupant.Key].Any()
+                && theirs[occupant.Key].Any()
+            )
+            .Sum(occupant =>
+            {
+                ImmutableList<Attack> direct = [.. ours[occupant.Key]];
+                int backers = BackersOf(request, state, occupant.Key, direct).Count - direct.Count;
+                return PressureShare * backers * request.Rules.WorthOf(occupant.Value.Kind);
+            });
+
+    /// <summary>
+    /// <paramref name="takers"/>, and after them each piece of the team revealed in turn as the one before it takes on
+    /// <paramref name="cell"/> and leaves its line: a battery of three sliders or more counts to its last (the user,
+    /// 2027-01-01: "batteries can be made of three or more sliders, not just two"). Each piece revealed is one not
+    /// counted before, so the count ends with the pieces on the board.
+    /// </summary>
+    private static ImmutableList<Attack> BackersOf(
+        DecisionRequest request,
+        GameState state,
+        CellId cell,
+        ImmutableList<Attack> takers
+    )
+    {
+        ImmutableList<Attack> all = takers;
+        GameState at = state;
+        ImmutableList<Attack> layer = takers;
+        while (!layer.IsEmpty)
+        {
+            Attack first = layer.MinBy(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind))!;
+            ImmutableList<Attack> counted = all;
+            ImmutableList<Attack> revealed =
+            [
+                .. Careful.Revealed(request, at, cell, layer, isAllied: true)
+                    .Where(attack => counted.TrueForAll(seen => seen.From != attack.From)),
+            ];
+            at = at with { Position = at.Position.Relocate(first.From, cell) };
+            all = all.AddRange(revealed);
+            layer = revealed;
+        }
+
+        return all;
     }
 
     /// <summary>
