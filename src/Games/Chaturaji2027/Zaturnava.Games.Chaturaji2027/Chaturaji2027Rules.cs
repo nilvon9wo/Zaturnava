@@ -70,6 +70,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     private readonly Chaturaji2027Variant _variant;
     private readonly Lazy<bool> _isOpenedAlongLinesOnly;
     private readonly Lazy<ImmutableDictionary<(int X, int Y), CellId>> _cellsByPlace;
+
+    // the kinds that take from afar (jump or hold in custody), and those besides that convert: known once a ruleset,
+    // not worked out from each kind's movement on every call, which the bots make for every move they weigh
+    private readonly Lazy<ImmutableHashSet<PieceKindId>> _takersFromAfar;
+    private readonly Lazy<ImmutableHashSet<PieceKindId>> _distantKinds;
     private readonly SquareGridTopology _grid;
     private readonly ArmyMeasures _measures;
     private readonly MoveGenerator _moves;
@@ -142,6 +147,15 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
         this._variant = variant ?? Chaturaji2027Variant.Standard;
         Chaturaji2027Variant held = this._variant;
         this._isOpenedAlongLinesOnly = new Lazy<bool>(() => held.IsOpenedAlongLinesOnly);
+        this._takersFromAfar = new Lazy<ImmutableHashSet<PieceKindId>>(() =>
+        [
+            .. held.Kinds
+                .Where(kind => held.Custodians.Contains(kind.Key) || kind.Value.Movement.Any(rule => rule.IsJumping))
+                .Select(kind => kind.Key),
+        ]);
+        this._distantKinds = new Lazy<ImmutableHashSet<PieceKindId>>(() =>
+            this._takersFromAfar.Value.Union(held.Converters)
+        );
         this._quietRounds = quietRounds;
         this._repeatRounds = repeatRounds;
         this._grid = new SquareGridTopology(this._variant.Width, this._variant.Height);
@@ -1136,16 +1150,11 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>Whether a piece on the board jumps or holds in custody: takes from afar.</summary>
     public bool TakesFromAfar([Required] GameState state) =>
-        state.Position.Occupants.Values.Any(piece => this._variant.Custodians.Contains(piece.Kind)
-            || this._variant.Kinds[piece.Kind].Movement.Any(rule => rule.IsJumping)
-        );
+        state.Position.Occupants.Values.Any(piece => this._takersFromAfar.Value.Contains(piece.Kind));
 
     /// <summary>Whether a piece on the board jumps, holds in custody or converts: takes or turns from afar.</summary>
     private bool HasDistantEffects(GameState state) =>
-        state.Position.Occupants.Values.Any(piece => this._variant.Custodians.Contains(piece.Kind)
-            || this._variant.Converters.Contains(piece.Kind)
-            || this._variant.Kinds[piece.Kind].Movement.Any(rule => rule.IsJumping)
-        );
+        state.Position.Occupants.Values.Any(piece => this._distantKinds.Value.Contains(piece.Kind));
 
     public MoveDiagram? DiagramAt([Required] GameState state, CellId cell) =>
         state.Position.PieceAt(cell) is { } piece && this._diagrams.IsLined(piece.Kind)
