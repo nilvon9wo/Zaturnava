@@ -581,8 +581,40 @@ internal static class Appraisal
     {
         ImmutableList<Attack> direct = [.. ours[cell]];
         return batteries && !direct.IsEmpty && theirs[cell].Any()
-            ? direct.AddRange(Careful.Revealed(request, state, cell, direct, isAllied: true))
+            ? BackersOf(request, state, cell, direct)
             : direct;
+    }
+
+    /// <summary>
+    /// <paramref name="takers"/>, and after them each piece of the team revealed in turn as the one before it takes on
+    /// <paramref name="cell"/> and leaves its line: a battery of three sliders or more counts to its last (the user,
+    /// 2027-01-01: "batteries can be made of three or more sliders, not just two"). At most as many as there are
+    /// pieces on the board.
+    /// </summary>
+    private static ImmutableList<Attack> BackersOf(
+        DecisionRequest request,
+        GameState state,
+        CellId cell,
+        ImmutableList<Attack> takers
+    )
+    {
+        ImmutableList<Attack> all = takers;
+        GameState at = state;
+        ImmutableList<Attack> layer = takers;
+        for (int depth = 0; depth < state.Position.Occupants.Count && !layer.IsEmpty; depth++)
+        {
+            Attack first = layer.MinBy(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind))!;
+            ImmutableList<Attack> revealed =
+            [
+                .. Careful.Revealed(request, at, cell, layer, isAllied: true)
+                    .Where(attack => all.TrueForAll(seen => seen.From != attack.From)),
+            ];
+            at = at with { Position = at.Position.Relocate(first.From, cell) };
+            all = all.AddRange(revealed);
+            layer = revealed;
+        }
+
+        return all;
     }
 
     private static (double Left, double Tempo) Threats(
