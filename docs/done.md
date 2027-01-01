@@ -50,7 +50,10 @@ only in part, what is left is in the backlog, and its history here. The playtest
   she converted (22 of her 57 moves, 18 by converted Rooks), but her Witnesses went back and forth and, late, she
   passed; a converter's quiet move scored as standing still. *Proposed*, shipped: `Hunting.Converges` in Desdemona
   (`FamilyBot.ConvergeStep`, one a step), on arena 116 (medium, 200 games: 73%, 95% from 66.5% to 78.7%, against
-  her as she was); the large arena was dropped, its games too slow to finish.
+  her as she was); the large arena was dropped, its games too slow to finish. Since 2027-01-01 every bot counts it
+  (the user: "All bots should know how to use converters"), and a conversion no longer counts against it (report
+  0deea495, game 68cc959b: converting Red's Cannon cost her some seventy steps, the next enemy far off, so she moved a
+  Pawn instead).
 - **Area control** (the user: "prioritize developing moves and area control since that seems very sorely to be
   missing"; reports aff40b96 and c462e3ed). Found: on the large board nothing weighed reach; mobility weighs none
   everywhere in Grand Legions. *Proposed*, built: `Hunting.Controls` (`Appraisal.Control`), pinned on both reports,
