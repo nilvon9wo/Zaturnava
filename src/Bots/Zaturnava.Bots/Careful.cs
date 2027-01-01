@@ -1499,7 +1499,7 @@ internal static class Careful
     private static double WeaponOf(DecisionRequest request, GameState after, CellId cell, Piece piece, CellId landing)
     {
         GameState pawn = Moved(after, cell, landing);
-        ImmutableDictionary<CellId, string> depends = WeaponDependsOn(request, after, pawn, piece, landing);
+        ulong depends = WeaponDependsOn(request, after, pawn, piece, landing);
         WeaponKey key = new(
             request.Rules.Id,
             request.Seat,
@@ -1512,9 +1512,7 @@ internal static class Careful
             after.Position.Occupants.Count,
             after.Prisoners.Count
         );
-        if (Weapons.TryGetValue(key, out (ImmutableDictionary<CellId, string> Depends, double Worth) known)
-            && known.Depends.Count == depends.Count
-            && depends.All(each => known.Depends.GetValueOrDefault(each.Key) == each.Value))
+        if (Weapons.TryGetValue(key, out (ulong Depends, double Worth) known) && known.Depends == depends)
         {
             return known.Worth;
         }
@@ -1534,18 +1532,20 @@ internal static class Careful
     /// after a move elsewhere reuses it, as the board changes little between moves (the user, 2027-01-01: "bots should
     /// be able to remember threats, traps, opportunities and check whether they are still valid rather than
     /// reevaluating entire positions"): the same piece, on the same cell, to promote on the same landing, with the
-    /// same seat to decide, and every cell the judgement depends on as it was.
+    /// same seat to decide, and every cell the judgement depends on as it was: those cells kept only as a fingerprint
+    /// of sixty-four bits, so that each weapon remembered costs some hundred bytes (the user, 2027-01-01, the host's
+    /// memory near its limit: "I'm concerned that caching to reduce CPU could cause problems there").
     /// </summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<
         WeaponKey,
-        (ImmutableDictionary<CellId, string> Depends, double Worth)
+        (ulong Depends, double Worth)
     > Weapons = new();
 
     /// <summary>
-    /// How many promotion weapons are remembered at most: all forgotten once so many are, twenty thousand, unless the
-    /// tests set it lower.
+    /// How many promotion weapons are remembered at most: all forgotten once so many are; 4096, under a megabyte,
+    /// unless the tests set it lower. A decision meets some hundreds.
     /// </summary>
-    internal static int MostWeaponsRemembered { get; set; } = 20_000;
+    internal static int MostWeaponsRemembered { get; set; } = 4096;
 
     /// <summary>
     /// What a remembered promotion weapon is of (<see cref="Weapons"/>): with how many pieces stand on the board and
@@ -1566,9 +1566,10 @@ internal static class Careful
 
     /// <summary>
     /// The cells a promotion weapon depends on, as they are: where the piece stands and lands, and every cell the
-    /// piece attacks from the landing, as it is or promoted into any kind, with what stands there and attacks it.
+    /// piece attacks from the landing, as it is or promoted into any kind, with what stands there and attacks it, as a
+    /// fingerprint (FNV-1a, sixty-four bits, of each cell so described, in the order of the cells).
     /// </summary>
-    private static ImmutableDictionary<CellId, string> WeaponDependsOn(
+    private static ulong WeaponDependsOn(
         DecisionRequest request,
         GameState after,
         GameState pawn,
@@ -1584,18 +1585,20 @@ internal static class Careful
             .SelectMany(state => request.Rules.AttacksFrom(state, piece.Owner, landing).Select(attack => attack.Target))
             .Append(landing)
             .Distinct()
-            .ToImmutableDictionary(
-                cell => cell,
-                // what the cell is as a judgement depends on it: the piece on it, if any, and every piece attacking
-                // it, from where, of either side, so that a piece come near, or gone, or a line opened or closed
-                // through it changes it
-                cell => string.Join(
-                    ' ',
-                    ours[cell].Concat(theirs[cell])
-                        .Select(attack => $"{attack.Attacker.Id.Value}@{attack.From.Value}")
-                        .Order(StringComparer.Ordinal)
-                        .Prepend($"{after.Position.PieceAt(cell)}")
-                )
+            .OrderBy(cell => cell.Value)
+            // what the cell is as a judgement depends on it: the piece on it, if any, and every piece attacking it,
+            // from where, of either side, so that a piece come near, or gone, or a line opened or closed through it
+            // changes it
+            .Select(cell => string.Join(
+                ' ',
+                ours[cell].Concat(theirs[cell])
+                    .Select(attack => $"{attack.Attacker.Id.Value}@{attack.From.Value}")
+                    .Order(StringComparer.Ordinal)
+                    .Prepend($"{cell.Value}:{after.Position.PieceAt(cell)}")
+            ))
+            .Aggregate(
+                14695981039346656037UL,
+                (hash, described) => described.Append('\n').Aggregate(hash, (each, c) => (each ^ c) * 1099511628211UL)
             );
     }
 
