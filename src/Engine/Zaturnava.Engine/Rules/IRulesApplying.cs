@@ -132,6 +132,12 @@ public interface IRulesApplying
     int? IdleRounds => null;
 
     /// <summary>
+    /// How many rounds may pass with no piece taken before the game ends on points
+    /// (<see cref="GameState.TurnsSinceCapture"/>), for a ruleset that ends games so; none, for one that does not.
+    /// </summary>
+    int? QuietRounds => null;
+
+    /// <summary>
     /// How many of an army's rows, from its back rank, are its start rows unless a game's creator sets another number
     /// (<see cref="GameState.StartRows"/>), for a ruleset whose pieces have start-row powers (a Western Pawn's two-cell
     /// first move); none, for one whose pieces have none, as none has unless it says so.

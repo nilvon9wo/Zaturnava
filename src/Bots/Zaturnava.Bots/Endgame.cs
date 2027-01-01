@@ -187,6 +187,33 @@ internal static class Endgame
         return seen.Count - 1;
     }
 
+    /// <summary>
+    /// How much more, at most, the team's lead on points counts as the rounds with no piece taken run out, by the
+    /// weight of a point (Proposed): half again, when the game is about to end on points. So a team ahead on points
+    /// may wait the game out, and one behind on points, however much it has on the board, must take something
+    /// before the count ends it (the user, 2027-01-01: a team with much material but few points risks "losing on
+    /// points" in a long ending).
+    /// </summary>
+    public const double PerClock = 0.5;
+
+    /// <summary>
+    /// How much of the second half of the rounds that may pass with no piece taken is gone, squared, so that it tells
+    /// only near the end, and nothing at all before the half (where it tipped Palamedes' near ties); none, for a
+    /// ruleset with no such count.
+    /// </summary>
+    public static double ClockOf(DecisionRequest request, GameState state) =>
+        request.Rules.QuietRounds is { } rounds
+            ? Math.Pow(
+                Math.Clamp(
+                    (2d * state.TurnsSinceCapture
+                        / Math.Max(1, state.Seats.Count(seat => !state.Retired.Contains(seat.Id)) * rounds)) - 1,
+                    0,
+                    1
+                ),
+                2
+            )
+            : 0;
+
     /// <summary>A King's steps.</summary>
     private static readonly ImmutableArray<(int X, int Y)> Steps =
         [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];

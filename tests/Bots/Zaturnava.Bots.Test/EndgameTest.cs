@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
@@ -383,6 +384,68 @@ public sealed class EndgameTest
 
         // Assert
         Assert.Equal(differs, Math.Abs(judged - finished) > 1e-9);
+    }
+
+    [Theory]
+    [InlineData(10, 0, 0)]
+    [InlineData(10, 20, 0)]
+    [InlineData(10, 30, 0.25)]
+    [InlineData(10, 40, 1)]
+    [InlineData(10, 80, 1)]
+    [InlineData(null, 40, 0)]
+    public void ClockOf_WhenSoManyTurnsHavePassedWithNoPieceTaken_IsTheSquareOfTheSecondHalfGone(
+        int? rounds,
+        int turns,
+        double expected
+    )
+    {
+        // Arrange - four seats playing, so that ten rounds are forty turns
+        DecisionRequest request = Quiet(rounds, turns, lead: 0);
+
+        // Act
+        double clock = Endgame.ClockOf(request, request.State);
+
+        // Assert
+        Assert.Equal(expected, clock, 9);
+    }
+
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(-5, false)]
+    public void ValueOf_WhenTheQuietRoundsRunOut_CountsTheLeadOnPointsMore(int lead, bool isBetter)
+    {
+        // Arrange - the same position, the game about to end on points, or not
+        DecisionRequest fresh = Quiet(10, 0, lead);
+        DecisionRequest late = Quiet(10, 36, lead);
+
+        // Act
+        double early = Appraisal.ValueOf(fresh, fresh.State, SageWeights.Default);
+        double ending = Appraisal.ValueOf(late, late.State, SageWeights.Default);
+
+        // Assert
+        Assert.Equal(isBetter, ending > early);
+    }
+
+    /// <summary>
+    /// A Pawn each on the line, the team <paramref name="lead"/> points ahead, <paramref name="turns"/> turns gone with
+    /// no piece taken of the <paramref name="rounds"/> rounds that may.
+    /// </summary>
+    private static DecisionRequest Quiet(int? rounds, int turns, int lead)
+    {
+        DecisionRequest request = LineRules.Request(
+            [],
+            (0, LineRules.Pawn, LineRules.Seat),
+            (7, LineRules.Pawn, LineRules.Enemy)
+        );
+        return request with
+        {
+            Rules = new LineRules([.. request.LegalActions]) { QuietRounds = rounds },
+            State = request.State with
+            {
+                TurnsSinceCapture = turns,
+                Scores = ImmutableDictionary<SeatId, int>.Empty.Add(LineRules.Seat, lead),
+            },
+        };
     }
 
     private static double Pressure(DecisionRequest request) => Pressure(request, Hunting.OfLeaders);
