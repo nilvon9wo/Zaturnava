@@ -1,0 +1,54 @@
+name: Nightly slow tests
+
+# The slow tests, whole bots deciding on replayed reported games (the Slow trait), kept out of CI (the user,
+# 2027-01-01: "consider including them as scheduled jobs which create high priority tickets instead of as part of the
+# CI job"). A failure opens a high-priority issue, or comments on the one still open; each work session checks for it.
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  slow-tests:
+    name: Slow tests
+    runs-on: ubuntu-latest
+    # nothing may run on unbounded (the user, 2026-12-30: "NOTHING should be indeterminate or able to run forever")
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.403
+
+      - name: Pin the SDK
+        run: python3 scripts/pin-sdk.py
+
+      # Without coverage: these tests alone cover only part of what they test, which CI's own tests cover whole.
+      - name: Build
+        run: dotnet build tests/Bots/Zaturnava.Bots.Test -p:ZaturnavaCoverage=false
+
+      - name: Test
+        timeout-minutes: 35
+        run: >-
+          python3 scripts/run-tests.py --project tests/Bots/Zaturnava.Bots.Test --no-build
+          -p:ZaturnavaCoverage=false --filter-trait "Category=Slow"
+
+      - name: File a high-priority issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="HIGH PRIORITY: nightly slow tests failed"
+          open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --title "$title" --body "The nightly slow tests (the Slow trait) failed: $RUN_URL"
+          fi

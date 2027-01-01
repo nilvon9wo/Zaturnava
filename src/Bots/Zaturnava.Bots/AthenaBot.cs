@@ -99,9 +99,9 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
     public Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken) =>
         cancellationToken.IsCancellationRequested
             ? Task.FromCanceled<GameAction>(cancellationToken)
-            : Task.FromResult(this.Chosen(request));
+            : Task.FromResult(this.Chosen(request, cancellationToken));
 
-    private GameAction Chosen(DecisionRequest request)
+    private GameAction Chosen(DecisionRequest request, CancellationToken stopping)
     {
         NetworkValuing? learned = this.LearnedFor(request.Rules);
         IPositionValuing valuing = (IPositionValuing?)learned
@@ -112,7 +112,7 @@ public sealed class AthenaBot(Random random, ImmutableDictionary<string, ValueNe
                 new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
-        Deadline whole = Deadline.ForDecision();
+        Deadline whole = Deadline.ForDecision(stopping);
         return SageBot.Play(
             request,
             ending,

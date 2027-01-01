@@ -7,7 +7,7 @@ namespace Net.NowhereAtAll.Zaturnava.Bots;
 /// When a bot thinking about one decision must stop and play the best it has found so far (playtest 2026-11-15, D3:
 /// "a timeout mechanism of approximately 30 seconds"): <see cref="Limit"/> after it began, unless it is given another.
 /// </summary>
-internal sealed class Deadline(TimeSpan limit, Deadline? within = null)
+internal sealed class Deadline(TimeSpan limit, Deadline? within = null, CancellationToken stopping = default)
 {
     /// <summary>
     /// How long a bot may think about one decision: 30 seconds. The bots' tests set it to <see cref="Ceiling"/> before
@@ -45,7 +45,8 @@ internal sealed class Deadline(TimeSpan limit, Deadline? within = null)
     /// A whole decision's time, its searches and the trades it weighs all within it: the searching share of the
     /// limit, the rest left for judging what was found once it is up (report 86c113e6: 32 seconds, of 30).
     /// </summary>
-    internal static Deadline ForDecision() => new(Limit * Searching);
+    internal static Deadline ForDecision(CancellationToken stopping = default) =>
+        new(Limit * Searching, null, stopping);
 
     private readonly long _end = Stopwatch.GetTimestamp() + (long)(Given(limit).TotalSeconds * Stopwatch.Frequency);
 
@@ -55,9 +56,10 @@ internal sealed class Deadline(TimeSpan limit, Deadline? within = null)
     /// <summary>
     /// Whether the time is up, or that of the whole decision it is part of (<c>within</c>), so that one decision's
     /// searches together keep within its limit (report 86c113e6: Oberon weighed its trades, then looked ahead as long
-    /// again, 39 seconds in all); for a strict search, a failure (<see cref="IsStrict"/>).
+    /// again, 39 seconds in all); or whether the bot was asked to stop, as the host asks one past its time, which else
+    /// thought on beside the next (<c>stopping</c>); for a strict search, a failure (<see cref="IsStrict"/>).
     /// </summary>
-    public bool IsPast => within is { IsPast: true } || this.IsOwnPast;
+    public bool IsPast => stopping.IsCancellationRequested || within is { IsPast: true } || this.IsOwnPast;
 
     private bool IsOwnPast =>
         Stopwatch.GetTimestamp() >= this._end && this.Fails

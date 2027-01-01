@@ -59,6 +59,22 @@ public sealed class DeadlineTest
         Assert.True(isPast);
     }
 
+    [Fact]
+    public async Task IsPast_WhenTheBotIsAskedToStop_IsPastThoughItsTimeHasNot()
+    {
+        // Arrange - a whole decision with all the tests' time, the host asking the bot to stop, as it does one past
+        // the game's time, which else thought on beside the next bot
+        using CancellationTokenSource stopping = new();
+        Deadline whole = Deadline.ForDecision(stopping.Token);
+        await stopping.CancelAsync();
+
+        // Act
+        bool isPast = whole.IsPast;
+
+        // Assert
+        Assert.True(isPast);
+    }
+
     [Theory]
     [InlineData("tactics")]
     [InlineData("foresight")]

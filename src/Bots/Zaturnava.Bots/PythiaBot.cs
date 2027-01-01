@@ -110,9 +110,9 @@ public sealed class PythiaBot(
     public Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken) =>
         cancellationToken.IsCancellationRequested
             ? Task.FromCanceled<GameAction>(cancellationToken)
-            : Task.FromResult(this.Chosen(request));
+            : Task.FromResult(this.Chosen(request, cancellationToken));
 
-    private GameAction Chosen(DecisionRequest request)
+    private GameAction Chosen(DecisionRequest request, CancellationToken stopping)
     {
         NetworkValuing? learned = this.LearnedFor(request.Rules);
         IPositionValuing valuing = (IPositionValuing?)learned
@@ -123,7 +123,7 @@ public sealed class PythiaBot(
                 new AnswerEndAction(request.Seat, judge.IsBetterEnded(request) || Ending.Agrees(request)),
             _ => Ending.AnswerTo(request),
         };
-        Deadline whole = Deadline.ForDecision();
+        Deadline whole = Deadline.ForDecision(stopping);
         MonteCarlo search = new(valuing, this._iterations, this._horizon, Exploration)
         {
             Hand = this.Hand,
