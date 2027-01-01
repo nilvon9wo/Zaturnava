@@ -1504,9 +1504,9 @@ internal static class Careful
 
     /// <summary>
     /// How many of the kinds a piece may promote into on a landing are judged on the whole board
-    /// (<see cref="WeaponOf"/>): those newly attacking the dearest of the team's pieces, two. A Draughts Man may become any of some twenty kinds,
-    /// each judged twice over the board: 37 such judgements, a quarter of a second, a position (the live game e5a85184,
-    /// 2027-01-01).
+    /// (<see cref="WeaponOf"/>): those newly attacking the dearest of the team's pieces, two. A Draughts Man may
+    /// become any of some twenty kinds, each judged twice over the board: 37 such judgements, a quarter of a second,
+    /// a position (the live game e5a85184, 2027-01-01).
     /// </summary>
     private const int MostPromotionsJudged = 2;
 
