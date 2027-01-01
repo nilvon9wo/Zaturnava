@@ -77,8 +77,28 @@ internal static class Endgame
                 : (sum.Ours, sum.Theirs + request.Rules.WorthOf(piece.Kind))
             );
         return theirs > 0
-            && (theirs <= Lopsided * ours || (theirs <= ours && MovesOf(request, state, isAllied: true) is > 0 and var
-                moves && MovesOf(request, state, isAllied: false) <= Lopsided * moves));
+            && (theirs <= Lopsided * ours
+                || IsLeadersAlone(request, state)
+                || (theirs <= ours && MovesOf(request, state, isAllied: true) is > 0 and var moves
+                    && MovesOf(request, state, isAllied: false) <= Lopsided * moves));
+    }
+
+    /// <summary>
+    /// Whether the team's enemies have only leaders left on the board, but retired seats, and the team a piece besides
+    /// its leaders: a leader's worth is what it costs to lose, not what it does, so however dear, a lone leader is to
+    /// be finished off (a King and a Rook, with an ally's King, shuffled for fifty turns against a lone King on Grand
+    /// Legions' medium board, 2027-01-01, its King worth 70 of the team's 151, and its eight moves over a quarter of
+    /// the team's 29; the user, 2026-12-31: endgames judged "by population count and composition").
+    /// </summary>
+    private static bool IsLeadersAlone(DecisionRequest request, GameState state)
+    {
+        ImmutableList<Piece> playing = [.. state.Position.Occupants.Values.Where(piece => IsPlaying(state, piece))];
+        return playing.TrueForAll(piece =>
+                state.Teams.AreAllied(piece.Owner, request.Seat) || request.Rules.IsLeader(piece.Kind)
+            )
+            && playing.Exists(piece =>
+                state.Teams.AreAllied(piece.Owner, request.Seat) && !request.Rules.IsLeader(piece.Kind)
+            );
     }
 
     /// <summary>

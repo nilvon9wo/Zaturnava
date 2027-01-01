@@ -364,6 +364,49 @@ public sealed class EndgameTest
     }
 
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void IsLopsided_WhenTheEnemyHasOnlyItsKingLeft_IsSoIfTheTeamHasAPieceBesidesItsLeaders(
+        bool hasRook,
+        bool expected
+    )
+    {
+        // Arrange - Grand Legions' medium board, Yellow retired: Black's Shogi King (65) on b1 and perhaps its Rook
+        // (14) on g6, Green's Draughts King (72) on c5, against Red's Western King (70) alone on g2: worth 70 against
+        // 151, more than a quarter, and with 8 moves against 29, more than a quarter too; yet a lone King is to be
+        // finished off (2027-01-01: Sage shuffled its Rook back and forth for fifty turns there)
+        Chaturaji2027Rules rules = Games.GrandLegions.GrandLegionsRules.RulesOf(Games.GrandLegions.QuickGame.Medium);
+        GameState start = rules.CreateInitialState();
+        Dictionary<int, Piece> leader = start.Position.Occupants
+            .Where(occupant => rules.IsLeader(occupant.Value.Kind))
+            .ToDictionary(occupant => occupant.Value.Owner.Value, occupant => occupant.Value);
+        Position position = Position.Empty
+            .Place(new CellId(1), leader[0])
+            .Place(new CellId(34), leader[2])
+            .Place(new CellId(14), leader[3]);
+        GameState state = start with
+        {
+            RollOff = [],
+            AwaitedDice = null,
+            DecidingSeat = new SeatId(0),
+            Retired = start.Retired.Add(new SeatId(1)),
+            Position = hasRook
+                ? position.Place(
+                    new CellId(46),
+                    new Piece(new PieceId(999), Games.GrandLegions.GrandLegionsPieces.Rook, new SeatId(0))
+                )
+                : position,
+        };
+        DecisionRequest request = new(rules, state, new SeatId(0), rules.LegalActions(state));
+
+        // Act
+        bool isLopsided = Endgame.IsLopsided(request, state);
+
+        // Assert
+        Assert.Equal(expected, isLopsided);
+    }
+
+    [Theory]
     [InlineData(false, 4, false)]
     [InlineData(true, 4, true)]
     [InlineData(true, 2, false)]
