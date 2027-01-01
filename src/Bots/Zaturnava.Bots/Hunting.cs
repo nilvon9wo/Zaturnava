@@ -90,6 +90,15 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool GuardsThrone { get; init; }
 
     /// <summary>
+    /// Whether a piece of the team behind another on the line of its attack, a battery (two Rooks on a file) or a piece
+    /// x-raying through the first, counts among the team's takers when it weighs what it could win from a defended
+    /// enemy piece (<c>Careful.Revealed</c>), as the enemy's do against it already (the user's report d91e32d5,
+    /// 2026-12-12, #662: Red, with three Rooks, "should be creating a battery on the bottom of the board rather than
+    /// running away in fear"). Unset, only the pieces attacking it directly count.
+    /// </summary>
+    public bool Batteries { get; init; }
+
+    /// <summary>
     /// Whether a leader of the team one move from an enemy throne it could hold counts for the team, at
     /// <see cref="Careful.SeizeShare"/> of what sitting there would (<see cref="Careful.ThroneChance"/>; the user's
     /// report daa39fd7, 2026-12-23, #772: with Red's Chancellor near and Black's pieces several steps off, "the throne

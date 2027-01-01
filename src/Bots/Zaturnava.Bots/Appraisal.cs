@@ -383,7 +383,7 @@ internal static class Appraisal
                     + (weights.Hunting.Traps ? Careful.TrapThreat(request, state, theirs, ours) : 0)
                     + (weights.Hunting.Regents ? Careful.RegentThreat(request, state, theirs, ours) : 0)
                     + (weights.Hunting.GuardsThrone ? Careful.ThroneGuard(request, state, ours) : 0)))
-            + ThreatsWeighed(Threats(request, state, ours, theirs), weights)
+            + ThreatsWeighed(Threats(request, state, ours, theirs, weights.Hunting.Batteries), weights)
             + (weights.Chances
                 * (Promotions(request, state, theirs)
                     + Careful.ConversionChance(request, state)
@@ -569,7 +569,8 @@ internal static class Appraisal
         DecisionRequest request,
         GameState state,
         ILookup<CellId, Attack> attacks,
-        ILookup<CellId, Attack> theirs
+        ILookup<CellId, Attack> theirs,
+        bool batteries = false
     )
     {
         // an ally whose army moves before the threatened piece's takes it before it can flee (plan step 1, whose move
@@ -604,7 +605,7 @@ internal static class Appraisal
                 )
                 .Select(occupant => (occupant.Key, occupant.Value, Careful.Exchange(
                     request.Rules.WorthOf(occupant.Value.Kind),
-                    Careful.WorthsOf(request, ours[occupant.Key]),
+                    TakersOf(request, state, occupant.Key, ours, theirs, batteries),
                     Careful.WorthsOf(request, theirs[occupant.Key])
                 )))
                 .Where(threat => threat.Item3 > 0),
@@ -648,6 +649,62 @@ internal static class Appraisal
             enemies.Select(enemy => enemy.Left).Append(0).Max(),
             (Tempo * enemies.Sum(enemy => enemy.Saved)) + stuck[true].Select(threat => threat.Won).Append(0).Max()
         );
+    }
+
+    /// <summary>
+    /// The worths of the team's pieces that could take on <paramref name="cell"/>, in turn: those attacking it,
+    /// cheapest first; and, if <paramref name="batteries"/> (<see cref="Hunting.Batteries"/>) and an enemy piece
+    /// defends it, those behind them on their lines, in the order the lines allow (<see cref="BatteryOf"/>).
+    /// </summary>
+    private static ImmutableList<int> TakersOf(
+        DecisionRequest request,
+        GameState state,
+        CellId cell,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs,
+        bool batteries
+    ) =>
+        batteries && theirs[cell].Any()
+            ? BatteryOf(request, state, cell, [.. ours[cell]])
+            : Careful.WorthsOf(request, ours[cell]);
+
+    /// <summary>
+    /// The worths of the team's takers on <paramref name="cell"/>, in the order they can take it: each time the
+    /// cheapest of those that can, a piece behind another on its line only once that one has taken and left it, so
+    /// that a battery of three sliders or more counts to its last, in whichever direction it points (the user,
+    /// 2027-01-01: "batteries can be made of three or more sliders"; enemies on both sides). A battery counts only for
+    /// a target it is aimed at, never for itself ("just trying to create batteries for batteries sake is stupid");
+    /// whether to build one is for search to see. Each piece revealed is one not counted before, so the walk ends.
+    /// </summary>
+    internal static ImmutableList<int> BatteryOf(
+        DecisionRequest request,
+        GameState state,
+        CellId cell,
+        ImmutableList<Attack> takers
+    )
+    {
+        ImmutableList<int> worths = [];
+        HashSet<CellId> seen = [.. takers.Select(attack => attack.From)];
+        ImmutableList<Attack> ready = takers;
+        GameState at = state;
+        while (!ready.IsEmpty)
+        {
+            Attack next = ready.MinBy(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind))!;
+            worths = worths.Add(request.Rules.KeepingWorthOf(next.Attacker.Kind));
+            ready = ready.Remove(next);
+            at = at with { Position = at.Position.Relocate(next.From, cell) };
+            GameState taken = at;
+            ImmutableList<Attack> revealed =
+            [
+                .. taken.Seats
+                    .Where(seat => taken.Teams.AreAllied(seat.Id, request.Seat))
+                    .SelectMany(seat => request.Rules.AttacksOf(taken, seat.Id))
+                    .Where(attack => attack.Target == cell && seen.Add(attack.From)),
+            ];
+            ready = ready.AddRange(revealed);
+        }
+
+        return worths;
     }
 
     /// <summary>
