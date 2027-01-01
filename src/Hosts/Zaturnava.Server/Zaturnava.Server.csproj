@@ -16,8 +16,10 @@
   <!--
     Within a free site's 256 MB (MonsterASP, 2026-12-30: the site disabled, having reached 3.4 GB). The server
     collector a web host gets by default keeps a heap for each processor and collects late, for throughput; the
-    workstation collector keeps one, and collects as it goes. The heap is held under 200 MB: near it, the collector
-    works harder rather than grow, and past it a request fails rather than the site.
+    workstation collector keeps one, and collects as it goes. The heap is held under 160 MB: near it, the collector
+    works harder rather than grow, and past it a request fails rather than the site. Not 200: the runtime's own
+    memory, the compiled code and native buffers, lies outside the heap, and with a heap of 200 MB the site's peak
+    neared its 256 (the user, 2027-01-01, from the host's dashboard).
   -->
   <PropertyGroup>
     <ServerGarbageCollection>false</ServerGarbageCollection>
@@ -25,7 +27,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="209715200" />
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="167772160" />
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
   </ItemGroup>
 
