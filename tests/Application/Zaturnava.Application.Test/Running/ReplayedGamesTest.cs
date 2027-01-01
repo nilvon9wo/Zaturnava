@@ -68,15 +68,15 @@ public sealed class ReplayedGamesTest
     {
         // Arrange - the user, 2027-01-01: an unwatched game should leave memory. Two kept; one read again 9 minutes
         // on; another kept 11 minutes from the start
-        DateTimeOffset now = DateTimeOffset.UnixEpoch;
-        ReplayedGames replayed = new(() => now);
+        DateTimeOffset[] clock = [DateTimeOffset.UnixEpoch];
+        ReplayedGames replayed = new(() => clock[0]);
         GameRecord left = Record("left", 1);
         GameRecord watched = Record("watched", 1);
         replayed.Keep(GameSnapshot.Of(left, Rules), Rules);
         replayed.Keep(GameSnapshot.Of(watched, Rules), Rules);
-        now += TimeSpan.FromMinutes(9);
+        clock[0] += TimeSpan.FromMinutes(9);
         _ = replayed.Find(watched, Rules);
-        now += TimeSpan.FromMinutes(2);
+        clock[0] += TimeSpan.FromMinutes(2);
 
         // Act
         replayed.Keep(GameSnapshot.Of(Record("new", 1), Rules), Rules);
