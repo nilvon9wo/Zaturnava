@@ -6,6 +6,21 @@ Numbers are the playtests' own, so that each item can be traced to the note it c
 only in part, what is left is in the backlog, and its history here. The playtest of 2026-11-15 is tracked apart, in
 [playtesting/traceability.md](playtesting/traceability.md).
 
+## Asked 2027-01-01
+
+- **Save each game's state, never replay on the server** (the backlog: "Save the current state with the record
+  instead, read it directly, and replay only locally, to debug"; the user, 2027-01-01: "Never assume that
+  reconstructing game state from historical moves is an acceptable way to access game information"). A game's state
+  is saved as JSON (`GameStateJson`, #958: every one of 713 history states round-trips, a state 17 kB on average, 79 kB
+  at most, under a millisecond to write or read) beside its actions, with its log as told so far (`GameTelling`, moved
+  from the server into the application), in a table of its own (`SavedGames`, a migration, not a wipe), so that
+  listing games never reads it. Every save of a game changed saves its state at its new version; a read takes the
+  state as saved and tells only what happened since after the log saved. A game saved before is replayed once, the
+  first time it is read, and saved so; the replays once kept in memory (`ReplayedGames`, 16 at most since #957) are
+  gone. A page of finished games reads each as saved too.
+  This also does the idea **Saved board state** (2026-12-23: "I would think serializing the game would be trivial and
+  replay could be a fallback").
+
 ## Asked 2026-12-30
 
 - **Athena, seeded yet unsteady** (the backlog: "Seeded alike, she chose differently on the same code: on Windows CI

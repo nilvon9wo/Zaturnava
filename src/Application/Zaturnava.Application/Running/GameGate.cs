@@ -16,9 +16,6 @@ public sealed class GameGate
     private readonly Dictionary<GameId, Passage> _last = [];
     private Task _thought = Task.CompletedTask;
 
-    /// <summary>The last replay of each game this host has read or saved, kept as long as the gate is.</summary>
-    public ReplayedGames Replayed { get; } = new();
-
     /// <summary>How long the bots on this host took over their decisions, kept until reported.</summary>
     public Lateness Lateness { get; } = new();
 

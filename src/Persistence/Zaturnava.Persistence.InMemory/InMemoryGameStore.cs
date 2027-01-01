@@ -118,6 +118,16 @@ public sealed class InMemoryGameStore : IGamePersisting
         return Task.FromResult(games);
     }
 
+    public Task KeepSaved(GameId id, [Required] SavedGame saved, CancellationToken cancellationToken)
+    {
+        if (this._games.TryGetValue(id, out GameRecord? game) && game.Version == saved.Version)
+        {
+            this._games[id] = game with { Saved = saved };
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task MarkRated(GameId id, CancellationToken cancellationToken)
     {
         this._rated[id] = true;

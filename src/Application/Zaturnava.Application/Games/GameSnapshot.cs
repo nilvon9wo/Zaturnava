@@ -41,13 +41,32 @@ public sealed record GameSnapshot(
     public FaceOffPause? Pause { get; init; }
 
     /// <summary>
-    /// The game <paramref name="record"/> describes, replayed by <paramref name="offered"/> on the board's size it was
-    /// set to, if any (<see cref="ScenarioStart.RulesOf"/>): from the scenario it started from, if any
+    /// The game's log as told before <see cref="Events"/>, which are what has happened since
+    /// (<see cref="GameTelling"/>): as saved, for a game read; empty, for one replayed from its start, all of whose
+    /// events are <see cref="Events"/>.
+    /// </summary>
+    public ToldLog Told { get; init; } = ToldLog.Empty;
+
+    /// <summary>
+    /// The game <paramref name="record"/> describes, by <paramref name="offered"/> on the board's size it was set to,
+    /// if any (<see cref="ScenarioStart.RulesOf"/>): as saved with it (<see cref="GameRecord.Saved"/>), read, never
+    /// replayed; replayed only if it was saved before games were saved so, from the scenario it started from, if any
     /// (<see cref="ScenarioStart"/>), else from a new game.
     /// </summary>
     public static GameSnapshot Of([Required] GameRecord record, [Required] IRulesApplying offered)
     {
         IRulesApplying rules = ScenarioStart.RulesOf(record.Actions, offered);
+        if (record.Saved is { } saved && saved.Version == record.Version)
+        {
+            GameState state = saved.StateRead();
+            SavedLog log = saved.LogRead();
+            return new GameSnapshot(record, rules, state, [], record.IsWaiting ? [] : rules.LegalActions(state))
+            {
+                Told = log.Log,
+                FaceOffOpening = log.Opening,
+            };
+        }
+
         bool isPausing = ScenarioStart.FaceOffPauseOf(record.Actions) is not null;
         (Transition replayed, FaceOffOpening? opening) = record.Actions
             .Select((descriptor, index) => (Descriptor: descriptor, Index: index))
@@ -120,6 +139,7 @@ public sealed record GameSnapshot(
         return new GameSnapshot(after, before.Rules, carried.State, carried.Events, legal)
         {
             FaceOffOpening = opening,
+            Told = before.Told,
         };
     }
 

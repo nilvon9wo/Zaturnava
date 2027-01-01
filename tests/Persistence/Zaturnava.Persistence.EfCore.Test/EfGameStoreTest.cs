@@ -23,6 +23,9 @@ public sealed class EfGameStoreTest : IDisposable
 
     public void Dispose() => this._database.Dispose();
 
+    /// <summary>A store of its own, over the same database: what it reads, it reads from the rows.</summary>
+    private EfGameStore Fresh() => new(this._database.NewContext());
+
     [Fact]
     public async Task Find_WhenRowsForAGameExist_RebuildsItsRecord()
     {
@@ -39,6 +42,75 @@ public sealed class EfGameStoreTest : IDisposable
             (GameRowProvider.DefaultRulesetId, new PassAction(new SeatId(0)).Describe().Arguments.Count),
             (record?.RulesetId, record?.Actions.Single().Arguments.Count)
         );
+    }
+
+    [Fact]
+    public async Task Find_WhenTheGameWasAddedSavedAsItStood_RestoresWhatWasSaved()
+    {
+        // Arrange
+        SavedGame saved = new(0, "{\"state\":1}", "{\"told\":2}");
+        await this._store.Add(Record("saved") with { Saved = saved }, this._cancellation);
+
+        // Act
+        GameRecord? record = await this.Fresh().Find(new GameId("saved"), this._cancellation);
+
+        // Assert
+        Assert.Equal(saved, record?.Saved);
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, null)]
+    public async Task Replace_WhenSavedAsItStoodAtItsVersionOrNot_KeepsWhatWasSavedOrLetsGoOfIt(
+        bool isAtVersion,
+        int? expected
+    )
+    {
+        // Arrange - a saved game of the version before says nothing of the one after
+        GameRecord record = Record("replaced") with { Saved = new SavedGame(0, "{}", "{}") };
+        await this._store.Add(record, this._cancellation);
+        GameRecord next = record.Next() with
+        {
+            Saved = isAtVersion ? new SavedGame(1, "{}", "{}") : record.Saved,
+        };
+
+        // Act
+        await this._store.Replace(next, this._cancellation);
+
+        // Assert
+        GameRecord? found = await this.Fresh().Find(record.Id, this._cancellation);
+        Assert.Equal(expected, found?.Saved?.Version);
+    }
+
+    [Theory]
+    [InlineData(0, "[]")]
+    [InlineData(1, "{}")]
+    public async Task KeepSaved_WhenAtTheGamesVersionOrNot_KeepsItOverWhatWasSavedOrNot(int version, string expected)
+    {
+        // Arrange - the game at version 0, saved as it stood once already
+        await this._store.Add(Record("kept"), this._cancellation);
+        await this._store.KeepSaved(new GameId("kept"), new SavedGame(0, "{}", "{}"), this._cancellation);
+
+        // Act
+        await this._store.KeepSaved(new GameId("kept"), new SavedGame(version, "[]", "[]"), this._cancellation);
+
+        // Assert
+        GameRecord? found = await this.Fresh().Find(new GameId("kept"), this._cancellation);
+        Assert.Equal((0, expected), (found?.Saved?.Version, found?.Saved?.State));
+    }
+
+    [Fact]
+    public async Task Remove_WhenTheGameWasSavedAsItStood_LetsGoOfThatToo()
+    {
+        // Arrange
+        await this._store.Add(Record("gone") with { Saved = new SavedGame(0, "{}", "{}") }, this._cancellation);
+
+        // Act
+        await this._store.Remove([new GameId("gone")], this._cancellation);
+
+        // Assert
+        await using GameDbContext context = this._database.NewContext();
+        Assert.Equal(0, context.SavedGames.Count());
     }
 
     [Fact]

@@ -314,6 +314,8 @@ public sealed class BugReportServiceTest
             Id = new GameId("ended"),
             Actions = kept.Actions.Add(new ProposeEndAction(First, false).Describe()),
             IsOver = true,
+            // its actions changed here, not played: kept as a game saved before each was saved as it stood
+            Saved = null,
         };
         await this._gameStore.Add(ended, this._cancellation);
         return ended.Id;
