@@ -402,6 +402,41 @@ public sealed class CarefulTest
         Assert.Equal(counts, gain > 0);
     }
 
+    [Theory]
+    [InlineData(5, false, false, 14)]
+    [InlineData(2, false, false, 11)]
+    [InlineData(5, true, false, 0)]
+    [InlineData(5, false, true, 0)]
+    public void March_WhenAPieceIsSoFarFromItsPromotion_CountsEachStepItHasComeIfItCouldMoveOn(
+        int cell,
+        bool isBlocked,
+        bool hasEnemyPawn,
+        int expected
+    )
+    {
+        // Arrange - our Pawn two or five steps from promoting on 7, an enemy Horse in its way or not; or an enemy
+        // Pawn as far from its own promotion, on 2, against it (the user, 2027-01-01, on report 86c113e6: idling
+        // "because promotion seems 'too far away' when little/nothing is blocking the path is ridiculous")
+        DecisionRequest request = LineRules.Request(
+            [],
+            [
+                (cell, LineRules.Pawn, Mine),
+                .. new[] { (cell + 1, LineRules.Horse, First) }.Where(_ => isBlocked),
+                .. new[] { (2, LineRules.Pawn, First) }.Where(_ => hasEnemyPawn),
+            ]
+        );
+        DecisionRequest promoting = request with
+        {
+            Rules = new LineRules([.. request.LegalActions]) { PromotesTo = LineRules.Boat },
+        };
+
+        // Act
+        double march = Appraisal.March(promoting, promoting.State);
+
+        // Assert - sixteen less the steps left, each side's
+        Assert.Equal(expected, march);
+    }
+
     [Fact]
     public void PromotionThreat_WhenTheWayOnIsBlocked_IsNothing()
     {

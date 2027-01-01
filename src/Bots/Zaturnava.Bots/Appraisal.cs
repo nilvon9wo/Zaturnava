@@ -395,6 +395,7 @@ internal static class Appraisal
             - (weights.Hunting.Converges > 0 ? weights.Hunting.Converges * Careful.ConverterSteps(request, state) : 0)
             + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)
             + Measured(request, state, weights)
+            + (PerMarch * Endgame.ScaleOf(weights) * March(request, state))
             + (Endgame.IsEndgame(request.Rules, state)
                 || (weights.Hunting.Finishes && Endgame.IsLopsided(request, state))
                 ? Endgame.Pressure(request, state, ours, Endgame.ScaleOf(weights), weights.Hunting)
@@ -406,6 +407,38 @@ internal static class Appraisal
     /// (Proposed, on report 13a07656: a Nightrider of 12 taken, 30; converted, 33).
     /// </summary>
     private const double ManpowerShare = 0.75;
+
+    /// <summary>
+    /// What each step a piece has come nearer its promotion counts, by the weight of a point of material (Proposed),
+    /// from as far off as <see cref="MarchSteps"/>: so that a piece with the way open marches on rather than idle (the
+    /// user, 2027-01-01, on report 86c113e6: "for an intelligent bot to be idling because promotion seems 'too far
+    /// away' when little/nothing is blocking the path is ridiculous"; a promotion is an option worth having, even if
+    /// not taken). A march that would not survive counts its loss besides, as any move does.
+    /// </summary>
+    public const double PerMarch = 0.05;
+
+    /// <summary>How far from its promotion a piece's march still counts, in steps (Proposed).</summary>
+    public const int MarchSteps = 16;
+
+    /// <summary>
+    /// The steps the team's pieces have come within <see cref="MarchSteps"/> of their promotion, less its enemies':
+    /// each piece that could step nearer its promotion onto an empty cell, not one blocked where it stands, whose
+    /// march is going nowhere till the piece in its way is taken.
+    /// </summary>
+    internal static double March(DecisionRequest request, GameState state) =>
+        state.Position.Occupants
+            .Where(occupant => !state.Retired.Contains(occupant.Value.Owner))
+            .Sum(occupant => request.Rules.StepsToPromotion(state, occupant.Key) is { } steps and < MarchSteps
+                && request.Rules.MovesAt(state, occupant.Value.Owner, occupant.Key)
+                    .Any(move => state.Position.PieceAt(move.Target) is null
+                        && request.Rules.StepsToPromotion(
+                            state with { Position = state.Position.Relocate(occupant.Key, move.Target) },
+                            move.Target
+                        ) < steps
+                    )
+                ? (state.Teams.AreAllied(occupant.Value.Owner, request.Seat) ? 1 : -1) * (MarchSteps - steps)
+                : 0
+            );
 
     /// <summary>
     /// What the team's pieces on the board that started in an enemy army are worth: none, in a game whose starting
