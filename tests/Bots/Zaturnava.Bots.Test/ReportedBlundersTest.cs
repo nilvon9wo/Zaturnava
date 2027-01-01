@@ -2425,6 +2425,30 @@ public sealed class ReportedBlundersTest
         return at;
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(6)]
+    [InlineData(8)]
+    public async Task Argus_WhenYellowsRajaWaitsBesideItsThrone_LeavesGreensElephantItsWayToAttackTheRaja(int seed)
+    {
+        // Arrange - the user's report f678d385, 2026-11-29, #433 (game 271e751c, action 171): Black, Argus, its Raja
+        // gone, a Red Pawn on its throne on 3, Yellow's Raja beside it on 10, waiting for the Pawn to step off; Green's
+        // Elephant on 30 could come down to 14 and attack the Raja along the row; Argus moved its Boat from 36 to 22,
+        // into that column, "where it prevents my raja from getting over there to help!", with these seeds
+        (IRulesApplying rules, GameState state) = Replayed("271e751c.json", Black, 36, 22);
+        ArgusBot argus = new(new Random(seed));
+
+        // Act
+        GameAction chosen = await argus.Decide(
+            new DecisionRequest(rules, state, Black, rules.LegalActions(state)),
+            this._cancellation
+        );
+
+        // Assert
+        Assert.NotEqual(new MoveAction(Black, new CellId(36), new CellId(22)), chosen);
+    }
+
     [Fact]
     [Trait(Slow.Name, Slow.Value)]
     public async Task Tactician_WhenItHasDecidedToRoll_PlaysTheMovesOfEachThrowAsPlannedWithoutThinkingAgain()
