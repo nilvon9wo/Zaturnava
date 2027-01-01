@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Events;
@@ -345,9 +346,16 @@ internal sealed class Ransom(
             Math.Abs(this._grid.RowOf(from) - this._grid.RowOf(to))
         );
 
+    /// <summary>
+    /// Where each piece of a dealt game started, worked out once a game (by its starting position), not on each call:
+    /// the bots ask it of every prisoner of every position they judge (2027-01-01: 4 ms a position with 21 prisoners
+    /// on a large board, built afresh each time). Each is let go with the position it was worked out from.
+    /// </summary>
+    private static readonly ConditionalWeakTable<Position, Homes> DealtHomes = [];
+
     private Homes HomesOf(GameState state) =>
         state.Start is { } dealt
-            ? new Homes(dealt)
+            ? DealtHomes.GetValue(dealt, start => new Homes(start))
             : this._homes;
 
     /// <summary>
@@ -361,16 +369,16 @@ internal sealed class Ransom(
         public ImmutableDictionary<PieceId, CellId> Cells { get; } =
             start.Occupants.ToImmutableDictionary(occupant => occupant.Value.Id, occupant => occupant.Key);
 
+        // each army's starting squares of each kind, gathered once: each piece's kin are those of its army and kind
         private ImmutableDictionary<PieceId, ImmutableList<CellId>> Kin { get; } =
-            start.Occupants.ToImmutableDictionary(
-                occupant => occupant.Value.Id,
-                occupant => start.Occupants
-                    .Where(other =>
-                        other.Value.Owner == occupant.Value.Owner && other.Value.Kind == occupant.Value.Kind
-                    )
-                    .Select(other => other.Key)
-                    .ToImmutableList()
-            );
+            start.Occupants
+                .GroupBy(occupant => (occupant.Value.Owner, occupant.Value.Kind))
+                .SelectMany(kind =>
+                {
+                    ImmutableList<CellId> cells = [.. kind.Select(occupant => occupant.Key)];
+                    return kind.Select(occupant => (occupant.Value.Id, Cells: cells));
+                })
+                .ToImmutableDictionary(each => each.Id, each => each.Cells);
 
         /// <summary>
         /// Where <paramref name="piece"/> started; for one that started nowhere, as a scenario may set up, the first
