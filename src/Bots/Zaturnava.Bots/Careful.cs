@@ -988,22 +988,50 @@ internal static class Careful
     /// 2026-12-11: "sitting on a throne does not guard a throne! A piece can be captured on a throne. And if a leader
     /// is captured on a throne, the player who does the capture gets a bonus").
     /// </summary>
-    private static int ThroneThreat(DecisionRequest request, GameState after, ILookup<CellId, Attack> threats) =>
-        request.Rules.ThronesOf(after).TryGetValue(request.Seat, out CellId throne)
-        && IsOpenTo(after, throne, request.Seat)
-            ? threats[throne]
-                .Where(attack => request.Rules.IsLeader(attack.Attacker.Kind))
-                .Select(attack => request.Rules.WorthOf(attack.Attacker.Kind))
-                .Append(0)
-                .Max()
-            : 0;
+    private static int ThroneThreat(DecisionRequest request, GameState after, ILookup<CellId, Attack> threats)
+    {
+        if (!request.Rules.ThronesOf(after).TryGetValue(request.Seat, out CellId throne)
+            || !IsOpenTo(request.Rules, after, throne, request.Seat)
+            || threats[throne].Where(attack => request.Rules.IsLeader(attack.Attacker.Kind))
+                .MaxBy(attack => request.Rules.WorthOf(attack.Attacker.Kind)) is not { } worst)
+        {
+            return 0;
+        }
+
+        int worth = request.Rules.WorthOf(worst.Attacker.Kind);
+        return AllyCouldStrike(request, after, worst.From) ? worth / 2 : worth;
+    }
 
     /// <summary>
-    /// Whether an enemy leader could still seize the throne: it is empty, or a piece of <paramref name="seat"/>'s team
-    /// sits there, to be taken with it; not if an enemy holds it already.
+    /// Whether an ally's piece, not the bot's own, attacks <paramref name="leader"/>'s cell, or could with one move
+    /// (the user's report f678d385, 2026-11-29, #433: Argus moved its Boat into the column the user's Elephant needed
+    /// to come down and attack Yellow's Raja, waiting beside Argus's throne): the ally might take the leader before it
+    /// steps on, as likely as not, so half the threat (Proposed).
     /// </summary>
-    private static bool IsOpenTo(GameState state, CellId throne, SeatId seat) =>
-        state.Position.PieceAt(throne) is not { } held || state.Teams.AreAllied(held.Owner, seat);
+    private static bool AllyCouldStrike(DecisionRequest request, GameState after, CellId leader) =>
+        after.Seats
+            .Where(seat => seat.Id != request.Seat && after.Teams.AreAllied(seat.Id, request.Seat))
+            .Any(seat => request.Rules.AttacksOf(after, seat.Id).Any(attack => attack.Target == leader)
+                || request.Rules.MovesOf(after, seat.Id)
+                    .Where(move => after.Position.PieceAt(move.From)?.Owner == seat.Id)
+                    .Any(move => request.Rules.AttacksFrom(
+                            after with { Position = after.Position.Relocate(move.From, move.Target) },
+                            seat.Id,
+                            move.Target
+                        )
+                        .Any(attack => attack.Target == leader)
+                    )
+            );
+
+    /// <summary>
+    /// Whether an enemy leader could still seize the throne: it is empty, or a piece sits there that holds nothing, of
+    /// <paramref name="seat"/>'s team, to be taken with it, or of the enemy's but no leader, to step off for one
+    /// (rules.md §6.4: only a leader holds a throne; report f678d385, #433); not if an enemy leader holds it already.
+    /// </summary>
+    private static bool IsOpenTo(IRulesApplying rules, GameState state, CellId throne, SeatId seat) =>
+        state.Position.PieceAt(throne) is not { } held
+        || state.Teams.AreAllied(held.Owner, seat)
+        || !rules.IsLeader(held.Kind);
 
     /// <summary>
     /// What is at stake on the thrones of the bot's allies that an enemy leader could step onto, empty or held by the
@@ -1018,7 +1046,7 @@ internal static class Careful
         request.Rules.ThronesOf(after)
             .Where(throne => throne.Key != request.Seat
                 && after.Teams.AreAllied(throne.Key, request.Seat)
-                && IsOpenTo(after, throne.Value, request.Seat)
+                && IsOpenTo(request.Rules, after, throne.Value, request.Seat)
                 && threats[throne.Value].Any(attack => request.Rules.IsLeader(attack.Attacker.Kind))
             )
             .Select(throne => StakeOf(request.Rules, after, throne.Key))
