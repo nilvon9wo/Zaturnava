@@ -71,9 +71,14 @@ internal sealed class MonteCarlo(
         Tree tree = new(request, this._valuing, random, this._exploration);
         Node root = Tree.Root(playable);
         Deadline deadline = new(this._limit, this.Within);
+        System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
         for (int pass = 0; pass < this._iterations && (pass == 0 || !deadline.IsPast); pass++)
         {
             tree.Pass(root, this._horizon);
+            if (IsSettled(root, this.PassesLeft(pass + 1, clock.Elapsed, deadline.Left)))
+            {
+                break;
+            }
         }
 
         int most = root.Children.Max(child => child.Visits);
@@ -104,6 +109,28 @@ internal sealed class MonteCarlo(
         return roll.Mean - Foresight.Risked(falls, surest.Mean, hand) < surest.Mean
             ? surest.Action
             : null;
+    }
+
+    /// <summary>
+    /// How many passes could still be made: the budget's rest, or, if fewer, as many as the time left allows at the
+    /// pace of those made so far.
+    /// </summary>
+    private int PassesLeft(int made, TimeSpan spent, TimeSpan left) =>
+        (int)Math.Min(this._iterations - made, made * (left.Ticks / (double)Math.Max(1, spent.Ticks)));
+
+    /// <summary>
+    /// Whether the action tried most is so far ahead that the passes left could not bring another level with it, so
+    /// that more passes could not change what is played: an easy move needs no more of them (the user, 2027-01-02:
+    /// "speed up Pythia's easy moves"; she took her whole 24 seconds over nearly every move). Not if it is the bot's
+    /// roll, as a roll is then weighed against the surest move by their values (<see cref="Surer"/>), which more passes
+    /// may change.
+    /// </summary>
+    private static bool IsSettled(Node root, int left)
+    {
+        // a search has two or more actions to choose among (Choose)
+        Node first = root.Children.MaxBy(child => child.Visits)!;
+        int second = root.Children.Where(child => child != first).Max(child => child.Visits);
+        return first.Action is not RollAction && first.Visits - second > left;
     }
 
     /// <summary>Whether an action is play on the board, not an offer, a proposal or a vote.</summary>
