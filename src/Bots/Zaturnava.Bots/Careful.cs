@@ -1472,18 +1472,37 @@ internal static class Careful
     /// more than to the Pawn standing there, and what the team could win there less (Proposed: the attacks and
     /// defences it makes at once, not those of the moves after). The most, not the kind that reaches farthest (the
     /// user's report 47d87e9a, 2026-12-26: Black's Pawn became a Boat, a short mover, to take Yellow's Elephant).
+    /// Only a kind that would attack a piece of the team from the landing that the piece unpromoted there would not is
+    /// judged so, the whole board weighed again: one that attacks nothing new is no new weapon against it. Judging
+    /// every landing and kind took a second a position on a crowded board (the live game e5a85184, 2027-01-01: a
+    /// Draughts Man two steps off, Tactician deciding for five minutes, so that the host passed for it, time after
+    /// time).
     /// </summary>
     private static double WeaponOf(DecisionRequest request, GameState after, CellId cell, Piece piece, CellId landing)
     {
         GameState pawn = Moved(after, cell, landing);
+        ImmutableHashSet<CellId> attacked = TeamAttackedFrom(request, pawn, landing);
         DecisionRequest enemy = request with { Seat = piece.Owner };
-        double before = Exposure(enemy, pawn) - Exposure(request, pawn);
+        // judged as it stands only if some kind is judged promoted
+        Lazy<double> before = new(() => Exposure(enemy, pawn) - Exposure(request, pawn));
         return request.Rules.PromotionsOf(pawn, landing) // a landing has some promotion
             .Select(kind => pawn with { Position = pawn.Position.Place(landing, piece with { Kind = kind }) })
-            .Select(promoted => Exposure(request, promoted) - Exposure(enemy, promoted) + before)
+            .Where(promoted => !TeamAttackedFrom(request, promoted, landing).IsSubsetOf(attacked))
+            .Select(promoted => Exposure(request, promoted) - Exposure(enemy, promoted) + before.Value)
             .Append(0)
             .Max();
     }
+
+    /// <summary>The cells of the team's pieces that the piece on <paramref name="cell"/> attacks.</summary>
+    private static ImmutableHashSet<CellId> TeamAttackedFrom(DecisionRequest request, GameState state, CellId cell) =>
+    [
+        .. request.Rules.AttacksOf(state, state.Position.PieceAt(cell)!.Owner) // the piece moved or promoted there
+            .Where(attack => attack.From == cell
+                && state.Position.PieceAt(attack.Target) is { } target
+                && state.Teams.AreAllied(target.Owner, request.Seat)
+            )
+            .Select(attack => attack.Target),
+    ];
 
     /// <summary>
     /// The most an enemy could win, before the piece's own army moves again, from a leader or heavy of the team that a

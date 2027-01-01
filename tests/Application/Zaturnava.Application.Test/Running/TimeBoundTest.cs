@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Net.NowhereAtAll.Zaturnava.Application.Games;
 using Net.NowhereAtAll.Zaturnava.Application.Running;
 using Net.NowhereAtAll.Zaturnava.Application.Test.Fakes;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
@@ -53,6 +54,51 @@ public sealed class TimeBoundTest
     }
 
     [Fact]
+    public async Task Decide_WhenTheBotIsLateButAnswersOnceAskedToStop_PlaysItsOwnChoiceNotAPass()
+    {
+        // Arrange - the user, 2027-01-01: "Only a pass should be a pass". A bot that, asked to stop, plays the best
+        // it found so far: the last legal action, not the pass first among them
+        DecisionRequest request = Asked();
+        Stopping bot = new();
+
+        // Act
+        GameAction action =
+            await new TimeBound(bot, TimeSpan.FromMilliseconds(100), new GameGate()).Decide(
+                request,
+                this._cancellation
+            );
+
+        // Assert
+        Assert.Equal(request.LegalActions[^1], action);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(300, true)]
+    public async Task Decide_WhenTheBotIsOfAGame_KeepsItsTimeAndWhetherItWasLate(int thinking, bool isLate)
+    {
+        // Arrange - the user, 2027-01-01: "the server should keep a record if bots are late to move". A bot of a game,
+        // quick or over its tenth of a second, answering once asked to stop
+        DecisionRequest request = Asked();
+        GameGate gate = new();
+        GameId game = new("late");
+        TimeBound bound = new(
+            thinking == 0 ? new Thinking(TimeSpan.Zero) : new Stopping(),
+            TimeSpan.FromMilliseconds(thinking == 0 ? 1000 : 100),
+            gate,
+            game,
+            "slow"
+        );
+
+        // Act
+        _ = await bound.Decide(request, this._cancellation);
+
+        // Assert - kept, and among those late if it was
+        Assert.Equal(isLate, gate.Lateness.Late().Any(late => late.Game == game));
+        Assert.Contains(isLate ? "slow: 1 of 1 late" : "HIGH PRIORITY", gate.Lateness.Take(game, isOver: true));
+    }
+
+    [Fact]
     public async Task Seize_WhenAsked_AsksTheBotWithTheTimeItHas()
     {
         // Arrange
@@ -99,15 +145,18 @@ public sealed class TimeBoundTest
     public async Task Decide_WhenABotThinksPastItsTimeAndWillNotStop_KeepsTheNextWaitingUntilItDoes()
     {
         // Arrange - the load test, 2026-12-31: a search past its time, heeding no request to stop, went on beside the
-        // next bot's. A bot that thinks until let go, given a tenth of a second (and a minute more, at most, to stop)
+        // next bot's. A bot that thinks until let go, given a tenth of a second (and a second more, at most, to answer,
+        // then to stop)
         DecisionRequest request = Asked();
         GameGate gate = new();
         Stubborn first = new();
         Thinking second = new(TimeSpan.Zero);
-        GameAction played = await new TimeBound(first, TimeSpan.FromMilliseconds(100), gate).Decide(
-            request,
-            this._cancellation
-        );
+        GameAction played = await new TimeBound(
+            first,
+            TimeSpan.FromMilliseconds(100),
+            gate,
+            held: TimeSpan.FromSeconds(1)
+        ).Decide(request, this._cancellation);
 
         // Act
         Task<GameAction> waiting = new TimeBound(second, TimeSpan.FromMinutes(1), gate).Decide(
@@ -140,6 +189,27 @@ public sealed class TimeBoundTest
         public async Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken)
         {
             await this.Release.Task;
+            return request.LegalActions[^1];
+        }
+
+        public Task<GameAction?> Seize([Required] DecisionRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult<GameAction?>(null);
+    }
+
+    /// <summary>A bot that thinks until asked to stop, then takes the last legal action.</summary>
+    private sealed class Stopping : IDeciding
+    {
+        public async Task<GameAction> Decide([Required] DecisionRequest request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // the best found so far
+            }
+
             return request.LegalActions[^1];
         }
 

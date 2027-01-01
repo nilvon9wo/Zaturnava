@@ -7,6 +7,7 @@ using Net.NowhereAtAll.Zaturnava.Application.Rulesets;
 using Net.NowhereAtAll.Zaturnava.Application.Running;
 using Net.NowhereAtAll.Zaturnava.Application.Scenarios;
 using Net.NowhereAtAll.Zaturnava.Application.Test.Fakes;
+using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
 using Net.NowhereAtAll.Zaturnava.Engine.Seats;
 using Net.NowhereAtAll.Zaturnava.Persistence.InMemory;
@@ -22,6 +23,7 @@ public sealed class BugReportServiceTest
 
     private readonly SteppedTime _time = new();
     private readonly InMemoryBugReportStore _store = new();
+    private readonly InMemoryGameStore _gameStore = new();
     private readonly GameService _games;
     private readonly BugReportService _reports;
     private readonly CancellationToken _cancellation = TestContext.Current.CancellationToken;
@@ -33,7 +35,7 @@ public sealed class BugReportServiceTest
             new RulesetCatalog([new TinyRules(6)]),
             new BotCatalog([new FirstChoiceBot()]),
             ScenarioCatalog.None,
-            new InMemoryGameStore(),
+            this._gameStore,
             new RecordingNotifier(),
             new LoadedDice(4),
             clock,
@@ -253,6 +255,68 @@ public sealed class BugReportServiceTest
 
         // Assert
         _ = await Assert.ThrowsAsync<GameNotFoundException>(() => reporting);
+    }
+
+    [Theory]
+    [InlineData(10, false, 0)]
+    [InlineData(61, false, 1)]
+    [InlineData(0, true, 1)]
+    public async Task ReportLateness_WhenABotWasLate_ReportsItOnceTheGameIsOverOrHasGoneOnAnHour(
+        int minutes,
+        bool isOver,
+        int expected
+    )
+    {
+        // Arrange - the user, 2027-01-01: a high priority report of bots late to move "at the end of the game ...
+        // In case the game doesn't end, the bug report might be made earlier (perhaps after ... an hour"). A game
+        // going on, or ended, a bot in it late once of twice, so many minutes ago
+        GameId id = isOver ? await this.Ended() : await this.Seated();
+        Lateness lateness = new();
+        Decided quick = new(
+            id,
+            "slow",
+            TimeSpan.FromSeconds(3),
+            TimeSpan.FromSeconds(30),
+            true,
+            TimeSpan.Zero,
+            0,
+            this._time.Now
+        );
+        lateness.Record(quick with { Took = TimeSpan.FromSeconds(41), IsStopped = true });
+        lateness.Record(quick);
+        lateness.Record(quick with { Game = new GameId("gone"), IsAnswered = false }); // let go, the rest reported
+        this._time.Pass(TimeSpan.FromMinutes(minutes));
+
+        // Act
+        ImmutableList<BugReport> made = await this._reports.ReportLateness(lateness, this._cancellation);
+
+        // Assert - by the server, saying which bot, how often, how long; then no longer kept
+        Assert.Equal(expected, made.Count);
+        if (expected == 1)
+        {
+            Assert.Equal(
+                (BugReportService.Server, id, true, false),
+                (made[0].Reporter, made[0].Game, made[0].Description.Contains(
+                    "slow: 1 of 2 late, longest 41.0 s",
+                    StringComparison.Ordinal
+                ), !lateness.Late().IsEmpty)
+            );
+        }
+    }
+
+    /// <summary>A game ended at once, by agreement.</summary>
+    private async Task<GameId> Ended()
+    {
+        GameId open = await this._games.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
+        GameRecord kept = (await this._gameStore.Find(open, this._cancellation))!;
+        GameRecord ended = kept with
+        {
+            Id = new GameId("ended"),
+            Actions = kept.Actions.Add(new ProposeEndAction(First, false).Describe()),
+            IsOver = true,
+        };
+        await this._gameStore.Add(ended, this._cancellation);
+        return ended.Id;
     }
 
     private async Task<GameId> Seated()

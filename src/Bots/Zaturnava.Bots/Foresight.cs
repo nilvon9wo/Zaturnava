@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
+using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Chance;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
+using Net.NowhereAtAll.Zaturnava.Engine.Moves;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
 
 namespace Net.NowhereAtAll.Zaturnava.Bots;
@@ -66,17 +68,26 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
     /// Each action the bot may play, with what it is worth, as this looks ahead; a roll, a bird in the bush, against
     /// the best it could do for certain, the bird in the hand (the user, 2026-12-03, on #434: "When you have at least
     /// one good move, rolling is probably not the best idea"): whatever each fall of the dice would leave it short of
-    /// that counts <see cref="Hand"/> times over.
+    /// that counts <see cref="Hand"/> times over. Its looking ahead ends a share of its time early
+    /// (<see cref="Glance"/>), what is left then weighed at a glance until its time is up, the obvious first
+    /// (<see cref="ByTakingFirst"/>), the first action always (the live
+    /// game e5a85184, 2027-01-01: Tactician, past its time, glanced at each of 134 actions, half a second apiece, for a
+    /// minute more).
     /// </summary>
     internal ImmutableList<(GameAction Action, double Worth)> Worths(DecisionRequest request)
     {
-        Deadline deadline = new(this._limit, this.Within);
+        Deadline whole = new(this._limit, this.Within);
+        Deadline deadline = whole.Sooner(Glance);
+        bool MayWeigh(int index) => index == 0 || !whole.IsPast;
+
         ImmutableList<(GameAction Action, ImmutableList<(double Chance, double Worth)> Outcomes)> played =
         [
-            .. Playable.Of(request, isOwn: true).Select(action => (
-                action,
-                this.OutcomesOf(request, Apply(request, request.State, action), this._depth - 1, deadline)
-            )),
+            .. ByTakingFirst(request, Playable.Of(request, isOwn: true))
+                .Where((_, index) => MayWeigh(index))
+                .Select(action => (
+                    action,
+                    this.OutcomesOf(request, Apply(request, request.State, action), this._depth - 1, deadline)
+                )),
         ];
         double surest = played
             .Where(each => each.Outcomes.Count == 1)
@@ -92,6 +103,40 @@ internal sealed class Foresight(IPositionValuing valuing, int depth, int beam, T
                     : Weighed(each.Outcomes, surest, this.Hand)
             )),
         ];
+    }
+
+    /// <summary>
+    /// The share of its time kept back from looking ahead, for glancing at the actions it did not reach, within its
+    /// time, not past it.
+    /// </summary>
+    internal const double Glance = 0.1;
+
+    /// <summary>
+    /// The actions, the obvious first, so that none is missed for want of time (the user, 2027-01-01: "bots should
+    /// first look for 'obvious' moves and then think deeper about them as time allows"): the takes, the dearest taken
+    /// first; then the moves that promote; then those of a piece the enemy attacks; then the rest, each in the order
+    /// given.
+    /// </summary>
+    internal static IEnumerable<GameAction> ByTakingFirst(DecisionRequest request, ImmutableList<GameAction> actions)
+    {
+        GameState state = request.State;
+        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, state, isAllied: false);
+        return actions
+            .Select(action => (
+                Action: action,
+                Taken: action is MoveAction move
+                    && state.Position.PieceAt(move.To) is { } taken
+                    && !state.Teams.AreAllied(taken.Owner, request.Seat)
+                        ? request.Rules.KeepingWorthOf(taken.Kind)
+                        : -1d,
+                Promotes: action is MoveAction promoting
+                    && request.Rules.StepsToPromotion(state, promoting.From) == 1,
+                Attacked: action is MoveAction fleeing && theirs[fleeing.From].Any()
+            ))
+            .OrderByDescending(each => each.Taken)
+            .ThenByDescending(each => each.Promotes)
+            .ThenByDescending(each => each.Attacked)
+            .Select(each => each.Action);
     }
 
     /// <summary>

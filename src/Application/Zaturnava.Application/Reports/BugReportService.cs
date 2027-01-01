@@ -155,6 +155,65 @@ public sealed class BugReportService(GameService games, IBugReportPersisting sto
         return report;
     }
 
+    /// <summary>
+    /// How long a game with bots late to move goes on before they are reported, should it not end first: an hour
+    /// (the user, 2027-01-01: "In case the game doesn't end, the bug report might be made earlier (perhaps after the
+    /// game has gone on for a 30 minutes or an hour").
+    /// </summary>
+    public static readonly TimeSpan LateReportedAfter = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// A report, by <see cref="Server"/>, of each game whose bots were late to move (<see cref="Lateness"/>), once it
+    /// is over, or has gone on <see cref="LateReportedAfter"/> since its first decision kept; its decisions then no
+    /// longer kept, so that a game going on is reported again an hour later, if late again. The reports made.
+    /// </summary>
+    public async Task<ImmutableList<BugReport>> ReportLateness(
+        [Required] Lateness lateness,
+        CancellationToken cancellationToken
+    )
+    {
+        ImmutableList<BugReport>.Builder made = ImmutableList.CreateBuilder<BugReport>();
+        foreach ((GameId game, DateTimeOffset since) in lateness.Late())
+        {
+            GameSnapshot snapshot;
+            try
+            {
+                snapshot = await this._games.Get(game, cancellationToken);
+            }
+            catch (GameNotFoundException) // a game no longer kept: nothing to report it under, and the rest go on
+            {
+                _ = lateness.Take(game, isOver: true);
+                continue;
+            }
+
+            bool isOver = snapshot.State.Outcome is not null;
+            if (!isOver && this._clock.Now - since < LateReportedAfter)
+            {
+                continue;
+            }
+
+            GameRecord record = snapshot.Record;
+            BugReport report = new(
+                Guid.NewGuid().ToString("N"),
+                Server,
+                game,
+                record.RulesetId,
+                record.Version,
+                record.Actions.Count,
+                lateness.Take(game, isOver),
+                this._clock.Now
+            )
+            {
+                Deciding = snapshot.State.DecidingSeat,
+                IsOver = isOver,
+            };
+            await this._store.Add(report, cancellationToken);
+            made.Add(report);
+        }
+
+        return made.ToImmutable();
+    }
+
     /// <summary>The report kept under the id, if any.</summary>
     public async Task<BugReport?> Find([Required] string id, CancellationToken cancellationToken) =>
         (await this.All(cancellationToken)).FirstOrDefault(report => report.Id == id);

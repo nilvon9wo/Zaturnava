@@ -80,6 +80,12 @@ internal static class ZaturnavaServices
     public const string BotIdleKey = "Games:BotIdleSeconds";
 
     /// <summary>
+    /// The configuration key for how often, in seconds, games with bots late to move are looked at to be reported
+    /// (<see cref="LatenessReporter"/>).
+    /// </summary>
+    public const string LatenessKey = "Games:LatenessSeconds";
+
+    /// <summary>
     /// The configuration section giving the limits of the safety nets that end a game on points
     /// (<see cref="SafetyNets"/>), by their names; the rules' own for any not given.
     /// </summary>
@@ -171,6 +177,14 @@ internal static class ZaturnavaServices
                 )
             )
             .AddHostedService<BotRater>()
+            .AddSingleton(
+                new LatenessReporter.Interval(
+                    TimeSpan.FromSeconds(
+                        configuration.GetValue(LatenessKey, LatenessReporter.Interval.Default.TotalSeconds)
+                    )
+                )
+            )
+            .AddHostedService<LatenessReporter>()
             .AddProblemDetails()
             .AddExceptionHandler<RefusalHandler>();
 

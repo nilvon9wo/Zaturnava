@@ -85,20 +85,29 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
         Random random
     )
     {
-        Search search = new(request, this._valuing, this._budget, this._width, new Deadline(this._limit, this.Within))
+        // a deadline is a deadline: the looking ahead ends a share early, the moves not reached then glanced at until
+        // the time is up, the allowed takes first, the first always (the live game e5a85184, 2027-01-01: Tactician
+        // glanced at each of 134 actions, half a second apiece, for a minute past its time)
+        Deadline whole = new(this._limit, this.Within);
+        Search search = new(request, this._valuing, this._budget, this._width, whole.Sooner(Foresight.Glance))
         {
             Remembered = this.Remembered,
             Hand = this.Hand,
             Plans = this.Plans,
         };
-        ImmutableList<(GameAction Action, GameState After)> children =
-        [
-            .. playable.Select(action => (action, search.Apply(request.State, action))),
-        ];
         ImmutableList<(GameAction Action, GameState After, double Worth)> now =
-            [.. children.Select(child => (child.Action, child.After, search.Judge(child.After)))];
+        [
+            .. Foresight.ByTakingFirst(request, playable)
+                .OrderByDescending(allowed.Contains)
+                .Where((_, index) => index == 0 || !whole.IsPast)
+                .Select(action =>
+                {
+                    GameState after = search.Apply(request.State, action);
+                    return (action, after, search.Judge(after));
+                }),
+        ];
         ImmutableList<(GameAction Action, GameState After, double Worth)> worths = this.Planned(search, now);
-        bool isCut = children.Any(child => child.After.Outcome is null);
+        bool isCut = now.Any(child => child.After.Outcome is null);
         for (int depth = 2; isCut && !search.IsSpent; depth++)
         {
             ImmutableList<(GameAction Action, GameState After, double Worth)> deeper =
@@ -173,12 +182,13 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             .. alone
                 .Where(each => !search.IsRoll(each.After))
                 .OrderByDescending(each => each.Worth)
-                .Select(each => (each.Action, each.After, search.TurnEnd(each.After))),
+                // once the time is up, worth what it is alone, not judged again (the live game e5a85184)
+                .Select(each => (each.Action, each.After, search.IsSpent ? each.Worth : search.TurnEnd(each.After))),
         ];
         ImmutableList<(GameAction Action, GameState After, double Worth)> rolled =
             [.. alone.Where(each => search.IsRoll(each.After))];
         ImmutableList<ImmutableList<(double Chance, double Worth)>> outcomes =
-            [.. rolled.Select(each => search.RolledTurnEnds(each.After))];
+            [.. rolled.Select(each => search.IsSpent ? [(1d, each.Worth)] : search.RolledTurnEnds(each.After))];
         double surest = sure.Select(each => each.Worth).DefaultIfEmpty(double.NegativeInfinity).Max();
         return
         [
@@ -379,6 +389,7 @@ internal sealed class Tactics(IPositionValuing valuing, int budget, int width, T
             [
                 .. Playable.Of(deciding)
                     .Where(IsPlay)
+                    .TakeWhile(_ => !this._deadline.IsPast) // each judged, at the least: none once the time is up
                     .Select(action => (action, this.TurnEnd(this.Apply(state, action), stepsLeft - 1))),
             ];
             double standing = this.Judge(state);
