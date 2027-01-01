@@ -26,6 +26,17 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
+  <!--
+    No culture data: the server formats everything in the invariant culture, and has nothing cultural to say (the
+    user, 2027-01-01: "If we need the memory, I'd rather use it for other things like better bots"), so the runtime
+    loads none, which is memory in the site's 256 MB. The database client creates cultures from a collation; allowed
+    to create ones not predefined, it gets invariant ones rather than failing. To restore, delete both.
+  -->
+  <PropertyGroup>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+  </PropertyGroup>
+
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="167772160" />
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
