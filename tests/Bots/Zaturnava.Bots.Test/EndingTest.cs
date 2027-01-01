@@ -252,7 +252,36 @@ public sealed class EndingTest
         GameAction action = await new MidasBot(new Random(1)).Decide(refused, this._cancellation);
 
         // Assert
-        Assert.Equal(proposes ? new ProposeEndAction(Black, Resigns: false) : Pass, action);
+        Assert.Equal(proposes ? new ProposeEndAction(Black, Resigns: true) : Pass, action);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public async Task Decide_WhenTheGameIsClearlyWonAndAProposalWasRefused_GivesUpItsTurnsToEndItUnlessAPersonIsAnAlly(
+        bool wasRefused,
+        bool hasPersonAlly,
+        bool resigns
+    )
+    {
+        // Arrange - a clear lead, the enemy without hope, no one resting; Yellow, a person, refused Black's last
+        // proposal long ago, or no proposal was made; Green, Black's ally, a person or not (rules.md §10: a team
+        // clearly ahead on points and on the board that gives up its turns ends the game)
+        DecisionRequest request = Resting(people: hasPersonAlly ? [Yellow, Green] : [Yellow], ourPoints: 20);
+        GameState state = request.State with { Resigned = [] };
+        DecisionRequest asked = request with
+        {
+            State = wasRefused
+                ? state with { RefusedOn = state.RefusedOn.Add(Black, state.TurnNumber - Ending.Patience) }
+                : state,
+        };
+
+        // Act
+        GameAction action = await new MidasBot(new Random(1)).Decide(asked, this._cancellation);
+
+        // Assert
+        Assert.Equal(new ProposeEndAction(Black, Resigns: resigns), action);
     }
 
     [Theory]

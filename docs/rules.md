@@ -759,6 +759,12 @@ both the triumphing player and their ally may move each other's Boat.
     clear lead on points, the bot agrees to end the game if asked; and, if no
     one else in the game is a person, gives up its turns too, which ends the
     game (a team that trails ends it by giving up, §10).
+  - *(Proposed 2027-01-01)* A bot whose team is clearly ahead, on points and
+    on the board, against an enemy with no hope left, proposes the end; once
+    a proposal of its team's has been refused, it gives up its turns as it
+    proposes again, unless a person plays on its team, so that an enemy who
+    will not concede cannot keep the game going (below: a team that gives up
+    with such a lead ends the game). Its bot allies follow.
   - *(Proposed 2026-11-06)* "A clear lead" is the game's own: 10 in
     Chaturaji 2027, 100 in Grand Legions, whose points are ten times as many.
     *(Stated 2026-11-06)* In Grand Legions, ×10 suits the bonuses but not

@@ -307,12 +307,24 @@ internal static class Ending
         bool isPatient = state.RefusedOn
             .Where(refusal => refusal.Key == seat || state.Teams.AreAllied(refusal.Key, seat))
             .All(refusal => state.TurnNumber - refusal.Value >= Patience);
+        bool isWon = IsClearlyAhead(request, temper) && !HasHope(request, Enemies);
+        bool isRefused = state.RefusedOn.Keys.Any(refused => state.Teams.AreAllied(refused, seat));
         return isPatient && request.Rules.MayProposeEnd(state, seat)
-            && ((IsClearlyAhead(request, temper) && !HasHope(request, Enemies))
-                || (!IsArmyWhole(request) && IsHopeless(request, temper) && !HasHope(request, Ours)))
-            ? new ProposeEndAction(seat, Resigns: false)
+            && (isWon || (!IsArmyWhole(request) && IsHopeless(request, temper) && !HasHope(request, Ours)))
+            ? new ProposeEndAction(seat, Resigns: isWon && isRefused && !HasPersonAlly(request))
             : null;
     }
+
+    /// <summary>
+    /// Whether a person plays for the bot's team, whom giving up its turns would leave playing alone: a game won is
+    /// then only proposed. Otherwise, once a proposal of its team's has been refused, the bot gives up its turns as
+    /// well, which, the team clearly ahead on points and on the board, ends the game once its allies follow
+    /// (<see cref="RestingWith"/>), whether the enemy agrees or not (rules.md §10: "a team ahead that gives up ends
+    /// the game only with a substantial lead"; the user, 2027-01-01: a rule so that players "don't get bored by
+    /// obstinate opponents who refuse to concede defeat", which the bots should "know and leverage").
+    /// </summary>
+    private static bool HasPersonAlly(DecisionRequest request) =>
+        request.People.Any(person => request.State.Teams.AreAllied(person, request.Seat));
 
     private const int Ours = 1;
     private const int Enemies = -1;
