@@ -79,7 +79,7 @@ public sealed class DeadlineTest
     [InlineData("tactics")]
     [InlineData("foresight")]
     [InlineData("monte-carlo")]
-    public void Choose_WhenTheWholeDecisionsTimeIsUp_PlaysWhatLooksBestAtOnceThoughItsOwnTimeIsNot(string search)
+    public void Choose_WhenTheWholeDecisionsTimeIsUp_PlaysTheFirstItWeighsAtOnceThoughItsOwnTimeIsNot(string search)
     {
         // Arrange - each search given all the tests' time, but the decision it is part of none left (report
         // 86c113e6: Oberon weighed its trades 8 seconds, then searched its own whole time besides)
@@ -98,10 +98,11 @@ public sealed class DeadlineTest
         // Act
         GameAction action = choose(Rules.Request(), new Random(7));
 
-        // Assert - Monte Carlo, after its one pass, either move
+        // Assert - Monte Carlo, after its one pass, either move; the others the first, no other weighed past the time
+        // (the user, 2027-01-01: "a deadline should be a deadline")
         ImmutableList<GameAction> expected = search == "monte-carlo"
             ? [TreeRules.Move(0, 1), TreeRules.Move(0, 2)]
-            : [TreeRules.Move(0, 2)];
+            : [TreeRules.Move(0, 1)];
         Assert.Contains(action, expected);
     }
 
@@ -147,30 +148,53 @@ public sealed class DeadlineTest
         Assert.Equal(expected, limit.TotalSeconds, 6);
     }
 
-    [Fact]
-    public void Choose_WhenTacticsHasNoTime_PlaysWhatLooksBestAtOnce()
+    [Theory]
+    [InlineData(0.5, false)]
+    [InlineData(1, true)]
+    public void Sooner_WhenAShareOfTheTimeIsKeptBack_EndsThatMuchEarlierWithinTheWhole(double share, bool isPast)
     {
-        // Arrange
-        Tactics tactics = new(new Appraiser(Score), TacticianBot.Budget, TacticianBot.Width, TimeSpan.Zero);
+        // Arrange - a minute in all (the user, 2027-01-01: time needed after a deadline is taken out of it)
+        Deadline whole = new(TimeSpan.FromMinutes(1));
+
+        // Act
+        Deadline sooner = whole.Sooner(share);
+
+        // Assert - half kept back, still half a minute left; all, none left, though the whole is not past
+        Assert.Equal((isPast, false), (sooner.IsPast, whole.IsPast));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    public void Choose_WhenTacticsHasLittleOrNoTime_PlaysTheBestItWeighedWithinIt(int milliseconds, int expected)
+    {
+        // Arrange - the user, 2027-01-01: "a deadline should be a deadline": with no time, the first action only
+        Tactics tactics = new(
+            new Appraiser(Score),
+            TacticianBot.Budget,
+            TacticianBot.Width,
+            TimeSpan.FromMilliseconds(milliseconds)
+        );
 
         // Act
         GameAction action = tactics.Choose(Rules.Request(), new Random(7));
 
         // Assert
-        Assert.Equal(TreeRules.Move(0, 2), action);
+        Assert.Equal(TreeRules.Move(0, expected), action);
     }
 
-    [Fact]
-    public void Choose_WhenForesightHasNoTime_PlaysWhatLooksBestAtOnce()
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(500, 2)]
+    public void Choose_WhenForesightHasLittleOrNoTime_PlaysTheBestItWeighedWithinIt(int milliseconds, int expected)
     {
-        // Arrange
-        Foresight foresight = new(new Appraiser(Score), 3, 3, TimeSpan.Zero);
+        // Arrange - as Tactics
+        Foresight foresight = new(new Appraiser(Score), 3, 3, TimeSpan.FromMilliseconds(milliseconds));
 
         // Act
         GameAction action = foresight.Choose(Rules.Request(), new Random(7));
 
         // Assert
-        Assert.Equal(TreeRules.Move(0, 2), action);
+        Assert.Equal(TreeRules.Move(0, expected), action);
     }
 
     [Fact]

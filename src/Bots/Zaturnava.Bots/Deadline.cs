@@ -48,7 +48,24 @@ internal sealed class Deadline(TimeSpan limit, Deadline? within = null, Cancella
     internal static Deadline ForDecision(CancellationToken stopping = default) =>
         new(Limit * Searching, null, stopping);
 
-    private readonly long _end = Stopwatch.GetTimestamp() + (long)(Given(limit).TotalSeconds * Stopwatch.Frequency);
+    private long _end = Stopwatch.GetTimestamp() + (long)(Given(limit).TotalSeconds * Stopwatch.Frequency);
+
+    /// <summary>When it ends: its own time, or that of the whole decision it is part of, if sooner.</summary>
+    private long End => within is null ? this._end : Math.Min(this._end, within.End);
+
+    /// <summary>
+    /// A deadline a share of the time left sooner, for work within this one that must leave time for more: a
+    /// deadline is a deadline, what is needed after it taken out of it (the user, 2027-01-01: "If sometime is needed
+    /// after the current deadline, the deadline needs to be adjusted to less to makeup for it").
+    /// </summary>
+    internal Deadline Sooner(double share)
+    {
+        long now = Stopwatch.GetTimestamp();
+        return new Deadline(TimeSpan.Zero, this, stopping)
+        {
+            _end = now + (long)(Math.Max(0, this.End - now) * (1 - share)),
+        };
+    }
 
     /// <summary>Whether it fails once past (<see cref="IsStrict"/>).</summary>
     private bool Fails { get; } = IsStrict & (limit >= Strictest);
