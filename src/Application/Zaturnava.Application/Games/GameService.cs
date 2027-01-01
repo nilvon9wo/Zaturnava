@@ -167,7 +167,9 @@ public sealed class GameService(
             created with { Actions = played.Actions, Created = now, LastChanged = now },
             played.State
         );
-        await this._store.Add(record, cancellationToken);
+        // saved with the game as it stands, told from its start: a game just made has only its deal and the bots'
+        // first moves to tell
+        await this._store.Add(WithSaved(GameSnapshot.Of(record, offered)), cancellationToken);
         this.Invite(record);
         return record.Id;
     }
@@ -583,8 +585,9 @@ public sealed class GameService(
 
     /// <summary>
     /// The games over on the page of them <paramref name="query"/> asks for, as <see cref="Page"/> lists them, each
-    /// replayed: one its rules no longer replay is left out, so a page may hold fewer than its size. Only a page:
-    /// every finished game replayed at once was more than one answer could carry (2026-12-17, 365 games).
+    /// read as saved (<see cref="ReadOf"/>): one its rules no longer replay is left out, so a page may hold fewer than
+    /// its size. Only a page: every finished game read at once was more than one answer could carry (2026-12-17, 365
+    /// games).
     /// </summary>
     public async Task<ImmutableList<GameSnapshot>> Finished(
         [Required] GameQuery query,
@@ -596,7 +599,7 @@ public sealed class GameService(
         foreach (GameListing listing in page.Games)
         {
             finished = await this._store.Find(listing.Id, cancellationToken) is { } record
-                && GameSnapshot.TryOf(record, this._rulesets.Find(record.RulesetId)) is { State.Outcome: not null } over
+                && await this.ReadOf(record, cancellationToken) is { State.Outcome: not null } over
                     ? finished.Add(over)
                     : finished;
         }
@@ -609,7 +612,7 @@ public sealed class GameService(
     public async Task<GameSnapshot> Get(GameId id, CancellationToken cancellationToken)
     {
         GameRecord record = await this.Load(id, cancellationToken);
-        GameSnapshot snapshot = this.ReplayedOf(record) ?? throw new GameUnreplayableException(id);
+        GameSnapshot snapshot = await this.ReadOf(record, cancellationToken) ?? throw new GameUnreplayableException(id);
         return this.Timed(snapshot);
     }
 
@@ -650,7 +653,7 @@ public sealed class GameService(
             // rules no longer replay is left, so that it never keeps the rest waiting
             GameRecord record = await this.Load(due.Id, cancellationToken);
             if (IsBotsAlone(record)
-                || this.ReplayedOf(record) is not { } snapshot
+                || await this.ReadOf(record, cancellationToken) is not { } snapshot
                 || this.PauseOf(snapshot) is not null)
             {
                 continue;
@@ -750,7 +753,7 @@ public sealed class GameService(
             };
         GameRecord seated = next with { Controllers = record.Controllers.SetItem(seat.Value, claimed) };
         GameSnapshot snapshot = GameSnapshot.Continued(
-            this.ReplayedOf(record) ?? throw new GameUnreplayableException(id),
+            await this.ReadOf(record, cancellationToken) ?? throw new GameUnreplayableException(id),
             seated
         );
         Played played = await this.PlayBots(
@@ -759,7 +762,8 @@ public sealed class GameService(
             new Played(snapshot.State, seated.Actions),
             cancellationToken
         );
-        await this.Save(Summarized(seated with { Actions = played.Actions }, played.State), cancellationToken);
+        GameRecord claimedRecord = Summarized(seated with { Actions = played.Actions }, played.State);
+        await this.Save(WithSaved(GameSnapshot.Continued(snapshot, claimedRecord)), cancellationToken);
         this._lobby.Withdraw(id, seat);
         return token;
     }
@@ -791,7 +795,10 @@ public sealed class GameService(
             Claimant = claimant,
             Nickname = claimant is null || held.IsAi ? Nicknames.Of(nickname) : null,
         };
-        GameRecord next = record.Next() with { Controllers = record.Controllers.SetItem(seat.Value, identified) };
+        GameRecord next = Carried(
+            record.Next() with { Controllers = record.Controllers.SetItem(seat.Value, identified) },
+            record
+        );
         await this.Save(
             identified.Claimant != held.Claimant && ChangesHands(record) ? next with { HasChangedHands = true } : next,
             cancellationToken
@@ -815,10 +822,16 @@ public sealed class GameService(
                 : throw new NotYourSeatException(id, seat);
         string token = SeatTokens.Issue();
         await this.Save(
-            record.Next() with
-            {
-                Controllers = record.Controllers.SetItem(seat.Value, held with { TokenHash = SeatTokens.Hash(token) }),
-            },
+            Carried(
+                record.Next() with
+                {
+                    Controllers = record.Controllers.SetItem(
+                        seat.Value,
+                        held with { TokenHash = SeatTokens.Hash(token) }
+                    ),
+                },
+                record
+            ),
             cancellationToken
         );
         return token;
@@ -872,7 +885,7 @@ public sealed class GameService(
             Controllers = record.Controllers.SetItem(seat.Value, taken),
             HasChangedHands = ChangesHands(record),
         };
-        await this.Save(Summarized(reseated, snapshot.State), cancellationToken);
+        await this.Save(WithSaved(snapshot with { Record = Summarized(reseated, snapshot.State) }), cancellationToken);
         return token;
     }
 
@@ -1051,7 +1064,7 @@ public sealed class GameService(
         // read again, under the gate: a bot that has claimed its seat since keeps it
         GameRecord record = await this.Load(id, cancellationToken);
         if (!record.Controllers.Any(controller => controller is InvitedSeat { IsNamed: false })
-            || this.ReplayedOf(record) is not { } snapshot)
+            || await this.ReadOf(record, cancellationToken) is not { } snapshot)
         {
             return false;
         }
@@ -1315,21 +1328,18 @@ public sealed class GameService(
         GameSnapshot.TryOf(record, rules);
 
     /// <summary>
-    /// The game replayed by the rules it is offered by, as this host last replayed it at its version, if it has
-    /// (<see cref="ReplayedGames"/>); else replayed now, and kept. None, if its rules no longer replay it.
+    /// The game, by the rules it is offered by, read as saved at its version (<see cref="GameRecord.Saved"/>), never
+    /// replayed; a game saved before games were saved so is replayed, once, and saved so at once, at its version, so
+    /// that it is read from then on. None, if its rules no longer replay it.
     /// </summary>
-    private GameSnapshot? ReplayedOf(GameRecord record)
+    private async Task<GameSnapshot?> ReadOf(GameRecord record, CancellationToken cancellationToken)
     {
-        IRulesApplying offered = this._rulesets.Find(record.RulesetId);
-        if (this._gate.Replayed.Find(record, offered) is { } kept)
+        GameSnapshot? snapshot = GameSnapshot.TryOf(record, this._rulesets.Find(record.RulesetId));
+        if (snapshot is not null && record.Saved?.Version != record.Version)
         {
-            return kept;
-        }
-
-        GameSnapshot? snapshot = GameSnapshot.TryOf(record, offered);
-        if (snapshot is not null)
-        {
-            this._gate.Replayed.Keep(snapshot, offered);
+            SavedGame saved = SavedGame.Of(snapshot);
+            await this._store.KeepSaved(record.Id, saved, cancellationToken);
+            return snapshot with { Record = record with { Saved = saved } };
         }
 
         return snapshot;
@@ -1382,11 +1392,29 @@ public sealed class GameService(
     private async Task<GameSnapshot> Saved(GameRecord record, GameSnapshot before, CancellationToken cancellationToken)
     {
         GameSnapshot snapshot = GameSnapshot.Continued(before, record);
-        GameRecord summarized = Summarized(record, snapshot.State);
-        await this.Save(summarized, cancellationToken);
-        this._gate.Replayed.Keep(snapshot with { Record = summarized }, this._rulesets.Find(record.RulesetId));
-        return this.Timed(snapshot with { Record = summarized });
+        GameRecord stored = WithSaved(snapshot with { Record = Summarized(record, snapshot.State) });
+        await this.Save(stored, cancellationToken);
+        return this.Timed(snapshot with { Record = stored });
     }
+
+    /// <summary>
+    /// The snapshot's record, with the game as it stands saved beside it (<see cref="GameRecord.Saved"/>), so that it
+    /// is read, never replayed, next time.
+    /// </summary>
+    private static GameRecord WithSaved(GameSnapshot snapshot) =>
+        snapshot.Record with { Saved = SavedGame.Of(snapshot) };
+
+    /// <summary>
+    /// <paramref name="next"/>, a later version of <paramref name="record"/> that changes nothing in play (who holds a
+    /// seat, say), with its saved game carried on, if it had one at its own version.
+    /// </summary>
+    private static GameRecord Carried(GameRecord next, GameRecord record) =>
+        next with
+        {
+            Saved = record.Saved is { } saved && saved.Version == record.Version
+                ? saved with { Version = next.Version }
+                : null,
+        };
 
     /// <summary>
     /// The record with what a lobby lists it by, kept so that it need not replay it: whether the game is over, which

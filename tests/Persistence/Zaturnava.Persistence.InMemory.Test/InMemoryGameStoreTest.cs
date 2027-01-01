@@ -27,6 +27,26 @@ public sealed class InMemoryGameStoreTest
         Assert.Equal(record, found);
     }
 
+    [Theory]
+    [InlineData("kept", 0, 0)]
+    [InlineData("kept", 1, null)]
+    [InlineData("unknown", 0, null)]
+    public async Task KeepSaved_WhenTheGameIsAtItsVersionOrNotOrUnknown_KeepsItOnlyAtItsVersion(
+        string id,
+        int version,
+        int? expected
+    )
+    {
+        // Arrange
+        await this._store.Add(Record("kept"), this._cancellation);
+
+        // Act
+        await this._store.KeepSaved(new GameId(id), new SavedGame(version, "{}", "{}"), this._cancellation);
+
+        // Assert
+        Assert.Equal(expected, (await this._store.Find(new GameId("kept"), this._cancellation))?.Saved?.Version);
+    }
+
     [Fact]
     public async Task Find_WhenTheGameIsUnknown_ReturnsNull()
     {

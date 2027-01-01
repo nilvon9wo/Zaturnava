@@ -27,6 +27,22 @@ internal static class GameRecordMapping
         };
     }
 
+    /// <summary>The game as it stood when last saved, from its row, if it was saved so.</summary>
+    public static SavedGame? ToSaved(SavedGameEntity? entity) =>
+        entity is null ? null : new SavedGame(entity.Version, entity.State, entity.Told);
+
+    /// <summary>The row of the game as it stood when saved, for <paramref name="id"/>.</summary>
+    public static SavedGameEntity ToEntity(GameId id, SavedGame saved) =>
+        new() { GameId = id.Value, Version = saved.Version, State = saved.State, Told = saved.Told };
+
+    /// <summary>Sets the row as <paramref name="saved"/> has it.</summary>
+    public static void Update(SavedGameEntity entity, SavedGame saved)
+    {
+        entity.Version = saved.Version;
+        entity.State = saved.State;
+        entity.Told = saved.Told;
+    }
+
     private static SeatId? ToSeatId(int? seat) => seat is { } value ? new SeatId(value) : null;
 
     /// <summary>The seats away, in seat order.</summary>

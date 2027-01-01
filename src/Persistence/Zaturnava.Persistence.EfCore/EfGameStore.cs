@@ -22,9 +22,43 @@ public sealed class EfGameStore(GameDbContext context) : IGamePersisting
     public async Task<GameRecord?> Find(GameId id, CancellationToken cancellationToken)
     {
         GameEntity? entity = await this.Load(id, cancellationToken);
-        return entity is null
-            ? null
-            : GameRecordMapping.ToRecord(entity);
+        if (entity is null)
+        {
+            return null;
+        }
+
+        SavedGameEntity? saved = await this._context.SavedGames.FindAsync([id.Value], cancellationToken);
+        return GameRecordMapping.ToRecord(entity) with { Saved = GameRecordMapping.ToSaved(saved) };
+    }
+
+    public async Task KeepSaved(GameId id, [Required] SavedGame saved, CancellationToken cancellationToken)
+    {
+        if (await this._context.Games.AnyAsync(
+                game => game.Id == id.Value && game.Version == saved.Version,
+                cancellationToken
+            ))
+        {
+            await this.Keep(id, saved, cancellationToken);
+            _ = await this._context.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>Sets the game's saved row as <paramref name="saved"/> has it, to be saved with the rest.</summary>
+    private async Task Keep(GameId id, SavedGame? saved, CancellationToken cancellationToken)
+    {
+        SavedGameEntity? row = await this._context.SavedGames.FindAsync([id.Value], cancellationToken);
+        switch (row, saved)
+        {
+            case (null, { } added):
+                _ = this._context.SavedGames.Add(GameRecordMapping.ToEntity(id, added));
+                break;
+            case ({ } kept, { } changed):
+                GameRecordMapping.Update(kept, changed);
+                break;
+            case ({ } stale, null):
+                _ = this._context.SavedGames.Remove(stale);
+                break;
+        }
     }
 
     public async Task<ImmutableList<GameRecord>> List(CancellationToken cancellationToken)
@@ -246,6 +280,9 @@ public sealed class EfGameStore(GameDbContext context) : IGamePersisting
     public async Task Remove([Required] ImmutableList<GameId> ids, CancellationToken cancellationToken)
     {
         ImmutableList<string> keys = [.. ids.Select(id => id.Value)];
+        _ = await this._context.SavedGames
+            .Where(saved => keys.Contains(saved.GameId))
+            .ExecuteDeleteAsync(cancellationToken);
         _ = await this._context.Set<ActionEntity>()
             .Where(action => keys.Contains(action.GameId))
             .ExecuteDeleteAsync(cancellationToken);
@@ -258,6 +295,7 @@ public sealed class EfGameStore(GameDbContext context) : IGamePersisting
     public async Task Add([Required] GameRecord record, CancellationToken cancellationToken)
     {
         _ = this._context.Games.Add(GameRecordMapping.ToEntity(record));
+        await this.Keep(record.Id, record.Saved, cancellationToken);
         await this.SaveChanges(record.Id, cancellationToken);
     }
 
@@ -279,6 +317,8 @@ public sealed class EfGameStore(GameDbContext context) : IGamePersisting
         }
 
         current.Actions.AddRange(GameRecordMapping.NewActions(record, current.Actions.Count));
+        // a saved game not of this version says nothing of it: let go of, not kept stale
+        await this.Keep(record.Id, record.Saved?.Version == record.Version ? record.Saved : null, cancellationToken);
         await this.SaveChanges(record.Id, cancellationToken);
     }
 

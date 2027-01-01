@@ -7,7 +7,8 @@ namespace Net.NowhereAtAll.Zaturnava.Application.Games;
 
 /// <summary>
 /// A game as stored: its ruleset, who controls each seat (by seat number), and every action taken,
-/// in order. The state is never stored; it is replayed from the actions. <see cref="Version"/>
+/// in order, and the game as it stood when last saved (<see cref="Saved"/>), read rather than replayed from the
+/// actions, which are kept for debugging and for games saved before it was. <see cref="Version"/>
 /// counts the saves, so that two concurrent changes cannot both win. Beside them, what a lobby lists a game by,
 /// kept so that it need not replay it: whether it is over, when it was created and when it last changed, and who is
 /// away.
@@ -55,6 +56,12 @@ public sealed record GameRecord(
     /// bot, a seat said anew to be another player's): from then on it counts toward no one's Elo (Stated).
     /// </summary>
     public bool HasChangedHands { get; init; }
+
+    /// <summary>
+    /// The game as it stood when saved, if it was saved with it; good only at its own version
+    /// (<see cref="SavedGame"/>). None, for a game saved before it was kept, which is replayed, once, to save it.
+    /// </summary>
+    public SavedGame? Saved { get; init; }
 
     public GameRecord Next() => this with { Version = this.Version + 1 };
 

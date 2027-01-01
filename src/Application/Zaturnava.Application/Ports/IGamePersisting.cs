@@ -71,6 +71,12 @@ public interface IGamePersisting
     /// </summary>
     Task<ImmutableList<GameRecord>> Unrated(int count, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Keeps <paramref name="saved"/> as the game as it stands, if the game is still at the saved game's version,
+    /// leaving its version as it is: for a game saved before games were saved so, replayed once to read it.
+    /// </summary>
+    Task KeepSaved(GameId id, [Required] SavedGame saved, CancellationToken cancellationToken);
+
     /// <summary>Keeps that the game has been counted in its players' standings, leaving its version as it is.</summary>
     Task MarkRated(GameId id, CancellationToken cancellationToken);
 

@@ -19,6 +19,9 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
     // seats and actions are reached only through their game
     public DbSet<GameEntity> Games => this.Set<GameEntity>();
 
+    // each game as it stood when last saved: kept apart from the games, so that listing them never reads it
+    public DbSet<SavedGameEntity> SavedGames => this.Set<SavedGameEntity>();
+
     // what is said at each table: kept apart from the games, as talk changes nothing in play
     public DbSet<ChatEntity> Chats => this.Set<ChatEntity>();
 
@@ -44,6 +47,7 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
         _ = modelBuilder.Entity<BugReportEntity>(MapBugReport);
         _ = modelBuilder.Entity<BotMatchupEntity>(MapBotMatchup);
         _ = modelBuilder.Entity<GameEntity>(MapGame);
+        _ = modelBuilder.Entity<SavedGameEntity>(MapSavedGame);
         _ = modelBuilder.Entity<SeatEntity>(MapSeat);
         _ = modelBuilder.Entity<ActionEntity>(MapAction);
         _ = modelBuilder.Entity<ChatEntity>(MapChat);
@@ -128,6 +132,12 @@ public sealed class GameDbContext(DbContextOptions<GameDbContext> options) : DbC
         _ = game.HasIndex(entity => entity.LastChanged);
         _ = game.HasMany(entity => entity.Seats).WithOne().HasForeignKey(seat => seat.GameId);
         _ = game.HasMany(entity => entity.Actions).WithOne().HasForeignKey(action => action.GameId);
+    }
+
+    private static void MapSavedGame(EntityTypeBuilder<SavedGameEntity> saved)
+    {
+        _ = saved.HasKey(entity => entity.GameId);
+        _ = saved.Property(entity => entity.GameId).HasMaxLength(GameIdLength);
     }
 
     private static void MapSeat(EntityTypeBuilder<SeatEntity> seat)

@@ -9,7 +9,6 @@ using Net.NowhereAtAll.Zaturnava.Application.Test.Fakes;
 using Net.NowhereAtAll.Zaturnava.Engine.Actions;
 using Net.NowhereAtAll.Zaturnava.Engine.Boards;
 using Net.NowhereAtAll.Zaturnava.Engine.Decisions;
-using Net.NowhereAtAll.Zaturnava.Engine.Events;
 using Net.NowhereAtAll.Zaturnava.Engine.Pieces;
 using Net.NowhereAtAll.Zaturnava.Engine.Positions;
 using Net.NowhereAtAll.Zaturnava.Engine.Rules;
@@ -1386,7 +1385,7 @@ public sealed class GameServiceTest
         GameId id = await service.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
         GameRecord kept = (await store.Find(id, this._cancellation))!;
         await store.Remove([id], this._cancellation);
-        await store.Add(kept with { Actions = [new PassAction(Second).Describe()] }, this._cancellation);
+        await store.Add(kept with { Actions = [new PassAction(Second).Describe()], Saved = null }, this._cancellation);
 
         // Act
         Task<GameSnapshot> getting = service.Get(id, this._cancellation);
@@ -1469,20 +1468,73 @@ public sealed class GameServiceTest
     }
 
     [Fact]
-    public async Task Get_WhenTheGameIsReadAgainAtTheVersionSaved_GivesTheReplayKeptWithTheRecordRead()
+    public async Task Get_WhenTheGameWasSavedAsItStood_ReadsItSoWithoutReplayingItsActions()
     {
-        // Arrange - saved, the game's replay is kept; read again, the same replay, its record the one read
-        GameId id = await this.CreateOpen();
-        GameSnapshot first = await this._service.Get(id, this._cancellation);
+        // Arrange - the user: "Never assume that reconstructing game state from historical moves is an acceptable
+        // way to access game information"; its actions made ones its rules refuse, its state saved as it stood
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store);
+        GameId id = await service.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
+        GameRecord kept = (await store.Find(id, this._cancellation))!;
+        await store.Remove([id], this._cancellation);
+        await store.Add(kept with { Actions = [new PassAction(Second).Describe()] }, this._cancellation);
 
         // Act
-        GameSnapshot again = await this._service.Get(id, this._cancellation);
+        GameSnapshot read = await service.Get(id, this._cancellation);
 
         // Assert
-        Assert.Equal(
-            (true, first.Record.Version),
-            (ReferenceEquals(first.State, again.State), again.Record.Version)
+        Assert.Equal((First, kept.Version), (read.State.DecidingSeat, read.Record.Version));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(null, false)]
+    public async Task Identify_WhenTheGameWasSavedAtItsVersionOrBeforeOrNever_CarriesWhatWasSavedOnlyIfAtItsVersion(
+        bool? isStale,
+        bool isCarried
+    )
+    {
+        // Arrange - a seat taken, then the game kept as saved at its version, at the one before, or not at all
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store);
+        GameId id = await service.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
+        string token = await service.Claim(id, First, this._cancellation);
+        GameRecord kept = (await store.Find(id, this._cancellation))!;
+        await store.Remove([id], this._cancellation);
+        await store.Add(
+            kept with
+            {
+                Saved = isStale is { } stale ? kept.Saved! with { Version = kept.Version - (stale ? 1 : 0) } : null,
+            },
+            this._cancellation
         );
+
+        // Act
+        await service.Identify(id, First, token, null, "ada", this._cancellation);
+
+        // Assert - a saved game is good only at its record's version: one of another is never carried
+        GameRecord found = (await store.Find(id, this._cancellation))!;
+        Assert.Equal(isCarried ? kept.Version + 1 : null, found.Saved?.Version);
+    }
+
+    [Fact]
+    public async Task Get_WhenTheGameWasSavedBeforeItsStateWasKept_ReplaysItOnceAndKeepsItsState()
+    {
+        // Arrange - a game saved before each was saved as it stood
+        InMemoryGameStore store = new();
+        GameService service = this.Service(GameServiceSettings.Default, store);
+        GameId id = await service.Create(TinyRules.RulesetId, [SeatPlan.Open, SeatPlan.Open], this._cancellation);
+        GameRecord kept = (await store.Find(id, this._cancellation))!;
+        await store.Remove([id], this._cancellation);
+        await store.Add(kept with { Saved = null }, this._cancellation);
+
+        // Act
+        _ = await service.Get(id, this._cancellation);
+
+        // Assert
+        GameRecord found = (await store.Find(id, this._cancellation))!;
+        Assert.Equal((kept.Version, kept.Version), (found.Version, found.Saved?.Version));
     }
 
     [Theory]
@@ -1778,7 +1830,7 @@ public sealed class GameServiceTest
         GameService service = this.Service(GameServiceSettings.Default, store);
         GameRecord kept = await this.Ended(service, store, "over", 0);
         ActionDescriptor move = new MoveAction(First, new CellId(0), new CellId(1)).Describe();
-        await store.Add(kept with { Id = new GameId("broken"), Actions = [move] }, this._cancellation);
+        await store.Add(kept with { Id = new GameId("broken"), Actions = [move], Saved = null }, this._cancellation);
         GameId id = kept.Id;
 
         // Act
@@ -1821,6 +1873,8 @@ public sealed class GameServiceTest
             Actions = kept.Actions.Add(new ProposeEndAction(First, false).Describe()),
             IsOver = true,
             LastChanged = DateTimeOffset.UnixEpoch.AddSeconds(seconds),
+            // its actions changed here, not played: kept as a game saved before each was saved as it stood
+            Saved = null,
         };
         await store.Add(ended, this._cancellation);
         return ended;
@@ -2115,7 +2169,7 @@ public sealed class GameServiceTest
             kept with { Id = new GameId("going"), IsOver = null, Deciding = null },
             (await store.Find(over, this._cancellation))! with { Id = new GameId("over"), IsOver = null },
             kept with { Id = new GameId("retired"), RulesetId = "retired", IsOver = null },
-            kept with { Id = new GameId("broken"), Actions = [move], IsOver = null },
+            kept with { Id = new GameId("broken"), Actions = [move], IsOver = null, Saved = null },
         ];
         foreach (GameRecord record in unsummarized)
         {
@@ -3371,11 +3425,12 @@ public sealed class GameServiceTest
         string token = await Sit(this._paced, id, First, this._cancellation);
         _ = await this._paced.Submit(id, token, new RollAction(First).Describe(), this._cancellation);
 
-        // Act
+        // Act - read as saved, not replayed: the roll told in the log kept with it
         GameSnapshot snapshot = await this._paced.Get(id, this._cancellation);
 
         // Assert
-        Assert.Equal([new DiceRolled(First, [4])], snapshot.Events);
+        LogLine told = GameTelling.Told(snapshot.Rules, snapshot.Told, snapshot.Events).Lines[^1];
+        Assert.Equal((LogLine.Rolled, First.Value), (told.Kind, told.Seat));
     }
 
     private static ActionDescriptor Pass(SeatId seat) => new PassAction(seat).Describe();
