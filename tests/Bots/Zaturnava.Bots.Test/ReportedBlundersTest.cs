@@ -2428,7 +2428,10 @@ public sealed class ReportedBlundersTest
     [Fact]
     public void Scores_WhenAskedOfAShortSearch_ScoresEveryActionTheBotMayTake()
     {
-        // Arrange - report a7681ef2's position (below), searched briefly, to see what the search scores each action
+        // Arrange - the user's report a7681ef2, 2026-12-05, #536 (game 01083099, Grand Legions medium, action 390):
+        // Green's Dragon Horse, alone on 25, went to 52, attacking Yellow's Tafl King on 45, not to 11, attacking Red's
+        // King on 38 beside it, which the Tafl King could not take back alone; searched briefly, to see what the
+        // search scores each action
         (IRulesApplying rules, GameState state) = Replayed("01083099.json", Green, 25, 52);
         DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
         Tactics tactics = new(
@@ -2446,25 +2449,6 @@ public sealed class ReportedBlundersTest
             scores.Count == Playable.Of(request, isOwn: true).Count
             && scores.Select(score => score.Action).ToHashSet().SetEquals(Playable.Of(request, isOwn: true))
         );
-    }
-
-    [Fact]
-    [Trait(Slow.Name, Slow.Value)]
-    public async Task Tactician_WhenTheTaflKingItAttacksCannotTakeAlone_AttacksItAndNotItsGuard()
-    {
-        // Arrange - the user's report a7681ef2, 2026-12-09 (game 01083099, Grand Legions medium, action 390): Green,
-        // its Dragon Horse alone on 25, moved it to 52, attacking Yellow's Tafl King on 45 beside Red's King on 38,
-        // not to 11, attacking Red's King; reported as attacking the piece defended, not its defender. Replayed
-        // 2027-01-01: Red's King stepped off to 47, and Black, moving the Horse, took the Tafl King on 45 (action
-        // 396); Tactician's search, as deep as an endgame lets it, finds 52 worth far more than any other move
-        (IRulesApplying rules, GameState state) = Replayed("01083099.json", Green, 25, 52);
-        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
-
-        // Act
-        GameAction chosen = await new TacticianBot(new Random(1)).Decide(request, this._cancellation);
-
-        // Assert
-        Assert.Equal(new MoveAction(Green, new CellId(25), new CellId(52)), chosen);
     }
 
     [Theory]

@@ -26,12 +26,6 @@ only in part, what is left is in the backlog, and its history here. The playtest
   to attack that Raja. The bots counted a throne with any enemy piece on it as lost, though only a leader holds one
   (rules.md §6.4; #964); and Argus's threat to its throne now counts half when an ally could strike the leader next
   move, so that it keeps out of that ally's way (#965, a test on the game's position).
-- **Report a7681ef2** (2026-12-09, game 01083099, Grand Legions medium: Green "attacks the Tafl king that is
-  defended, not the one defending it"). Replayed at action 390: Green's Dragon Horse, alone on 25, went to 52,
-  attacking Yellow's Tafl King on 45, not to 11, attacking Red's King on 38 beside it. Not a blunder: Red's King
-  stepped off to 47, and Black, moving the Horse, took the Tafl King (action 396). Tactician, searching as deep as an
-  endgame lets it, scores 52 at +190 and every other move at -105 or worse; a shorter search ranks a block (25 to 43)
-  first. The search's scores can now be read (`Tactics.Scores`); a test pins the move on the game's position.
 
 ## Asked 2026-12-30
 
