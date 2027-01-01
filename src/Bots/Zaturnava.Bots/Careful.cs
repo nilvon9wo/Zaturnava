@@ -608,12 +608,26 @@ internal static class Careful
         GameState after,
         CellId cell,
         ImmutableList<Attack> attacks
+    ) =>
+        Revealed(request, after, cell, attacks, isAllied: false);
+
+    /// <summary>
+    /// The attacks on <paramref name="cell"/> of the team's side (<paramref name="isAllied"/>) or its enemies' that the
+    /// cheapest of <paramref name="attacks"/> taking there would open, as of a piece behind it on the line it leaves:
+    /// the second of a battery, or a piece x-raying through the first.
+    /// </summary>
+    internal static IEnumerable<Attack> Revealed(
+        DecisionRequest request,
+        GameState after,
+        CellId cell,
+        ImmutableList<Attack> attacks,
+        bool isAllied
     )
     {
         Attack cheapest = attacks.MinBy(attack => request.Rules.KeepingWorthOf(attack.Attacker.Kind))!;
         GameState taken = after with { Position = after.Position.Relocate(cheapest.From, cell) };
         return after.Seats
-            .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat))
+            .Where(seat => after.Teams.AreAllied(seat.Id, request.Seat) == isAllied)
             .SelectMany(seat => request.Rules.AttacksOf(taken, seat.Id))
             .Where(attack => attack.Target == cell
                 && attack.From != cell

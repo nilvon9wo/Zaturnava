@@ -383,7 +383,7 @@ internal static class Appraisal
                     + (weights.Hunting.Traps ? Careful.TrapThreat(request, state, theirs, ours) : 0)
                     + (weights.Hunting.Regents ? Careful.RegentThreat(request, state, theirs, ours) : 0)
                     + (weights.Hunting.GuardsThrone ? Careful.ThroneGuard(request, state, ours) : 0)))
-            + ThreatsWeighed(Threats(request, state, ours, theirs), weights)
+            + ThreatsWeighed(Threats(request, state, ours, theirs, weights.Hunting.Batteries), weights)
             + (weights.Chances
                 * (Promotions(request, state, theirs)
                     + Careful.ConversionChance(request, state)
@@ -565,11 +565,32 @@ internal static class Appraisal
     /// so each piece saved counts for <see cref="Tempo"/> of its worth besides. A fork of one enemy's pieces wins
     /// one of them; one of two enemies' wins only their turns, but both.
     /// </summary>
+    /// <summary>
+    /// The team's pieces that could take on <paramref name="cell"/> in turn: those attacking it, and, if
+    /// <paramref name="batteries"/> (<see cref="Hunting.Batteries"/>) and an enemy piece defends it, those behind them on
+    /// the line the first taker leaves (<c>Careful.Revealed</c>).
+    /// </summary>
+    private static ImmutableList<Attack> TakersOf(
+        DecisionRequest request,
+        GameState state,
+        CellId cell,
+        ILookup<CellId, Attack> ours,
+        ILookup<CellId, Attack> theirs,
+        bool batteries
+    )
+    {
+        ImmutableList<Attack> direct = [.. ours[cell]];
+        return batteries && !direct.IsEmpty && theirs[cell].Any()
+            ? direct.AddRange(Careful.Revealed(request, state, cell, direct, isAllied: true))
+            : direct;
+    }
+
     private static (double Left, double Tempo) Threats(
         DecisionRequest request,
         GameState state,
         ILookup<CellId, Attack> attacks,
-        ILookup<CellId, Attack> theirs
+        ILookup<CellId, Attack> theirs,
+        bool batteries = false
     )
     {
         // an ally whose army moves before the threatened piece's takes it before it can flee (plan step 1, whose move
@@ -604,7 +625,7 @@ internal static class Appraisal
                 )
                 .Select(occupant => (occupant.Key, occupant.Value, Careful.Exchange(
                     request.Rules.WorthOf(occupant.Value.Kind),
-                    Careful.WorthsOf(request, ours[occupant.Key]),
+                    Careful.WorthsOf(request, TakersOf(request, state, occupant.Key, ours, theirs, batteries)),
                     Careful.WorthsOf(request, theirs[occupant.Key])
                 )))
                 .Where(threat => threat.Item3 > 0),
