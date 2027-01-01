@@ -199,8 +199,8 @@ public sealed class EndgameTest
     }
 
     [Theory]
-    [InlineData(false, -0.6)]
-    [InlineData(true, -0.3)]
+    [InlineData(false, -0.95)]
+    [InlineData(true, -0.35)]
     public void Pressure_WhenTheBoxIsCounted_CountsEachCellTheLeaderCouldWalkTo(bool isWalled, double expected)
     {
         // Arrange - the enemy's Raja on 0: it could walk to any of the 7 cells above; or, its own Pawn on 2, to 1 alone
@@ -212,7 +212,7 @@ public sealed class EndgameTest
         // Act
         double pressure = Pressure(request, Hunting.OfLeaders, confines: true);
 
-        // Assert - one escape, 0.25; and 0.05 each cell of the box
+        // Assert - one escape, 0.25; and 0.1 each cell of the box
         Assert.Equal(expected, pressure, 9);
     }
 
@@ -234,8 +234,8 @@ public sealed class EndgameTest
         // Act
         double pressure = Pressure(request, Hunting.OfLeaders, confines: true);
 
-        // Assert - three escapes, 0.75; and 0.05 each of the 49 cells of the box, h8 among them
-        Assert.Equal(-3.2, pressure, 9);
+        // Assert - three escapes, 0.75; and 0.1 each of the 49 cells of the box, h8 among them
+        Assert.Equal(-5.65, pressure, 9);
     }
 
     [Fact]
@@ -300,6 +300,37 @@ public sealed class EndgameTest
             pressure,
             9
         );
+    }
+
+    [Theory]
+    [InlineData(4, 2, 1, 3)]
+    [InlineData(4, 0, 0, 0)]
+    [InlineData(2, 2, 1, 0)]
+    public void Pressure_WhenFinishingOffAnEnemyTurnsArePassedOrRepeated_CountsEachAgainstTheTeam(
+        int ours,
+        int repeated,
+        int passes,
+        int stalls
+    )
+    {
+        // Arrange - Pawns against one: four, lopsided, with turns repeated and passed; or two, not lopsided
+        DecisionRequest request = LineRules.Request(
+            [],
+            [
+                (7, LineRules.Pawn, LineRules.Enemy),
+                .. Enumerable.Range(0, ours).Select(cell => (cell, LineRules.Pawn, LineRules.Seat)),
+            ]
+        );
+        request = request with
+        {
+            State = request.State with { RepeatedTurns = repeated, IdlePasses = passes },
+        };
+
+        // Act
+        double pressure = Pressure(request);
+
+        // Assert - no leader or heavy to press, so only the stalls count, 0.25 each
+        Assert.Equal(-Endgame.PerStall * stalls * Endgame.ScaleOf(SageWeights.Default), pressure, 9);
     }
 
     [Theory]
