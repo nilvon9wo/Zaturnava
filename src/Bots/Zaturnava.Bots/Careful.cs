@@ -1034,12 +1034,14 @@ internal static class Careful
     internal const int ThroneReach = 2;
 
     /// <summary>
-    /// What the bot stands to lose to an enemy leader that could reach its own throne, not held by an enemy, before it
-    /// is stopped: sitting there, it would take control of the bot's army (<see cref="StakeOf"/>), so that much, for
-    /// the worst such leader within <see cref="ThroneReach"/> steps for each seat moving its army; half as much if the
-    /// team attacks that leader, as it may be taken first; half as much again if an ally's piece attacks the throne,
-    /// as the ally might clear it; nothing, with no enemy leader so near. The bot's own pieces attacking the throne do
-    /// not count: once the enemy holds it, they are the enemy's to move. The leader must be taken before it gets
+    /// What the bot stands to lose to an enemy leader that could reach its own throne, not held by an enemy leader
+    /// (an enemy piece not a leader on it holds nothing, rules.md §6.4, and may step off for its leader: report
+    /// f678d385, #433, a Red Pawn on Black's throne, Yellow's Raja beside it), before it is stopped: sitting there, it
+    /// would take control of the bot's army (<see cref="StakeOf"/>), so that much, for the worst such leader within
+    /// <see cref="ThroneReach"/> steps for each seat moving its army; half as much if the team attacks that leader,
+    /// as it may be taken first; half as much again if an ally's piece attacks the throne, as the ally might clear it;
+    /// nothing, with no enemy leader so near. The bot's own pieces attacking the throne do not count: once the enemy
+    /// holds it, they are the enemy's to move. The leader must be taken before it gets
     /// there (the user, 2026-12-10: "The raja needs to be taken _before_ it takes the throne or the pieces with the
     /// matching color may never get the chance to clear the throne except by luck"; the ally "may have problems getting
     /// to it", faces risks "from how his own teammate can be moved", and loses tempo against an enemy "now moving on
@@ -1054,7 +1056,9 @@ internal static class Careful
     internal static double ThroneGuard(DecisionRequest request, GameState state, ILookup<CellId, Attack> ours)
     {
         if (!request.Rules.ThronesOf(state).TryGetValue(request.Seat, out CellId throne)
-            || (state.Position.PieceAt(throne) is { } held && !state.Teams.AreAllied(held.Owner, request.Seat)))
+            || (state.Position.PieceAt(throne) is { } held
+                && !state.Teams.AreAllied(held.Owner, request.Seat)
+                && request.Rules.IsLeader(held.Kind)))
         {
             return 0;
         }
