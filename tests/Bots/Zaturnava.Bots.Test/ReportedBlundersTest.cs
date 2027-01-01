@@ -2356,6 +2356,30 @@ public sealed class ReportedBlundersTest
         Assert.True(converting > pawn, $"converting {converting}, the Pawn {pawn}");
     }
 
+    [Theory]
+    [InlineData("68cc959b.json")]
+    [InlineData("77791167.json")]
+    public void GameStateJson_WhenAPlayedGameIsSavedAndRead_PlaysOnAsItWould(string file)
+    {
+        // Arrange - the user, 2027-01-01: the host should read a game's state, never replay it. A Grand Legions game
+        // and a Chaturaji game, as they stood before their last action
+        (IRulesApplying rules, GameState state) = Replayed(file, (_, _) => true);
+
+        // Act
+        GameState read = GameStateJson.Read(GameStateJson.Write(state));
+
+        // Assert - the same moves may be made, and each leaves the same state
+        ImmutableList<GameAction> legal = rules.LegalActions(state);
+        Assert.Equal(legal, rules.LegalActions(read));
+        Assert.All(
+            legal.Take(20),
+            action => Assert.Equal(
+                GameStateJson.Write(rules.Apply(state, action).State),
+                GameStateJson.Write(rules.Apply(read, action).State)
+            )
+        );
+    }
+
     /// <summary>In report 8f7b5d77's game, the state without Yellow's Pawn on 42.</summary>
     private static GameState WithoutYellowsPawn(GameState state) =>
         state with { Position = new Position(state.Position.Occupants.Remove(new CellId(42))) };
