@@ -212,7 +212,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Silver General (Shogi) | One square diagonally, or straight forward | — | → Gold General in the far three ranks | 65 | — / — |
 | King (Checkers) | One square diagonally; takes only by [jumping](#jumping-and-custody) a piece next to it | One colour (by its move) | [Jump chains](#jumping-and-custody) | 63 | — / — |
 | King (Draughts) | Any distance diagonally; takes only by jumping, [flying](#jumping-and-custody) | One colour (by its move) | [Jump chains](#jumping-and-custody) | 72 | — / — |
-| King (Turkish) | Any distance orthogonally; takes only by jumping, [flying](#jumping-and-custody) | — | [Jump chains](#jumping-and-custody) | 82 | — / — |
+| King (Turkish) | Any distance orthogonally; takes only by jumping, [flying](#jumping-and-custody) | — | [Jump chains](#jumping-and-custody) | 90 | — / — |
 | Evangelist | One square in any direction; never takes | — | [Conversion](#the-evangelist) | 70 | — / — |
 | Missionary | Any distance orthogonally; never takes | — | [Conversion](#the-evangelists-kin) | 76 | — / — |
 | Abbot | Any distance diagonally; never takes | One colour (by its move) | [Conversion](#the-evangelists-kin) | 74 | — / — |
@@ -237,7 +237,7 @@ The dice name a class, not a piece ([specification §6.1](specification.md#61-th
 | Pawn (Berolina) | One square diagonally forward; captures one square straight forward | Move: blocked diagonally ahead | → Queen, Rook, Bishop or Knight on the last rank | 5 | 2 / — |
 | Man (Checkers) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 4 | — / — |
 | Man (Draughts) | One square diagonally forward; captures by [jumping](#jumping-and-custody), diagonally forward or backward | One colour (by its move) | → King (Checkers) or King (Draughts) on the last rank | 5 | — / — |
-| Man (Turkish) | One square straight forward or sideways; captures by [jumping](#jumping-and-custody), straight forward or sideways, never back | — | → King (Turkish) on the last rank | 8 | — / — |
+| Man (Turkish) | One square straight forward or sideways; captures by [jumping](#jumping-and-custody), straight forward or sideways, never back | — | → King (Turkish) on the last rank | 9 | — / — |
 | Witness | One square in any direction; never takes | — | [Conversion, one piece each way](#the-witness) | 8 | — / — |
 
 Any Infantry piece that reaches the far edge may also be promoted into any captured piece, as in
@@ -480,10 +480,10 @@ Their values, by the sheet's columns:
 | King (Tafl) | 60 | 14 | 0 | +4 | −10 | 68 |
 | King (Checkers) | 60 | 4 | 0 | +5 | −6 | 63 |
 | King (Draughts) | 60 | 13 | 0 | +5 | −6 | 72 |
-| King (Turkish) | 60 | 14 | 0 | +13 | −5 | 82 |
+| King (Turkish) | 60 | 14 | 0 | +21 | −5 | 90 |
 | Man (Checkers) | 0 | 2 | 1 | +4 | −3 | 4 |
 | Man (Draughts) | 0 | 2 | 1 | +5 | −3 | 5 |
-| Man (Turkish) | 0 | 3 | 2 | +5 | −2 | 8 |
+| Man (Turkish) | 0 | 3 | 3 | +5 | −2 | 9 |
 | Swede | 0 | 14 | 0 | +4 | −11 | 7 |
 
 The limits are those [measured in play](#the-tafl-and-checkers-prices-measured) (2026-12-18); the reasoning below
@@ -504,19 +504,24 @@ should stay core. If draughts man is 5, it should be stong ... to keep pricing a
 
 The Turkish pieces (*Proposed*, 2026-12-23), by the same columns: neither keeps to one colour, so neither has that
 limit (−1). The King (Turkish) reaches as the Rook does, 14 cells. At first it was 74 and strong, two above the
-King (Draughts). Since 2026-12-23 it is 82 and rare, *Stated* (the user, 2026-12-23: "it certainly should be higher
-than King (Draughts) which can't get to half the board ... one of the most expensive leaders (probably rare)"). Its
-powers are +13, not +5:
+King (Draughts). It was 82 and rare from 2026-12-23, *Stated* (the user, 2026-12-23: "it certainly should be higher
+than King (Draughts) which can't get to half the board ... one of the most expensive leaders (probably rare)"), and
+is 90 since 2027-01-02 (the user, seeing one play: "terrifying how quickly it can move, how much it can take, how
+little can stop it"; 90 "sounds reasonable", though perhaps still not enough). Its powers are +21, not +5:
 
-- +5 for the jump chains;
+- +13 for the jump chains: not only several pieces in one move, but at any distance along its lines, turning
+  corners, and twice in a turn the dice give two moves; only a piece with no empty cell beyond it, against the edge
+  or backed on the line, is safe from it;
 - +8 for what d4 reach hides: a diagonal slider's 13 cells from d4 fall to about 9 near an edge and cover only one
   colour, while a Rook's 14 hold anywhere and cover both, so the King (Turkish) flies over every file and rank to any
   square.
 
-That puts it below the Prophet (89) and above every strong leader. The Man (Turkish) reaches three cells, not two,
-and jumps three ways: 6 before its premium. The premium follows the King it promotes into: 1 when that King was 74
-(7 on the board), 2 at 82 (8). That is dearer than the Man (Draughts), as the user expected (2026-12-23: "I expect Man
-(Turkish) will be stronger than Man (Draughts)"), and strong. Both prices, and so both tiers, are reasoned guesses
+That makes it the dearest leader, above the Prophet (89), and still a reasoned guess until measured in play.
+
+The Man (Turkish) reaches three cells, not two, and jumps three ways: 6 before its premium. The premium follows the
+King it promotes into: 1 when that King was 74 (7 on the board), 2 at 82 (8), 3 at 90 (9). That is dearer than the
+Man (Draughts), as the user expected (2026-12-23: "I expect Man (Turkish) will be stronger than Man (Draughts)"),
+and strong. Both prices, and so both tiers, are reasoned guesses
 until measured in play (backlog: Checkers: measure the Draughts and Turkish pieces).
 
 - Reach counts the cells a piece moves to or takes on. A jump takes on the cell next to the jumper, which its
