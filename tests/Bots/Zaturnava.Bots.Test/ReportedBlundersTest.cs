@@ -2509,6 +2509,27 @@ public sealed class ReportedBlundersTest
         );
     }
 
+    [Fact]
+    public async Task Metis_WhenYellowKeepsMostOfItsArmyAndItsHeavies_ProposesNoEnd()
+    {
+        // Arrange - the user's report 16a13066 of 2027-01-02 (game 3bd92976, Grand Legions large): Metis, Yellow,
+        // proposed ending the game after 59 actions, and everyone agreed ("Why did yellow give up so easily?"; "Yellow
+        // still has most of his army including a few heavies and red is also still pretty strong ... they should not
+        // be giving up just because they have no leaders")
+        SeatId yellow = new(1);
+        (IRulesApplying rules, GameState state) = Replayed(
+            "3bd92976.json",
+            (_, action) => action.Kind == "propose-end"
+        );
+        DecisionRequest request = new(rules, state, yellow, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new MetisBot(new Random(1)).Decide(request, this._cancellation);
+
+        // Assert - its Rook on 133 and Shogi Rook on 108, walled in by its own pieces, still give it hope
+        Assert.IsNotType<ProposeEndAction>(action);
+    }
+
     /// <summary>
     /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
     /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.
