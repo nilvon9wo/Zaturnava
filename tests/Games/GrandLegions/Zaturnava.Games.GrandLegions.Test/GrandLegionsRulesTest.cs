@@ -269,8 +269,9 @@ public sealed class GrandLegionsRulesTest
         // Act
         GameState state = rules.CreateInitialState();
 
-        // Assert
-        Assert.InRange(state.Position.Occupants.Count, 32, 4 * QuickGame.Medium.Cells);
+        // Assert - eight pieces an army, or seven for one dealt a leader so dear the rest cannot all be paid for (the
+        // King (Turkish), at 90 of the medium board's 125, 2027-01-02)
+        Assert.InRange(state.Position.Occupants.Count, 28, 4 * QuickGame.Medium.Cells);
         Assert.All(
             rules.Thrones,
             throne => Assert.True(

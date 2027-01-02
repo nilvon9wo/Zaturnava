@@ -123,8 +123,9 @@ public static class QuickArmy
 
     /// <summary>
     /// The dearest and most powerful of each class, dealt seldom (the user, 2026-12-20: the Prophet, the Amazon,
-    /// "Courier or Pawn (Western)"; "Knightrider should be rare"); and the Turkish King, at 82 (the user, 2026-12-23:
-    /// "I expect it should be one of the most expensive leaders (probably rare)").
+    /// "Courier or Pawn (Western)"; "Knightrider should be rare"); and the Turkish King, at 90 (the user, 2026-12-23:
+    /// "I expect it should be one of the most expensive leaders (probably rare)"; 2027-01-02: "terrifying how quickly
+    /// it can move, how much it can take, how little can stop it").
     /// </summary>
     public static readonly ImmutableHashSet<PieceKindId> Rare =
     [

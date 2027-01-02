@@ -156,7 +156,9 @@ public sealed class WeightedDealTest
                 (DealingTier.Strong, 0.19, 0.32),
                 (DealingTier.Cheap, 0.14, 0.27),
                 (DealingTier.Rare, 0.03, 0.09),
-                (DealingTier.Weak, 0.02, 0.09),
+                // up to a tenth: an army dealt the dearest leader, the King (Turkish) at 90, pays for it with cheaper
+                // pieces besides (2027-01-02, the large board's cavalry)
+                (DealingTier.Weak, 0.02, 0.10),
             ]
             // a tier the class may be dealt here (the Xiangqi Elephant, its cavalry's weak, only with rivers)
             where dealable.Any(piece => piece.Class == pieceClass && piece.Tier == tier.Tier)
@@ -661,7 +663,8 @@ public sealed class WeightedDealTest
         // (the custom board's purists, their aim's odd trio piece a heavy since #781, need less than before; a class
         // draws a little dearer on average since the Witness's kin, the purists' still Western's)
         // (the Herald, artillery at 16 since 2026-12-27, a class's average a point dearer on the medium and large)
-        Assert.Equal("102/129 117/137 176/211 144/171", budgets);
+        // (the King (Turkish) at 90, not 82, 2027-01-02: the custom board's leaders a point dearer on average)
+        Assert.Equal("102/129 117/137 176/211 145/171", budgets);
     }
 
     private static string Of(ImmutableDictionary<PieceClass, int> target) =>
