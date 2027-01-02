@@ -2533,9 +2533,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// Each piece, leaders too, in an enemy's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
     /// than it had been, if it is that seat's own, as only its own army's turns count; as long as it had been, if not;
     /// from nothing, if it had been in another's. A piece anywhere else is dropped, to start again from nothing; and so
-    /// is one that takes a piece (<see cref="Displaced"/>). While a leader stands on an enemy's throne, no piece of its
-    /// team counts at all, the leader itself included, each starting again from nothing once no leader of the team
-    /// does (the user, 2027-01-02). None, unless the rules let pieces defect
+    /// is one that takes a piece (<see cref="Displaced"/>). While a leader stands on an enemy's throne, the count of
+    /// every piece of its team, the leader itself included, is reset to 0 and paused, each starting again from 0 once
+    /// no leader of the team does (the user, 2027-01-02). None, unless the rules let pieces defect
     /// (<see cref="Chaturaji2027Variant.Defecting"/>).
     /// </summary>
     private ImmutableDictionary<PieceId, KingdomStay> EnemyKingdomStayAfterTurn(GameState state, SeatId ended)

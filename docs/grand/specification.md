@@ -415,8 +415,9 @@ on, with what follows in place of the Raja-and-dice parts.
   piece ending a turn elsewhere, or in another enemy's kingdom, starts again, and one that captures
   anything starts again from nothing. Leaders may defect as any piece may (*Stated* 2026-12-04).
   *Stated (2027-01-02):* except a leader on an enemy's throne; and while a leader stands on an
-  enemy's throne, no piece of its player's or its allies' counts, each count starting again from
-  nothing once the leader leaves the throne.
+  enemy's throne, the count of every piece of its player's or its allies' is reset to 0 and paused,
+  each starting again from 0 once the leader leaves the throne (a count at 6 must climb from 0 to
+  6 again before it reaches 7).
   The offer is made as its army's turn
   ends, the play waiting while the enemy answers; an enemy that does not answer in time turns it
   away, and one that no longer plays, has retired or has given up its turns is never asked. No
