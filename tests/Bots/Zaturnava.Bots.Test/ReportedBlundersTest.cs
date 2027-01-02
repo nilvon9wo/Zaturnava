@@ -1327,18 +1327,14 @@ public sealed class ReportedBlundersTest
     private static (IRulesApplying Rules, GameState State) EscapedBoat() =>
         Replayed("cc0c5f71.json", (_, action) => action.Kind == "escape" && action.Arguments["actor"] == "2");
 
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public void ValueOf_WhenGreenMayConvertRedsNightriderOrTakeIt_RanksConvertingFirstWithManpowerOrNot(
-        bool manpower,
-        bool isConvertingFirst
-    )
+    [Fact]
+    public void ValueOf_WhenGreenMayConvertRedsNightriderOrTakeIt_RanksConvertingFirst()
     {
         // Arrange - the user's report 13a07656 of 2026-12-11 (game 31b0e042, Grand Legions large): Oberon took Red's
         // Nightrider on k11 with its Courtier from l10, when its Courtier i10 to j11 would have converted it ("a
         // relatively powerful piece which would have been more useful as part of our army then sitting in prison");
-        // ranked first only with Manpower until a conversion scored half the points of the capture (2026-12-26)
+        // ranked first since a conversion scored half the points of the capture (2026-12-26). Manpower, a piece won
+        // over counting above its worth, once needed for it, changed no bot's move here, and was deleted (2027-01-02)
         SeatId green = new(2);
         GameAction taken = new MoveAction(green, new CellId(119), new CellId(130));
         GameAction converting = new MoveAction(green, new CellId(116), new CellId(129));
@@ -1349,17 +1345,13 @@ public sealed class ReportedBlundersTest
         );
         DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
         SageWeights learned = SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default);
-        SageWeights weights = learned with { Hunting = learned.Hunting with { Manpower = manpower } };
 
         // Act
-        double takes = Appraisal.ValueOf(request, rules.Apply(state, taken).State, weights);
-        double converts = Appraisal.ValueOf(request, rules.Apply(state, converting).State, weights);
+        double takes = Appraisal.ValueOf(request, rules.Apply(state, taken).State, learned);
+        double converts = Appraisal.ValueOf(request, rules.Apply(state, converting).State, learned);
 
         // Assert
-        Assert.Equal(
-            (true, isConvertingFirst),
-            (request.LegalActions.Contains(converting), converts > takes)
-        );
+        Assert.Equal((true, true), (request.LegalActions.Contains(converting), converts > takes));
     }
 
     [Theory]
@@ -1869,62 +1861,22 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
-    public void Exposure_WhenRedsKingTakesTheDragonHorseAndSavesSurely_CountsTheKingSavedFromBlacksDragonKing()
+    [Trait(Slow.Name, Slow.Value)]
+    public async Task Sage_WhenRedsKingCouldTakeTheDragonHorseBesideIt_TakesIt()
     {
-        // Arrange - report 8d8fc4f7, as above: Red's King takes Green's Dragon Horse on 47; Black's reply foreseen,
-        // its Dragon King to 7, puts the King in its line, but Red moves before Black and may always move the King, by
-        // a deliberate move (rules.md §4), where the dice let it a third of the time less (70, the King)
+        // Arrange - report 8d8fc4f7, as above: Naresuan, Red, fled with its King to 45 rather than take Green's Dragon
+        // Horse on 47. Sage, Metis and Tactician take it now as they play; counting the piece a seat moves first to
+        // save as saved for certain (SavesSurely), once meant for this, no longer changed the move, and was deleted
+        // (2027-01-02)
         SeatId red = new(3);
-        SeatId black = new(0);
         (IRulesApplying rules, GameState state) = Replayed("01083099.json", red, 46, 45);
         DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
-        GameState moved =
-            Settled(rules, rules.ApplyLegal(state, new MoveAction(red, new CellId(46), new CellId(47))).State);
-        GameState replied =
-            Settled(rules, rules.ApplyLegal(moved, new MoveAction(black, new CellId(4), new CellId(7))).State);
-        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, replied, isAllied: false);
-        ILookup<CellId, Attack> ours = Careful.AttacksBy(request, replied, isAllied: true);
 
         // Act
-        (int dice, int surely) = (
-            Careful.Exposure(request, replied, theirs, ours),
-            Careful.Exposure(request, replied, theirs, ours, savesSurely: true)
-        );
+        GameAction action = await new SageBot(new Random(1)).Decide(request, this._cancellation);
 
         // Assert
-        Assert.True(dice - surely >= 20, $"by the dice {dice}, surely {surely}");
-    }
-
-    [Fact]
-    public void Exposure_WhenAWitnessComesBesideTheChancellorAndSavesFromConversion_CountsItFledFromGreen()
-    {
-        // Arrange - the user's report aff40b96 of 2026-12-26 (game f6faa162, Grand Legions large): "Why did red mov its
-        // chancellor away from the green rook, rather than taking the green rook?" Red's Chancellor takes the Rook on
-        // 70; Black and Yellow pass; Green's Witness to 83 leaves its Pilgrim, 80 to 57, to convert the Chancellor
-        // between them, on Green's next turn: but Red moves before then, and may step aside, by a deliberate move
-        // (rules.md §4), where the dice would let the Chancellor move but rarely
-        SeatId red = new(3);
-        (IRulesApplying rules, GameState state) = Replayed("f6faa162.json", red, 58, 33);
-        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
-        GameState replied = new[] { new SeatId(0), new SeatId(1) }.Aggregate(
-            Settled(rules, rules.ApplyLegal(state, new MoveAction(red, new CellId(58), new CellId(70))).State),
-            (sofar, seat) => Settled(rules, rules.ApplyLegal(sofar, new PassAction(seat)).State)
-        );
-        // judged as Green's move leaves it, Green's turn spent, as a search judges it, Red next
-        replied = rules.ApplyLegal(replied, new MoveAction(Green, new CellId(94), new CellId(83))).State;
-        ILookup<CellId, Attack> theirs = Careful.AttacksBy(request, replied, isAllied: false);
-        ILookup<CellId, Attack> ours = Careful.AttacksBy(request, replied, isAllied: true);
-        int conversion = Careful.ConversionCost * rules.KeepingWorthOf(replied.Position.PieceAt(new CellId(70))!.Kind);
-
-        // Act
-        (int feared, int fled) = (
-            Careful.Exposure(request, replied, theirs, ours),
-            Careful.Exposure(request, replied, theirs, ours, savesSurely: true, savesFromConversion: true)
-        );
-
-        // Assert
-        Assert.Equal(Green, replied.DecidingSeat);
-        Assert.True(feared - fled >= conversion / 2, $"feared {feared}, fled {fled}, the conversion {conversion}");
+        Assert.Equal(new MoveAction(red, new CellId(46), new CellId(47)), action);
     }
 
     [Theory]
@@ -1998,30 +1950,23 @@ public sealed class ReportedBlundersTest
         Assert.True(own > horse, $"Expected: own {own} above Dragon Horse {horse}");
     }
 
-    [Theory]
-    [InlineData(false, 70)]
-    [InlineData(true, 70)]
+    [Fact]
     [Trait(Slow.Name, Slow.Value)]
-    public async Task Decide_WhenTacticiansChancellorCouldTakeGreensRook_TakesIt(bool saves, int expected)
+    public async Task Decide_WhenTacticiansChancellorCouldTakeGreensRook_TakesIt()
     {
         // Arrange - report aff40b96, as above: Tactician, Red, moved its Chancellor 58 to 33 rather than take the Rook.
-        // It takes it now with or without saving from conversion: its taking was dropped as trading down, though the
-        // Chancellor could move on in the same turn (report 062a2612, `Playable.MovesOnInTurn`)
+        // It takes it now: its taking was dropped as trading down, though the Chancellor could move on in the same
+        // turn (report 062a2612, `Playable.MovesOnInTurn`). Fleeing conversions in turn (SavesFromConversion), once
+        // meant for this, no longer changed the move, and was deleted (2027-01-02)
         SeatId red = new(3);
         (IRulesApplying rules, GameState state) = Replayed("f6faa162.json", red, 58, 33);
         DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
-        SageWeights learned = SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default);
-        SageWeights weights = learned with
-        {
-            Hunting = learned.Hunting with { SavesFromConversion = saves, SavesSurely = saves },
-        };
 
         // Act
-        GameAction action = await new TacticianBot(new Random(1), TacticianBot.Budget, TacticianBot.Width, weights)
-            .Decide(request, this._cancellation);
+        GameAction action = await new TacticianBot(new Random(1)).Decide(request, this._cancellation);
 
         // Assert
-        Assert.Equal(new MoveAction(red, new CellId(58), new CellId(expected)), action);
+        Assert.Equal(new MoveAction(red, new CellId(58), new CellId(70)), action);
     }
 
     [Fact]

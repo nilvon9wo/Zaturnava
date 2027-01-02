@@ -49,16 +49,6 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool Regents { get; init; }
 
     /// <summary>
-    /// Whether each piece of the team that started in an enemy army, won over (converted, or hired), counts for more
-    /// than its worth, by <see cref="Appraisal"/>'s share: a piece that fights for the team and cannot escape, where a
-    /// prisoner only waits (report 13a07656, 2026-12-11: Oberon took Red's Nightrider rather than convert it; the user,
-    /// 2026-12-12: "a relatively powerful piece which would have been more useful as part of our army then sitting in
-    /// prison"). Unset, a piece counts its worth whoever it started with. Only in a game dealt its armies, whose
-    /// starting position is kept (<see cref="Engine.Rules.GameState.Start"/>).
-    /// </summary>
-    public bool Manpower { get; init; }
-
-    /// <summary>
     /// Whether mercenaries count for what a hire would gain (<see cref="Turncoats"/>): the team's own, taken, as lost
     /// beyond their worth by what hiring them would gain an enemy who could afford it; and an enemy's, held prisoner,
     /// as worth hiring whenever the hire gains and the team stays within a clear lead of its enemies, not only clearly
@@ -148,26 +138,6 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// bate so that they can use other pieces to perform the conversions"). Unset, only taking back guards.
     /// </summary>
     public bool Lures { get; init; }
-
-    /// <summary>
-    /// Whether the one piece a seat moves first to save counts as saved for certain, as a deliberate move, open at
-    /// every turn (rules.md §4), always may move it, not only as likely as the dice let it
-    /// (<see cref="Careful.Exposure(Engine.Decisions.DecisionRequest, Engine.Rules.GameState)"/>; the user's report
-    /// 8d8fc4f7, 2026-12-05: Naresuan, Red, fled with its King rather than take Green's Dragon Horse beside it, the
-    /// King left on the Horse's cell counted lost a third of the time to Black's Dragon King, though Red moved
-    /// first). Unset, as likely as the dice.
-    /// </summary>
-    public bool SavesSurely { get; init; }
-
-    /// <summary>
-    /// Whether a piece of the team an enemy could convert counts among what the team may lose as one it may take,
-    /// in turn (<see cref="Careful.Exposure(Engine.Decisions.DecisionRequest, Engine.Rules.GameState)"/>): a converter
-    /// whose army moves after the piece's, the seat moving it first may save it from, as from a capture (the user's
-    /// report aff40b96, 2026-12-26, game f6faa162: Tactician, Red, moved its Chancellor away from Green's Rook rather
-    /// than take it, as a Witness could then come beside it and the Pilgrim after it, though Red moved before Green
-    /// and could step aside). Unset, the worst conversion an enemy could make counts in full, whoever moves first.
-    /// </summary>
-    public bool SavesFromConversion { get; init; }
 
     /// <summary>
     /// How much each of the bot's own pieces counts that is developed (<see cref="Appraisal.Developed"/>): out of its

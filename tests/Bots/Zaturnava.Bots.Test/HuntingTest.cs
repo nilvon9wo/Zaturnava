@@ -186,38 +186,6 @@ public sealed class HuntingTest
         Assert.True(foreseen < unseen, $"{foreseen} should be below {unseen}");
     }
 
-    [Theory]
-    [InlineData(true, 0.75)]
-    [InlineData(false, 0)]
-    public void ValueOf_WhenManpowerCounts_CountsAPieceWonOverFromAnEnemyAboveItsWorth(bool isStartKept, double share)
-    {
-        // Arrange - our Elephant on 1, which started as the enemy's (report 13a07656: "more useful as part of our army
-        // then sitting in prison"); our Horse on 3, ours from the start; the enemy's Raja on 6
-        DecisionRequest request = LineRules.Request(
-            [new PassAction(LineRules.Seat)],
-            (1, LineRules.Elephant, LineRules.Seat),
-            (3, LineRules.Horse, LineRules.Seat),
-            (6, LineRules.Raja, LineRules.Enemy)
-        );
-        Position start = Position.Empty
-            .Place(new CellId(1), new Piece(new PieceId(0), LineRules.Elephant, LineRules.Enemy))
-            .Place(new CellId(3), new Piece(new PieceId(1), LineRules.Horse, LineRules.Seat))
-            .Place(new CellId(6), new Piece(new PieceId(2), LineRules.Raja, LineRules.Enemy));
-        GameState state = request.State with { Start = isStartKept ? start : null };
-        SageWeights plain = SageWeights.Default;
-        SageWeights manned = SageWeights.Default with
-        {
-            Hunting = SageWeights.Default.Hunting with { Manpower = true },
-        };
-
-        // Act
-        double counted = Appraisal.ValueOf(request, state, plain);
-        double manpower = Appraisal.ValueOf(request, state, manned);
-
-        // Assert
-        Assert.Equal(share * request.Rules.WorthOf(LineRules.Elephant), manpower - counted, 6);
-    }
-
     [Fact]
     public void ValueOf_WhenTrapsAreForeseen_JudgesAPositionWhereAnEnemyCouldTrapAHeavyWorse()
     {
