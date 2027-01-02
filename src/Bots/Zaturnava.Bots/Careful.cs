@@ -1108,10 +1108,8 @@ internal static class Careful
             .Max();
 
     /// <summary>
-    /// How many rounds <see cref="EscapeThreat"/> counts the chance of an escape onto a held throne over: as long as
-    /// a throne is held, often most of a game. Twelve, at a Raja's one in eighteen, is the half chance six were at the
-    /// one in nine counted before 2026-12-19, which kept an ally from taking the throne's owner's Raja (the user's game
-    /// 078a448e, <c>StrategicPositionsTest</c>, played with dice).
+    /// How many rounds a prisoner is commonly held, over which its chance of escape counts when it is hired
+    /// (<see cref="Turncoats.GainOf"/>): often most of a game.
     /// </summary>
     internal const int EscapeRounds = 12;
 
@@ -1119,11 +1117,21 @@ internal static class Careful
     /// What the team's leaders on enemy thrones stand to lose to an escape. A piece on the board never escapes; but
     /// where the throne's owner's own leader is a prisoner, its starting square being its throne (rules.md §7), it may
     /// escape onto the throne, taking the team's leader there: lost then are that leader, the prisoner, back on the
-    /// board, and the throne, with command of its owner's pieces. Each as likely as such doubles
-    /// (<see cref="IRulesApplying.DoublesChance"/>: both dice one value, a Raja's 5-5 or 6-6, not 5-6) over
-    /// <see cref="EscapeRounds"/> rounds, as the danger comes back every round the throne is held (the user,
-    /// 2026-12-19: "if the corresponding Raja is captured, there is a ... chance ... the raja will escape resulting in
-    /// the sitting raja being lost"); none in a game without dice. So an ally of the team does not take that enemy
+    /// board (the user, 2026-12-19: "if the corresponding Raja is captured, there is a ... chance ... the raja will
+    /// escape resulting in the sitting raja being lost"). As likely as such doubles
+    /// (<see cref="IRulesApplying.DoublesChance"/>: both dice one value, a Raja's 5-5 or 6-6, not 5-6) in one round.
+    /// If the team takes that leader now, its leader on the throne must then either abdicate, losing command of the
+    /// owner's pieces, or stay on, risking the escape every round it commands them (<see cref="EscapeRounds"/>),
+    /// whichever costs less ("the command is not lost for certain, but the risk might not be bearable, depending upon
+    /// particulars"); a cost of taking the leader, not of stepping onto a throne whose leader is a
+    /// prisoner already (the user, 2027-01-02: "that's about whether to capture the leader, not about whether to move
+    /// onto the throne"; and of game 078a448e: green taking the Yellow leader "created the risk yellow would escape to
+    /// the yellow throne. As such, black had to abdicate the yellow throne losing control of the yellow pieces"). Over
+    /// one round, as the leader may step off on its next turn: "nothing compels a leader to sit on a throne after it
+    /// moves onto it", and "measuring whether to move somewhere by what might happen if a piece does not move again in
+    /// 12 rounds sounds inherently defective" (the user, 2027-01-02, report c4a27ee5: counted over twelve rounds, Red's
+    /// Gold General would not take Black's hired Pawn on Black's throne, the Pawn attacking it, but walked away);
+    /// none in a game without dice. So an ally of the team does not take that enemy
     /// leader, either: it is better kept on the board, where it is no danger and the throne's holder commands it (the
     /// user, 2026-11-28, of game 078a448e: "I didn't want green to capture the yellow raja because I didn't want the
     /// yellow raja to potentially escape back to the throne", taking the user's Raja there; "It was much better to keep
@@ -1147,13 +1155,27 @@ internal static class Careful
             .SelectMany(held => after.Prisoners
                 .Where(prisoner => prisoner.Piece.Owner == held.Owner && request.Rules.IsLeader(prisoner.Piece.Kind))
                 .Take(1)
-                .Select(prisoner => (
-                    Lost: request.Rules.WorthOf(held.Held!.Kind)
-                        + request.Rules.WorthOf(prisoner.Piece.Kind)
-                        + StakeOf(request.Rules, after, held.Owner),
-                    Doubles: request.Rules.DoublesChance(prisoner.Piece.Kind),
-                    Rounds: EscapeRounds
-                ))
+                .SelectMany(prisoner => new[]
+                {
+                    (
+                        Lost: (double)request.Rules.WorthOf(held.Held!.Kind)
+                            + request.Rules.WorthOf(prisoner.Piece.Kind),
+                        Doubles: request.Rules.DoublesChance(prisoner.Piece.Kind),
+                        Rounds: 1
+                    ),
+                    (
+                        Lost: request.State.Prisoners.Any(before => before.Piece.Id == prisoner.Piece.Id)
+                            ? 0
+                            : Math.Min(
+                                StakeOf(request.Rules, after, held.Owner),
+                                (request.Rules.WorthOf(held.Held!.Kind) + request.Rules.WorthOf(prisoner.Piece.Kind)
+                                    + StakeOf(request.Rules, after, held.Owner))
+                                * (1 - Math.Pow(1 - request.Rules.DoublesChance(prisoner.Piece.Kind), EscapeRounds))
+                            ),
+                        Doubles: 1d,
+                        Rounds: 1
+                    ),
+                })
             )
             .Concat(after.Prisoners
                 .Where(_ => !after.AreDiceOff)
@@ -1169,7 +1191,7 @@ internal static class Careful
                     && !(request.Rules.IsLeader(there.Kind) && request.Rules.IsLeader(each.Prisoner.Kind))
                 )
                 .Select(each => (
-                    Lost: request.Rules.WorthOf(each.There!.Kind),
+                    Lost: (double)request.Rules.WorthOf(each.There!.Kind),
                     Doubles: request.Rules.DoublesChance(each.Prisoner.Kind),
                     Rounds: 1
                 ))

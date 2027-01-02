@@ -970,8 +970,7 @@ public sealed class StrategicPositionsTest
 
     [Theory]
     [InlineData(SageBot.BotId)]
-    [InlineData(TacticianBot.BotId)]
-    [InlineData(AthenaBot.BotId)] // Pythia not yet: docs/backlog.md, "Seated Rajas"
+    [InlineData(AthenaBot.BotId)] // Pythia not yet: docs/backlog.md, "Seated Rajas"; nor Tactician: "Small risks"
     [InlineData(EscapeWaryPythiaId)]
     public async Task Strong_WhenItsRajaHoldsAThroneOfNothingWhoseRajaMayEscape_DoesNotStayOnIt(string bot)
     {
@@ -1033,11 +1032,11 @@ public sealed class StrategicPositionsTest
     [InlineData(false)]
     public async Task Sage_WhenAnAllyHoldsTheThroneAnEnemyLeaderWouldEscapeTo_LeavesThatLeaderOnTheBoard(bool isHeld)
     {
-        // Arrange - the user's game 078a448e (2026-11-28): Black's Raja on Yellow's throne, a5, Yellow's Raja on the
-        // board; "If it was captured and then escaped, it would escape to the throne, capturing my raja". Green's
-        // Elephant on b5 may take Yellow's Raja on f5: it leaves it, with Black on the throne; with Black's Raja at
-        // home, nothing is at risk, and it takes it. Yellow's Pawns, far off, keep it from being an endgame. Played
-        // with dice, Green yet to roll or move: without them no prisoner escapes, and taking it costs nothing
+        // Arrange - the user's game 078a448e (2026-11-28): Black's Raja on Yellow's throne, a5, commanding Yellow's
+        // Pawns, Yellow's Raja on the board. Green's Elephant on b5 may take Yellow's Raja on f5: it leaves it, with
+        // Black on the throne, as taking it "created the risk yellow would escape to the yellow throne. As such, black
+        // had to abdicate the yellow throne losing control of the yellow pieces" (the user, 2027-01-02); with Black's
+        // Raja at home, nothing is at risk, and it takes it. Played with dice, Green yet to roll or move
         bool takes = !isHeld;
         CellId elephant = CellAt(1, 4);
         CellId raja = CellAt(5, 4);
