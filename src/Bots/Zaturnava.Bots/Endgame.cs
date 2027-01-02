@@ -160,9 +160,7 @@ internal static class Endgame
                 );
         double approach = isFinishing ? Math.Max(hunting.Approach, FinishApproach) : hunting.Approach;
         double distance = approach > 0
-            ? approach * pressed.Sum(piece => piece.Share
-                * (hunting.ByMoves ? MovesTo(request, state, piece.Cell) : StepsTo(request, state, piece.Cell))
-            )
+            ? approach * pressed.Sum(piece => piece.Share * StepsTo(request, state, piece.Cell))
             : 0;
         double room = hunting.Confines <= 0 ? 0 : hunting.Confines * pressed
             .Where(piece => request.Rules.IsLeader(state.Position.PieceAt(piece.Cell)!.Kind))
@@ -268,58 +266,6 @@ internal static class Endgame
             .DefaultIfEmpty(0)
             .Min();
     }
-
-    /// <summary>
-    /// The most moves <see cref="MovesTo"/> looks ahead for a piece: one more counts for any piece that needs more, or
-    /// cannot get there at all.
-    /// </summary>
-    public const int MostMoves = 3;
-
-    /// <summary>
-    /// How many of its own moves the team's nearest piece needs, over empty cells and around what stands in its way on
-    /// the board as it is, before it attacks <paramref name="cell"/>: none, for one attacking it already; one more than
-    /// <see cref="MostMoves"/>, for every piece needing more, or if the team has none on the board (Proposed).
-    /// </summary>
-    internal static int MovesTo(DecisionRequest request, GameState state, CellId cell) =>
-        state.Position.Occupants
-            .Where(occupant => state.Teams.AreAllied(occupant.Value.Owner, request.Seat)
-                && IsPlaying(state, occupant.Value)
-            )
-            .Select(occupant => MovesOf(request, state, occupant.Value.Owner, occupant.Key, cell))
-            .DefaultIfEmpty(MostMoves + 1)
-            .Min();
-
-    /// <summary>
-    /// How many moves the piece of <paramref name="seat"/> on <paramref name="from"/> needs to attack
-    /// <paramref name="target"/>, the rest of the board left as it is (<see cref="MovesTo"/>).
-    /// </summary>
-    private static int MovesOf(DecisionRequest request, GameState state, SeatId seat, CellId from, CellId target)
-    {
-        HashSet<CellId> seen = [from];
-        ImmutableList<CellId> frontier = [from];
-        for (int moves = 0; moves <= MostMoves && frontier.Count > 0; moves++)
-        {
-            if (frontier.Any(at => request.Rules.AttacksFrom(Placed(state, from, at), seat, at)
-                    .Any(attack => attack.Target == target)
-                ))
-            {
-                return moves;
-            }
-
-            frontier =
-            [
-                .. frontier.SelectMany(at => request.Rules.MovesAt(Placed(state, from, at), seat, at))
-                    .Select(move => move.Target)
-                    .Where(to => state.Position.PieceAt(to) is null && seen.Add(to)),
-            ];
-        }
-
-        return MostMoves + 1;
-    }
-
-    /// <summary>The position with the piece on <paramref name="from"/> on <paramref name="at"/> instead.</summary>
-    private static GameState Placed(GameState state, CellId from, CellId at) =>
-        from == at ? state : state with { Position = state.Position.Relocate(from, at) };
 
     /// <summary>
     /// How cornered one enemy piece is (the user, 2026-11-27: "it only just needs one unguarded square ... or whether

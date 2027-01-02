@@ -407,51 +407,6 @@ public sealed class EndgameTest
     }
 
     [Theory]
-    [InlineData(7, 0)]
-    [InlineData(9, 1)]
-    [InlineData(-1, Endgame.MostMoves + 1)]
-    public void MovesTo_ALoneKingInACorner_CountsTheMovesTheNearestPieceNeedsAsItMovesNotAKingsSteps(
-        int rook,
-        int expected
-    )
-    {
-        // Arrange - Grand Legions' medium board, Yellow retired: Red's Western King alone on h8; Black's Shogi King on
-        // a1, seven King's steps off, and perhaps its Rook: on h1, on the King's file, attacking it already; or on b2,
-        // six King's steps off, yet a move from attacking it (to b8 or h2). With no Rook, neither Black's King, six
-        // moves off, nor Green's Draughts King on c5, which can never jump a piece in the corner, gets there in three
-        // (the user, 2027-01-02: bots "always decide to go nowhere rather than make a detour or open a path")
-        Chaturaji2027Rules rules = Games.GrandLegions.GrandLegionsRules.RulesOf(Games.GrandLegions.QuickGame.Medium);
-        GameState start = rules.CreateInitialState();
-        Dictionary<int, Piece> leader = start.Position.Occupants
-            .Where(occupant => rules.IsLeader(occupant.Value.Kind))
-            .ToDictionary(occupant => occupant.Value.Owner.Value, occupant => occupant.Value);
-        Position position = Position.Empty
-            .Place(new CellId(0), leader[0])
-            .Place(new CellId(34), leader[2])
-            .Place(new CellId(63), leader[3]);
-        GameState state = start with
-        {
-            RollOff = [],
-            AwaitedDice = null,
-            DecidingSeat = new SeatId(0),
-            Retired = start.Retired.Add(new SeatId(1)),
-            Position = rook < 0
-                ? position
-                : position.Place(
-                    new CellId(rook),
-                    new Piece(new PieceId(999), Games.GrandLegions.GrandLegionsPieces.Rook, new SeatId(0))
-                ),
-        };
-        DecisionRequest request = new(rules, state, new SeatId(0), rules.LegalActions(state));
-
-        // Act
-        int moves = Endgame.MovesTo(request, state, new CellId(63));
-
-        // Assert
-        Assert.Equal(expected, moves);
-    }
-
-    [Theory]
     [InlineData(false, 4, false)]
     [InlineData(true, 4, true)]
     [InlineData(true, 2, false)]
