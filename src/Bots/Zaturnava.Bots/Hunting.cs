@@ -115,14 +115,6 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public double Approach { get; init; }
 
     /// <summary>
-    /// Whether <see cref="Approach"/> counts the moves the team's nearest piece needs, as it moves, around what stands
-    /// in its way, to attack a hunted piece (<see cref="Endgame.MovesTo"/>), rather than a King's steps to stand beside
-    /// it (the user, 2027-01-02: "if there is no direct path to anywhere desireable, they always decide to go nowhere
-    /// rather than make a detour or open a path"). Unset, a King's steps.
-    /// </summary>
-    public bool ByMoves { get; init; }
-
-    /// <summary>
     /// What each cell counts against the team, by a hunted leader's share, in an endgame, that the leader could walk to
     /// over empty cells the team does not attack (<see cref="Endgame.Pressure"/>): the box it is shut in, so that
     /// shrinking it is progress. <see cref="Endgame.PerRoom"/>, unless set.
