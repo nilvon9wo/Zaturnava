@@ -170,7 +170,10 @@ public sealed class HuntingTest
             .Place(new CellId(6), new Piece(new PieceId(2), LineRules.Raja, LineRules.Enemy));
         GameState state = request.State with { Start = isStartKept ? start : null };
         SageWeights plain = SageWeights.Default;
-        SageWeights manned = SageWeights.Default with { Hunting = Hunting.OfLeaders with { Manpower = true } };
+        SageWeights manned = SageWeights.Default with
+        {
+            Hunting = SageWeights.Default.Hunting with { Manpower = true },
+        };
 
         // Act
         double counted = Appraisal.ValueOf(request, state, plain);
