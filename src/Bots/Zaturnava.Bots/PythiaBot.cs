@@ -55,9 +55,11 @@ public sealed class PythiaBot(
 
     /// <summary>
     /// Whether it counts an enemy leader in reach of its throne against itself
-    /// (<see cref="NetworkValuing.GuardsThrone"/>): not, unless set, as a challenger may.
+    /// (<see cref="NetworkValuing.GuardsThrone"/>): so it does, unless unset, as a challenger may. Without it, with an
+    /// enemy Raja two steps from its empty throne, it took a loose Pawn with its Horse and left the throne, and the
+    /// army, to the Raja; with it, the Horse came back to guard (2027-01-02).
     /// </summary>
-    public bool GuardsThrone { get; init; }
+    public bool GuardsThrone { get; init; } = true;
 
     /// <summary>
     /// Whether it counts a piece of the team as lost to an enemy though the team moves first and could take the
