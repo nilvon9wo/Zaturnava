@@ -106,12 +106,11 @@ internal static class Careful
 
     /// <summary>
     /// The worst an enemy could do to the bot's team in reply, the enemies' attacks (<paramref name="threats"/>) and
-    /// the team's (<paramref name="guards"/>) counted already; a piece the team may strike first for, as likely as
-    /// the strike is to fail, if <paramref name="forestalls"/> (<see cref="Hunting.Forestalls"/>); a mercenary of the
-    /// team as lost beyond its worth by what hiring it would gain its taker, if <paramref name="turncoats"/>
-    /// (<see cref="Hunting.Mercenaries"/>); and a piece a converter of the team could win back by converting its
-    /// taker as guarded by that converter too, if <paramref name="lures"/> (<see cref="Hunting.Lures"/>); and the piece
-    /// a seat moves first to save as saved for certain, if <paramref name="savesSurely"/>
+    /// the team's (<paramref name="guards"/>) counted already; a mercenary of the team as lost beyond its worth by
+    /// what hiring it would gain its taker, if <paramref name="turncoats"/> (<see cref="Hunting.Mercenaries"/>); and
+    /// a piece a converter of the team could win back by converting its taker as guarded by that converter too, if
+    /// <paramref name="lures"/> (<see cref="Hunting.Lures"/>); and the piece a seat moves first to save as saved for
+    /// certain, if <paramref name="savesSurely"/>
     /// (<see cref="Hunting.SavesSurely"/>); and a piece an enemy could convert as lost in turn, as to a capture, if
     /// <paramref name="savesFromConversion"/> (<see cref="Hunting.SavesFromConversion"/>), else at the worst.
     /// </summary>
@@ -120,7 +119,6 @@ internal static class Careful
         GameState after,
         ILookup<CellId, Attack> threats,
         ILookup<CellId, Attack> guards,
-        bool forestalls = false,
         bool turncoats = false,
         bool lures = false,
         bool savesSurely = false,
@@ -145,7 +143,7 @@ internal static class Careful
                             turns,
                             pieces,
                             (threats, guards),
-                            new LossWays(forestalls, turncoats, baits, savesSurely, converters)
+                            new LossWays(turncoats, baits, savesSurely, converters)
                         )
                         .Select(loss => (Saver: SaverOf(request, after, pieces.Key, seatTurns), Loss: loss))
                 )
@@ -463,7 +461,7 @@ internal static class Careful
     )
     {
         (ILookup<CellId, Attack> threats, ILookup<CellId, Attack> guards) = attacks;
-        (bool forestalls, bool turncoats, bool baits, bool savesSurely, ILookup<CellId, SeatId>? converters) = ways;
+        (bool turncoats, bool baits, bool savesSurely, ILookup<CellId, SeatId>? converters) = ways;
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
         return pieces.Select(occupant =>
             {
@@ -474,14 +472,6 @@ internal static class Careful
                         .. baits && !seen.IsEmpty ? ConvertingRetakers(request, after, occupant.Key, seen) : [],
                         .. RetakersOf(request, guards[occupant.Key]),
                     ];
-                double unforestalled = forestalls
-                    ? 1 - ForestallingOf(
-                        seen,
-                        guards,
-                        turns,
-                        guard => guard.Attacker.Owner == pieces.Key ? 0 : ChanceOf(request, guard.Attacker.Kind)
-                    )
-                    : 1;
                 ImmutableList<Attack> all = seen.IsEmpty || retakers.IsEmpty
                     ? seen
                     : seen.AddRange(Revealed(request, after, occupant.Key, seen));
@@ -506,7 +496,7 @@ internal static class Careful
                 return new SavableLoss(
                     new Loss(
                         Math.Max(
-                            unforestalled * Math.Max(
+                            Math.Max(
                                 LossOf(request, worth, first, retakers, isOnThrone),
                                 worth * luckyFirst.Select(strike => strike.Chance).Append(0).Max()
                             ),
@@ -516,7 +506,7 @@ internal static class Careful
                     ),
                     new Loss(
                         Math.Max(
-                            unforestalled * Math.Max(
+                            Math.Max(
                                 LossOf(request, worth, all, retakers, isOnThrone),
                                 worth * lucky.Select(strike => strike.Chance).Append(0).Max()
                             ),
@@ -530,20 +520,16 @@ internal static class Careful
     }
 
     /// <summary>
-    /// How <see cref="LossesOfSeat"/> counts what a seat's pieces may lose. If <see cref="Forestalls"/>, a piece
-    /// another army of the team may strike first for counts only as likely as the strike is to fail, its dice not
-    /// letting it (<see cref="ForestallingOf"/>; the user's report b253f67c, 2026-12-13, #674: Yellow's Cannon, moved
-    /// on Red's turn to attack Green's King, the user, moving before Yellow, able to take it). If
-    /// <see cref="Turncoats"/>, a mercenary counts its worth and what hiring it would gain an enemy that took it
-    /// (<see cref="Bots.Turncoats.RiskOf"/>). If <see cref="Baits"/>, a converter of the team that could convert the
-    /// taker where it lands takes back first, for nothing (<see cref="ConvertingRetakers"/>). If
-    /// <see cref="SavesSurely"/>, the piece the seat saves is saved for certain (<see cref="Hunting.SavesSurely"/>).
-    /// If <see cref="Converters"/> are given, a piece an enemy army could convert may be lost to it, at
-    /// <see cref="ConversionCost"/> times its worth, as to a capture: in turn, so that its seat may save it from an
-    /// army moving later (<see cref="Hunting.SavesFromConversion"/>). A conversion is never taken back.
+    /// How <see cref="LossesOfSeat"/> counts what a seat's pieces may lose. If <see cref="Turncoats"/>, a mercenary
+    /// counts its worth and what hiring it would gain an enemy that took it (<see cref="Bots.Turncoats.RiskOf"/>). If
+    /// <see cref="Baits"/>, a converter of the team that could convert the taker where it lands takes back first, for
+    /// nothing (<see cref="ConvertingRetakers"/>). If <see cref="SavesSurely"/>, the piece the seat saves is saved for
+    /// certain (<see cref="Hunting.SavesSurely"/>). If <see cref="Converters"/> are given, a piece an enemy army could
+    /// convert may be lost to it, at <see cref="ConversionCost"/> times its worth, as to a capture: in turn, so that
+    /// its seat may save it from an army moving later (<see cref="Hunting.SavesFromConversion"/>). A conversion is
+    /// never taken back.
     /// </summary>
     private readonly record struct LossWays(
-        bool Forestalls,
         bool Turncoats,
         bool Baits,
         bool SavesSurely,

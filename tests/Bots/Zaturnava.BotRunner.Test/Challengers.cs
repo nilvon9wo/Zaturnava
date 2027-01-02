@@ -282,53 +282,6 @@ public sealed class ConversionSavingTactician(Random random) : Challenger(
 }
 
 /// <summary>
-/// Sage, counting each cell its team controls, net of its enemies', a cell a side attacks no dearer than the other
-/// (<see cref="Hunting.Controls"/>; the user, 2026-12-26: "prioritize developing moves and area control"; reports
-/// aff40b96 and c462e3ed).
-/// </summary>
-public sealed class ControllingSage(Random random) : Challenger(
-    new SageBot(random, Fallback(Controlling), Learned(Controlling)),
-    "sage-controlling",
-    "controlling the board"
-)
-{
-    /// <summary>
-    /// A cell controlled counts one (Proposed: on the two reports, half or more ranks tucking away last).
-    /// </summary>
-    internal static Hunting Controlling => Hunting.OfLeaders with { Controls = 1 };
-}
-
-/// <summary>Tactician, controlling the board as <see cref="ControllingSage"/> does.</summary>
-public sealed class ControllingTactician(Random random) : Challenger(
-    new TacticianBot(
-        random,
-        TacticianBot.Budget,
-        TacticianBot.Width,
-        Fallback(ControllingSage.Controlling),
-        Learned(ControllingSage.Controlling)
-    ),
-    "tactician-controlling",
-    "controlling the board"
-);
-
-/// <summary>
-/// Metis, controlling the board as <see cref="ControllingSage"/> does (report c462e3ed: Metis stays out).
-/// </summary>
-public sealed class ControllingMetis(Random random) : Challenger(
-    new SageBot(
-        random,
-        Controlling(SageWeights.Default),
-        SageWeights.Learned.ToImmutableDictionary(learned => learned.Key, learned => Controlling(learned.Value))
-    ),
-    "metis-controlling",
-    "controlling the board"
-)
-{
-    private static SageWeights Controlling(SageWeights weights) =>
-        MetisBot.Positional(weights) with { Hunting = ControllingSage.Controlling };
-}
-
-/// <summary>
 /// Sage, setting traps for enemy leaders and heavies (<see cref="Hunting.SetsTraps"/>; the user, 2026-12-03: "bots
 /// that deliberately set traps rather than just luck into them").
 /// </summary>
@@ -438,32 +391,6 @@ public sealed class ThroneGuardTactician(Random random) : Challenger(
     ),
     "tactician-throne-guard",
     "defending its throne"
-);
-
-/// <summary>
-/// Sage, counting a piece of the team an enemy piece alone attacks as lost only as likely as another army of the team,
-/// moving first, fails to take that enemy piece (<see cref="Hunting.Forestalls"/>; report b253f67c, #674).
-/// </summary>
-public sealed class ForestallingSage(Random random) : Challenger(
-    new SageBot(random, Fallback(Forestalling), Learned(Forestalling)),
-    "sage-forestalling",
-    "counting on allies to strike first"
-)
-{
-    internal static Hunting Forestalling => Hunting.OfLeaders with { Forestalls = true };
-}
-
-/// <summary>Tactician, counting on allies to strike first as <see cref="ForestallingSage"/> does.</summary>
-public sealed class ForestallingTactician(Random random) : Challenger(
-    new TacticianBot(
-        random,
-        TacticianBot.Budget,
-        TacticianBot.Width,
-        Fallback(ForestallingSage.Forestalling),
-        Learned(ForestallingSage.Forestalling)
-    ),
-    "tactician-forestalling",
-    "counting on allies to strike first"
 );
 
 /// <summary>Pythia, keeping her throne defended as <see cref="ThroneGuardSage"/> does, in her own judgement.</summary>
