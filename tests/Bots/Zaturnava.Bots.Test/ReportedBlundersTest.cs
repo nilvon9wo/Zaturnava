@@ -1056,6 +1056,37 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
+    public void EscapeThreat_WhenALeaderSitsOnAThroneOfNothingWhoseLeaderIsAPrisoner_CountsOneRoundOnly()
+    {
+        // Arrange - as above, Black's Raja on Yellow's throne, Yellow's Raja Black's prisoner, but Yellow's army gone,
+        // so the throne commands nothing; the user, 2027-01-02, report c4a27ee5: "nothing compels a leader to sit on a
+        // throne after it moves onto it", so with nothing to stay for the escape is as likely as one round's doubles,
+        // not twelve rounds'
+        Chaturaji2027Rules rules = new();
+        SeatId black = new(0);
+        SeatId yellow = new(1);
+        GameState start = rules.CreateInitialState();
+        Piece blacks = start.Position.PieceAt(rules.Thrones[black])!;
+        Piece yellows = start.Position.PieceAt(rules.Thrones[yellow])!;
+        ImmutableDictionary<CellId, Piece> rest = start.Position.Occupants
+            .Where(occupant => occupant.Value.Owner != yellow && occupant.Key != rules.Thrones[black])
+            .ToImmutableDictionary();
+        GameState state = start with
+        {
+            Position = new Position(rest).Place(rules.Thrones[yellow], blacks),
+            Prisoners = [new Prisoner(yellows, black)],
+        };
+        double lost = rules.WorthOf(blacks.Kind) + rules.WorthOf(yellows.Kind)
+            + Careful.StakeOf(rules, state, yellow);
+
+        // Act
+        double threat = Careful.EscapeThreat(new DecisionRequest(rules, state, black, []), state);
+
+        // Assert
+        Assert.Equal(lost * rules.DoublesChance(yellows.Kind), threat, 6);
+    }
+
+    [Fact]
     public void Of_WhenAnEscapedPieceWouldBeTakenAtOnce_DoesNotLetItEscape()
     {
         // Arrange - the user's Chaturaji game of 2026-12-04: the user's Boat let escape into the corner, a1, from the

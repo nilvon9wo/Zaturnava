@@ -117,8 +117,25 @@ internal static class Appraisal
                 )
                 .Select(held => (
                     held.Occupant!.Owner,
-                    byStake ? 1 + (Careful.StakeOf(request.Rules, state, held.Throne) / (double)Hunting.StakeUnit) : 1d
+                    IsIdle(request, state, held.Throne)
+                        ? 0d
+                        : byStake
+                            ? 1 + (Careful.StakeOf(request.Rules, state, held.Throne) / (double)Hunting.StakeUnit)
+                            : 1d
                 ))
+        );
+
+    /// <summary>
+    /// Whether sitting on <paramref name="owner"/>'s throne is of no use: it commands none of its pieces, and its
+    /// leader, a prisoner, may escape onto it (the user, 2027-01-02: "after exploiting any possible value from
+    /// controlled pieces (or there is no value because there are no controlled pieces), the leader should move off the
+    /// throne because there isn't any value in remaining there"). The bonus for moving onto it is in the score.
+    /// </summary>
+    private static bool IsIdle(DecisionRequest request, GameState state, SeatId owner) =>
+        !state.AreDiceOff
+        && Careful.StakeOf(request.Rules, state, owner) == 0
+        && state.Prisoners.Any(prisoner =>
+            prisoner.Piece.Owner == owner && request.Rules.IsLeader(prisoner.Piece.Kind)
         );
 
     /// <summary>
