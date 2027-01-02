@@ -56,7 +56,12 @@ public sealed record SageWeights(
     /// go nowhere rather than make a detour or open a path"); with it, it took the King in 24.
     /// </summary>
     [JsonIgnore]
-    public Hunting Hunting { get; init; } = Hunting.OfLeaders with { Finishes = true };
+    public Hunting Hunting { get; init; } = Hunting.OfLeaders with
+    {
+        Finishes = true,
+        ThronesByStake = true,
+        SeizesThrones = true,
+    };
 
     public ImmutableSortedDictionary<string, Sided> Measures { get; init; } =
         ImmutableSortedDictionary<string, Sided>.Empty.WithComparers(StringComparer.Ordinal);
