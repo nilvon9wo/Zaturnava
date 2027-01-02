@@ -117,7 +117,8 @@ internal static class Ending
         ));
         ImmutableHashSet<CellId> seen = [from];
         ImmutableList<CellId> frontier = [from];
-        for (int step = 0; step < Hope.Rounds && !frontier.IsEmpty; step++)
+        // a frontier emptied reaches nothing more
+        for (int step = 0; step < Hope.Rounds; step++)
         {
             if (frontier.Any(cell => Attacks(request, without, cell, piece))
                 || frontier.Any(cell => TakesBeyond(request, without, cell, piece)))
@@ -382,16 +383,10 @@ internal static class Ending
         // might provide hope"; game 3bd92976: Red's eleven Cannons, most free to take, counted for nothing)
         int enough = HeavyWorth(request);
         int worth = 0;
-        foreach (KeyValuePair<CellId, Piece> occupant in team.Where(occupant => !IsMain(occupant.Value)))
-        {
-            worth += MayTake(request, occupant.Key, occupant.Value) ? rules.WorthOf(occupant.Value.Kind) : 0;
-            if (worth >= enough)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        // counted only until enough, each piece's search the dearest part
+        return team
+            .Where(occupant => !IsMain(occupant.Value) && MayTake(request, occupant.Key, occupant.Value))
+            .Any(occupant => (worth += rules.WorthOf(occupant.Value.Kind)) >= enough);
     }
 
     /// <summary>

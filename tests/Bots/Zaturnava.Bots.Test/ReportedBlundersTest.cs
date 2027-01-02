@@ -2516,10 +2516,6 @@ public sealed class ReportedBlundersTest
         );
     }
 
-    /// <summary>
-    /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
-    /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.
-    /// </summary>
     [Fact]
     public async Task Metis_WhenYellowKeepsMostOfItsArmyAndItsHeavies_ProposesNoEnd()
     {
@@ -2541,6 +2537,10 @@ public sealed class ReportedBlundersTest
         Assert.IsNotType<ProposeEndAction>(action);
     }
 
+    /// <summary>
+    /// The rules of the game in <paramref name="file"/>, and its state just before <paramref name="seat"/> moved
+    /// from <paramref name="from"/> to <paramref name="to"/>, the last time it did.
+    /// </summary>
     private static (IRulesApplying Rules, GameState State) Replayed(string file, SeatId seat, int from, int to) =>
         Replayed(
             file,

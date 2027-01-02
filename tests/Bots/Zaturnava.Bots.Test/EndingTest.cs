@@ -348,8 +348,9 @@ public sealed class EndingTest
     [InlineData("raja", null, true, false)]
     [InlineData("elephant", null, true, false)]
     [InlineData("pawn", 2, true, true)]
-    [InlineData("pawn", 3, false, false)]
-    [InlineData("horse", null, false, false)]
+    [InlineData("pawn", 3, false, true)]
+    [InlineData("horse", null, false, true)]
+    [InlineData("pawn", 3, true, false)]
     public void AnswerTo_WhenClearlyAheadButTheEnemyStillHasHope_PlaysOnWithoutProposing(
         string kind,
         int? stepsToPromotion,
@@ -361,7 +362,9 @@ public sealed class EndingTest
         // a Pawn two or three steps from its promotion, or a Horse (the user's word of 2026-11-26); each able to take
         // Black's Elephant on 0, or shut in, as in a palace or behind a river, where only the Pawn's promotion is
         // still a hope (the user, 2026-11-28: "Pieces trapped in palaces or behind rivers aren't going to turn the
-        // game around"; the specification's F6)
+        // game around"; the specification's F6). The Pawn three steps off, or the Horse, free, with the Boat beside
+        // it, as much as Black's Elephant, the cheapest heavy, is worth, so hope too (the user, 2027-01-02: "other
+        // pieces if they are strong enough or numerous ... might provide hope")
         DecisionRequest request = Resting(people: [], ourPoints: 20);
         GameState state = request.State with { Resigned = [] };
         CellId cell = new(9);
