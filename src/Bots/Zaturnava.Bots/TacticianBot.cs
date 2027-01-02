@@ -50,9 +50,24 @@ public sealed class TacticianBot(
 
     /// <summary>Tactician weighing positions as Sage has learned to, as far as it looks by default.</summary>
     public TacticianBot(Random random)
-        : this(random, Budget, Width, SageWeights.Default, SageWeights.Learned)
+        : this(
+            random,
+            Budget,
+            Width,
+            Searched(SageWeights.Default),
+            SageWeights.Learned.ToImmutableDictionary(learned => learned.Key, learned => Searched(learned.Value))
+        )
     {
     }
+
+    /// <summary>
+    /// Sage's weights, without foreseeing a regent's second move (<see cref="Hunting.Regents"/>): Tactician's search
+    /// plays the regent's moves out itself, so counting them in its appraisal too counted them twice, and it stepped
+    /// its Raja to guard a Pawn rather than take an enemy Raja safely, the regency taking it would hand the Raja's ally
+    /// counted against it (2027-01-02).
+    /// </summary>
+    private static SageWeights Searched(SageWeights weights) =>
+        weights with { Hunting = weights.Hunting with { Regents = false } };
 
     /// <summary>Tactician weighing every ruleset as <paramref name="weights"/> says.</summary>
     public TacticianBot(Random random, int budget, int width, SageWeights weights)

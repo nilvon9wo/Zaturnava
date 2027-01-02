@@ -175,7 +175,7 @@ public sealed class HuntingTest
                     .Add(LineRules.Enemy, [LineRules.Enemy, new SeatId(3)]),
             },
         };
-        SageWeights blind = SageWeights.Default;
+        SageWeights blind = SageWeights.Default with { Hunting = Hunting.OfLeaders };
         SageWeights wary = SageWeights.Default with { Hunting = Hunting.OfLeaders with { Regents = true } };
 
         // Act

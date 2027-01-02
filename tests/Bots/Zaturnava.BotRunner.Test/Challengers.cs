@@ -161,20 +161,6 @@ public sealed class TrapWaryTactician(Random random) : Challenger(
 );
 
 /// <summary>
-/// Sage, foreseeing what a piece of an enemy army that two enemy seats move one after the other could step up and take
-/// before the team can answer (<see cref="Hunting.Regents"/>; the user's report e88fcaa5, 2026-12-11: Oberon left its
-/// Evangelist to Red's Bishop, which Red and Yellow, commanding Red's army, moved in turn).
-/// </summary>
-public sealed class RegentWarySage(Random random) : Challenger(
-    new SageBot(random, Fallback(Wary), Learned(Wary)),
-    "sage-regent-wary",
-    "foreseeing regents"
-)
-{
-    private static Hunting Wary => Hunting.OfLeaders with { Regents = true };
-}
-
-/// <summary>
 /// Sage, weighing mercenaries for what a hire gains (<see cref="Hunting.Mercenaries"/>; the user, 2026-12-25: take
 /// "extra care when using powerful mercenary pieces", which "if caught might be hired before they can escape", and
 /// "consider hiring the powerful mercenary pieces whenever possible").

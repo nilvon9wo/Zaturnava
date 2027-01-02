@@ -1246,6 +1246,29 @@ public sealed class ReportedBlundersTest
         );
     }
 
+    [Fact]
+    [Trait(Slow.Name, Slow.Value)]
+    public async Task Sage_WhenRedsArmyMovesOnYellowsTurnToo_DoesNotLeaveTheEvangelistToItsBishop()
+    {
+        // Arrange - report e88fcaa5, as above, Green's move before it: Oberon, playing as Sage, moved its Dragon Bishop
+        // 114 to 92, and Red's Bishop, moved by Red then Yellow, took the Evangelist on its throne. Sage, foreseeing a
+        // regent's second move (Hunting.Regents, on since 2027-01-02), brings its Amazon 140 to 118 instead, as
+        // Tactician does, the threat counted 15.6 to the Bishop move's 25.8
+        SeatId green = new(2);
+        MoveAction played = new(green, new CellId(114), new CellId(92));
+        (IRulesApplying rules, GameState state) = Replayed(
+            "31b0e042.json",
+            (rules, _, action) => action.Kind == "move" && rules.Parse(action) == played
+        );
+        DecisionRequest request = new(rules, state, green, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new SageBot(new Random(1)).Decide(request, this._cancellation);
+
+        // Assert
+        Assert.NotEqual(played, action);
+    }
+
     [Theory]
     [InlineData(61, 56, 1)]
     [InlineData(61, 56, 2)]

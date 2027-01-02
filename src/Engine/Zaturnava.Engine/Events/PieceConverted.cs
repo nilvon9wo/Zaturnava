@@ -11,7 +11,7 @@ namespace Net.NowhereAtAll.Zaturnava.Engine.Events;
 public sealed record PieceConverted(Piece Piece, SeatId ConvertedTo, CellId Cell) : GameEvent
 {
     /// <summary>
-    /// What converting it scored <see cref="ConvertedTo"/>: half what taking it would (the user, 2026-12-26), none for
+    /// What converting it scored <see cref="ConvertedTo"/>: twice what taking it would (the user, 2027-01-02), none for
     /// a piece of a seat retired.
     /// </summary>
     public int Points { get; init; }
