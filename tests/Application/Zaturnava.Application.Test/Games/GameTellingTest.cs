@@ -665,10 +665,10 @@ public sealed class GameTellingTest
 
     [Theory]
     [InlineData(0, "")]
-    [InlineData(1, " (+1)")]
+    [InlineData(6, " (+6)")]
     public void LatestOf_WhenAPieceIsConverted_TellsWhoseItWasAndWhoseItIsNowAndAnyPoints(int points, string scored)
     {
-        // Arrange - a conversion scores half what taking the piece would (the user, 2026-12-26), none for a retired
+        // Arrange - a conversion scores twice what taking the piece would (the user, 2027-01-02), none for a retired
         // seat's
         GameSnapshot snapshot = Snapshot(new PieceConverted(Horse, Red, Cell("h4")) { Points = points });
 

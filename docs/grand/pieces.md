@@ -655,10 +655,11 @@ stay where they stand (*Stated*: the sheet). A line converts only if:
   player's.
 - **Conversion before custody:** where a piece would be both converted and taken by custody (an Evangelist with a
   King Tafl or a Swede), it is converted.
-- **Half the points:** a converted piece is no prisoner. Converting an enemy's piece scores its new player half what
-  taking it would, rounded down (*Stated*, 2026-12-26: the piece itself is gained too, never to be ransomed back or
-  escape); a piece of a retired seat scores nothing, as taking it does. It keeps its kind and its promotions. It now
-  faces as its new army does: a converted Pawn moves towards its new player's far edge.
+- **The points:** a converted piece is no prisoner. Converting an enemy's piece scores its new player twice what
+  taking it would (*Stated*, 2027-01-02: for "the difficulty, investment, and material swing", two pieces aligned
+  that cannot capture alone, no ally's help, dear converters); a piece of a retired seat scores nothing, as taking
+  it does. It keeps its kind and its promotions. It now faces as its new army does: a converted Pawn moves towards
+  its new player's far edge.
 - **The quiet-game count:** a conversion resets the count of turns without a capture, as taking a piece does.
 
 Its symbol is a cross, its letters "Ev". It came on 2026-11-19.

@@ -27,7 +27,6 @@ public sealed class BotAssemblyTest
                 "sage-guarding",
                 "sage-half-points", "sage-hunting", "sage-mercenaries", "sage-promoting",
                 "sage-prudent",
-                "sage-regent-wary",
                 "sage-restless", "sage-seizing",
                 "sage-throne-guard",
                 "sage-trap-wary", "sage-trap-wise", "sage-trapping", "sage-usurping", "sage-wary",

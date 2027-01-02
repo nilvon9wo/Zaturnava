@@ -53,7 +53,10 @@ public sealed record SageWeights(
     /// Its leaders, and an enemy nearly gone finished off (<see cref="Hunting.Finishes"/>), unless set: without it, no
     /// step towards a lone enemy King counted, and on the large board Black's Rook trailed Red's lone King and Green's
     /// Tafl King up and down the board for eighty turns, never attacking (2027-01-02; the user: bots "always decide to
-    /// go nowhere rather than make a detour or open a path"); with it, it took the King in 24.
+    /// go nowhere rather than make a detour or open a path"); with it, it took the King in 24. A regent's second move
+    /// foreseen (<see cref="Hunting.Regents"/>): without it, in report e88fcaa5's game, Sage moved its Dragon Bishop as
+    /// Oberon had, leaving the Evangelist to Red's Bishop, moved by Red and Yellow in turn; with it, its Amazon steps
+    /// up, as Tactician's does (2027-01-02).
     /// </summary>
     [JsonIgnore]
     public Hunting Hunting { get; init; } = Hunting.OfLeaders with
@@ -61,6 +64,7 @@ public sealed record SageWeights(
         Finishes = true,
         ThronesByStake = true,
         SeizesThrones = true,
+        Regents = true,
     };
 
     public ImmutableSortedDictionary<string, Sided> Measures { get; init; } =

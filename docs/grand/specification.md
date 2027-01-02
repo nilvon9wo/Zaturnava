@@ -414,6 +414,10 @@ on, with what follows in place of the Raja-and-dice parts.
   stated perhaps too few). *(Proposed)* Counted as naturalization is, its army's turns that end in the same enemy's kingdom; a
   piece ending a turn elsewhere, or in another enemy's kingdom, starts again, and one that captures
   anything starts again from nothing. Leaders may defect as any piece may (*Stated* 2026-12-04).
+  *Stated (2027-01-02):* except a leader on an enemy's throne; and while a leader stands on an
+  enemy's throne, the count of every piece of its player's or its allies' is reset to 0 and paused,
+  each starting again from 0 once the leader leaves the throne (a count at 6 must climb from 0 to
+  6 again before it reaches 7).
   The offer is made as its army's turn
   ends, the play waiting while the enemy answers; an enemy that does not answer in time turns it
   away, and one that no longer plays, has retired or has given up its turns is never asked. No
@@ -433,8 +437,10 @@ commanding every piece, a ransom's point for each prisoner, 2 for a Raja) were r
 - **Stated (2026-12-24).** Taking a leader on any throne but its own scores 10, as entering an
   enemy throne does (1 in Chaturaji 2027); and converting a leader on a throne scores 20 on its
   own, 10 on another's ([Othello conversions](pieces.md#converting-by-the-edge-converting-leaders-and-converting-without-moving)).
-- **Stated (2026-12-26).** Converting an enemy's piece scores half what taking it would, rounded
-  down, in both games, besides any throne bonus; a piece of a retired seat scores nothing.
+- **Stated (2027-01-02).** Converting an enemy's piece scores twice what taking it would, in both
+  games, besides any throne bonus, "because of the difficulty, investment, and material swing" (2.5
+  tempting, but gaining the piece is already part of the reward); a piece of a retired seat scores
+  nothing. (Half, from 2026-12-26, was "likely a mistake".)
 - **Stated (2026-11-04).** No game's scoring should be written into its code: piece values and
   bonuses, Chaturaji 2027's and Grand Legions' alike, belong in tables that can be edited apart
   from the program.

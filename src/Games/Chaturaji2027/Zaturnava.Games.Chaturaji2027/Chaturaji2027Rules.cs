@@ -2533,29 +2533,46 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
     /// Each piece, leaders too, in an enemy's kingdom as <paramref name="ended"/>'s turn ends: one turn longer there
     /// than it had been, if it is that seat's own, as only its own army's turns count; as long as it had been, if not;
     /// from nothing, if it had been in another's. A piece anywhere else is dropped, to start again from nothing; and so
-    /// is one that takes a piece (<see cref="Displaced"/>). None, unless the rules let pieces defect
+    /// is one that takes a piece (<see cref="Displaced"/>). While a leader stands on an enemy's throne, the count of
+    /// every piece of its team, the leader itself included, is reset to 0 and paused, each starting again from 0 once
+    /// no leader of the team does (the user, 2027-01-02). None, unless the rules let pieces defect
     /// (<see cref="Chaturaji2027Variant.Defecting"/>).
     /// </summary>
-    private ImmutableDictionary<PieceId, KingdomStay> EnemyKingdomStayAfterTurn(GameState state, SeatId ended) =>
-        this._variant.Defecting is null
-            ? state.EnemyKingdomStay
-            :
-            [
-                .. state.Position.Occupants
-                    .Select(occupant => (occupant.Value, Host: this.EnemyHostOf(state, occupant.Key, occupant.Value)))
-                    .Where(stay => stay.Host is not null)
-                    .Select(stay => KeyValuePair.Create(
-                        stay.Value.Id,
-                        new KingdomStay(
-                            stay.Host!.Value,
-                            (state.EnemyKingdomStay.GetValueOrDefault(stay.Value.Id) is { } before
-                                && before.Host == stay.Host
-                                    ? before.Turns
-                                    : 0)
-                            + (stay.Value.Owner == ended ? 1 : 0)
-                        )
-                    )),
-            ];
+    private ImmutableDictionary<PieceId, KingdomStay> EnemyKingdomStayAfterTurn(GameState state, SeatId ended)
+    {
+        if (this._variant.Defecting is null)
+        {
+            return state.EnemyKingdomStay;
+        }
+
+        ImmutableList<SeatId> enthroned =
+        [
+            .. state.Position.Occupants
+                .Where(occupant => this.IsLeader(occupant.Value.Kind)
+                    && this._control.OwnerOf(state, occupant.Key) is { } throne
+                    && !state.Teams.AreAllied(throne, occupant.Value.Owner)
+                )
+                .Select(occupant => occupant.Value.Owner),
+        ];
+        return
+        [
+            .. state.Position.Occupants
+                .Where(occupant => !enthroned.Any(seat => state.Teams.AreAllied(seat, occupant.Value.Owner)))
+                .Select(occupant => (occupant.Value, Host: this.EnemyHostOf(state, occupant.Key, occupant.Value)))
+                .Where(stay => stay.Host is not null)
+                .Select(stay => KeyValuePair.Create(
+                    stay.Value.Id,
+                    new KingdomStay(
+                        stay.Host!.Value,
+                        (state.EnemyKingdomStay.GetValueOrDefault(stay.Value.Id) is { } before
+                            && before.Host == stay.Host
+                                ? before.Turns
+                                : 0)
+                        + (stay.Value.Owner == ended ? 1 : 0)
+                    )
+                )),
+        ];
+    }
 
     /// <summary>The enemy whose kingdom the piece, a leader as any other, stands in; null if none's.</summary>
     private SeatId? EnemyHostOf(GameState state, CellId cell, Piece piece) =>
@@ -3182,9 +3199,9 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
 
     /// <summary>
     /// Each piece <paramref name="converts"/> names, still on the board, becomes its new player's where it stands,
-    /// billeted there, scoring its new player half what taking it would, rounded down (the user, 2026-12-26: "Maybe
-    /// there should be some points awarded, but not sure whether it should be equal, more, or less than capture"; half
-    /// agreed, as the piece itself is gained too, never to be ransomed back nor escape). A leader converted on a throne
+    /// billeted there, scoring its new player twice what taking it would (the user, 2027-01-02: "because of the
+    /// difficulty, investment, and material swing": two pieces aligned that cannot capture alone, no ally's help, dear
+    /// converters; half, from 2026-12-26, likely a mistake). A leader converted on a throne
     /// scores its new player that throne's bonus too, as taking it there would: its own throne's, or another's (the
     /// user, 2026-12-24, #759).
     /// </summary>
@@ -3199,7 +3216,7 @@ public sealed class Chaturaji2027Rules : IRulesApplying, IPositionMeasuring
                 {
                     Piece piece = state.Position.PieceAt(each.Cell)!;
                     bool isEnemy = !state.Teams.AreAllied(piece.Owner, each.To) && !state.Retired.Contains(piece.Owner);
-                    int points = isEnemy ? (this._variant.Points[piece.Kind] + this.LiftsPaidFor(state, piece)) / 2 : 0;
+                    int points = isEnemy ? 2 * (this._variant.Points[piece.Kind] + this.LiftsPaidFor(state, piece)) : 0;
                     return new PieceConverted(piece, each.To, each.Cell) { Points = points };
                 }),
         ];

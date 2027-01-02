@@ -101,7 +101,8 @@ public sealed class DefectionTest
     [InlineData("boat", 7, 1, 1)]
     [InlineData("boat", 63, 1, 0)]
     [InlineData("boat", 28, 1, 0)]
-    [InlineData("raja", 56, 1, Turns - 1)]
+    [InlineData("raja", 48, 1, Turns - 1)]
+    [InlineData("raja", 56, 1, 0)]
     public void Apply_WhenATurnPasses_CountsATurnMoreOnlyForAPieceInTheSameEnemysKingdom(
         string kind,
         int cell,
@@ -121,6 +122,27 @@ public sealed class DefectionTest
             (counted, (Defection?)null),
             (passed.EnemyKingdomStay.GetValueOrDefault(Defector)?.Turns ?? 0, passed.Defection)
         );
+    }
+
+    [Theory]
+    [InlineData(56, 0)]
+    [InlineData(20, Turns - 1)]
+    public void Apply_WhenATurnPassesWithALeaderOfTheTeamOnAnEnemysThrone_CountsNoneOfItsPieces(
+        int leaderAt,
+        int counted
+    )
+    {
+        // Arrange - Black's Boat on a7, in Yellow's kingdom, a turn short of defecting, Black's Raja on Yellow's throne
+        // a8, or at home (the user, 2027-01-02: a leader on an enemy throne stops and resets the count of the player's
+        // and allies' pieces, the count restarting once it leaves)
+        GameState state = this.BlackDeciding(new CellId(48), Chaturaji2027Pieces.Boat, Yellow, Turns - 2);
+        state = state with { Position = state.Position.Relocate(new CellId(20), new CellId(leaderAt)) };
+
+        // Act
+        GameState passed = this._rules.Apply(state, new PassAction(Black)).State;
+
+        // Assert
+        Assert.Equal(counted, passed.EnemyKingdomStay.GetValueOrDefault(Defector)?.Turns ?? 0);
     }
 
     [Fact]
@@ -297,5 +319,10 @@ public sealed class DefectionTest
                 .Place(cell, new Piece(Defector, kind, Black)),
             EnemyKingdomStay = ImmutableDictionary<PieceId, KingdomStay>.Empty
                 .Add(Defector, new KingdomStay(host, turns)),
+            Thrones = ImmutableDictionary<SeatId, CellId>.Empty
+                .Add(Black, new CellId(0))
+                .Add(Yellow, InYellows)
+                .Add(Green, new CellId(63))
+                .Add(new SeatId(3), new CellId(7)),
         };
 }

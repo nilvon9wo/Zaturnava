@@ -84,17 +84,17 @@ public sealed class OthelloConversionTest
     }
 
     [Theory]
-    [InlineData("elephant", false, 2)]
-    [InlineData("pawn", false, 0)]
+    [InlineData("elephant", false, 8)]
+    [InlineData("pawn", false, 2)]
     [InlineData("elephant", true, 0)]
-    public void Apply_WhenAPieceIsConverted_ScoresHalfWhatTakingItWouldRoundedDown(
+    public void Apply_WhenAPieceIsConverted_ScoresTwiceWhatTakingItWould(
         string kind,
         bool isRetired,
         int points
     )
     {
         // Arrange - Black's Horse leaping from c3 to b1, Yellow's Elephant (4) or Pawn (1) on a1 against the edge; or
-        // Yellow retired (the user, 2026-12-26: conversion scores "less than capture", half agreed)
+        // Yellow retired (the user, 2027-01-02: conversion scores twice what capturing would)
         GameState state = BlackToMove(
             HorseDie,
             (Cell(2, 2), Horse(10, Black)),
@@ -403,8 +403,8 @@ public sealed class OthelloConversionTest
     {
         // Arrange - Yellow's Raja on its own throne, a5, or on Red's, h4, against the edge; Black's Raja stepping next
         // to it, from c5 to b5 or from f4 to g4, Black's Horse beside it on a6 or h5 (the user, 2026-12-24: "a bonus
-        // for converting a leader on a throne, with extra if on its own throne"); the bonus besides the half of the
-        // Raja's 5 any conversion of it scores (2)
+        // for converting a leader on a throne, with extra if on its own throne"); the bonus besides twice the
+        // Raja's 5 any conversion of it scores (10)
         bool isOwn = where == "on its own throne";
         (CellId throne, CellId from, CellId to, CellId beside, SeatId whose) = isOwn
             ? (Cell(0, 4), Cell(2, 4), Cell(1, 4), Cell(0, 5), Yellow)
@@ -422,7 +422,7 @@ public sealed class OthelloConversionTest
 
         // Assert
         Assert.Equal(
-            (points + 2, new LeaderConvertedOnThrone(raja, Black, whose, points)),
+            (points + 10, new LeaderConvertedOnThrone(raja, Black, whose, points)),
             (transition.State.Scores[Black], transition.Events.OfType<LeaderConvertedOnThrone>().Single())
         );
     }
@@ -561,7 +561,7 @@ public sealed class OthelloConversionTest
 
         // Assert
         Assert.Equal(
-            ("0", new PieceConverted(Horse(11, Yellow), Black, Cell(0, 0)) { Points = 1 }, ElephantDie),
+            ("0", new PieceConverted(Horse(11, Yellow), Black, Cell(0, 0)) { Points = 6 }, ElephantDie),
             (
                 OwnersOf(transition, [Cell(0, 0)]),
                 transition.Events.OfType<PieceConverted>().Single(),
