@@ -12,6 +12,37 @@ namespace Net.NowhereAtAll.Zaturnava.Bots.Test;
 public sealed class HuntingTest
 {
     [Fact]
+    public async Task Pythia_WhenAnEnemyRajaIsTwoStepsFromHerEmptyThrone_LeavesALoosePawnToGuardIt()
+    {
+        // Arrange - Chaturaji 2027, Red to move, its throne on 3 empty, Black's Raja on 19, two steps from it; Red's
+        // Raja far off on 36, its Horse on 24 free to take Black's loose Pawn on 41, or to come back to 9, guarding
+        // the throne out of the Raja's reach (report 07acb743: Pythia's Raja wandered off, and Red took its throne and
+        // its army). Without the guard, she took the Pawn (2027-01-02)
+        Games.Chaturaji2027.Chaturaji2027Rules rules = new();
+        (int Cell, string Kind, int Owner)[] pieces =
+        [
+            (0, "boat", 0), (2, "elephant", 0), (24, "horse", 0), (36, "raja", 0), (8, "pawn", 0),
+            (19, "raja", 1), (41, "pawn", 1), (60, "raja", 2), (63, "boat", 2), (31, "raja", 3), (23, "elephant", 3),
+        ];
+        Position position = pieces.Select((piece, index) => (piece, index)).Aggregate(
+            Position.Empty,
+            (placed, next) => placed.Place(
+                new CellId(next.piece.Cell),
+                new Piece(new PieceId(next.index), new PieceKindId(next.piece.Kind), new SeatId(next.piece.Owner))
+            )
+        );
+        GameState state = rules.CreateInitialState() with { Position = position, AwaitedDice = null };
+        SeatId red = new(0);
+        DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
+
+        // Act
+        GameAction action = await new PythiaBot(new Random(1)).Decide(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotEqual(new MoveAction(red, new CellId(24), new CellId(41)), action);
+    }
+
+    [Fact]
     public void ValueOf_WhenAlliedThronesAreGuarded_JudgesAnEnemyLeaderBesideAnAllysEmptyThroneWorse()
     {
         // Arrange - the ally's empty throne on 6, the enemy's Raja on 7 beside it, the ally's Boat on 1
