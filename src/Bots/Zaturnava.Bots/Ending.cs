@@ -49,8 +49,11 @@ internal static class Ending
 
     /// <summary>
     /// Whether the bot agrees to the proposal waiting, by its <paramref name="temper"/>, else
-    /// <see cref="Temper.Even"/>: its team ahead; or its army no longer whole and its hope gone, or the game
-    /// conceded; or its ally's word taken, it having nothing left of its own that could act. A bot that judges by a
+    /// <see cref="Temper.Even"/>: its team ahead; or its army no longer whole, its team with no hope left
+    /// (<see cref="HasHope"/>: no leader or heavy that could still take something), and the game hopeless on points or
+    /// conceded, as it must be before it proposes a defeat itself (the user, 2027-01-02, game 16a13066: Yellow, with
+    /// most of its army and a few heavies, gave up: "they should not be giving up just because they have no
+    /// leaders"); or its ally's word taken, it having nothing left of its own that could act. A bot that judges by a
     /// network agrees whenever this does too (the user's report of 2026-11-29, #437: Athena, with one Guard left
     /// about to be taken, would rather play on, as a game ended behind is always lost to the network, while one played
     /// on is lost only nearly).
@@ -59,7 +62,10 @@ internal static class Ending
     {
         Temper own = temper ?? Temper.Even;
         return IsAhead(request)
-            || (!IsArmyWhole(request) && (IsHopeless(request, own) || IsConceded(request)))
+            || (!IsArmyWhole(request)
+                && !HasHope(request, Ours)
+                && (IsHopeless(request, own) || IsConceded(request))
+            )
             || DefersToAlly(request);
     }
 
@@ -102,6 +108,13 @@ internal static class Ending
     {
         GameState state = request.State;
         Position without = new(state.Position.Occupants.Remove(from));
+        // the team's own pieces make way over the rounds looked ahead: a Rook boxed in at home still comes out (the
+        // user's report 16a13066, 2027-01-02, game 3bd92976: Metis, Yellow, proposed ending the game, both its Rooks
+        // counted as never taking anything, walled in by its own army)
+        Position open = new(without.Occupants.RemoveRange(without.Occupants
+            .Where(occupant => state.Teams.AreAllied(occupant.Value.Owner, piece.Owner))
+            .Select(occupant => occupant.Key)
+        ));
         ImmutableHashSet<CellId> seen = [from];
         ImmutableList<CellId> frontier = [from];
         for (int step = 0; step < Hope.Rounds && !frontier.IsEmpty; step++)
@@ -115,12 +128,12 @@ internal static class Ending
             ImmutableList<CellId> reached =
             [
                 .. frontier.SelectMany(cell => request.Rules
-                    .MovesAt(state with { Position = without.Place(cell, piece) }, piece.Owner, cell)
+                    .MovesAt(state with { Position = open.Place(cell, piece) }, piece.Owner, cell)
                     .Select(move => move.Target)
                 ),
             ];
             ImmutableHashSet<CellId> known = seen;
-            frontier = [.. reached.Where(cell => !known.Contains(cell) && without.PieceAt(cell) is null).Distinct()];
+            frontier = [.. reached.Where(cell => !known.Contains(cell) && open.PieceAt(cell) is null).Distinct()];
             seen = seen.Union(frontier);
         }
 
@@ -335,8 +348,10 @@ internal static class Ending
     /// <summary>
     /// Whether a team - the bot's own (<see cref="Ours"/>) or the enemy (<see cref="Enemies"/>) - but its retired
     /// seats, still has hope, whatever the lead: while it has a leader, or a heavy piece (as a Rook is), or a Pawn
-    /// within <see cref="PromotionInReach"/> steps of its promotion (the user's word of 2026-11-26: "a team still has
-    /// hope while it has at least one raja or one rook between them or a pawn just a step or two from promotion"). The
+    /// within <see cref="PromotionInReach"/> steps of its promotion, or other pieces together worth as much as a heavy
+    /// (<see cref="HeavyWorth"/>) that could still come to take something (the user's word of 2026-11-26: "a team
+    /// still has hope while it has at least one raja or one rook between them or a pawn just a step or two from
+    /// promotion"). The
     /// bot's own team, so counted, proposes no defeat either (the user's games of 2026-11-27: Argus and Sage gave up
     /// with a Raja and a Rook left). A leader or heavy piece gives hope only if it could still come to take something
     /// (<see cref="MayTake"/>): one shut in its palace or behind a river will not turn the game around (the user,
@@ -348,14 +363,47 @@ internal static class Ending
     {
         GameState state = request.State;
         IRulesApplying rules = request.Rules;
-        return state.Position.Occupants.Any(occupant =>
-            Side(request, occupant.Value.Owner) == side
-            && !state.Retired.Contains(occupant.Value.Owner)
-            && (rules.StepsToPromotion(state, occupant.Key) <= PromotionInReach
-                || ((rules.IsLeader(occupant.Value.Kind) || rules.IsHeavy(occupant.Value.Kind))
-                    && MayTake(request, occupant.Key, occupant.Value)))
-        );
+        ImmutableList<KeyValuePair<CellId, Piece>> team =
+        [
+            .. state.Position.Occupants.Where(occupant =>
+                Side(request, occupant.Value.Owner) == side && !state.Retired.Contains(occupant.Value.Owner)
+            ),
+        ];
+        bool IsMain(Piece piece) => rules.IsLeader(piece.Kind) || rules.IsHeavy(piece.Kind);
+        if (team.Any(occupant => rules.StepsToPromotion(state, occupant.Key) <= PromotionInReach
+                || (IsMain(occupant.Value) && MayTake(request, occupant.Key, occupant.Value))
+            ))
+        {
+            return true;
+        }
+
+        // the rest together, strong or numerous enough: as much as a heavy, that could still come to take something
+        // (the user, 2027-01-02: "other pieces if they are strong enough or numerous or even well coordinated enough
+        // might provide hope"; game 3bd92976: Red's eleven Cannons, most free to take, counted for nothing)
+        int enough = HeavyWorth(request);
+        int worth = 0;
+        foreach (KeyValuePair<CellId, Piece> occupant in team.Where(occupant => !IsMain(occupant.Value)))
+        {
+            worth += MayTake(request, occupant.Key, occupant.Value) ? rules.WorthOf(occupant.Value.Kind) : 0;
+            if (worth >= enough)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
+
+    /// <summary>
+    /// What the rest of a team's pieces must be worth together to give it hope: the cheapest heavy piece's on the
+    /// board, whoever's; a Rook's, about (<see cref="Hunting.StakeUnit"/>), with none on it (Proposed).
+    /// </summary>
+    private static int HeavyWorth(DecisionRequest request) =>
+        request.State.Position.Occupants.Values
+            .Where(piece => request.Rules.IsHeavy(piece.Kind))
+            .Select(piece => request.Rules.WorthOf(piece.Kind))
+            .DefaultIfEmpty(Hunting.StakeUnit)
+            .Min();
 
     /// <summary>
     /// Whether the team leads both on points and on the board by a clear lead, as the bot's

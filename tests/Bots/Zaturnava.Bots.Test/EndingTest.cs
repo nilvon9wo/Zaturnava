@@ -427,11 +427,47 @@ public sealed class EndingTest
     }
 
     [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void AnswerTo_WhenHopelessOnPointsWithNoLeaderOrHeavy_ProposesNoDefeatWhileItsOtherPiecesAreEnough(
+        bool hasSecondBoat,
+        bool proposes
+    )
+    {
+        // Arrange - as above, Black's army beaten, behind by 6, no leader or heavy left: one Boat (4) able to take
+        // Yellow's Boat, too little, a Rook's worth (5) the measure with no heavy on the board; or two (8), enough (the
+        // user, 2027-01-02: "other pieces if they are strong enough or numerous or even well coordinated enough might
+        // provide hope")
+        DecisionRequest request = Request(
+            [(Black, "boat"), (Yellow, "boat"), .. hasSecondBoat ? [(Black, "boat")] : NoPieces],
+            ourPoints: 0,
+            theirPoints: 6
+        );
+        DecisionRequest beaten = request with
+        {
+            Rules = new ScoringRules(Points())
+            {
+                MayPropose = true,
+                AttacksIn = (state, seat) => seat == Black ? AttackingCell(state, seat, 1) : [],
+            },
+            State = request.State with { Prisoners = Lost },
+        };
+
+        // Act
+        GameAction? action = Ending.AnswerTo(beaten);
+
+        // Assert
+        Assert.Equal(proposes ? new ProposeEndAction(Black, Resigns: false) : null, action);
+    }
+
+    private static readonly ImmutableList<(SeatId Owner, string Kind)> NoPieces = [];
+
+    [Theory]
     [InlineData(true, null, 2, true)]
     [InlineData(true, "boat", 2, true)]
     [InlineData(true, "elephant", 2, false)]
     [InlineData(true, "elephant", 3, false)]
-    [InlineData(true, "elephant", 9, true)]
+    [InlineData(true, "elephant", 9, false)]
     [InlineData(false, null, 2, false)]
     public void AnswerTo_WhenAnAllyProposesTheEndAndTheBotHasNothingLeftThatMoves_TakesItsAllysWord(
         bool isAllyProposing,
@@ -442,7 +478,9 @@ public sealed class EndingTest
     {
         // Arrange - as in the Dogged test above, but the Elephant that hopes is Green's; Black has nothing left on the
         // board, or a Boat that cannot move, as one trapped in a palace or behind a river, or an Elephant that could
-        // take Yellow's Raja, at once or in two moves, or one that Green's Pawn shuts off from it, as a river would;
+        // take Yellow's Raja, at once or in two moves, or behind Green's Pawn, which makes way in time, so no wall (the
+        // user, 2027-01-02, of Rooks boxed in by their own army: "he needs to unbox his pieces, it doesn't mean he is
+        // hopeless"; a palace or a river, which never moves, still shuts a piece in);
         // the end proposed by Green, its ally, or by Yellow (the user's report of 2026-11-28, game
         // c36ebe90: Random, Black, with nothing left, refused Athena's proposal: "Why doesn't she surrender?"; and
         // "Pieces trapped in palaces or behind rivers aren't going to turn the game around")
@@ -507,6 +545,34 @@ public sealed class EndingTest
                 Prisoners = [.. Lost.Take(horsesLost)],
             },
         };
+
+        // Act
+        GameAction? action = Ending.AnswerTo(asked);
+
+        // Assert
+        Assert.Equal(new AnswerEndAction(Black, agrees), action);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void AnswerTo_WhenAskedBehindHopelesslyOnPointsButAHeavyCouldStillTake_Refuses(bool isShutIn, bool agrees)
+    {
+        // Arrange - Black far behind, by 60, its army no longer whole (a Horse lost, 5 of 8 left), its leader gone;
+        // its Elephant able to take Yellow's Raja on 1, or shut in, as in a palace or behind a river (the user,
+        // 2027-01-02, game 16a13066: Yellow, with most of its army and a few heavies, gave up: "they should not be
+        // giving up just because they have no leaders"; 2026-11-26: "a team still has hope while it has at least one
+        // raja or one rook")
+        DecisionRequest request = Asked(
+            new ScoringRules(Points())
+            {
+                MayPropose = true,
+                AttacksIn = (state, seat) => seat == Black && !isShutIn ? AttackingCell(state, seat, 1) : [],
+            },
+            [(0, Black, "elephant"), (1, Yellow, "raja"), (7, Black, "pawn")],
+            theirPoints: 60
+        );
+        DecisionRequest asked = request with { State = request.State with { Prisoners = [.. Lost.Take(1)] } };
 
         // Act
         GameAction? action = Ending.AnswerTo(asked);
