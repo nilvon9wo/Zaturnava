@@ -107,16 +107,6 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     public bool SeizesThrones { get; init; }
 
     /// <summary>
-    /// Whether a piece of the team that an enemy piece alone attacks counts as lost only as likely as another of the
-    /// team's armies, moving before that enemy piece's, fails to take it first, its dice not letting it
-    /// (<see cref="Careful.ForestallingOf"/>; the user's report b253f67c,
-    /// 2026-12-13, #674: Tactician would not take Yellow's Chancellor with the user's, as Yellow's Cannon, moved on
-    /// Red's turn, could then attack its King, though the user, moving before Yellow, could take the Cannon). Unset,
-    /// it counts in full.
-    /// </summary>
-    public bool Forestalls { get; init; }
-
-    /// <summary>
     /// What each step between a hunted piece and the team's nearest piece counts against the team, by the piece's
     /// share, in an endgame (<see cref="Endgame.Pressure"/>): so that closing in pays before any attack lands, where a
     /// piece far off otherwise gains nothing by drawing nearer and wanders (X3, playtest 2026-11-15: meandering on a
@@ -186,18 +176,6 @@ public sealed record Hunting(double Leaders, double Heavies, bool AlliedThrones)
     /// and could step aside). Unset, the worst conversion an enemy could make counts in full, whoever moves first.
     /// </summary>
     public bool SavesFromConversion { get; init; }
-
-    /// <summary>
-    /// How much each cell the team controls counts, net of those its enemies control (<see cref="Appraisal.Control"/>):
-    /// a cell a side attacks where its cheapest attacker is no dearer than the other side's, so that the other side
-    /// may not safely go there. So bringing a piece into play, out of the army behind it, counts, and tucking a heavy
-    /// away behind its own does not (the user, 2026-12-26: "it is worth making movements so that pieces have greater
-    /// mobility and visibility, not just so they might make attacks based on where pieces now are, but to control
-    /// where enemy pieces may go, or at least may safely go, and thereby constrain the outcome of the game"; and "You
-    /// should prioritize developing moves and area control since that seems very sorely to be missing"; reports
-    /// aff40b96 and c462e3ed). None, unless set.
-    /// </summary>
-    public double Controls { get; init; }
 
     /// <summary>
     /// How much each of the bot's own pieces counts that is developed (<see cref="Appraisal.Developed"/>): out of its

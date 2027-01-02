@@ -1949,39 +1949,30 @@ public sealed class ReportedBlundersTest
     }
 
     [Fact]
-    public void ValueOf_WhenControlling_RanksTuckingTheChancellorAwayBelowEveryOpenQuietMove()
+    public async Task Sage_WhenItsChancellorCouldTakeTheRookOrHideAway_TakesTheRook()
     {
         // Arrange - report aff40b96, as above, and the user, 2026-12-26: Red's move "hid the chancellor away behind
-        // all its red pieces where it could no longer easily move to attack other pieces"; with area control
-        // (Hunting.Controls), 58 to 33 controls 29 cells, its open moves 33 to 39
+        // all its red pieces where it could no longer easily move to attack other pieces". Sage, Metis and Tactician
+        // take the Rook on 70 now as they play; area control (Controls), once meant for this, no longer changed the
+        // move, here or in game 3bd92976, and was deleted (2027-01-02)
         SeatId red = new(3);
         (IRulesApplying rules, GameState state) = Replayed("f6faa162.json", red, 58, 33);
         DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
-        SageWeights learned = SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default);
-        SageWeights controlling = learned with { Hunting = learned.Hunting with { Controls = 1 } };
-        double ValueOf(int to, SageWeights weights) => Appraisal.ValueOf(
-            request,
-            rules.ApplyLegal(state, new MoveAction(red, new CellId(58), new CellId(to))).State,
-            weights
-        );
-        int[] open = [44, 54, 55, 57];
 
         // Act
-        (double tucked, double opened) = (ValueOf(33, controlling), open.Min(to => ValueOf(to, controlling)));
-        (double tuckedBefore, double openedBefore) = (ValueOf(33, learned), open.Min(to => ValueOf(to, learned)));
+        GameAction action = await new SageBot(new Random(1)).Decide(request, this._cancellation);
 
         // Assert
-        Assert.True(tucked < opened, $"tucked away {tucked}, open at least {opened}");
-        Assert.True(tuckedBefore > openedBefore, $"without control, tucked {tuckedBefore}, open {openedBefore}");
+        Assert.Equal(new MoveAction(red, new CellId(58), new CellId(70)), action);
     }
 
     [Fact]
-    public void ValueOf_WhenMetisControls_RanksDevelopingItsOwnPiecesAboveShufflingItsAllysDragonHorse()
+    public void ValueOf_WhenMetis_RanksDevelopingItsOwnPiecesAboveShufflingItsAllysDragonHorse()
     {
         // Arrange - the user's report c462e3ed of 2026-12-26 (game 9c2b9a7c, Grand Legions large): "Why is Metis
         // staying out of the game?" Metis, Green, commanding Black's army too, had made 10 of its 18 moves with
         // Black's pieces, and 14 of its 16 pieces never left home: a quiet move of its own scored no more than one of
-        // Black's Dragon Horse. With area control, its own Amazon's and Cannon's best come first
+        // Black's Dragon Horse. Now its own Amazon's and Cannon's best come first
         ActionDescriptor? last = null;
         (IRulesApplying rules, GameState before) = Replayed("9c2b9a7c.json", (_, _, action) =>
         {
@@ -1992,7 +1983,6 @@ public sealed class ReportedBlundersTest
         DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
         SageWeights positional =
             MetisBot.Positional(SageWeights.Learned.GetValueOrDefault(rules.Id, SageWeights.Default));
-        SageWeights controlling = positional with { Hunting = positional.Hunting with { Controls = 1 } };
         ImmutableList<MoveAction> moves = [.. request.LegalActions.OfType<MoveAction>()];
         double Best(Func<MoveAction, bool> isOf, SageWeights weights) => moves
             .Where(isOf)
@@ -2001,10 +1991,10 @@ public sealed class ReportedBlundersTest
         bool IsDragonHorse(MoveAction move) => state.Position.PieceAt(move.From)!.Kind.Value == "dragon-horse";
 
         // Act
-        (double own, double horse) = (Best(IsOwn, controlling), Best(IsDragonHorse, controlling));
+        (double own, double horse) = (Best(IsOwn, positional), Best(IsDragonHorse, positional));
 
-        // Assert - without control, too, since sure threats count as gains (Appraisal.ThreatsWeighed, 2026-12-29):
-        // its own 302.7 to the Dragon Horse's 300.4, where the Dragon Horse's had come first
+        // Assert - since sure threats count as gains (Appraisal.ThreatsWeighed, 2026-12-29): its own 302.7 to the
+        // Dragon Horse's 300.4, where the Dragon Horse's had come first
         Assert.True(own > horse, $"Expected: own {own} above Dragon Horse {horse}");
     }
 
@@ -2078,50 +2068,20 @@ public sealed class ReportedBlundersTest
         Assert.Equal(new MoveAction(Green, new CellId(47), new CellId(63)), action);
     }
 
-    [Fact]
-    public void Exposure_WhenAnEnemyTurnIsOverAndAnAllyMovesBeforeTheLoneAttackersArmy_CountsOnlyAsLikelyAsItsDiceFail()
-    {
-        // Arrange - the user's report b253f67c, 2026-12-13, #674, the large game: had Green taken Yellow's Chancellor
-        // with the user's, Red, on its turn, could move Yellow's Cannon to attack Green's King; but Red's turn is then
-        // over, and the user, who moves before Yellow, could take the Cannon, if the dice let their Giraffe move
-        (IRulesApplying rules, GameState state) = GreensMove();
-        DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
-        GameState taken = Settled(rules, rules.ApplyLegal(state, TakingTheChancellor).State);
-        GameState attacked = rules.ApplyLegal(
-            taken,
-            new MoveAction(new SeatId(3), new CellId(66), new CellId(68))
-        ).State;
-        GameState unanswered = attacked with { IsRansomWindow = false };
-
-        // Act
-        int exposure = ForestalledExposure(request, attacked);
-
-        // Assert
-        Assert.InRange(exposure, 1, ForestalledExposure(request, unanswered) - 1);
-    }
-
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
     [Trait(Slow.Name, Slow.Value)]
-    public async Task Tactician_WhenForestallingAndItCanTakeAnEnemysChancellorWithItsAllys_TakesIt(int seed)
+    public async Task Tactician_WhenItCanTakeAnEnemysChancellorWithItsAllys_TakesIt(int seed)
     {
-        // Arrange - the user's report b253f67c, as above: "green should have taken yellow's chancellor with my
-        // remaining chancellor"; Tactician moved a Giraffe instead
+        // Arrange - the user's report b253f67c, 2026-12-13, #674, the large game: "green should have taken yellow's
+        // chancellor with my remaining chancellor"; Tactician moved a Giraffe instead. It takes it now as it plays, as
+        // Sage and Metis do; counting on an ally to strike first (Forestalls), once needed, no longer changed the move,
+        // and was deleted (2027-01-02)
         (IRulesApplying rules, GameState state) = GreensMove();
         DecisionRequest request = new(rules, state, Green, rules.LegalActions(state));
-        Hunting forestalling = Hunting.OfLeaders with { Forestalls = true };
-        TacticianBot tactician = new(
-            new Random(seed),
-            TacticianBot.Budget,
-            TacticianBot.Width,
-            SageWeights.Default with { Hunting = forestalling },
-            SageWeights.Learned.ToImmutableDictionary(
-                learned => learned.Key,
-                learned => learned.Value with { Hunting = forestalling }
-            )
-        );
+        TacticianBot tactician = new(new Random(seed));
 
         // Act
         GameAction action = await tactician.Decide(request, this._cancellation);
@@ -2376,16 +2336,6 @@ public sealed class ReportedBlundersTest
     /// <summary>In report 8f7b5d77's game, the state without Yellow's Pawn on 42.</summary>
     private static GameState WithoutYellowsPawn(GameState state) =>
         state with { Position = new Position(state.Position.Occupants.Remove(new CellId(42))) };
-
-    /// <summary>What the team could lose next, a piece it may strike first for, as likely as it fails to.</summary>
-    private static int ForestalledExposure(DecisionRequest request, GameState state) =>
-        Careful.Exposure(
-            request,
-            state,
-            Careful.AttacksBy(request, state, isAllied: false),
-            Careful.AttacksBy(request, state, isAllied: true),
-            forestalls: true
-        );
 
     /// <summary>In report b253f67c's game, the user's Chancellor, moved by Green, taking Yellow's.</summary>
     private static MoveAction TakingTheChancellor => new(Green, new CellId(3), new CellId(111));
