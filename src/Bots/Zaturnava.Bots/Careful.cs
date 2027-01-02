@@ -109,10 +109,7 @@ internal static class Careful
     /// the team's (<paramref name="guards"/>) counted already; a mercenary of the team as lost beyond its worth by
     /// what hiring it would gain its taker, if <paramref name="turncoats"/> (<see cref="Hunting.Mercenaries"/>); and
     /// a piece a converter of the team could win back by converting its taker as guarded by that converter too, if
-    /// <paramref name="lures"/> (<see cref="Hunting.Lures"/>); and the piece a seat moves first to save as saved for
-    /// certain, if <paramref name="savesSurely"/>
-    /// (<see cref="Hunting.SavesSurely"/>); and a piece an enemy could convert as lost in turn, as to a capture, if
-    /// <paramref name="savesFromConversion"/> (<see cref="Hunting.SavesFromConversion"/>), else at the worst.
+    /// <paramref name="lures"/> (<see cref="Hunting.Lures"/>).
     /// </summary>
     internal static int Exposure(
         DecisionRequest request,
@@ -120,15 +117,12 @@ internal static class Careful
         ILookup<CellId, Attack> threats,
         ILookup<CellId, Attack> guards,
         bool turncoats = false,
-        bool lures = false,
-        bool savesSurely = false,
-        bool savesFromConversion = false
+        bool lures = false
     )
     {
         bool baits = lures && after.Position.Occupants.Any(occupant =>
             after.Teams.AreAllied(occupant.Value.Owner, request.Seat) && request.Rules.IsConverter(occupant.Value.Kind)
         );
-        ILookup<CellId, SeatId>? converters = savesFromConversion ? ConvertersOf(request, after) : null;
         ImmutableDictionary<SeatId, int> seatTurns = TurnsOf(request, after);
         ImmutableDictionary<SeatId, int> turns = ArmyTurnsFrom(request, after, seatTurns);
         ImmutableList<Loss> losses =
@@ -143,7 +137,7 @@ internal static class Careful
                             turns,
                             pieces,
                             (threats, guards),
-                            new LossWays(turncoats, baits, savesSurely, converters)
+                            new LossWays(turncoats, baits)
                         )
                         .Select(loss => (Saver: SaverOf(request, after, pieces.Key, seatTurns), Loss: loss))
                 )
@@ -175,25 +169,9 @@ internal static class Careful
             .Total;
         return (int)Math.Round(total, MidpointRounding.AwayFromZero)
             + ThroneThreat(request, after, threats)
-            + (converters is null ? ConversionThreat(request, after) : 0)
+            + ConversionThreat(request, after)
             + CustodyThreat(request, after, threats);
     }
-
-    /// <summary>
-    /// The enemy armies that could convert each piece of the bot's team on their next turn
-    /// (<see cref="IRulesApplying.ConvertingOf"/>), by the cell it stands on: for
-    /// <see cref="Hunting.SavesFromConversion"/>. Empty, unless an enemy has Othello pieces.
-    /// </summary>
-    private static ILookup<CellId, SeatId> ConvertersOf(DecisionRequest request, GameState after) =>
-        after.Seats
-            .Where(seat => !after.Teams.AreAllied(seat.Id, request.Seat) && !after.Retired.Contains(seat.Id))
-            .SelectMany(seat => request.Rules.ConvertingOf(after, seat.Id)
-                .SelectMany(converting => converting.Converted)
-                .Where(cell => after.Teams.AreAllied(after.Position.PieceAt(cell)!.Owner, request.Seat))
-                .Distinct()
-                .Select(cell => (Cell: cell, Army: seat.Id))
-            )
-            .ToLookup(each => each.Cell, each => each.Army);
 
     /// <summary>
     /// How much of what the team could convert next counts now (<see cref="ConversionChance"/>): half, as the enemy
@@ -461,7 +439,7 @@ internal static class Careful
     )
     {
         (ILookup<CellId, Attack> threats, ILookup<CellId, Attack> guards) = attacks;
-        (bool turncoats, bool baits, bool savesSurely, ILookup<CellId, SeatId>? converters) = ways;
+        (bool turncoats, bool baits) = ways;
         int turn = turns.GetValueOrDefault(pieces.Key, int.MaxValue);
         return pieces.Select(occupant =>
             {
@@ -489,32 +467,22 @@ internal static class Careful
                     : [];
                 ImmutableList<(SeatId Army, double Chance)> luckyFirst =
                     [.. lucky.Where(strike => turns.GetValueOrDefault(strike.Army) < turn)];
-                ImmutableList<SeatId> converting = converters is null ? [] : [.. converters[occupant.Key]];
-                ImmutableList<SeatId> convertingFirst =
-                    [.. converting.Where(army => turns.GetValueOrDefault(army) < turn)];
-                int converted = ConversionCost * request.Rules.KeepingWorthOf(occupant.Value.Kind);
                 return new SavableLoss(
                     new Loss(
                         Math.Max(
-                            Math.Max(
-                                LossOf(request, worth, first, retakers, isOnThrone),
-                                worth * luckyFirst.Select(strike => strike.Chance).Append(0).Max()
-                            ),
-                            convertingFirst.IsEmpty ? 0 : converted
+                            LossOf(request, worth, first, retakers, isOnThrone),
+                            worth * luckyFirst.Select(strike => strike.Chance).Append(0).Max()
                         ),
-                        ArmiesOf(first).Union(luckyFirst.Select(strike => strike.Army)).Union(convertingFirst)
+                        ArmiesOf(first).Union(luckyFirst.Select(strike => strike.Army))
                     ),
                     new Loss(
                         Math.Max(
-                            Math.Max(
-                                LossOf(request, worth, all, retakers, isOnThrone),
-                                worth * lucky.Select(strike => strike.Chance).Append(0).Max()
-                            ),
-                            converting.IsEmpty ? 0 : converted
+                            LossOf(request, worth, all, retakers, isOnThrone),
+                            worth * lucky.Select(strike => strike.Chance).Append(0).Max()
                         ),
-                        ArmiesOf(all).Union(lucky.Select(strike => strike.Army)).Union(converting)
+                        ArmiesOf(all).Union(lucky.Select(strike => strike.Army))
                     ),
-                    savesSurely ? 1 : ChanceOf(request, occupant.Value.Kind)
+                    ChanceOf(request, occupant.Value.Kind)
                 );
             });
     }
@@ -523,18 +491,9 @@ internal static class Careful
     /// How <see cref="LossesOfSeat"/> counts what a seat's pieces may lose. If <see cref="Turncoats"/>, a mercenary
     /// counts its worth and what hiring it would gain an enemy that took it (<see cref="Bots.Turncoats.RiskOf"/>). If
     /// <see cref="Baits"/>, a converter of the team that could convert the taker where it lands takes back first, for
-    /// nothing (<see cref="ConvertingRetakers"/>). If <see cref="SavesSurely"/>, the piece the seat saves is saved for
-    /// certain (<see cref="Hunting.SavesSurely"/>). If <see cref="Converters"/> are given, a piece an enemy army could
-    /// convert may be lost to it, at <see cref="ConversionCost"/> times its worth, as to a capture: in turn, so that
-    /// its seat may save it from an army moving later (<see cref="Hunting.SavesFromConversion"/>). A conversion is
-    /// never taken back.
+    /// nothing (<see cref="ConvertingRetakers"/>).
     /// </summary>
-    private readonly record struct LossWays(
-        bool Turncoats,
-        bool Baits,
-        bool SavesSurely,
-        ILookup<CellId, SeatId>? Converters
-    );
+    private readonly record struct LossWays(bool Turncoats, bool Baits);
 
     /// <summary>
     /// What one piece of the team may lose: <see cref="First"/>, if its saver moves first and saves it, to the enemies

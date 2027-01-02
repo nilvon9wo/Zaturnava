@@ -339,9 +339,7 @@ internal static class Appraisal
                         theirs,
                         ours,
                         weights.Hunting.Mercenaries,
-                        weights.Hunting.Lures,
-                        weights.Hunting.SavesSurely,
-                        weights.Hunting.SavesFromConversion
+                        weights.Hunting.Lures
                     )
                     + Careful.EscapeThreat(request, state)
                     + Careful.PromotionThreat(request, state, ours)
@@ -359,20 +357,12 @@ internal static class Appraisal
             + weights.Mobility.Weigh(Mobility(request, ours, theirs))
             + (weights.Hunting.Develops > 0 ? weights.Hunting.Develops * Development(request, state, ours, theirs) : 0)
             - (weights.Hunting.Converges > 0 ? weights.Hunting.Converges * Careful.ConvergeCost(request, state) : 0)
-            + (weights.Hunting.Manpower ? ManpowerShare * WonOver(request, state) : 0)
             + Measured(request, state, weights)
             + (PerMarch * Endgame.ScaleOf(weights) * March(request, state))
             + (Endgame.IsEndgame(request.Rules, state)
                 || (weights.Hunting.Finishes && Endgame.IsLopsided(request, state))
                 ? Endgame.Pressure(request, state, ours, Endgame.ScaleOf(weights), weights.Hunting)
                 : 0);
-
-    /// <summary>
-    /// How much more than its worth a piece won over from an enemy counts, with <see cref="Hunting.Manpower"/>: three
-    /// quarters, so that converting a piece counts above taking it, its points and its prisoner (at half) besides
-    /// (Proposed, on report 13a07656: a Nightrider of 12 taken, 30; converted, 33).
-    /// </summary>
-    private const double ManpowerShare = 0.75;
 
     /// <summary>
     /// What each step a piece has come nearer its promotion counts, by the weight of a quarter of a point of material,
@@ -422,23 +412,6 @@ internal static class Appraisal
                 ? (state.Teams.AreAllied(occupant.Value.Owner, request.Seat) ? 1 : -1) * side / (side + steps)
                 : 0
             );
-    }
-
-    /// <summary>
-    /// What the team's pieces on the board that started in an enemy army are worth: none, in a game whose starting
-    /// position is not kept.
-    /// </summary>
-    private static double WonOver(DecisionRequest request, GameState state)
-    {
-        ImmutableDictionary<PieceId, SeatId> started =
-            state.Start?.Occupants.Values.ToImmutableDictionary(piece => piece.Id, piece => piece.Owner)
-            ?? [];
-        return state.Position.Occupants.Values
-            .Where(piece => state.Teams.AreAllied(piece.Owner, request.Seat)
-                && started.TryGetValue(piece.Id, out SeatId first)
-                && !state.Teams.AreAllied(first, request.Seat)
-            )
-            .Sum(piece => (double)request.Rules.WorthOf(piece.Kind));
     }
 
     /// <summary>

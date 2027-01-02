@@ -175,20 +175,6 @@ public sealed class RegentWarySage(Random random) : Challenger(
 }
 
 /// <summary>
-/// Sage, counting each piece of the team won over from an enemy above its worth (<see cref="Hunting.Manpower"/>; the
-/// user's report 13a07656, 2026-12-11: Oberon took Red's Nightrider rather than convert it, "a relatively powerful
-/// piece which would have been more useful as part of our army then sitting in prison").
-/// </summary>
-public sealed class ManpowerSage(Random random) : Challenger(
-    new SageBot(random, Fallback(Manned), Learned(Manned)),
-    "sage-manpower",
-    "counting pieces won over above their worth"
-)
-{
-    private static Hunting Manned => Hunting.OfLeaders with { Manpower = true };
-}
-
-/// <summary>
 /// Sage, weighing mercenaries for what a hire gains (<see cref="Hunting.Mercenaries"/>; the user, 2026-12-25: take
 /// "extra care when using powerful mercenary pieces", which "if caught might be hired before they can escape", and
 /// "consider hiring the powerful mercenary pieces whenever possible").
@@ -244,41 +230,6 @@ public sealed class LuringDesdemona(Random random) : Challenger(
 {
     private static SageWeights Luring(SageWeights weights) =>
         weights with { Hunting = weights.Hunting with { Converges = 1, Lures = true } };
-}
-
-/// <summary>
-/// Sage, counting the piece a seat moves first to save as saved for certain, by a deliberate move
-/// (<see cref="Hunting.SavesSurely"/>; the user's report 8d8fc4f7, 2026-12-05: Naresuan fled with its King rather than
-/// take a Dragon Horse beside it).
-/// </summary>
-public sealed class SurelySavingSage(Random random) : Challenger(
-    new SageBot(random, Fallback(Sure), Learned(Sure)),
-    "sage-saving-surely",
-    "counting the piece it saves first as saved"
-)
-{
-    private static Hunting Sure => Hunting.OfLeaders with { SavesSurely = true };
-}
-
-/// <summary>
-/// Tactician, counting a piece an enemy could convert as one its seat may save first, as from a capture, when the
-/// converter's army moves later (<see cref="Hunting.SavesFromConversion"/>), and the piece it saves as saved for
-/// certain, by a deliberate move (<see cref="Hunting.SavesSurely"/>; the user's report aff40b96, 2026-12-26:
-/// Tactician moved its Chancellor away from Green's Rook rather than take it, fearing a conversion it could flee).
-/// </summary>
-public sealed class ConversionSavingTactician(Random random) : Challenger(
-    new TacticianBot(
-        random,
-        TacticianBot.Budget,
-        TacticianBot.Width,
-        Fallback(Saving),
-        Learned(Saving)
-    ),
-    "tactician-saving-from-conversion",
-    "fleeing conversions in turn"
-)
-{
-    internal static Hunting Saving => Hunting.OfLeaders with { SavesFromConversion = true, SavesSurely = true };
 }
 
 /// <summary>
