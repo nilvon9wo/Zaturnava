@@ -50,9 +50,18 @@ public sealed record SageWeights(
 
     /// <summary>
     /// What the bot hunts and guards against (<see cref="Bots.Hunting"/>): not a weight, so neither tuned nor kept.
+    /// Its leaders, and an enemy nearly gone finished off (<see cref="Hunting.Finishes"/>), unless set: without it, no
+    /// step towards a lone enemy King counted, and on the large board Black's Rook trailed Red's lone King and Green's
+    /// Tafl King up and down the board for eighty turns, never attacking (2027-01-02; the user: bots "always decide to
+    /// go nowhere rather than make a detour or open a path"); with it, it took the King in 24.
     /// </summary>
     [JsonIgnore]
-    public Hunting Hunting { get; init; } = Hunting.OfLeaders;
+    public Hunting Hunting { get; init; } = Hunting.OfLeaders with
+    {
+        Finishes = true,
+        ThronesByStake = true,
+        SeizesThrones = true,
+    };
 
     public ImmutableSortedDictionary<string, Sided> Measures { get; init; } =
         ImmutableSortedDictionary<string, Sided>.Empty.WithComparers(StringComparer.Ordinal);

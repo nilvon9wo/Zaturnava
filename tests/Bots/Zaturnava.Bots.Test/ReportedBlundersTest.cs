@@ -2281,7 +2281,7 @@ public sealed class ReportedBlundersTest
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public async Task Sage_WhenSeizingThronesAndTheGuardBesideAnEmptyEnemyThroneStandsAlone_TakesIt(int seed)
+    public async Task Sage_WhenTheGuardBesideAnEmptyEnemyThroneStandsAlone_TakesIt(int seed)
     {
         // Arrange - the user's report daa39fd7, 2026-12-23, #772 (game 072e46e1, Grand Legions large): Black's throne
         // on 4 empty, Black's Janggi Guard beside it on 5 unguarded; Red, Oberon, could take it with its Chancellor
@@ -2292,16 +2292,9 @@ public sealed class ReportedBlundersTest
             "072e46e1-daa39fd7.json",
             (_, action) => action.Kind == "roll" && action.Arguments["actor"] == "3"
         );
+        // (Sage as it plays: seizing thrones by stake, its default since 2027-01-02)
         DecisionRequest request = new(rules, state, red, rules.LegalActions(state));
-        Hunting seizing = Hunting.OfLeaders with { ThronesByStake = true, SeizesThrones = true };
-        SageBot bot = new(
-            new Random(seed),
-            SageWeights.Default with { Hunting = seizing },
-            SageWeights.Learned.ToImmutableDictionary(
-                learned => learned.Key,
-                learned => learned.Value with { Hunting = seizing }
-            )
-        );
+        SageBot bot = new(new Random(seed));
 
         // Act
         GameAction action = await bot.Decide(request, this._cancellation);

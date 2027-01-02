@@ -32,8 +32,12 @@ public sealed class HuntingTest
     {
         // Arrange - the enemy's Raja on the ally's throne, on 6, the ally's Boat on 1 under its control
         DecisionRequest request = AllysThrone(6);
-        SageWeights flat = SageWeights.Default;
-        SageWeights byStake = SageWeights.Default with { Hunting = Hunting.OfLeaders with { ThronesByStake = true } };
+        // (by stake for Sage since 2027-01-02)
+        SageWeights flat = SageWeights.Default with
+        {
+            Hunting = SageWeights.Default.Hunting with { ThronesByStake = false },
+        };
+        SageWeights byStake = SageWeights.Default;
 
         // Act
         double counted = Appraisal.ValueOf(request, request.State, flat);
@@ -170,7 +174,10 @@ public sealed class HuntingTest
             .Place(new CellId(6), new Piece(new PieceId(2), LineRules.Raja, LineRules.Enemy));
         GameState state = request.State with { Start = isStartKept ? start : null };
         SageWeights plain = SageWeights.Default;
-        SageWeights manned = SageWeights.Default with { Hunting = Hunting.OfLeaders with { Manpower = true } };
+        SageWeights manned = SageWeights.Default with
+        {
+            Hunting = SageWeights.Default.Hunting with { Manpower = true },
+        };
 
         // Act
         double counted = Appraisal.ValueOf(request, state, plain);
